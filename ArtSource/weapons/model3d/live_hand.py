@@ -6,11 +6,13 @@ from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from live_lib import Gun, R, setup
+from live_skin import skin
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/')
 class Model:
     def __init__(s, key, dense, grip):
         setup(); s.key = key; s.g = Gun(key); s.gx, s.gy = grip[0]*dense, grip[1]*dense
+        s.raw = {}; s.traced = False      # traced: its outlines are already the drawing's own (live_pistols' skinned ones)
         s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
         # drum: (axis, crane) drawing heights of a revolver's cylinder
     def col(s, x, y, w=4, h=3): return s.g.colour(R(x, y, x+w, y+h))       # the drawing's colour round a spot
@@ -21,15 +23,17 @@ class Model:
         o = s.g.prism(name, poly, hw, rad, top, col, False, y)
         for m in o.modifiers:
             m.segments = seg
-        s._done(name, group, tex, col)
+        s._done(name, group, tex, col); s.raw[name] = ('prism', dict(poly=poly, hw=hw, y=y))
     def tube(s, name, x0, x1, v, r, col, group=0, y=0, seg=14, tex=False):
-        s.g.tube(name, x0, x1, v, r, col, y=y, seg=seg); s._done(name, group, tex, col)
+        s.g.tube(name, x0, x1, v, r, col, y=y, seg=seg); s._done(name, group, tex, col); s.raw[name] = ('tube', dict(x0=x0, x1=x1, v=v, r=r, y=y, seg=seg))
     def ball(s, name, x, v, y, r, col, group=0):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r, matrix=Matrix.Translation(s.g.pt(x, v, y)))
-        s.g.add(name, bm, col); s._done(name, group, False, col)
+        s.g.add(name, bm, col); s._done(name, group, False, col); s.raw[name] = ('ball', dict(x=x, v=v, y=y, r=r))
     def teeth(s, name, x0, x1, v0, v1, hw, col, step=6, group=0, y=0):
         for i, x in enumerate(np.arange(x0, x1-step*.5, step)): s.prism(f'{name}{i}', R(x, v0, x+step*.62, v1), hw, col, group, rad=0, y=y)
     def export(s, erase=()):
+        if not s.traced: s.skin = .3; skin(s)
+        assert erase or any((a or {}).get('y', 0) > 0 for _, a in s.raw.values()), s.key + ': the left side would be a mirror of the right'
         g = s.g; W, H = g.W, g.H; A = g.A; on = A[..., 3] > 110
         _, (iy, ix) = ndimage.distance_transform_edt(~on, return_indices=True); right = A[iy, ix][..., :3].copy()
         left = right.copy()
@@ -136,7 +140,7 @@ def vk74():
     P('mag floor', [(131, 93), (143, 81), (146, 83), (134, 97)], 4.9, m.col(130, 94, 5, 3), 11, rad=.6)
     P('port', R(117, 14, 137, 19), .5, (16, 16, 20), rad=0, y=-4.9)                        # RIGHT side: port, charging handle, selector
     P('selector', [(85, 27), (112, 18.5), (116, 20.5), (114, 23), (89, 30)], .6, edge, rad=.3, y=-5.7)
-    P('charging handle', [(120, 16), (127, 15), (128, 19), (121, 20)], 2.2, edge, 12, rad=.8, y=-6.6)
+    P('charging handle', [(120, 16), (127, 15), (128, 19), (121, 20)], 6.4, edge, 12, rad=.8)
     for i, (x, v) in enumerate(((80, 30), (142, 26), (150, 24))): m.ball(f'rivet {i}', x, v, 5.3, 1.3, edge)    # LEFT side
     return m.export(erase=[([(84, 16), (119, 16), (119, 31), (84, 31)], (120, 28, 10, 3))])
 
@@ -170,7 +174,7 @@ def kaban():
     P('mag floor', [(119.5, 57), (136.5, 49), (138, 52), (121, 61)], 6.6, m.col(122, 56, 6, 3), 11, rad=.6)
     P('port', R(104, 15.5, 126, 20), .5, (16, 16, 20), rad=0, y=-5.1)                      # RIGHT side: port, handle, selector
     P('selector', [(83, 23), (112, 16.5), (116, 18), (86, 25.5)], .6, edge, rad=.3, y=-5.9)
-    P('charging handle', [(95, 15), (101, 14.5), (102, 18.5), (96, 19)], 2.6, edge, 12, rad=.9, y=-6.8)
+    P('charging handle', [(95, 15), (101, 14.5), (102, 18.5), (96, 19)], 6.6, edge, 12, rad=.9)
     for i, (x, v) in enumerate(((76, 22), (122, 23), (130, 20))): m.ball(f'rivet {i}', x, v, 5.5, 1.2, edge)    # LEFT side
     return m.export(erase=[([(82, 13), (122, 13), (122, 25), (82, 25)], (73, 20, 6, 3))])
 
@@ -197,9 +201,7 @@ def mosin():
     # the bolt, as far as the game's own cut piece: body, cocking knob, and the handle out to the RIGHT
     T('bolt', 72, 100, 13.6, 2.5, steel, 10); T('bolt collar', 84, 88, 13.6, 3.3, steel, 10); T('cocking knob', 67.5, 72.5, 13.6, 2.9, black, 10)
     # thick and dark under a light knob: a thin grey stem vanished at game size, and the knob seemed to float
-    P('bolt stem', [(83.5, 6.5), (89.5, 6.5), (89.5, 15), (83.5, 15)], 2.0, (62, 62, 68), 10, rad=.8, seg=2, y=-3.6)
-    P('bolt root', R(81.5, 11, 91.5, 16), 3.6, (52, 52, 58), 10, rad=1.2, seg=2)
-    m.ball('bolt knob', 86.5, 6.2, -5.0, 3.2, (150, 150, 156), 10)
+    P('bolt handle', [(81, 3), (92, 3), (92, 11), (88, 12), (88, 15), (84, 15), (84, 12), (81, 11)], 5.0, (150, 150, 156), 10)      # the knob and its stem, as drawn
     for x in (90, 188): m.ball(f'screw {x}', x, 20 if x > 100 else 22, 4.6, 1.2, steel)      # LEFT side
     return m.export()
 

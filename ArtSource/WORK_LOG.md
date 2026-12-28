@@ -9676,3 +9676,6 @@ Cause: barrels, cylinder and several parts were flat colour, not the drawing, an
 - Halden / Rinaldi revolver drums now leave the frame as the flat gun's do; Varga's only turns (loading gate revolver). Kaban-12 charging handle moves (shot, end of reload). Magazines are plain metal, not the grip's pixels.
 - From above, 2 px of each glove peeks out from under the gun (coordinator's call, Yan not asked).
 - Harness gun checks pass; frames dumped from the game code (LIVEDUMP, model3d/strip.py). Not run in Unity.
+
+## 2026-12-28 - the drawing-faced look on every hand-modelled gun (Yan: "can you apply the improvements to all of them?")
+ArtSource/weapons/model3d/live_skin.py: the hand-written part outlines now only say which part a pixel is and how thick; each part's outline is traced from the drawing and its sides wear it. Left-only pins and levers kept. The RK-12 is untouched (its own exporter). Removed the harness check that told left from right by triangle count (slabs are symmetric, so it could not); live_hand.py asserts it instead. Triangles per gun are now up to about 9000 (was 6300): watch frame time in Unity. Harness gun checks pass; not run in Unity.
