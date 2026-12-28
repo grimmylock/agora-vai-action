@@ -9703,3 +9703,6 @@ In live_rifles.py. Break actions turn their barrels on the flat gun's hinge, pum
 
 ## 2026-12-28 - live 3D heavy guns (6): every gun now has a model
 In live_rifles.py. Ammo boxes (Kobza, Corvan LMG, PL-74) are built in their own colours because the drawing has none; drum and pan are traced. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - live 3D guns: fixes off the preview sheets
+Trinta's frame between cylinder and barrels, a round Tambour drum, a dark Grom bolt handle, the battle rifle's carry handle in the right place, the Polovets' drawn ammo box on the Kobza, Corvan LMG and PL-74, and thin barrels shaded plain from above (they read as dashes). Harness gun checks pass; not run in Unity.

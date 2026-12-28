@@ -53,11 +53,16 @@ class Model:
                 if not long: break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
-            if tex and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
+            thin = s.raw[name][0] == 'tube' and s.raw[name][1]['r'] < 4.5 if name in s.raw else False      # the drawing wrapped round a thin barrel reads as dashes from above: plain shade there
+            if thin:      # its colour from the drawing inside its own box (the traced region can pick up a neighbour's)
+                a = s.raw[name][1]; px = A[max(0, int(a['v']-a['r'])):int(a['v']+a['r']), int(a['x0']):int(a['x1'])].reshape(-1, 4)
+                px = px[(px[:, 3] > 110) & (px[:, :3] @ np.array([.3, .59, .11]) > 30)][:, :3]
+                if len(px): col = np.median(px, 0).astype(float)
+            if tex and not thin and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
                 if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue
-                if tex and abs(n.y) > s.skin: tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
+                if tex and abs(n.y) > (.8 if thin else s.skin): tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
                 hi = 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
                 k = hi if n.z > .9 else (1+hi)/2 if n.z > .4 else .55 if n.z < -.85 else .72 if n.z < -.4 else .84 if abs(n.x) > .8 else 1.0
                 c = tuple(int(v) for v in np.clip(col*k+(8 if k > 1.2 else 0), 0, 255))
