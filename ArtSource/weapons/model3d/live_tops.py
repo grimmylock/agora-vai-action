@@ -19,6 +19,29 @@ TOPS = {
                     ('front sight', 160, 165, -.8, .8, 1.8), ('hammer', 16, 24, -1, 1, .7)],
 }
 
+def _slide(x0, x1, hw, port, rear, front):        # a self-loader from above: the port on the right, a notched rear sight, a bright front post
+    return [('slide', port, port+16, -hw+.6, -.6, HOLE), ('slide top', port, port+16, -2, -.4, HOLE), ('rear base', rear, rear+8, -.9, .9, HOLE), ('slide', rear, rear+8, -.9, .9, HOLE),
+            ('front blade', front, front+10, -1, 1, 1.9), ('slide', x1-6, x1, -hw, hw, LIT), ('slide', x0, x0+4, -hw, hw, .7)]
+
+def _gaps(part, x0, x1, step, w, y, k=DARK): return [(part, x, x+w, -y, y, k) for x in range(x0, x1, step)]
+
+TOPS.update({
+    'WaldenP9': _slide(4, 117, 5.8, 55, 8, 106), 'SR21Gadyuka': _slide(8, 108, 5.8, 52, 18, 96), 'Corvan57': _slide(4, 91, 4.8, 40, 9, 80), 'PSh18Pchela': _slide(6, 100, 5.4, 46, 18, 90),
+    'SteppeEagle': [('slide', 42, 60, -8, -3, HOLE), ('slide rib', 42, 60, -1, 1, .65), ('rear sight base', 27, 33, -1.2, 1.2, HOLE), ('front sight', 138, 146, -.7, .7, 1.9),
+                    ('barrel crown', 142, 148, -7, 7, LIT)] + _gaps('top rib', 92, 134, 10, 4, 1.4),
+    'BlackHarrier': [('slide', 44, 60, -5.4, -1, HOLE), ('slide', 17, 22, -6, 6, .7), ('rear sight', 22, 29, -.9, .9, HOLE), ('rib', 130, 136, -.8, .8, 1.8)] + _gaps('rib', 74, 128, 14, 7, 1.0),
+    'SperlingS96': [('barrel extension', 46, 66, -2.4, 2.4, HOLE), ('sight leaf', 28, 33, -.6, .6, HOLE), ('front sight', 112, 117, -.6, .6, 1.9), ('bolt', 16, 26, -1, 1, .7)],
+    'HaldenServiceRevolver': [('top strap', 50, 78, -.8, .8, DARK), ('front sight', 123, 132, -.8, .8, 1.8), ('barrel', 128, 135, -4, 4, LIT), ('recoil shield', 44, 50, -1, 1, HOLE)],
+    'RinaldiR6': [('top strap', 50, 88, -1, 1, DARK), ('red bead', 149, 153, -1, 1, 1.5)] + _gaps('upper shroud', 96, 150, 16, 10, 1.3),
+    'VargaRevolver': [('top strap', 60, 90, -.9, .9, DARK), ('front sight', 170, 179, -.8, .8, 1.8), ('barrel', 177, 184, -5.3, 5.3, LIT), ('recoil shield', 52, 58, -1, 1, HOLE)],
+    'Kaban12': [('receiver', 100, 126, -5, -2.4, HOLE), ('receiver', 70, 74, -5, 5, .6), ('front sight', 185, 188, -.8, .8, 1.8)] + _gaps('upper wood', 150, 170, 9, 4, 1.6),
+    'M91Trekhlineyka': [('rear sight leaf', 122, 127, -.6, .6, HOLE), ('receiver', 108, 132, -.8, .8, .6), ('front sight', 236, 240, -.6, .6, 1.8)],
+    'VosaVz62': [('receiver', 130, 150, -3, 3, HOLE), ('receiver', 92, 96, -6, 6, .7), ('receiver', 180, 184, -6, 6, LIT)],
+    'PPZZubr': _gaps('receiver', 86, 140, 18, 4, 5.6, LIT) + _gaps('handguard', 170, 206, 16, 8, 1.4) + [('rear sight', 144, 149, -.8, .8, HOLE), ('front sight', 216, 221, -.6, .6, 1.8)],
+    'CorvanHornet45': _gaps('upper', 100, 160, 10, 4, 3, .6) + [('upper', 86, 92, -1.2, 1.2, HOLE), ('upper', 195, 201, -1.2, 1.2, HOLE)],
+    'CorvanGnatPDW': _gaps('rail sights', 92, 166, 10, 4, 2.6, .55) + [('receiver', 120, 142, -5.6, -2.2, HOLE), ('rail sights', 84, 90, -.9, .9, HOLE)],
+})
+
 def band(g, name, bm, col, features):
     """(rgb picture, ymin, ymax) for the top of one part, as wide as the drawing"""
     W, H = g.W, g.H; A = g.A; on = A[..., 3] > 110

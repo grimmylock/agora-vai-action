@@ -288,3 +288,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - **Live 3D SMGs (2026-12-28, harness only):** LIVE 3D GUNS on, the five SMGs: looks like the drawing; magazine out and in on reload; handle moves (Wasp and Hornet: face left to see it); gun in the hands as before; a friend sees it; [PERF] lines with several around.
 - **RK-12 redo (2026-12-28, harness only):** LIVE 3D switch for the RK-12 on: looks like its drawing all round; hammer and trigger on a shot; drum out, brass out and back on reload. Better or worse than the old model? (old one can be put back).
 - **Painted gun tops (2026-12-28, harness only):** LIVE 3D GUNS on: RK-12, Halden .45, Wasp-9, VK-74 aimed straight down/up and diagonally: does the top read as part of the gun?
+- **3D guns, B look (2026-12-28, harness only):** LIVE 3D GUNS on: no black lines; do dark guns still read against dark armour and at night (Lighting High and Low)?

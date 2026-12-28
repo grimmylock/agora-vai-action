@@ -36,12 +36,15 @@ class Model:
         if not s.traced: s.skin = .3; skin(s)
         assert erase or any((a or {}).get('y', 0) > 0 for _, a in s.raw.values()), s.key + ': the left side would be a mirror of the right'
         g = s.g; W, H = g.W, g.H; A = g.A; on = A[..., 3] > 110
-        _, (iy, ix) = ndimage.distance_transform_edt(~on, return_indices=True); right = A[iy, ix][..., :3].copy()
+        # no black outline (Yan picked "B", 2026-12-28): the drawing's edge line takes a darker shade of the colour just inside it
+        line = on & (A[..., :3] @ np.array([.3, .59, .11]) < 35) & ndimage.binary_dilation(~on, iterations=2)
+        _, (iy, ix) = ndimage.distance_transform_edt(~(on & ~line), return_indices=True); soft = A[..., :3].copy(); soft[line] = (A[iy, ix][..., :3][line]*.66).astype(np.uint8)
+        _, (iy, ix) = ndimage.distance_transform_edt(~on, return_indices=True); right = soft[iy, ix].copy()
         left = right.copy()
         for poly, spot in erase:                       # right-only levers: the left side shows plain metal there
             m = Image.new('1', (W, H)); ImageDraw.Draw(m).polygon(poly, fill=1); m = np.array(m)
             left[m] = s.col(*spot)
-        dg = bpy.context.evaluated_depsgraph_get(); parts = []; swatches = []; bands = {}; feats = TOPS.get(s.key)
+        dg = bpy.context.evaluated_depsgraph_get(); parts = []; swatches = []; bands = {}; feats = TOPS.get(s.key, [])
         for name, o in g.parts.items():
             group, tex, col = s.meta[name]
             me = o.evaluated_get(dg).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); o.evaluated_get(dg).to_mesh_clear()
@@ -50,7 +53,7 @@ class Model:
                 if not long: break
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
-            if feats is not None and tex and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
+            if tex and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
                 if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue

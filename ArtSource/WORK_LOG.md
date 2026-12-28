@@ -9688,3 +9688,6 @@ live_export.py rewritten on live_hand.Model + live_skin: body, hammer, trigger, 
 
 ## 2026-12-28 - painted tops on four live guns (Yan: "the top of the weapons still look a bit underbaked"; also "still unsure on the black outline lines")
 live_tops.py: a picture per part for the faces seen from above (the drawing colour per column, lit ridge, darker edges, a few real features). RK-12, Halden .45, Wasp-9, VK-74 only. Outline A/B/C is a preview only (project files weapon_previews/real3d/tops_abc_*.png), nothing baked: waits for Yan pick. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - B on every 3D gun (Yan: "B")
+No black outline: the drawing edge line takes a darker shade (live_hand.export). Painted tops and a few real features on all 20 live guns (live_tops.py). The ordinary flat gun pictures are unchanged, so with LIVE 3D GUNS off the black lines are still there. Harness gun checks pass; not run in Unity.
