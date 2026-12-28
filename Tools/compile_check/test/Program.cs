@@ -5928,7 +5928,7 @@ static class Program {
       LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
       foreach (var (cat, key) in new[] { ("sidearm", "SteppeEagle"), ("assault", "VK74"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka") })
       {
-        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        if (!LiveGun.Has(key)) continue; bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
         float Sum(UnityEngine.Mesh m) => m.vertices.Sum(v => v.x + 3f * v.y);
         var rest = LiveGun.Get(key, false, 0, default, default, default);
         Check(rest.triangles.Length > 1500 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");

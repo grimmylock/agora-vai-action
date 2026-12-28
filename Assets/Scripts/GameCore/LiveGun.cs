@@ -9,7 +9,7 @@ namespace GameCore
     public static class LiveGun
     {
         public const string Key = "RK12Kuvalda";
-        public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka" };
+        public static readonly string[] Others = { };      // hand-modelled guns beside the RK-12; one goes in when its model is up to its standard
         public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
         static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
