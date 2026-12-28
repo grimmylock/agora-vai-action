@@ -3,6 +3,7 @@
 import math, numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from live_rifles import RIFLES
 
 DARK, HOLE, LIT, BRASS = .5, .28, 1.45, None
 # (part, x0, x1, y0, y1, k): that rectangle of the part's top is its own colour x k
@@ -41,6 +42,19 @@ TOPS.update({
     'CorvanHornet45': _gaps('upper', 100, 160, 10, 4, 3, .6) + [('upper', 86, 92, -1.2, 1.2, HOLE), ('upper', 195, 201, -1.2, 1.2, HOLE)],
     'CorvanGnatPDW': _gaps('rail sights', 92, 166, 10, 4, 2.6, .55) + [('receiver', 120, 142, -5.6, -2.2, HOLE), ('rail sights', 84, 90, -.9, .9, HOLE)],
 })
+
+# the rifles, from their own part boxes: port on the right of the receiver, notched rear sight, bright front post, vents on the handguard, ribs on an AK top cover, teeth on a rail
+for key, rows in RIFLES.items():
+    f = TOPS[key] = []
+    for name, what, *_ in rows:
+        kind, name = name.split(' ', 1)
+        if kind != 'b': continue
+        x0, _, x1, _ = what; n = x1-x0; mid = (x0+x1)//2
+        if name == 'receiver': f += [(name, mid, mid+n//4, -5, -2.4, HOLE)] + ([(name, x, x+4, -5.4, 5.4, LIT) for x in range(x0+10, mid-4, 13)] if key in ('VKS74U', 'VK103', 'VKM', 'NA94Yenisei') else [])
+        elif name == 'rear sight': f.append((name, mid-2, mid+2, -.8, .8, HOLE))
+        elif name == 'front sight': f.append((name, mid-1, mid+2, -.7, .7, 1.9))
+        elif name in ('handguard', 'wood', 'upper wood', 'forend'): f += [(name, x, x+5, -1.6, 1.6, HOLE if n < 40 else DARK) for x in range(x0+6, x1-8, 11)]
+        elif name in ('rail', 'carry rail', 'carry handle'): f += [(name, x, x+4, -3, 3, .6) for x in range(x0+4, x1-5, 9)]
 
 def band(g, name, bm, col, features):
     """(rgb picture, ymin, ymax) for the top of one part, as wide as the drawing"""

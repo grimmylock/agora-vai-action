@@ -1372,7 +1372,8 @@ namespace GameCore
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
         static readonly System.Collections.Generic.Dictionary<string, (float travel, bool shot)> LiveHandles = new System.Collections.Generic.Dictionary<string, (float, bool)>
-        { ["Kaban12"] = (14f, true), ["VosaVz62"] = (14f, true), ["PPZZubr"] = (16f, true), ["CorvanWasp9"] = (12f, false), ["CorvanHornet45"] = (12f, false), ["CorvanGnatPDW"] = (10f, false) };
+        { ["Kaban12"] = (14f, true), ["VosaVz62"] = (14f, true), ["PPZZubr"] = (16f, true), ["CorvanWasp9"] = (12f, false), ["CorvanHornet45"] = (12f, false), ["CorvanGnatPDW"] = (10f, false),
+          ["Smerch3"] = (12f, true), ["TS9Tishina"] = (12f, true), ["TR30"] = (12f, false), ["HaldenHR36K"] = (12f, false), ["BR86Bulldog"] = (12f, true), ["NA94Yenisei"] = (14f, true), ["CorvanBullpup"] = (12f, false) };
         LiveGun.Move Piece(SpriteRenderer r, string key, float rot, bool left, bool magazine)
         {
             if (_topK > 0f || _whole) return default;

@@ -8,7 +8,8 @@ from mathutils.geometry import tessellate_polygon
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-SHOWN_MAG = {'VK74', 'Kaban12', 'VosaVz62', 'PPZZubr', 'CorvanWasp9', 'CorvanHornet45', 'CorvanGnatPDW'}                        # their magazine is in the drawing; a pistol's is hidden in the grip and stays plain metal
+from live_rifles import RIFLES
+SHOWN_MAG = {*RIFLES, 'VK74', 'Kaban12', 'VosaVz62', 'PPZZubr', 'CorvanWasp9', 'CorvanHornet45', 'CorvanGnatPDW'}                        # their magazine is in the drawing; a pistol's is hidden in the grip and stays plain metal
 FLAT = re.compile('^chamber')                          # end faces seen only at an angle: kept plain
 
 def loops(mask):

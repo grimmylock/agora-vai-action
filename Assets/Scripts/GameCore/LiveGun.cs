@@ -11,7 +11,8 @@ namespace GameCore
         public const string Key = "RK12Kuvalda";
         public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka",      // hand-modelled, beside the RK-12
             "BlackHarrier", "PSh18Pchela", "WaldenP9", "Halden45Service", "SR21Gadyuka", "Corvan57", "SperlingS96", "HaldenServiceRevolver", "RinaldiR6", "VargaRevolver",
-            "VosaVz62", "PPZZubr", "CorvanWasp9", "CorvanHornet45", "CorvanGnatPDW" };
+            "VosaVz62", "PPZZubr", "CorvanWasp9", "CorvanHornet45", "CorvanGnatPDW",
+            "VKS74U", "VK103", "VK74Obelisk", "VKM", "Smerch3", "TS9Tishina", "TR30", "HaldenHR36K", "BR86Bulldog", "NA94Yenisei", "CorvanBullpup", "CorvanBattleRifle" };
         public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
         static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;

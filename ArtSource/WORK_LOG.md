@@ -9691,3 +9691,6 @@ live_tops.py: a picture per part for the faces seen from above (the drawing colo
 
 ## 2026-12-28 - B on every 3D gun (Yan: "B")
 No black outline: the drawing edge line takes a darker shade (live_hand.export). Painted tops and a few real features on all 20 live guns (live_tops.py). The ordinary flat gun pictures are unchanged, so with LIVE 3D GUNS off the black lines are still there. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - live 3D assault rifles (12)
+live_rifles.py, B look and painted tops. Magazines out and in on reload, triggers, charging handles. VK-74 was already done. Harness gun checks pass; not run in Unity.
