@@ -6195,14 +6195,14 @@ static class Program {
     try {
       UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.TextAsset) && q.StartsWith("Models/") && System.IO.File.Exists("../../Assets/Resources/" + q + ".bytes") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + q + ".bytes") } : hook0?.Invoke(q, t);
       foreach (string key in LiveGun.Blades.Where(k => WeaponDatabase.Categories["melee"].ContainsKey(k) && HeldPoseMath.StyleOf(k) != HeldPoseMath.Style.Verger)) {
-        var drawn = new List<float>(); var real_ = new List<float>(); float lead = 1f, step = 0f; int bad = 0, cuts = 0, n = 0, acting = 0, seen = 0; string at = ""; float L = LiveGun.Head(key).tip * 16f;
+        var drawn = new List<float>(); var real_ = new List<float>(); float lead = 1f, step = 0f, above = 99f; int bad = 0, cuts = 0, n = 0, acting = 0, seen = 0; string at = ""; float L = LiveGun.Head(key).tip * 16f;
         foreach (float deg in new[] { 0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f }) foreach (string mode in new[] { "combo", "held" }) {
           var hits = new[] { new List<float>(), new List<float>() }; DuelPose.V was = default; bool had = false; Player friend = null; DuelPose his = null; float sent = -9f;
           foreach (bool real in new[] { false, true }) { LiveGun.On = real; bool struck = false; float swung = -99f;
             SuitRun(key, deg, mode, (p, d, t) => {
               float now = Melee.T; var c = Melee.ChargeOf(p); if (c.SwungAt != swung && c.SwungAt > 0f) { swung = c.SwungAt; hits[real ? 1 : 0].Add(t + swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime - now); struck = false; } if (!real) return; n++;
               if (float.IsNaN(d.Now.H.x + d.Now.D.x + d.Now.F.z) || Math.Abs(DuelPose.V.Dot(d.Now.D, d.Now.F)) > 0.02f || Math.Abs(DuelPose.V.Dot(d.Now.D, d.Now.D) - 1f) > 0.02f) bad++;
-              float blow = swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime; if (deg == 0f && mode == "combo" && !d.Spins && now >= blow - 1e-4f && now < blow + 1f / 60f - 1e-4f) { var (ox, _) = d.Offset(now); drawn.Add((d.Now.H.x + d.Now.D.x * L) / 16f + ox); real_.Add(Melee.Shape(p.EquippedWeapon, c.Move, p).reach); }
+              float blow = swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime; if (deg == 90f && now >= blow - 1e-4f && now < blow + HeldPoseMath.Follow - 0.01f && c.Move % DuelPose.Moves(d.Who) == (d.Who == DuelPose.Knife ? 1 : 0)) above = Math.Min(above, d.Now.H.y + d.Now.D.y * L); if (deg == 0f && mode == "combo" && !d.Spins && now >= blow - 1e-4f && now < blow + 1f / 60f - 1e-4f) { var (ox, _) = d.Offset(now); drawn.Add((d.Now.H.x + d.Now.D.x * L) / 16f + ox); real_.Add(Melee.Shape(p.EquippedWeapon, c.Move, p).reach); }
               if (had) { var u = d.Now.H - was; float s = MathF.Sqrt(u.x * u.x + u.y * u.y); if (s > step) { step = s; at = FormattableString.Invariant($"{deg} {mode} {t:0.00}"); } } was = d.Now.H; had = true;
               if (d.Striking(now, 0f) && d.Striking(now, 0.004f) && !d.Spins) { cuts++; var a = d.At(now - 0.004f); var b = d.At(now); if (now < swung + HeldPoseMath.WindUp + HeldPoseMath.ChopTime) { var v = (b.H + b.D * L) - (a.H + a.D * L); float l = MathF.Sqrt(DuelPose.V.Dot(v, v)); if (l > 0.6f && HeldPoseMath.StyleOf(key) != HeldPoseMath.Style.Knife && now > swung + HeldPoseMath.WindUp + 0.03f) lead = Math.Min(lead, DuelPose.V.Dot(v, b.F) / l); } }
               if (friend == null) { friend = Player.Join(); friend.EquippedWeapon = p.EquippedWeapon; his = new DuelPose { Who = d.Who }; }
@@ -6211,7 +6211,7 @@ static class Program {
             }); Net.Reset(); }
           Check(hits[0].Count > 0 && hits[0].Count == hits[1].Count && hits[0].Zip(hits[1], (x, y) => Math.Abs(x - y)).Max() < 0.001f, $"3D swings, {key} {deg} {mode}: every blow lands at the moment it did ({hits[1].Count})");
         }
-        Console.WriteLine(FormattableString.Invariant($"SWING {key}: edge leads {lead:0.00}, reach drawn {string.Join(" ", drawn.Select(v => v.ToString("0.0")))} of {string.Join(" ", real_.Select(v => v.ToString("0.0")))} tiles, hand's largest step {step:0.0} px ({at}), {cuts} strike frames, friend {seen}/{acting}"));
+        Console.WriteLine(FormattableString.Invariant($"SWING {key}: edge leads {lead:0.00}, reach drawn {string.Join(" ", drawn.Select(v => v.ToString("0.0")))} of {string.Join(" ", real_.Select(v => v.ToString("0.0")))} tiles, hand's largest step {step:0.0} px ({at}), {cuts} strike frames, friend {seen}/{acting}, aimed up its tip stays {above - 16f:0.0} px above his head")); Check(above > 18f, $"3D swings, {key}: aimed up, the chop's head stays in sight above his own from the blow to the end of the follow-through ({above - 16f:0.0} px)");
         Check(bad == 0 && cuts > 40 && lead > 0.6f && Math.Abs(seen - acting) < acting / 8, $"3D swings, {key}: the edge leads ({lead:0.00}), a friend sees them ({seen} of {acting} frames), {bad} bad poses");
       }
       { // the real view: the model and the band are drawn, the flat ghosts are not, and drawing it costs little

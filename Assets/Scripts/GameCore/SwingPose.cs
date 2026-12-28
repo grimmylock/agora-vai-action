@@ -10,19 +10,19 @@ namespace GameCore
         public bool Real;                     // set by the view (and the harness): this frame's weapon is a live model
         static bool _free;                    // inside a Real pose nothing is turned back toward the camera (Seen)
         /// <summary>One swing: a circle tilted `Tilt` degrees from upright toward his right (`Deep` when he faces us or away: the plain arc would show only the weapon's edge), run from Co (90 = straight up, 180 = behind him, 0 = ahead) through Hit to Fo; the edge leads along it. Roll: how far the head lies open at the start, turned true on the way.
-        /// The hand's places: right of him, ahead, height (character pixels). Up: how much higher it ends when aimed away from us, where a low blow would hide behind him. High: how much less far back it goes when aimed at us, where it would point away behind his head.</summary>
+        /// The hand's places: right of him, ahead, height (character pixels). Up: how much higher it lands and ends when aimed away from us, where a low blow would hide behind him (the head stays above his own). High: how much less far back it goes when aimed at us, where it would point away behind his head.</summary>
         sealed class Arc { public float Tilt, Deep, Co, Hit, Fo, Roll, Up, High, Hold; public V From, Top, At, Out; }
         static readonly Arc[] HeavyArcs = {
-            new Arc { Tilt = 0, Deep = 50, Co = 212, Hit = -24, Fo = -80, Roll = 55, Up = 36, High = 47, Hold = 0.03f, From = new V(4.5f, -2.5f, 13.5f), Top = new V(2.5f, 2f, 18f), At = new V(0.5f, 7f, 7f), Out = new V(-2.5f, 5.5f, 4.5f) },      // over the right shoulder, down past the left hip
+            new Arc { Tilt = 0, Deep = 50, Co = 212, Hit = -24, Fo = -80, Roll = 55, Up = 48, High = 47, Hold = 0.03f, From = new V(4.5f, -2.5f, 13.5f), Top = new V(2.5f, 2f, 18f), At = new V(0.5f, 7f, 7f), Out = new V(-2.5f, 5.5f, 4.5f) },      // over the right shoulder, down past the left hip
             new Arc { Tilt = -76, Deep = -72, Co = 205, Hit = 0, Fo = -112, Roll = 30, Up = 0, From = new V(-5f, -1f, 9.5f), Top = new V(-3f, 6f, 9f), At = new V(1f, 7.5f, 7.5f), Out = new V(5.5f, 2.5f, 8f) },                            // back the other way, level, from the left
             new Arc { Tilt = 150, Deep = 128, Co = 150, Hit = 10, Fo = -88, Roll = 25, Up = 0, From = new V(5f, -2f, 5f), Top = new V(4f, 4f, 3.5f), At = new V(1f, 7.5f, 8.5f), Out = new V(-3f, 3.5f, 15f) },                              // from low on the right, up through him
             null };                                                                                                                                                                                                          // the whirl: Spun, with nothing held back
         static readonly Arc[] ChopArcs = {
-            new Arc { Tilt = 0, Deep = 50, Co = 196, Hit = -22, Fo = -74, Roll = 45, Up = 34, High = 46, Hold = 0.025f, From = new V(5f, -2f, 13.5f), Top = new V(4f, 3f, 17f), At = new V(1.5f, 8f, 7.5f), Out = new V(-1.5f, 6f, 5f) },
+            new Arc { Tilt = 0, Deep = 50, Co = 196, Hit = -22, Fo = -74, Roll = 45, Up = 46, High = 46, Hold = 0.025f, From = new V(5f, -2f, 13.5f), Top = new V(4f, 3f, 17f), At = new V(1.5f, 8f, 7.5f), Out = new V(-1.5f, 6f, 5f) },
             new Arc { Tilt = -78, Deep = -74, Co = 190, Hit = 0, Fo = -100, Roll = 25, Up = 0, From = new V(-3.5f, 1f, 9f), Top = new V(-1f, 7f, 9f), At = new V(2.5f, 8f, 8f), Out = new V(7f, 2f, 8.5f) } };
         static readonly Arc[] KnifeArcs = {
             null,                                                                                                                                                                                                            // the stab: Thrust
-            new Arc { Tilt = 4, Deep = 58, Co = 165, Hit = -18, Fo = -65, Roll = 20, Up = 30, High = 35, From = new V(5.5f, 0f, 14f), Top = new V(4f, 5f, 14f), At = new V(1f, 9f, 8f), Out = new V(-3.5f, 6f, 5.5f) },
+            new Arc { Tilt = 4, Deep = 58, Co = 165, Hit = -18, Fo = -65, Roll = 20, Up = 46, High = 35, From = new V(5.5f, 0f, 14f), Top = new V(4f, 5f, 14f), At = new V(1f, 9f, 8f), Out = new V(-3.5f, 6f, 5.5f) },
             new Arc { Tilt = 150, Deep = 126, Co = 120, Hit = 5, Fo = -80, Roll = 20, Up = 0, From = new V(6f, 0.5f, 4.5f), Top = new V(4f, 6f, 4f), At = new V(1f, 9f, 9f), Out = new V(-3f, 5f, 13.5f) } };
         Arc ArcOf(int p) => (Who == Heavy ? HeavyArcs : Who == Chop ? ChopArcs : KnifeArcs)[p];
 
@@ -39,9 +39,9 @@ namespace GameCore
         /// <summary>0 = cocked (a little below: drawn further back), 1 = the blow, 2 = through.</summary>
         Pose Swept(Arc a, float u)
         {
-            float up = a.Up * Mathf.Max(0f, _dy), hit = a.Hit + up, co = a.Co - a.High * Mathf.Max(0f, -_dy), th = u < 1f ? co + (hit - co) * u : hit + (a.Fo + up - hit) * (u - 1f), c = Mathf.Cos(th * Mathf.Deg2Rad), s = Mathf.Sin(th * Mathf.Deg2Rad), ti = (a.Tilt + (a.Deep - a.Tilt) * Sm((Mathf.Abs(_dy) - 0.75f) / 0.22f)) * Mathf.Deg2Rad, tc = Mathf.Cos(ti), ts = Mathf.Sin(ti);
+            float far = a.Up > 0f ? Mathf.Clamp01(_dy * 1.25f) : 0f, hit = a.Hit + a.Up * far, fo = Mathf.Lerp(a.Fo, a.Hit + a.Up - 22f, far), co = a.Co - a.High * Mathf.Max(0f, -_dy), th = u < 1f ? co + (hit - co) * u : hit + (fo - hit) * (u - 1f), c = Mathf.Cos(th * Mathf.Deg2Rad), s = Mathf.Sin(th * Mathf.Deg2Rad), ti = (a.Tilt + (a.Deep - a.Tilt) * Sm((Mathf.Abs(_dy) - 0.75f) / 0.22f)) * Mathf.Deg2Rad, tc = Mathf.Cos(ti), ts = Mathf.Sin(ti);
             float h = Mathf.Clamp01(u); h = Mathf.Pow(h, 0.8f); float q = 1f - h; var hand = u < 1f ? a.From * (q * q) + a.Top * (2f * q * h) + a.At * (h * h) : a.At + (a.Out - a.At) * (u - 1f);      // the hands go first, the head whips after
-            return Placed(hand, new V(s * ts, c, s * tc), new V(-c * ts, s, -c * tc), a.Roll * (1f - Sm(u / 0.55f)));
+            hand.z += far * (u < 1f ? 3f * h : 3f + 2.5f * (u - 1f)); return Placed(hand, new V(s * ts, c, s * tc), new V(-c * ts, s, -c * tc), a.Roll * (1f - Sm(u / 0.55f)));
         }
         /// <summary>The knife's stab: drawn back beside him, driven straight out with a turn of the wrist.</summary>
         Pose Thrust(float u)
