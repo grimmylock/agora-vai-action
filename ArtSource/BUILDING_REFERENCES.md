@@ -61,3 +61,10 @@ Text searches, thin: DTIC report ADA146814 (blast doors are set in reinforced co
 - Every pool of light has a lamp: caged bulkhead lamps on the wall, one cable stapled from lamp to lamp, going into the concrete at the door.
 - The corridor is held up: steel ribs on the face between the lamps, timber cribs where the plan has props.
 - Loose things stand on something: precast blocks on sleepers; portable floodlights on their own generator.
+
+## The Medic's House, Bonfire Village (2026-12-28, for the Blender version)
+Sources: general knowledge plus the handoff's list; the text search gave nothing on the furniture and no photo could be opened, so if Yan has pictures they take priority.
+- A village medical post run by one person: whitewash over plaster or brick, oil paint to shoulder height (it can be scrubbed), wooden casements with a half curtain and a pot plant, a step and a small plate over the door.
+- Inside: one working wall (glass-fronted cabinet, files, supply chest, sink, fridge), a few beds on the other side, the middle kept clear. Small floor tiles or painted boards.
+- Every item says what it is for: bottles behind glass, a tap over the basin, sheets on the beds. A cross is white on olive or green on white.
+- What the game shows: the plan's floor (`k`) is white kitchen tile and today's render does draw it.
