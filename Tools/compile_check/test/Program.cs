@@ -5938,7 +5938,7 @@ static class Program {
     var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
     { // 2026-12-28 (live RK-12 test): the model reads, poses and turns; off by default; a friend gets the switch
       var h0 = UnityEngine.Resources.Hook; float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
-      Check(!LiveGun.On, "Live RK-12: off by default");
+      Check(LiveGun.On, "Live RK-12: on by default");
       UnityEngine.Resources.Hook = (path, type) => type == typeof(UnityEngine.TextAsset) && path.StartsWith("Models/") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + path + ".bytes") } : h0?.Invoke(path, type);
       Check(LiveGun.Ready, "Live RK-12: the model loads");
       float Muzzle(UnityEngine.Mesh m, bool max) => max ? m.vertices.Max(v => v.x) : m.vertices.Min(v => v.x);
@@ -6008,6 +6008,13 @@ static class Program {
         var sh = new LiveGun.Shape(); float Tip(LiveGun.Top t) => LiveGun.Get("PSh18Pchela", false, 18, 0, default, default, default, 0, t, sh).vertices.Max(v => v.x);
         float flat = Tip(default); Check(Tip(new LiveGun.Top { Step = 8, Up = true, Muzzle = 1f, Width = 0f }) > flat * 1.2f, "Live guns seen from above: the front stretches to the picture's muzzle");
       }
+      {      // the fine gloves: smaller than the old ones, and the pump hand rests under the pump without creeping frame by frame
+        var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey("RangerP8")).Key, "RangerP8"); var held = new HeldWeaponView(new UnityEngine.GameObject("g").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        var hand = (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField("_support", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        float At(bool fine) { HeldWeaponView.FineGloves = fine; for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); } return hand.transform.localPosition.y; }
+        float old = At(false), low = At(true), again = At(true);
+        Check(Math.Abs(old - low - 2.5f / 32f) < 0.01f && Math.Abs(again - low) < 0.01f, $"Gloves: the pump hand sits lower with the fine ones, and stays there ({old:0.000} {low:0.000} {again:0.000})");
+      }
       foreach (var key in new[] { "TrintaEDoze", "MorgueTorch" })      // no from-above picture: aimed up or down the model keeps its side, as the flat one does (on edge it read as loose bits)
       {
         var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("s").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
@@ -6015,7 +6022,7 @@ static class Program {
           var v = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh.vertices; return v.Max(q => q.y) - v.Min(q => q.y); }
         float side = Wide(3f, 0f); Check(Wide(0f, 3f) > side * 0.9f && Wide(0f, -3f) > side * 0.9f, $"Live {key}: aimed up and down it stays on its side");
       }
-      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
+      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back"); LiveGun.On = true;
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
     { // 2026-12-28 (Yan: smooth the raise from the lowered gun to the aim): no part jumps on the way up
@@ -6116,7 +6123,7 @@ static class Program {
           var c = Melee.ChargeOf(u); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = u, MeleeCharge = c }; Weapon wa = W("melee", a), wb = W("melee", b); c.Move = move; c.SwungAt = 900.02f;
           try { for (float t = 0f; t < 1.1f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; if (t > at && t - 1f / 60f <= at && move == 3) { c.SwingFrom = UnityEngine.Time.time; } hv.Show(t < at ? wa : wb, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); } }
           catch (Exception e) { thrown++; if (first == "") first = $"{(live ? "3D " : "")}{(who == 1 ? "soldier" : who == 2 ? "friend" : "player")} {a} to {b}, swing {move} at {at}: {e.GetType().Name}"; } } }
-    } finally { LiveGun.On = false; UnityEngine.Resources.Hook = hook0; SuitPose.On = on0; Rt.On = false; Rt.Reset(); Melee.Reset(); WeaponArt.ResetCaches(); }
+    } finally { LiveGun.On = true; UnityEngine.Resources.Hook = hook0; SuitPose.On = on0; Rt.On = false; Rt.Reset(); Melee.Reset(); WeaponArt.ResetCaches(); }
     Check(pairs > 200 && thrown == 0, $"New moves: any melee weapon changed for any other mid-swing ({pairs} pairs, {thrown} errors {first})");
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
@@ -6248,17 +6255,17 @@ static class Program {
       for (int m = 0; m < DuelPose.Moves(who); m++) { float t0 = now + 0.1f, hit = t0 + (m % 2 == 0 ? 0.9f : 0.35f); bool swung = false; c.Move = pc.Move = m; pc.SwungAt = now;
         for (float e = now + 2f; now < e; now += dt) { if (now >= t0 && !swung) c.SwingFrom = t0; if (now >= hit - 0.1f && !swung) { swung = true; c.SwingFrom = -1f; c.SwungAt = hit - HeldPoseMath.WindUp - HeldPoseMath.ChopTime; } if (live) { pl.Update(pc, deg, float.NaN, now, dt); if (pl.Striking(now, 0f)) pl.At(now); }
           d.Update(c, deg, now < hit ? hit - now : float.NaN, now, dt); var p = d.Now; var g = d.Striking(now, 0.01f) ? d.At(now - 0.01f) : p; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, g.D.x, g.D.y, d.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(v); s = s * 31 + d.BodyKey(); } } }
-    LiveGun.On = false; return s;
+    LiveGun.On = true; return s;
   }
   /// <summary>Every pose a boss strikes in every move, host and friend, as one number: the same on two builds = nothing of his changed (command `bossposes`).</summary>
   static long BossPoses(Boss.Def def, bool live) {
     GameServices.Grid ??= new TacticalGridSystem(); GameServices.Combat ??= new CombatResolver(); GameServices.AnomalyTrigger ??= new AnomalyTriggerService(); NewMovesRun = true; LiveGun.On = live; long s = 17;
     foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f }) { UnityEngine.Random.InitState(11); DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) { var p = q.Now; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, q.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(MathF.Round(v, 3) + 0f); s = s * 31 + q.BodyKey(); } }, 0.2f); }
-    LiveGun.On = false; return s;
+    LiveGun.On = true; return s;
   }
   /// <summary>2026-12-28: the live weapons' own swings (SwingPose.cs): the blow at the same moment, the edge leading, the head never through the floor, a friend sees them, and no boss touched.</summary>
   static void SwingChecks() {
-    Check(!LiveGun.On, "3D swings: off with the live weapons, which are off by default"); bool on0 = SuitPose.On; var hook0 = UnityEngine.Resources.Hook;
+    Check(LiveGun.On, "3D swings: on with the live weapons, which are on by default"); bool on0 = SuitPose.On; var hook0 = UnityEngine.Resources.Hook;
     try {
       UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.TextAsset) && q.StartsWith("Models/") && System.IO.File.Exists("../../Assets/Resources/" + q + ".bytes") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + q + ".bytes") } : hook0?.Invoke(q, t);
       foreach (string key in LiveGun.Blades.Where(k => WeaponDatabase.Categories["melee"].ContainsKey(k) && HeldPoseMath.StyleOf(k) != HeldPoseMath.Style.Verger)) {
@@ -6307,7 +6314,7 @@ static class Program {
       }
       // no boss is touched, by the switch or by what a player did just before
       foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) { long off = PosesOf(def, false), on = PosesOf(def, true); Check(off == on, $"3D swings: {def.Name}'s poses and timing are the same with a player's 3D swing drawn between his frames"); }      // (whole fights, against another build: the command bossposes)
-    } finally { LiveGun.On = false; SuitPose.On = on0; UnityEngine.Resources.Hook = hook0; WeaponArt.ResetCaches(); Net.Reset(); }
+    } finally { LiveGun.On = true; SuitPose.On = on0; UnityEngine.Resources.Hook = hook0; WeaponArt.ResetCaches(); Net.Reset(); }
   }
   static void DuelPoseChecks() {
     foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend

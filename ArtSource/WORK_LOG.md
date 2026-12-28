@@ -9766,3 +9766,6 @@ In ca9c2e90 the line stretching a gun to the flat picture's muzzle ended up insi
 
 ## 2026-12-28 - Live 3D: Trinta e Doze and torch up and down (side branch)
 In Unity both broke into thin loose bits aimed up or down. They have no painted from-above picture, so the flat version keeps their side view; the model was still rolled onto its edge. Those two no longer roll. Harness topchecks only, not run in Unity.
+
+## 2026-12-28 - Live 3D weapons on by default, finer gloves (side branch)
+Yan: "3d on by default, im unsure on the hands, add version 2 like you said for now but we'll revisit it later". `LiveGun.On` starts true (Testing Ground switch and the co-op bit unchanged). Gloves: version 2 (twice as fine, a quarter smaller, edge a darker shade instead of black) for every hand, colours unchanged; the pump hand sits 2.5/32 tile lower (RangerP8, BayouPump, Hound13; side view only). The bare-hand version of the fine glove is new, Yan has only seen the holding one. To go back: `HeldWeaponView.FineGloves = false`. Full harness: only the known chance failure (density probe). Not run in Unity.
