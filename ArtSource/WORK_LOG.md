@@ -9700,3 +9700,6 @@ live_rifles.py, B look. Levers swing on the flat lever's hinge (HeldWeapon.ShowL
 
 ## 2026-12-28 - live 3D shotguns (12)
 In live_rifles.py. Break actions turn their barrels on the flat gun's hinge, pumps and lever follow the flat pieces, Trinta/Karusel/Tambour have a turning cylinder. Fixed: the loading hand's shell was hidden whenever a 3D gun was shown (HeldWeapon.ShowLive switched _shell off). Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - live 3D heavy guns (6): every gun now has a model
+In live_rifles.py. Ammo boxes (Kobza, Corvan LMG, PL-74) are built in their own colours because the drawing has none; drum and pan are traced. Harness gun checks pass; not run in Unity.
