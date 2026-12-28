@@ -1,3 +1,6 @@
+import numpy as np
+from scipy import ndimage
+from live_skin import slab
 # The first three melee weapons (2026-12-28, Yan: "and melee?"), the guns' method: rough polygons say which part a pixel is and how thick, live_skin.py traces the outline off the drawing.
 # Drawing pixels of weapon_<key>_hd.png. Blades stay thin (Yan), heads and hafts have real thickness.
 from live_lib import R
@@ -32,6 +35,7 @@ MELEE = {
 # the two boss weapons the players never carry (2026-12-28): the Verger's scythe and the Visor's longer knife
 MELEE['VergerScythe'] = [('butt cap', R(1, 29, 4, 35), 2.3), ('haft', R(3, 30, 58, 34), 1.7), ('spur', R(31, 34, 33, 39), 1.2), ('collar', R(57, 29, 65, 36), 2.7),
                          ('blade', [(32, 4), (38, 5), (45, 8), (52, 11), (58, 17), (64, 24), (68, 30), (65, 31), (57, 31), (55, 24), (50, 18), (44, 11), (37, 6)], .6)]
+MELEE['KingHammer'] = []
 MELEE['VisorKnife'] = [(n, [(x+9 if x >= 54 else x, v) for x, v in p], hw) for n, p, hw in MELEE['SerratedTrenchKnife']]
 PLACE = dict(VisorKnife=(2.86, (5, 4.5)), VergerScythe=(2, (7, 15)))      # as make_duel_art.py places them
 ROUND = {'WoodenBaseballBat': (1, 62, 16)}      # turned on a lathe: the drawing's own outline all the way round
@@ -40,7 +44,19 @@ ROUND_PINS = dict(VergerScythe=(33, 32, 2.2), VisorKnife=(15, 14.5, 1.8), Spetsn
                   WoodenBaseballBat=(9, 16, 2.6), Hammer=(54, 16, 3.4), TacticalHatchet=(22, 13, 1.7), BarbedWireBat=(9, 16, 2.1))
 RIVET = dict(FireAxe=(25, 16.5, 1.8), Sledgehammer=(56, 15, 5.0), HuntingKnife=(16, 16, 1.8))      # a pin on the LEFT side only: the two sides are not mirrors
 
+def king_hammer(Model):
+    """the Scrap King's new-moves hammer, built as today's baked one is (make_duel_art.py): head 13 px thick, round haft, the drawing's black line kept and a black rim round it, so his wind-ups read"""
+    m = Model('KingHammer', 1.94, (5, 8)); m.traced = True; m.ink = True
+    on = m.g.A[..., 3] > 110; rgb = m.g.A[..., :3].astype(int); xs = np.arange(on.shape[1])[None, :]
+    for name, mask, hw in (('haft', on & (xs < 49), 3.4), ('head', on & (xs >= 49), 6.5)):
+        px = rgb[mask & (rgb.sum(2) >= 90)]; m.g.add(name, slab(m.g, mask, hw), (80, 80, 80)); m.meta[name] = (0, True, np.median(px, 0))
+        o = m.g.add(name+' rim', slab(m.g, ndimage.binary_dilation(mask), hw+1), (20, 22, 23)); o.data.flip_normals()      # inside out: only its far side shows, as a rim
+        m.meta[name+' rim'] = (0, False, np.array((20, 22, 23), float))
+    m.ball('left rivet', 56, 15, 6.5, 1.0, (150, 150, 158))
+    return m.export()
+
 def build(Model, key):
+    if key == 'KingHammer': return king_hammer(Model)
     m = Model(key, *(PLACE.get(key) or placing(key)))
     for name, poly, hw in MELEE[key]: m.prism(name, poly, hw, None, 0, True, .6)
     if key == 'BarbedWireBat':      # the drawing's black line round the barbs would read as a thick band of wire: cut it, the barbs stay

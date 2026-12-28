@@ -7,7 +7,7 @@ import os, tempfile
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../Assets/Resources/Sprites/Weapons/'); TMP=tempfile.mkdtemp()+'/'
 lin=lambda c: tuple(((v/255)/12.92 if v/255<=.04045 else (((v/255)+.055)/1.055)**2.4) for v in c)
 def R(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
-ART={'VisorKnife': os.path.join(os.path.dirname(os.path.abspath(__file__)),'../hand/visor_knife_long.png')}      # his own longer blade in the new moves
+ART={'KingHammer': os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../Assets/Resources/Sprites/Weapons/weapon_Sledgehammer_hd.png'), 'VisorKnife': os.path.join(os.path.dirname(os.path.abspath(__file__)),'../hand/visor_knife_long.png')}      # his own longer blade in the new moves
 class Gun:
     def __init__(s,key):
         art=Image.open(ART.get(key) or ROOT+f'weapon_{key}_hd.png').convert('RGBA'); s.art=art; s.A=np.array(art); s.W,s.H=art.size; s.CX,s.CY=s.W/2,s.H/2

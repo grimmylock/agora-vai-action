@@ -17,11 +17,11 @@ namespace GameCore
             "Obrez66", "HaldenLeverShotgun", "Hound13", "TrintaEDoze", "RangerP8", "Karusel5", "MorgueTorch", "BayouPump", "Sever34", "Tambour12", "SP14Warden", "Sayan12",
             "PL62Kobza", "CorvanLMG", "RL44", "PL74", "PL74PPolovets", "PL74PPolovetsZulu" };
         /// <summary>The melee weapons modelled so far (2026-12-28, the first three, on trial).</summary>
-        public const string VisorKnife = "VisorKnife";      // his longer blade in the new moves
+        public const string VisorKnife = "VisorKnife", KingHammerNew = "KingHammer";      // the King's new-moves hammer: thick head, black rim, as the baked one      // his longer blade in the new moves
         public static readonly string[] Blades = { "FireAxe", "Sledgehammer", "HuntingKnife", "SpetsnazSwitchblade", "SteppeMachete", "SerratedTrenchKnife",
             "ObeliskRitualBlade", "Hatchet", "WoodenBaseballBat", "Hammer", "BarbedWireBat", "TacticalHatchet", "VergerScythe" };
-        public static bool Has(string key) => key == Key || key == VisorKnife || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
-        static float PixelsPerTile(string key) => key == "VergerScythe" ? 32f * 2f / 1.4f : key == VisorKnife ? 32f * 2.86f / 1.15f : 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
+        public static bool Has(string key) => key == Key || key == VisorKnife || key == KingHammerNew || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
+        static float PixelsPerTile(string key) => key == "VergerScythe" ? 32f * 2f / 1.4f : key == VisorKnife ? 32f * 2.86f / 1.15f : key == KingHammerNew ? 32f * 1.94f / 1.15f : 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
 
         /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
