@@ -195,8 +195,10 @@ def mosin():
     P('trigger', [(73, 28), (75.5, 28), (75, 31), (76.5, 32.5), (74.5, 33), (73, 31)], 1.0, steel, 2, rad=.3)
     # the bolt, as far as the game's own cut piece: body, cocking knob, and the handle out to the RIGHT
     T('bolt', 72, 100, 13.6, 2.5, steel, 10); T('bolt collar', 84, 88, 13.6, 3.3, steel, 10); T('cocking knob', 67.5, 72.5, 13.6, 2.9, black, 10)
-    P('bolt stem', [(85.2, 7), (87.8, 7), (87.8, 13), (85.2, 13)], 1.3, steel, 10, rad=.6, seg=2, y=-3.6)
-    m.ball('bolt knob', 86.8, 6.6, -5.2, 2.5, m.col(86, 5, 3, 3), 10)
+    # thick and dark under a light knob: a thin grey stem vanished at game size, and the knob seemed to float
+    P('bolt stem', [(83.5, 6.5), (89.5, 6.5), (89.5, 15), (83.5, 15)], 2.0, (62, 62, 68), 10, rad=.8, seg=2, y=-3.6)
+    P('bolt root', R(81.5, 11, 91.5, 16), 3.6, (52, 52, 58), 10, rad=1.2, seg=2)
+    m.ball('bolt knob', 86.5, 6.2, -5.0, 3.2, (150, 150, 156), 10)
     for x in (90, 188): m.ball(f'screw {x}', x, 20 if x > 100 else 22, 4.6, 1.2, steel)      # LEFT side
     return m.export()
 
