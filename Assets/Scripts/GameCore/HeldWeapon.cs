@@ -1330,7 +1330,7 @@ namespace GameCore
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
         MeshFilter _liveMesh; MeshRenderer _live;
         /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
-        void ShowLive(Weapon weapon, bool visible)
+        void ShowLive(Weapon weapon, bool visible, Vector3? aim)
         {
             bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))
                 && !_gun2.gameObject.activeSelf && LiveGun.Loaded(WeaponArt.Identify(weapon.Db).Item2);
@@ -1343,16 +1343,22 @@ namespace GameCore
                 _liveMesh = go.AddComponent<MeshFilter>(); _live = go.AddComponent<MeshRenderer>();
             }
             var key = WeaponArt.Identify(weapon.Db).Item2;
-            float rot = _gun.transform.localEulerAngles.z, sin = Mathf.Sin(rot * Mathf.Deg2Rad), since = Time.time - _shotAt;
+            float rot = _gun.transform.localEulerAngles.z, since = Time.time - _shotAt;
+            // the roll to the top view follows where he AIMS, not the gun's own tilt: a revolver tipped muzzle-up to reload still shows its side (and its drum swinging out)
+            Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
             int roll = Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)), hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
             _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
             if (key != LiveGun.Key)
             {
-                var mag = Piece(_magHd, key, rot, left, true); bool drum = LiveGun.Revolver(key);      // a revolver's flat cylinder slides out of its window; the model's swings out on its crane
-                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, Piece(_mag, key, rot, left, false), mag, Piece(_part2, key, rot, left, false),
-                    drum ? turn : 0, drum ? Mathf.RoundToInt(6f * Mathf.Clamp01(Mathf.Sqrt(mag.X * mag.X + mag.Y * mag.Y) / (2f * WeaponArt.Density(key)))) : 0);
+                bool drum = LiveGun.Revolver(key); var mag = Piece(_magHd, key, rot, left, !drum);      // a revolver's cylinder goes where the flat gun's goes (never "gone")
+                var handle = Piece(_part2, key, rot, left, false); float rr = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
+                if (key == "Kaban12" && _topK <= 0f && !_whole)      // the flat drawing has no loose handle; the real gun's runs back with a shot and is dragged after a new magazine
+                    handle = new LiveGun.Move { X = (short)Mathf.RoundToInt(-14f * Mathf.Max(WeaponArt.PartPhase("slide", since), rr >= 0f && rr < 1f ? WeaponArt.ChargeRack(rr) : 0f)) };
+                if (drum && rr >= 0f && rr < 1f && WeaponArt.Cylinder("sidearm", key).cyl == null) turn = (int)(rr * 24f) % 4;      // no swing-out cylinder (Varga): it is turned round at the loading gate
+                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, Piece(_mag, key, rot, left, false), mag, handle,
+                    drum ? turn : 0);
                 return;
             }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
@@ -1390,16 +1396,18 @@ namespace GameCore
                 var r = i == 0 ? _grip : _support; if (!r.gameObject.activeSelf || i == 1 && _gun2.gameObject.activeSelf) continue;
                 var tf = r.transform; Vector3 had = tf.localPosition, to = On(i == 1, false); float far = Vector3.Distance(had, gun);
                 if (_topK > 0f)
-                    to = Vector3.Lerp(to, gun + along * (Vector3.Dot(On(false, false) - gun, along) - (i == 0 ? 0f : -TopStack / 16f)), _topK);
+                    to = Vector3.Lerp(to, gun + along * (Vector3.Dot(On(false, false) - gun, along) - (i == 0 ? 0f : -TopStack / 16f)) + Peek(i, along), _topK);
                 else if (i == 1 && swing > 0 && Vector3.Distance(had, On(true, true)) < 0.2f) to = On(true, true);
                 else if (far > 0.12f) continue;
                 tf.localPosition = to;
             }
         }
+        static Vector3 Peek(int hand, Vector3 along) => new Vector3(-along.y, along.x, 0f) * ((hand == 0 ? -TopPeek : TopPeek) / 16f);
+        const float TopPeek = 2f;            // px each glove sticks out from under the gun, seen from above
         const float TopStack = 0.8f;         // px the second hand of a pistol sits ahead of the first, seen from above
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
-            ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible);
+            ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible, aimAt.HasValue ? aimAt.Value - unitPos : (Vector3?)null);
         }
         void ShowMixed(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
@@ -1512,8 +1520,8 @@ namespace GameCore
             {
                 var r = i == 0 ? _grip : _support; var from = i == 0 ? g0 : g1;
                 if (over) { r.gameObject.SetActive(true); r.sprite = HandSprite(armor, true); r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2); r.transform.localRotation = Quaternion.identity; }
-                // (Yan, 2026-12-28: "the hand being side by side with the weapon ... is a bit weird"): both on the gun's own line - a pistol's hands stacked at the grip, a long gun's other hand out under the handguard
-                if (r.gameObject.activeSelf) r.transform.localPosition = Vector3.Lerp(from, grip + along * (i == 0 ? 0f : small ? TopStack : t[o + 3]), k);
+                // (Yan, 2026-12-28: "the hand being side by side with the weapon ... is a bit weird"): both on the gun's own line - a pistol's hands stacked at the grip, a long gun's other hand out under the handguard; a sliver of each glove peeks out, or the gun seems to float
+                if (r.gameObject.activeSelf) r.transform.localPosition = Vector3.Lerp(from, grip + along * (i == 0 ? 0f : small ? TopStack : t[o + 3]) + Peek(i, along), k);
             }
         }
 

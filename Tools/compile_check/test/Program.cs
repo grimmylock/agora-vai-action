@@ -5922,7 +5922,7 @@ static class Program {
         var g = ((UnityEngine.SpriteRenderer)F("_gun")).transform.localPosition;
         (float along, float side) At(string f) { var at = ((UnityEngine.SpriteRenderer)F(f)).transform.localPosition; return ((at.x - g.x) * cos + (at.y - g.y) * sin, (at.y - g.y) * cos - (at.x - g.x) * sin); }
         var (a0, s0) = At("_grip"); var (a1, s1) = At("_support");
-        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) < 0.02f && Math.Abs(s1) < 0.02f && Math.Abs(a0 - a1) < 0.09f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
+        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) < 0.14f && Math.Abs(s1) < 0.14f && Math.Abs(a0 - a1) < 0.09f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
       }
       Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim; straight up and down stacked under the gun " + string.Join("; ", off));
       LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
@@ -5934,12 +5934,23 @@ static class Program {
         Check(rest.triangles.Length > 1500 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");
         Check(LiveGun.Get(key, true, 0, 0, default, default, default).triangles.Length != rest.triangles.Length, $"Live {key}: its left side is its own, not a mirror");
         Check(LiveGun.Get(key, false, 0, 4, default, default, default).vertices.Sum(v => v.x + v.y) != rest.vertices.Sum(v => v.x + v.y), $"Live {key}: the trigger or hammer moves");
-        Check(Sum(LiveGun.Revolver(key) ? LiveGun.Get(key, false, 0, 0, default, default, default, 1, 6) : LiveGun.Get(key, false, 0, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, default)) != Sum(rest), $"Live {key}: its slide, bolt, magazine or cylinder moves");
+        Check(Sum(LiveGun.Revolver(key) ? LiveGun.Get(key, false, 0, 0, default, new LiveGun.Move { X = -8, Y = 12 }, default) : LiveGun.Get(key, false, 0, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, default)) != Sum(rest), $"Live {key}: its slide, bolt, magazine or cylinder moves");
         var gun = W(cat, key); var held = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
         T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
         void Frame() { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); }
         Frame(); held.StartReload(WeaponFeel.For(gun.Db), 5, 1f); for (int i = 0; i < 90; i++) Frame(); held.Recoil(WeaponFeel.For(gun.Db), 1f); for (int i = 0; i < 90; i++) Frame();
         Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
+      }
+      if (Environment.GetEnvironmentVariable("LIVEDUMP") is string dir) foreach (var key in LiveGun.Others)
+      {
+        var gun = W(key == "VK74" ? "assault" : key == "Kaban12" ? "shotgun" : key == "M91Trekhlineyka" ? "sniper" : "sidearm", key); var held = new HeldWeaponView(new UnityEngine.GameObject("d").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        var lines = new System.Collections.Generic.List<string>(); int n = 0;
+        void Frame(string tag, int every) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); if (every > 0 && n++ % every == 0) { var me = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh; lines.Add(tag + " " + string.Join(";", me.vertices.Select((v, i) => FormattableString.Invariant($"{v.x:0.#####},{v.y:0.#####},{me.uv[i].x:0.#####},{me.uv[i].y:0.#####}")))); } }
+        for (int i = 0; i < 30; i++) Frame("rest", 0); Frame("rest", 1);
+        held.Recoil(WeaponFeel.For(gun.Db), 1f); n = 0; for (int i = 0; i < 16; i++) Frame("shot", 3);
+        for (int i = 0; i < 60; i++) Frame("rest", 0);
+        held.StartReload(WeaponFeel.For(gun.Db), 0, 2f); n = 0; for (int i = 0; i < 120; i++) Frame("reload", 6);
+        System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, key + ".txt"), lines);
       }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;

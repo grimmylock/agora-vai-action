@@ -9670,3 +9670,9 @@ Ten guns hand-modelled from their drawings (ArtSource/weapons/model3d/live_pisto
 
 ## 2026-12-28 - Halden .45, Black Harrier, Varga redone (Yan: "bugged barrel", "lost some of the detail")
 Cause: barrels, cylinder and several parts were flat colour, not the drawing, and outlines were rough. Now every part is traced on the drawing and wears it on the sides, bevels and round parts included (live_hand.py Model.skin). Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - moving parts on every live 3D gun (Yan: "make sure the parts are movable")
+- A revolver reloading no longer rolls to its top view (the roll follows the aim, not the gun's own tilt: the RK-12 too).
+- Halden / Rinaldi revolver drums now leave the frame as the flat gun's do; Varga's only turns (loading gate revolver). Kaban-12 charging handle moves (shot, end of reload). Magazines are plain metal, not the grip's pixels.
+- From above, 2 px of each glove peeks out from under the gun (coordinator's call, Yan not asked).
+- Harness gun checks pass; frames dumped from the game code (LIVEDUMP, model3d/strip.py). Not run in Unity.

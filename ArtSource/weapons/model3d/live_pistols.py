@@ -61,7 +61,7 @@ def skinned(Model, key, dense, grip):
     """2026-12-28 (Yan: "bugged barrel", "lost some of the detail"): every part traced on the drawing's own outline and wearing the drawing, not a flat colour"""
     m = Model(key, dense, grip); m.skin = .3
     def S(name, poly, hw, group=0, rad=1.6, seg=2, at=(20, 20)):
-        m.prism(name, poly, hw, m.col(*at), group, True, rad, seg)
+        m.prism(name, poly, hw, m.col(*at), group, group != 11, rad, seg)      # a magazine leaves the gun: plain metal, not the grip's pixels
     return m, S
 
 def harrier(Model):

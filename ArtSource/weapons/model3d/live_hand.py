@@ -170,7 +170,7 @@ def kaban():
     P('mag floor', [(119.5, 57), (136.5, 49), (138, 52), (121, 61)], 6.6, m.col(122, 56, 6, 3), 11, rad=.6)
     P('port', R(104, 15.5, 126, 20), .5, (16, 16, 20), rad=0, y=-5.1)                      # RIGHT side: port, handle, selector
     P('selector', [(83, 23), (112, 16.5), (116, 18), (86, 25.5)], .6, edge, rad=.3, y=-5.9)
-    P('charging handle', [(95, 15), (101, 14.5), (102, 18.5), (96, 19)], 2.6, edge, 0, rad=.9, y=-6.8)
+    P('charging handle', [(95, 15), (101, 14.5), (102, 18.5), (96, 19)], 2.6, edge, 12, rad=.9, y=-6.8)
     for i, (x, v) in enumerate(((76, 22), (122, 23), (130, 20))): m.ball(f'rivet {i}', x, v, 5.5, 1.2, edge)    # LEFT side
     return m.export(erase=[([(82, 13), (122, 13), (122, 25), (82, 25)], (73, 20, 6, 3))])
 

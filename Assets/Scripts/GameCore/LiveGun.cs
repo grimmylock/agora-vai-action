@@ -80,9 +80,9 @@ namespace GameCore
         }
 
         /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
-        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0, int swing = 0)
-            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * swing))), part, mag, handle, left, roll, hammer, turn, swing, 0, false);
-        /// <summary>It has a cylinder that turns and swings out (the file gives its axis).</summary>
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0)
+            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * turn)), part, mag, handle, left, roll, hammer, turn, 0, 0, false);
+        /// <summary>It has a cylinder (the file gives its axis): it turns, and on a reload goes where the flat gun's cylinder goes.</summary>
         public static bool Revolver(string key) => Loaded(key) && For(key).Piv[4] != 0f;
 
         static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
@@ -94,14 +94,15 @@ namespace GameCore
             foreach (var p in model.Parts)
             {
                 if (empty && p.Group == 4) continue;
-                var move = p.Group == 10 ? part : p.Group == 11 ? mag : p.Group == 12 ? handle : default;
+                bool slides = p.Group >= 10 || p.Group == 3 && key != Key;      // the RK-12 swings its drum on its crane instead
+                var move = p.Group == 10 ? part : p.Group == 11 || slides && p.Group == 3 ? mag : p.Group == 12 ? handle : default;
                 if (move.Gone) continue;
                 float turned = move.Turn * 5f * Mathf.Deg2Rad, cos = Mathf.Cos(turned), sin = Mathf.Sin(turned);
                 for (int i = 0; i < p.V.Length; i += 3)
                 {
                     var a = Pose(p.V[i], p.Group, left, roll, hammer, turn, swing, eject); var b = Pose(p.V[i + 1], p.Group, left, roll, hammer, turn, swing, eject); var c = Pose(p.V[i + 2], p.Group, left, roll, hammer, turn, swing, eject);
                     if ((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z) <= 0f) continue;                   // turned away from the camera
-                    if (p.Group >= 10) { a = Slid(a); b = Slid(b); c = Slid(c); }
+                    if (slides) { a = Slid(a); b = Slid(b); c = Slid(c); }
                     pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[i + 2]); pos.Add(b); uv.Add(p.U[i + 1]);  // clockwise on screen = Unity's front
                     depth.Add(-(a.y + b.y + c.y));
                 }
