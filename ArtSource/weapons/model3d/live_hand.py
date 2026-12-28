@@ -14,7 +14,7 @@ class Model:
     def __init__(s, key, dense, grip):
         setup(); s.key = key; s.g = Gun(key); s.gx, s.gy = grip[0]*dense, grip[1]*dense
         s.raw = {}; s.traced = False      # traced: its outlines are already the drawing's own (live_pistols' skinned ones)
-        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
+        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None; s.ink = False; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
         # drum: (axis, crane) drawing heights of a revolver's cylinder
     def col(s, x, y, w=4, h=3): return s.g.colour(R(x, y, x+w, y+h))       # the drawing's colour round a spot
     def _done(s, name, group, tex, col): s.meta[name] = (group, tex, np.array(col, float))
@@ -51,7 +51,7 @@ class Model:
         assert erase or any((a or {}).get('y', 0) > 0 for _, a in s.raw.values()), s.key + ': the left side would be a mirror of the right'
         g = s.g; W, H = g.W, g.H; A = g.A; on = A[..., 3] > 110
         # no black outline (Yan picked "B", 2026-12-28): the drawing's edge line takes a darker shade of the colour just inside it
-        line = on & (A[..., :3] @ np.array([.3, .59, .11]) < 35) & ndimage.binary_dilation(~on, iterations=2)
+        line = (not s.ink) & on & (A[..., :3] @ np.array([.3, .59, .11]) < 35) & ndimage.binary_dilation(~on, iterations=2)
         _, (iy, ix) = ndimage.distance_transform_edt(~(on & ~line), return_indices=True); soft = A[..., :3].copy(); soft[line] = (A[iy, ix][..., :3][line]*.66).astype(np.uint8)
         _, (iy, ix) = ndimage.distance_transform_edt(~on, return_indices=True); right = soft[iy, ix].copy()
         left = right.copy()
@@ -72,13 +72,14 @@ class Model:
                 a = s.raw[name][1]; px = A[max(0, int(a['v']-a['r'])):int(a['v']+a['r']), int(a['x0']):int(a['x1'])].reshape(-1, 4)
                 px = px[(px[:, 3] > 110) & (px[:, :3] @ np.array([.3, .59, .11]) > 30)][:, :3]
                 if len(px): col = np.median(px, 0).astype(float)
-            if tex and not thin and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
+            if tex and not thin and not s.ink and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
                 if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue
                 if tex and abs(n.y) > (.8 if thin else .08 if name in s.raw and s.raw[name][0] == 'lathe' else s.skin): tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
-                hi = 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
+                hi = 1.0 if s.ink else 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
                 k = hi if n.z > .9 else (1+hi)/2 if n.z > .4 else .55 if n.z < -.85 else .72 if n.z < -.4 else .84 if abs(n.x) > .8 else 1.0
+                if s.ink: k = 1.0 if name.endswith(' rim') else .7
                 c = tuple(int(v) for v in np.clip(col*k+(8 if k > 1.2 else 0), 0, 255))
                 if c not in swatches: swatches.append(c)
                 tris.append(([v.co.copy() for v in f.verts], swatches.index(c)))

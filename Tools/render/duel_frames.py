@@ -20,7 +20,7 @@ def glove(who):
             if c != '.': im.putpixel((x, y), (*col[c], 255))
     return im.resize((5 * S, 4 * S), Image.NEAREST)
 
-MODEL = {'king': ('Sledgehammer', 32 * 1.94 / 1.15), 'verger': ('VergerScythe', 32 * 2 / 1.4), 'visor': ('VisorKnife', 32 * 2.86 / 1.15)}      # key, model px per tile (LiveGun.PixelsPerTile)
+MODEL = {'king': ('KingHammer', 32 * 1.94 / 1.15), 'verger': ('VergerScythe', 32 * 2 / 1.4), 'visor': ('VisorKnife', 32 * 2.86 / 1.15)}      # key, model px per tile (LiveGun.PixelsPerTile)
 
 def model(who, f, size, at):
     """the live 3D weapon in the frame's pose, as LiveGun.Swung draws it for a duel pose: turned in space, back faces gone, far first"""

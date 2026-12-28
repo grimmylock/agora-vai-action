@@ -1329,7 +1329,7 @@ namespace GameCore
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
         MeshFilter _liveMesh; MeshRenderer _live; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
-        string LiveKey(Weapon w) => _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.Visor ? LiveGun.VisorKnife : WeaponArt.Identify(w.Db).Item2;
+        string LiveKey(Weapon w) => _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.Visor ? LiveGun.VisorKnife : _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.King ? LiveGun.KingHammerNew : WeaponArt.Identify(w.Db).Item2;
         /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
         void ShowLive(Weapon weapon, bool visible, Vector3? aim)
         {
