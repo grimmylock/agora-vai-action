@@ -1,7 +1,7 @@
 // 2026-12-26 (Yan: "the new scrap king and verger animations and 'model' are what i want for the player"): the same way of moving for ordinary people. The weapon is posed in 3D by DuelPose, with the people's own three
 // strings of swings (HeldPoseMath.Moves: knife, one-handed, two-handed) at the game's own times; the weapon's picture is the one everybody holds, turned in space (no baked sheet: every melee weapon works); the body is
 // the suit he wears, whichever it is, its head and chest moved as whole pieces over his own standing or walking legs (no arms, nothing stretched, no crouching or lunging legs).
-// Off unless the Testing Ground's "new moves" is on (SuitPose.On; a joined friend gets the host's choice with the players' block of the snapshot). View only: hits, reach and timing are Melee.cs's, untouched.
+// On by default since 2026-12-28; the Testing Ground's "new moves" turns them off (SuitPose.On; a joined friend gets the host's choice with the players' block of the snapshot). View only: hits, reach and timing are Melee.cs's, untouched.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -241,8 +241,8 @@ namespace GameCore
 
     public static class SuitPose
     {
-        /// <summary>Everybody's new moves on this machine: the Testing Ground's switch, or what the host sent.</summary>
-        public static bool On;
+        /// <summary>Everybody's new moves on this machine: on by default (Yan, 2026-12-28), the Testing Ground's switch turns them off, a friend gets what the host sent.</summary>
+        public static bool On = true;
         /// <summary>One player's swing for the snapshot: 1 winding up, 2 swung, 4 lifted to throw, 8 just thrown, 16 guard up, 32 knocked aside, 128 new moves on; which swing; how long ago (10 ms). Without it a friend's swing was never seen.</summary>
         public static void Write(System.IO.BinaryWriter w, Player p)
         {
@@ -257,7 +257,7 @@ namespace GameCore
             LiveGun.On = (move & 128) != 0; move &= 127; if (move != (c.Move & 127)) c.From = -1f; c.Move = move; bool wind = (bits & 1) != 0, lift = (bits & 4) != 0; c.SwingFrom = wind ? Keep(c.SwingFrom) : -1f; c.ThrowFrom = lift ? Keep(c.ThrowFrom) : -1f;
             if ((bits & 2) != 0) c.SwungAt = Keep(c.SwungAt); if ((bits & 8) != 0) c.ThrewAt = Keep(c.ThrewAt); if ((bits & 16) != 0 && now - c.GuardAt > 0.5f) c.GuardAt = now; if ((bits & 32) != 0 && now - c.BrokenAt > 0.5f) c.BrokenAt = now;
         }
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = false; TopGuns = true; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = true; TopGuns = true; }
         /// <summary>2026-12-27: guns aimed straight down or up are seen from above (HeldWeaponView.ShowTop). Testing Ground switch; sent to a friend with On.</summary>
         public static bool TopGuns { get => _topGuns; set { if (value == _topGuns) return; _topGuns = value; WeaponArt.ResetCaches(); } }   // (the held pictures change with it)
         static bool _topGuns = true;   // on by default: Yan picked v2 (2026-12-27)

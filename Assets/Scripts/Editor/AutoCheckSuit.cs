@@ -46,7 +46,7 @@ public static partial class AutoCheck
                 SuitSheet("suit_soldier_" + key, cells); try { TestingGround.Clear(); } catch { }
             }
         }
-        finally { PlayerController.TestInput = null; PlayerController.TestAt = null; SuitPose.On = false; Time.captureDeltaTime = dt0; }
+        finally { PlayerController.TestInput = null; PlayerController.TestAt = null; SuitPose.On = true; Time.captureDeltaTime = dt0; }
     }
 
     // Every other action, through the real controls where there are some. who = whom the camera follows; wide = 9 x 7.5 tiles instead of 3 x 2.5.

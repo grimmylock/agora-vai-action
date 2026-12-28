@@ -214,7 +214,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] Flashlight (all maps): cone 30% wider; your own character is a bit lit with it on, not a halo; Lighting Low still looks right.
 - [ ] Elder Gaunt rake: warning reads as a splitting, glowing crack in all directions; no flat rows under the bone shards.
 
-- [ ] **Your own new moves, 2026-12-26** (harness only until the Unity recording passes): Testing Ground > Humans tab > "YOUR MOVES": NEW / TODAY'S. Off by default, everything else unchanged.
+- [ ] **Your own new moves, 2026-12-26** (harness only until the Unity recording passes): Testing Ground > Humans tab > "NEW MOVES": NEW / TODAY'S. ON by default since 2026-12-28 (Yan), for you and the ordinary soldiers.
   - [ ] Every melee weapon: click string, held swing, throw, guard, in all directions, standing and walking. Is the blade's edge in front, does the overhead go over the head when you aim up and down?
   - [ ] Every long gun: raise, bursts, reload. Aimed down it sits at his side. Is the kick too much or too little?
   - [ ] Does what the blade touches match what gets hit? (Reach is unchanged; the hands are drawn nearer the body.)
@@ -296,3 +296,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - **3D gun animation fixes (2026-12-28, harness only):** LIVE 3D GUNS on: pump back on Ranger P8, Bayou, Hound-13 leaves a plain grey tube, nothing stays in front; VK-74 family charging handle visible on each shot; on a reload the new magazine passes in front of the grip (both facings), then seats behind.
 - **3D melee trial (2026-12-28, harness only):** LIVE 3D WEAPONS on, fire axe, sledgehammer, hunting knife: follows every swing with NEW MOVES on and off, edge leads as with the flat picture, flips when facing left, no hitch on the first swings, a friend sees it. Thrown/stuck ones are still flat.
 - **Tambour drum arm (2026-12-28, harness only):** LIVE 3D WEAPONS on, reload the Tambour-12: the drum hangs from an arm under the frame and the barrel stays joined to the gun.
+- **NEW MOVES on by default (2026-12-28, harness only):** start or load a normal game without visiting the Testing Ground: you and the soldiers move the new way. The switch still turns it off. Watch: soldiers wind up 0.4 s before a grenade, a smoke can now flies before it opens, [PERF] with many soldiers. **[2P]** a friend sees the same, also after the host turns it off.

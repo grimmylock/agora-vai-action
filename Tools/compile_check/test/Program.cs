@@ -5837,7 +5837,7 @@ static class Program {
       Check(maxLen <= 1280, $"New moves: the biggest packet is {maxLen} bytes of 1280");
       long b0 = GC.GetAllocatedBytesForCurrentThread(); int key = 0; for (int i = 0; i < 6000; i++) key += SuitAct.Get((Rt.Act)(1 + i % 17), i % 100 / 100f, i % 50 / 30f, i * 7 % 360, 1f, i % 2 == 0, 0, i * 0.016f, 0f, null).Body;
       long per = (GC.GetAllocatedBytesForCurrentThread() - b0) / 6000; Check(per < 16, $"New moves, the acts: {per} bytes of garbage a man a frame");
-    } finally { SuitPose.On = false; Net.Reset(); Rt.On = false; Rt.Reset(); Body.Reset(); Explosions.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.Sneaking = false; Trim(); }
+    } finally { SuitPose.On = true; Net.Reset(); Rt.On = false; Rt.Reset(); Body.Reset(); Explosions.Reset(); Melee.Reset(); EncounterState.Enemies.Clear(); CombatFx.Pending.Clear(); p.ArmedThrowable = null; p.Sneaking = false; Trim(); }
   }
   static void SuitFacing() {      // 2026-12-27 (Yan: "looking up-left and up-right is inverted"): whatever part of the face shows is on the side he aims at, in eight directions, standing, with a gun and swinging
     var face = new UnityEngine.Color32(200, 150, 110, 255); var hair = new UnityEngine.Color32(90, 60, 30, 255); var ink = new UnityEngine.Color32(20, 22, 23, 255); var hook = UnityEngine.Resources.Hook; var caches = typeof(UnitSprites).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); var bodies = typeof(SuitBody).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -5880,8 +5880,8 @@ static class Program {
     Check(missing.Count == 0, $"Guns from above: every gun has its picture and table row (missing: {string.Join(", ", missing)})");
     var p = Arena(out int px, out int py); var friend = Player.Join();
     try {
-      foreach (bool on in new[] { true, false }) { SuitPose.TopGuns = on; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.TopGuns = !on; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); Check(SuitPose.TopGuns == on && !SuitPose.On, $"Guns from above: a friend gets the host's switch ({on})"); }
-    } finally { SuitPose.TopGuns = true; SuitPose.On = false; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+      foreach (bool on in new[] { true, false }) { SuitPose.On = false; SuitPose.TopGuns = on; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.TopGuns = !on; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); Check(SuitPose.TopGuns == on && !SuitPose.On, $"Guns from above: a friend gets the host's switch ({on})"); }
+    } finally { SuitPose.TopGuns = true; SuitPose.On = true; Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
     TopGunView();
   }
   static void TopGunView() {      // the view itself: the renderers HeldWeaponView sets (a first Unity run showed the gun at half size, 2026-12-27)
@@ -6050,12 +6050,12 @@ static class Program {
           Check(side0 && MathF.Abs(g0.x) < 0.2f && reloadStep < 0.16f, $"Smooth turning, {key}: a reload goes to the side view and back without a jump ({reloadStep:0.00} tiles a frame at most, side during it: {side0}, after {g0.x:0.00})");
           Check(gunStep < 0.14f && handStep < 0.19f && muzzleStep < 0.2f && pictures > 10, $"Smooth turning, {key}{(moves ? " (new moves)" : "")}: no jump in a full circle (largest step per degree: gun {gunStep:0.00}, hand {handStep:0.00}, muzzle {muzzleStep:0.00} tiles; {pictures} pictures)");
         }
-        SuitPose.On = false;
+        SuitPose.On = true;
       }
     } finally { UnityEngine.Resources.Hook = hook; SuitPose.TopGuns = false; SuitPose.TopGuns = true; }   // (empties the caches this check filled)
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
-    Check(!SuitPose.On, "New moves for the players: off by default");
+    Check(SuitPose.On, "New moves for the players and soldiers: on by default");
     SuitFacing();
     foreach (string key in new[] { "FireAxe", "Hatchet", "HuntingKnife" }) foreach (string mode in new[] { "combo", "throw", "guard" }) {      // a friend's machine, fed only by the players' block (20 a second), shows the same swings
       Player friend = null; DuelPose his = null; float worst = 0f, sent = -9f, low = 99f; int acting = 0, seen = 0, bad = 0;
@@ -6064,7 +6064,7 @@ static class Program {
         if (t - sent >= 0.05f) { sent = t; SuitPose.On = true; Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; SuitPose.On = false; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge); if (!SuitPose.On) bad++; }
         his.Update(Melee.ChargeOf(friend), 0f, float.NaN, Melee.T, 1f / 60f); if (d.Acting) acting++; if (his.Acting) seen++; if (d.Now.H.x * 0f != 0f || Math.Abs(d.Now.D.x * d.Now.D.x + d.Now.D.y * d.Now.D.y + d.Now.D.z * d.Now.D.z - 1f) > 0.02f) bad++; low = Math.Min(low, d.Now.H.y);
       });
-      SuitPose.On = false; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
+      SuitPose.On = true; Net.Reset(); Check(acting > 20 && Math.Abs(seen - acting) <= 14 && bad == 0 && low > 0f, $"New moves, {key} {mode}: a friend sees them too ({seen} of {acting} frames), {bad} bad poses, hand never under the ground ({low:0.0} px)");
     }
     { // an ordinary soldier's swing on a joined friend's machine: the "melee" event starts the same swing
       var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Melee.Reset(); UnityEngine.Time.time = 900f; var link = new FakeLink();
@@ -6099,7 +6099,7 @@ static class Program {
             if (mv.Ragdolled(u) && want != null && hv.GunSprite == want) died++; else bad += $" {how}: ragdoll {mv.Ragdolled(u)}, weapon {(want == null ? "no art" : hv.GunSprite == null ? "none" : "wrong")};";
           } catch (Exception ex) { bad += $" {how}: {ex.GetType().Name};"; }
         }
-      } finally { UnityEngine.Resources.Hook = hook; GameConstants.Gore = gore; SuitPose.On = false; Rt.On = false; Rt.Reset(); Melee.Reset(); }
+      } finally { UnityEngine.Resources.Hook = hook; GameConstants.Gore = gore; SuitPose.On = true; Rt.On = false; Rt.Reset(); Melee.Reset(); }
       Check(died == 24 && swings == 12, $"New moves: a player or soldier who dies at rest or mid-swing falls and drops his own weapon ({died} of 24, {swings} mid-swing){bad}");
     }
     ActChecks();
