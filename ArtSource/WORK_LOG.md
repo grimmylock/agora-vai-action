@@ -9369,10 +9369,24 @@ Yan: "The trees need to be redone remember, even the one on the image has a gap 
 
 ## Trees 2: tall trees fade from further (2026-12-25)
 The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, so a tree rooted further down hid you unfaded (also true of the old pines). `UpdateFades` now looks as far as the tallest fading sprite on the map; each sprite's own rectangle still decides, so short ones don't fade. NOT run in Unity.
+- 2026-12-25 (prop check, Yan: "check all the props from the game to match them all"): 235 standing families listed by use (139 match, 57 small fix, 39 redraw; sheets in project files prop_check/). Batch 1: bush, redbush (bush shapes, autumn tone) and brush redrawn, 16 each, spread by tile. Renders only, not seen in Unity. Harness: 3 failures, all from the hound commit.
+- 2026-12-25 (props batch 2, no PC: Yan was gaming): sandbags, log barricades and chain-link fence redrawn in code at double density (props_runs.py), same footprints, 16 each. Renders only.
+- 2026-12-25: Yan OK'd the soft bushes without the thick outline. Office and morgue props toned down (props_polish.py). Tried the same code shading on the code-drawn small-fix props: barely a difference, so they stay as they were until they can be drawn.
+- 2026-12-25 (props batch 3, Gemini): debris and reeds (16 each), 16 pillars, and tank, bus, burnt carrier, flat wagon, bus stop (4 each). Vehicles are drawn at an angle and stand taller than the old flat boxes; footprints unchanged. Harness: only the 3 hound-commit failures.
+- 2026-12-25 (props batch 4, Gemini): vehicles redrawn facing straight (the angled ones did not match what blocks); concrete barriers and block walls redrawn, 16 each way, corners composed. North-south barriers were drawn pointed: far end trimmed square in cut.py.
+- 2026-12-25 (props batch 5, code): heating line, floor pipe and pipe stack redrawn at double density (props_runs.py).
+- 2026-12-25 (props batch 6): street lamps redrawn (3 drawings). Tried and left old: fountain (tiles side by side, one basin per tile would repeat), culvert (old headwall with water reads better), boom barrier (new art too low in one tile).
 
+## Trees 3: yellow trees (2026-12-25)
+Yan: the new pines look better; yellow trees next. Six airy yellow trees by Gemini (chat "Yellow Tree Sprites", no credits): `gem_pl/cut_yellow.py`, `props_leaf_gem.py`. They share the "tree" family with six of the old code-drawn green/rust drawings (14 in all, all swaying); "tree" joined `WorldArt.SpreadProps`. Birches, green and red leafy trees still to redraw. NOT run in Unity.
 ## Trees 2b: fade that doesn't add up, and doesn't snap (2026-12-25)
 Unity check of 72b83d1e: in the densest forest 19 canopies at 22 % each were nearly solid, and trees snapped. Now all layers over one unit add up to at most 35 %, alpha moves over about 0.25 s, and a tree only fades if its picture (not just its rectangle) is over the unit. NOT run in Unity.
 
+### Trees 4 (2026-12-25): birches, green and red leafy trees
+- Gemini sheets (birch, green, red), cut by `ArtSource/world/gem_pl/cut_sheet.py`. "tree" is now 18 drawings (6 yellow, 6 birch, 6 green, by turns), "redtree" 14 (7 and mirrors, now in `WorldArt.SpreadProps`); the code-drawn ones are no longer used by these two. Same wind frames as the pines; loose leaf specks removed; red toned to a darker rust.
+- Coordinator tuning after d1fd532d: greener greens, red at the old trees' brightness (`_tune`, RED_DIM and GREEN_SHIFT in props_leaf_gem.py; `git checkout d1fd532d -- ArtSource/world/props_leaf_gem.py` and pack to restore). Red ground left as it is. Colours only; harness not re-run.
+- Not run in Unity, not merged; waits for Yan's yes. The solid red forest-core ground (`redfoliage`) was not redrawn.
+- Trees 5: Unity check of b3f53923 passed, but deep in the forest the player stayed a dim shape. While trees or walls cover you or a co-op friend, the body picture is now drawn again on top, unlit, at 55 % (`TacticalGridView.XRay`). Not for enemies; the fade itself is unchanged. Not run in Unity.
 ### Duel poses, after the first Unity check (2026-12-25)
 
 ce4f4a54 passed the Unity check (no console errors); recordings: boss_rework/duel_poses/unity_ce4f4a54. Fixed since:
@@ -9715,10 +9729,19 @@ Fixed: the tube under a pump wore the pump's drawing (split tube, plain under th
 Yan: "and melee?". Models from their drawings (model3d/live_melee.py), under the same switch (off by default, already synced in co-op). The model copies the flat picture's turn, shortening and flip, plus up to 35 degrees of roll aiming up or down (LiveGun.Swung). Film: project files weapon_previews/real3d/melee_swings.mp4 (drawn outside Unity, body not animated, no smear). At game size the difference from today is small. Harness gun/melee checks pass; not run in Unity.
 
 Tambour-12: the swung-out drum now hangs from an arm, and the top strap stays when it leaves (the drum had claimed its pixels, so the barrel floated).
+- 2026-12-25 (props batch 7, Gemini): rockfall and cleared rockfall, cables, hanging roots, trash, engines (4 drawings each, mirrored to 8), 16 oil drums, 16 factory machines.
+- 2026-12-25 (Unity check of cf9c16b3, matching drawings to blocking): single machines draw one tile wide; debris, lying tyres and reeds built into heaps and clumps so cover reads; pipeline raised on taller posts and fades over you; roots thicker and lighter; debris and engines lighter. Carrier and parked cars unchanged: needs more blocking tiles (Yan's call).
+
+## 2026-12-25 - parked cars and the carrier block their full width (Yan: "they should block")
+- `Grit.Widen`: a wreck/carrier/van adds "carpart" tiles (unseen, steel) beside it, 2 or 3 tiles in all, the same on every machine (map generation, so nothing to sync in co-op). A side tile stays open if it is next to a door or landmark, or if blocking it could cut a route; then a smaller wreck is drawn (`WorldArt` picks a drawing as wide as the blocked tiles). Carriers/vans with no room for 3 become wrecks.
+- Damage to any tile of a car counts on the middle one; when it breaks, the whole car goes to rubble.
+- Harness: 247 one-tile, 325 two, 62 three, 16 carriers/vans, no side tile splits open ground; only the 3 hound-commit failures. Not run in Unity. North-south cars are still 1 tile deep.
 
 ## 2026-12-28 - NEW MOVES on by default
 Yan, asked whether NEW MOVES for you and the soldiers should be on by default: "yes". `SuitPose.On` starts true in every game (also after leaving play mode in the Editor); the Testing Ground switch turns it off for that run, and a friend follows the host as before. The bosses' TEST WITH NEW MOVES entries stay separate. Not only looks: with it on, soldiers wind up 0.4 s before a grenade leaves and a smoke can flies to its spot instead of opening at once (`Explosions.Throw`). Full harness: one failure, the known chance one (density probe, "close alone can't kill a fresh character"); not run in Unity with this default.
 
+### Trees and props combined (2026-12-28)
+Yan: yes to putting both in. realtime-proto + trees 80f5be0c + props 81e7b7b9 on claude/project-thread-0j8ll5, atlas packed again. Every sprite of each side is pixel-identical in the new atlas. Full harness: one failure ("Density probe: close alone can't kill a fresh character"), which realtime-proto 6b0cdc45 fails the same way. Waits for a Unity check before realtime-proto moves to it.
 ## 2026-12-28 - Live 3D: all player melee, then the human bosses' weapons
 Yan: "finish melee, fix the human bosses after, keep their current animations and moves intact just fix the weapons". Nine more player melee weapons modelled, plus the Verger's scythe and the Visor's longer knife (`live_melee.py`). Human bosses now draw their weapons as models under LIVE 3D WEAPONS (off by default). Old moves follow the flat picture's turn; DuelPose moves hand the model the pose itself (`ShowLive`), so poses, timing and reach are untouched. View only, so no new co-op sync. Ghost trails and thrown weapons stay flat. His new-moves hammer is its own model (`KingHammer`): thick head, black line and rim as the baked one, so wind-ups read as today (the first try looked weaker). `duel_frames.py --3d` draws today above 3D. Harness topchecks only, not run in Unity.
 
@@ -9729,3 +9752,5 @@ Full harness: only the known chance failure ("close alone"). Checks (`suitchecks
 
 ## 2026-12-28 - Fix: changing melee weapon mid-swing broke the map view
 Found by the Unity check with NEW MOVES on by default: `DuelPose` kept the old weapon's swing number (`_pose`) when the weapon changed, and the new weapon's set can be shorter (switchblade to machete), so `SwingOf` threw every frame until the next swing. `DuelPose.Who` now drops the swing in progress when the set changes, which covers the player, a friend's copy, soldiers and bosses (one shared class). A boss keeps one set, so nothing changes for them. New harness check `SwitchChecks` (every pair of melee weapons, four swings, four moments, player and soldier): 1280 errors before, 0 after. Full harness: only the known chance failure (density probe, close alone). Not re-run in Unity.
+## 2026-12-28 - Live 3D: guns aimed up and down, scythe blade (side branch)
+First Unity run with live 3D weapons: guns aimed straight up or down were thin lines, pistols nearly invisible up. Nothing was lost in Unity: the models are about a third as wide as the painted from-above pictures and a bit shorter. In those aims only (ShowTop's own 45 degree blend, 8 steps) every part now gets the same extra width, bringing the barrel toward 0.17 tiles (at most 2.4x), and the front stretches to the picture's muzzle. Diagonals and sideways unchanged. Still not the flat version: no outline on dark guns, thin revolvers stay thinner. The Verger's scythe model now takes the blade width of the flat one. Harness topchecks only, not run in Unity.

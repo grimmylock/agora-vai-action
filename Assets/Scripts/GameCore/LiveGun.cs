@@ -29,7 +29,7 @@ namespace GameCore
         public static bool On;
 
         sealed class Part { public int Group; public Vector3[] V; public Vector2[] U; }
-        sealed class Model { public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
+        sealed class Model { public float Barrel, Front; public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
         static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>();      // null = tried and missing
         static float[] _piv;                                                                     // the hinges of the model being posed
         static readonly Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh> Cache = new Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh>();
@@ -52,6 +52,9 @@ namespace GameCore
             var m = new Model { Flat = new UnityEngine.Material(flat) { mainTexture = tex }, PerTile = PixelsPerTile(key) };
             if (lit != null) m.Lit = new UnityEngine.Material(lit) { mainTexture = tex };
             m.Parts = Read(mesh.bytes, out m.Piv);
+            m.Front = 1f; foreach (var p in m.Parts) foreach (var v in p.V) m.Front = Mathf.Max(m.Front, v.x);
+            float lo = 0f, hi = 0f; foreach (var p in m.Parts) foreach (var v in p.V) if (v.x > m.Front * 0.75f) { lo = Mathf.Min(lo, v.y); hi = Mathf.Max(hi, v.y); }
+            m.Barrel = hi - lo;
             return Models[key] = m;
         }
 
@@ -82,23 +85,37 @@ namespace GameCore
 
         /// <summary>The RK-12 flattened for one pose, in tiles, the grip at (0,0), muzzle to +x (to -x facing left: that side of the model shows, not a mirror).
         /// roll 0..18 = 5 degrees each, top toward the camera; hammer 0..4 (trigger with it); turn 0..3 = 18 degrees of drum; swing 0..6 = drum out to 75 degrees; eject 0..2 rounds backed out.</summary>
-        public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
+        /// <summary>2026-12-28 (first Unity run: "a gun aimed straight down or up is a thin line"): the models are a third as wide as the painted from-above pictures, and shorter.
+        /// So as a gun turns to the from-above view (Step 0..8, ShowTop's own blend; 0 = untouched) every part gets the same extra width, enough to bring its BARREL to TopWide tiles (at most 2.4 times its own)
+        /// (scaling instead left the revolvers' barrels as lines beside a fat drum), and it stretches in front of the grip until its muzzle is the picture's.</summary>
+        public struct Top { public int Step; public bool Up; public float Muzzle, Width; }      // Muzzle and Width in the mesh's own tiles (before the holder's scale)
+        public const float TopWide = 0.17f;
+        static float _wide, _long = 1f;
+        static int TopKey(Top t) => t.Step == 0 ? 0 : 100000 * t.Step + (t.Up ? 50000 : 0);
+        static void Widen(Model m, string key, Top t)
         {
-            int pose = (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * (swing + 7 * (eject + 3 * (empty ? 1 : 0))))));
-            return Build(Key, pose, default, default, default, left, roll, hammer, turn, swing, eject, empty);
+            _wide = 0f; _long = 1f; if (t.Step == 0) return;
+            float k = t.Step / 8f, per = PixelsPerTile(key);
+            _wide = k * Mathf.Max(0f, Mathf.Min(t.Width * per, m.Barrel * 2.4f) - m.Barrel) * 0.5f;      // (a long thin barrel at full width read as a plank) _long = Mathf.Lerp(1f, Mathf.Clamp(t.Muzzle * per / m.Front, 1f, 1.4f), k);
+        }
+
+        public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top = default)
+        {
+            int pose = TopKey(top) + (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * (swing + 7 * (eject + 3 * (empty ? 1 : 0))))));
+            return Build(Key, pose, default, default, default, left, roll, hammer, turn, swing, eject, empty, top);
         }
 
         /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
-        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0)
-            => Build(key, (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * turn)), part, mag, handle, left, roll, hammer, turn, 0, 0, false);
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0, Top top = default)
+            => Build(key, TopKey(top) + (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * turn)), part, mag, handle, left, roll, hammer, turn, 0, 0, false, top);
         /// <summary>It has a cylinder (the file gives its axis): it turns, and on a reload goes where the flat gun's cylinder goes.</summary>
         public static bool Revolver(string key) => Loaded(key) && For(key).Piv[4] != 0f;
 
-        static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
+        static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top)
         {
             var id = (key, pose, part, mag, handle);
             if (Cache.TryGetValue(id, out var have) && have != null) return have;
-            var model = For(key); _piv = model.Piv; var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            var model = For(key); _piv = model.Piv; Widen(model, key, top); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
             foreach (var p in model.Parts)
             {
                 if (empty && p.Group == 4) continue;
@@ -184,6 +201,7 @@ namespace GameCore
                 if (group == 3 || group == 4) v = AboutX(v, _piv[4], turn * 18f);
                 v = AboutX(v, _piv[5], -swing * 12.5f);
             }
+            if (v.y != 0f) v.y += v.y > 0f ? _wide : -_wide; if (v.x > 0f) v.x *= _long;
             if (left) { v.x = -v.x; v.y = -v.y; }
             return AboutX(v, 0f, roll * 5f);
         }

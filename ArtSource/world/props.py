@@ -1264,3 +1264,13 @@ for _k in list(PROPS):
 # 2026-12-25: the pines (props_pine_gem.py), after every older pass so none of them repaints or outlines them
 import props_pine_gem as _pn
 PROPS.update(_pn.NEW); VARIANTS.update(_pn.VARIANTS)
+
+# 2026-12-25: the leafy trees (props_leaf_gem.py)
+import props_leaf_gem as _lf
+PROPS.update(_lf.NEW); VARIANTS.update(_lf.VARIANTS)
+
+# 2026-12-25: sandbags, logs and fence redrawn (props_runs.py), with their own outlines
+import props_runs as _pr
+PROPS.update(_pr.NEW); VARIANTS.update(_pr.VARIANTS)
+import props_polish as _pp
+PROPS.update(_pp.NEW)
