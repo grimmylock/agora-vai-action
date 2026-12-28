@@ -9661,3 +9661,6 @@ Steppe Eagle, VK-74, Kaban-12, M91 Trekhlineyka, built by ArtSource/weapons/mode
 
 ## 2026-12-28 - the four live guns hand-modelled (coordinator: the slab versions repeat the look Yan rejected)
 live_parts.py replaced by live_hand.py: Steppe Eagle, VK-74, Kaban-12, Trekhlineyka built part by part like the RK-12 (round barrels, detailed tops, rails, sights; ejection port, selector, charging handle on the right only; rivets or slide stop on the left), colours taken from the drawings, the left side its own picture with the right-only levers painted out. Trigger and hammer move; slide, bolt, magazine and handle follow the flat gun. Compared with the RK-12 in a Python render (project files weapon_previews/real3d/live_four_guns_hand.png). Full harness: only the older Density probe failure. Not run in Unity.
+
+## 2026-12-28 - hands seen from above (Yan: "side by side with the weapon when aiming straight down is a bit weird")
+HeldWeaponView.ShowTop: no more side offsets (TopGunArt t[4], t[5] now unused); a pistol's second hand 0.8 px ahead of the grip hand, a long gun's along the handguard. Live RK-12 the same. Also found in Yan's clip and fixed: a dummy standing up again showed 2147... damage (TestingGround.Tick). Full harness: only the older Density probe failure. Not run in Unity.

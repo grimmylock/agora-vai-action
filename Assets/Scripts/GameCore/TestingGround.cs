@@ -548,7 +548,7 @@ namespace GameCore
                 if (!d.H.IsAlive())
                 {
                     EncounterState.Enemies.Remove(d.H); Dummies.Remove(d); LastHp.Remove(d.H);
-                    LastHp[SpawnDummy(d.X, d.Y, d.Faction, d.Rank)] = int.MaxValue;   // (the fresh one's full HP isn't a hit)
+                    SpawnDummy(d.X, d.Y, d.Faction, d.Rank);   // (not put in LastHp: the fresh one's full HP isn't a hit, and a huge "last" showed as 2147... damage)
                 }
                 else if (d.Hits > 0)
                 {

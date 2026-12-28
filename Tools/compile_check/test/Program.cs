@@ -5922,9 +5922,9 @@ static class Program {
         var g = ((UnityEngine.SpriteRenderer)F("_gun")).transform.localPosition;
         (float along, float side) At(string f) { var at = ((UnityEngine.SpriteRenderer)F(f)).transform.localPosition; return ((at.x - g.x) * cos + (at.y - g.y) * sin, (at.y - g.y) * cos - (at.x - g.x) * sin); }
         var (a0, s0) = At("_grip"); var (a1, s1) = At("_support");
-        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) > 0.07f && s0 * s1 < 0f && Math.Abs(s0) < 0.11f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
+        if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) < 0.02f && Math.Abs(s1) < 0.02f && Math.Abs(a0 - a1) < 0.09f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
       }
-      Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim, from both sides above and below " + string.Join("; ", off));
+      Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim; straight up and down stacked under the gun " + string.Join("; ", off));
       LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
       foreach (var (cat, key) in new[] { ("sidearm", "SteppeEagle"), ("assault", "VK74"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka") })
       {

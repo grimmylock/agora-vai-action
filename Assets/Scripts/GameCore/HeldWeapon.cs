@@ -1376,25 +1376,25 @@ namespace GameCore
                 Turn = (sbyte)Mathf.RoundToInt(Mathf.DeltaAngle(rot, r.transform.localEulerAngles.z) / 5f),
             };
         }
-        /// <summary>2026-12-28 (Yan: "the hand positions and stuff is messed up"): with the model on show the gloves go to points on it. Seen from above they close in on the grip from both sides.
+        /// <summary>2026-12-28 (Yan: "the hand positions and stuff is messed up"): with the model on show the gloves go to points on it. Seen from above both sit at its grip, under it.
         /// A hand that is away from the gun (hanging while carried, fetching rounds from the belt) is left where its animation put it.</summary>
         void LiveHands(bool left, float rot, int roll, int swing)
         {
             float a = (left ? rot - 180f : rot) * Mathf.Deg2Rad, c = Mathf.Cos(a), s = Mathf.Sin(a), aim = rot * Mathf.Deg2Rad;
-            Vector3 gun = _gun.transform.localPosition, along = new Vector3(Mathf.Cos(aim), Mathf.Sin(aim), 0f), side = new Vector3(-along.y, along.x, 0f);
+            Vector3 gun = _gun.transform.localPosition, along = new Vector3(Mathf.Cos(aim), Mathf.Sin(aim), 0f);
             Vector3 On(bool support, bool drum) { var v = LiveGun.Hand(support, drum, left, roll, swing) * _bs; return gun + new Vector3(v.x * c - v.y * s, v.x * s + v.y * c, 0f); }
             for (int i = 0; i < 2; i++)
             {
                 var r = i == 0 ? _grip : _support; if (!r.gameObject.activeSelf || i == 1 && _gun2.gameObject.activeSelf) continue;
                 var tf = r.transform; Vector3 had = tf.localPosition, to = On(i == 1, false); float far = Vector3.Distance(had, gun);
                 if (_topK > 0f)
-                    to = Vector3.Lerp(to, gun + along * Vector3.Dot(On(false, false) - gun, along) + side * (Vector3.Dot(had - gun, side) < 0f ? -TopHandSide : TopHandSide), _topK);
+                    to = Vector3.Lerp(to, gun + along * (Vector3.Dot(On(false, false) - gun, along) - (i == 0 ? 0f : -TopStack / 16f)), _topK);
                 else if (i == 1 && swing > 0 && Vector3.Distance(had, On(true, true)) < 0.2f) to = On(true, true);
                 else if (far > 0.12f) continue;
                 tf.localPosition = to;
             }
         }
-        const float TopHandSide = 0.09f;     // tiles from the gun's line to each glove seen from above: they overlap the gun and peek out both sides
+        const float TopStack = 0.8f;         // px the second hand of a pistol sits ahead of the first, seen from above
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible);
@@ -1490,7 +1490,7 @@ namespace GameCore
             float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
             // the from-above grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
             float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[12] : (small ? 12.2f : 13.4f);
-            Vector3 grip = Local(ox - ca * kick, oy + sa * kick), along = new Vector3(ca, sa, 0f) / 16f, side = new Vector3(-sa, ca, 0f) / 16f;
+            Vector3 grip = Local(ox - ca * kick, oy + sa * kick), along = new Vector3(ca, sa, 0f) / 16f;
             Vector3 was = _gun.transform.localPosition, now = Vector3.Lerp(was, grip, k), shift = now - was;
             var g0 = _grip.gameObject.activeSelf ? _grip.transform.localPosition : was; var g1 = _support.gameObject.activeSelf ? _support.transform.localPosition : g0;
             if (n == 0)       // still the ordinary picture: it and its loose parts glide together
@@ -1510,7 +1510,8 @@ namespace GameCore
             {
                 var r = i == 0 ? _grip : _support; var from = i == 0 ? g0 : g1;
                 if (over) { r.gameObject.SetActive(true); r.sprite = HandSprite(armor, true); r.flipX = !up; r.flipY = false; r.sortingOrder = _base + (up ? -4 : 2); r.transform.localRotation = Quaternion.identity; }
-                if (r.gameObject.activeSelf) r.transform.localPosition = Vector3.Lerp(from, grip + along * (i == 0 ? 0f : t[o + 3]) + side * t[o + 4 + i], k);
+                // (Yan, 2026-12-28: "the hand being side by side with the weapon ... is a bit weird"): both on the gun's own line - a pistol's hands stacked at the grip, a long gun's other hand out under the handguard
+                if (r.gameObject.activeSelf) r.transform.localPosition = Vector3.Lerp(from, grip + along * (i == 0 ? 0f : small ? TopStack : t[o + 3]), k);
             }
         }
 
