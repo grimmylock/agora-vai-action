@@ -9713,3 +9713,5 @@ Fixed: the tube under a pump wore the pump's drawing (split tube, plain under th
 
 ## 2026-12-28 - 3D melee trial (fire axe, sledgehammer, hunting knife)
 Yan: "and melee?". Models from their drawings (model3d/live_melee.py), under the same switch (off by default, already synced in co-op). The model copies the flat picture's turn, shortening and flip, plus up to 35 degrees of roll aiming up or down (LiveGun.Swung). Film: project files weapon_previews/real3d/melee_swings.mp4 (drawn outside Unity, body not animated, no smear). At game size the difference from today is small. Harness gun/melee checks pass; not run in Unity.
+
+Tambour-12: the swung-out drum now hangs from an arm, and the top strap stays when it leaves (the drum had claimed its pixels, so the barrel floated).
