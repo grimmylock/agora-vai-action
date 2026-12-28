@@ -78,7 +78,8 @@ namespace GameCore
         /// <summary>Which of them a pose set belongs to (Melee.Charge.PoseKey), -1 = none.</summary>
         public static int WhoOf(string poseKey) => poseKey == HeldPoseMath.KingPoses ? King : poseKey == HeldPoseMath.VergerPoses ? Verger : poseKey == HeldPoseMath.VisorPoses ? Visor : -1;
         static Swing[] SetOf(int who) => who >= Chop ? SuitSet(who) : who == King ? KingSet : who == Verger ? VergerSet : VisorSet;
-        public int Who; bool IsKing => Who == King; bool IsVerger => Who == Verger; public int Sheet;      // Sheet: 0 the Scrap King, 1 the Verger, 2 the Verger with his hat off, 3 the Visor
+        int _who; public int Who { get => _who; set { if (_who != value) { _who = value; _pose = _prev = -1; } } }      // another weapon's set: the swing in progress is not in it
+        bool IsKing => Who == King; bool IsVerger => Who == Verger; public int Sheet;      // Sheet: 0 the Scrap King, 1 the Verger, 2 the Verger with his hat off, 3 the Visor
         public float Air; public V Off;                            // the Visor: how high a leap has him (tiles, set by the view); his other hand
         public Pose Now; public Body Stance; public bool Acting;   // Acting: the body has a picture of its own this frame; otherwise the unit's usual frames (idle, walk) are drawn
         public int Aim; public bool Left; public float SpinDeg; public bool Spins;
