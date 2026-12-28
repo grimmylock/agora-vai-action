@@ -51,6 +51,13 @@ namespace GameCore
         /// <summary>The band the head sweeps behind it: this many cuts, this far apart in time.</summary>
         public const int TrailCuts = 11; public const float TrailStep = 0.005f;
         Pose RealPose(int p, float u) => ArcOf(p) is Arc a ? Swept(a, u) : Thrust(u);
+        const float RealWhirl = 0.25f;
+        /// <summary>A spin's start: from upright it spirals down to level while it turns (a straight blend to a turning weapon flips through itself).</summary>
+        Pose WhirlIn(float now, float ti)
+        {
+            float az = SpinDeg - _vel * Mathf.Max(0f, _lastNow - now), el = 75f * (1f - Sm(ti / RealWhirl));
+            return Mix(_from, Lerp3(K(az, el, 6, 6.5f), K(az + 60f, el, 6, 6.5f), 0f), Sm(ti / 0.12f));
+        }
         /// <summary>When the swing leaves the shoulder.</summary>
         float RealGo() => Mathf.Max(Mathf.Max(_t0 + 0.1f, _hit - RealStrike), Mathf.Min(_let, _hit - HeldPoseMath.ChopTime));
 

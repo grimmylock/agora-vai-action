@@ -108,7 +108,7 @@ namespace GameCore
             SpinDeg = whirling || _vel > 60f ? SpinDeg + _vel * dt : -90f; if (SpinDeg > 36000f) SpinDeg -= 36000f; _strike = _pose >= 0 && !whirling && now >= _go && now < _hit;
             _trem = c.FeintAt > 0f && now >= c.FeintAt && now < c.FeintAt + 0.4f ? -28f * Mathf.Sin((now - c.FeintAt) / 0.4f * Mathf.PI) * (Left ? -1f : 1f) : 0f;      // a held blow: the arm flicks
             var want = _pose >= 0 ? At(now) : Rest(c, now); if (_trem != 0f) want = Roll(want, _trem);
-            Now = !_init || _strike || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f)));
+            Now = !_init || _strike || Real && Suit && _pose >= 0 && (whirling || now >= _go) || whirling && now - _t0 > 0.3f ? want : Mix(Now, want, 1f - Mathf.Exp(-dt / (_pose >= 0 ? 0.03f : 0.08f)));
             Stance = Who == Visor ? VisorAt(c, now) : BodyAt(c, now, whirling); if (Suit) { Stance.Leg = Walk; Stance.Drop = Mathf.Min(Stance.Drop, 1); Stance.Hop = 0f; } if (OneHand) { var o = OtherHand(); Off = _init ? Off + (o - Off) * (1f - Mathf.Exp(-dt / 0.025f)) : o; } _init = true; _free = false;
         }
         void Begin(int move, float t0, float now) { _prev = _pose >= 0 && now - _hit < 0.4f ? _pose : -1; _prevHit = _hit; _odd = _prev >= 0 && !_odd; _from = Now; _pose = move; _t0 = t0; _hit = now + 9f; _end = 0f; }
@@ -195,7 +195,7 @@ namespace GameCore
         Pose Posed(float now)
         {
             var w = SwingOf(_pose);
-            if (w.Whirl) { var sp = Spun(Mathf.Max(0f, _lastNow - now)); float ti = now - _t0; _lastNow = Mathf.Max(_lastNow, now); if (_prev < 0 && ti < 0.3f) return Mix(_from, sp, Sm(ti / 0.3f)); float on = Suit ? 0.1f : 0.7f; return now < _hit + on ? sp : Mix(sp, Stand(), Sm((now - _hit - on) / (Suit ? SuitTail : 0.4f))); }
+            if (w.Whirl) { var sp = Spun(Mathf.Max(0f, _lastNow - now)); float ti = now - _t0; _lastNow = Mathf.Max(_lastNow, now); if (_free && ti < RealWhirl) return WhirlIn(now, ti); if (_prev < 0 && ti < 0.3f) return Mix(_from, sp, Sm(ti / 0.3f)); float on = Suit ? 0.1f : 0.7f; return now < _hit + on ? sp : Mix(sp, Stand(), Sm((now - _hit - on) / (Suit ? SuitTail : 0.4f))); }
             if (now < _hit)
             {
                 if (now >= _go) { float x = Mathf.Clamp01((now - _go) / Mathf.Max(0.02f, _hit - _go)); return Strike(_pose, _hit - _go > 0.4f ? Sm(x) : Mathf.Pow(x, 1.45f)); }
