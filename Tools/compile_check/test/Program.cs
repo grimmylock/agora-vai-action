@@ -5912,6 +5912,22 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
+    string res = "../../Assets/Resources/Sprites/";
+    var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+    var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("g_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
+    Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
+    const string Z = WorldArt.SkinZone;
+    try {
+      foreach (bool on in new[] { true, false }) {
+        Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
+        WorldArt.Blender = on; var snap = Net.EncodeSnapshot(); Check(Net.DecodeSnapshot(snap).Blender == on, $"Taken in Blender: the snapshot says which version the host is in ({on})");
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; Net.OnSnapshot(snap);
+        Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z, $"Taken in Blender: a friend sees the host's version ({on})");
+      }
+    } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
     Check(SuitPose.TopGuns, "New gun models: on by default");
     var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
@@ -9447,7 +9463,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

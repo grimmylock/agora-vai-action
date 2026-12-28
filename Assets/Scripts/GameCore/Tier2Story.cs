@@ -93,7 +93,7 @@ namespace GameCore
         /// <summary>The Testing Ground's "Tier 2: Taken" button (Yan, 2026-11-16: "add the mission to the testing ground, a button that takes us directly to the cutscene where we're kidnapped and the mission
         /// starts"): forget the mission (not started, not done, no guns in the box), go to the Scrapyard, stand everyone by the Gatehouse and begin the grab right now. From there it is the real mission: the beating,
         /// the interrogation, the hatch, the maze and its clock, the alarm and the horde, then out of the hatch with the guns back. Press the button again to start over.</summary>
-        public static void StartForTest()
+        public static void StartForTest(bool tunnels = false)
         {
             foreach (var pl in Everyone) Return(pl, Player.All.IndexOf(pl));                  // pressed mid-mission: the guns in the box come back first
             var flags = MacroState.Current.StoryFlags;
@@ -104,7 +104,7 @@ namespace GameCore
             EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
             var gate = Mark("Gatehouse"); int k = 0;
             foreach (var pl in Everyone) { if (gate != null) Put(pl, gate.X - 1 + k % 3, gate.Y + 1 + k / 3); k++; Rt.Knockdown(pl, 0f); }
-            BeginGrab(Time.time);
+            if (tunnels) BeginDescent(); else BeginGrab(Time.time);
         }
 
         static void Grab(float now)

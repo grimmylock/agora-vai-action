@@ -5,6 +5,9 @@ static class RenderMain {
     UnityEngine.Resources.Hook = (path, type) => {
       if (path == "Sprites/world_atlas") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") };
       if (path == "Sprites/world_atlas_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") };
+      if (path == "Sprites/skin_blender") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin.raw") };
+      if (path == "Sprites/skin_blender_n") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin_n.raw") };
+      if (path == "Sprites/skin_blender_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/../../../Assets/Resources/Sprites/skin_blender_meta.txt") };
       return null;
     };
     GameServices.Grid = new TacticalGridSystem();
@@ -133,6 +136,8 @@ static class RenderMain {
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
+      WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
+      if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();

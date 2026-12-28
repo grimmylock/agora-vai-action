@@ -181,7 +181,7 @@ namespace GameCore
                 if (Crisp(g)) for (int d = 0; d < 4 && !e; d++) { int nx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = y + (d == 2 ? 1 : d == 3 ? -1 : 0); if (nx >= 0 && ny >= 0 && nx < _w && ny < _h) { var n = _ground[ny * _w + nx]; e = n != g && Crisp(n); } }
                 _edgeCell[y * _w + x] = e;
             }
-            foreach (var s in tex) if (s != null) Resolve(s);
+            foreach (var s in tex) if (s != null && s.Src == null) Resolve(s);
             if (rock != null) Resolve(rock);
         }
 

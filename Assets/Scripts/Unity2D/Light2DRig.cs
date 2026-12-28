@@ -46,7 +46,19 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
             Report();
+            Normals(WorldArt.SkinOn);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+        }
+
+        // The Blender skin ships normal maps: the lamps and flashlights read them while it is drawn. shortcut: URP keeps these two private; if the names change, the lights stay flat.
+        static readonly System.Reflection.FieldInfo _nmQuality = typeof(Light2D).GetField("m_NormalMapQuality", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        static readonly System.Reflection.FieldInfo _nmDistance = typeof(Light2D).GetField("m_NormalMapDistance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        void Normals(bool on)
+        {
+            if (_nmQuality == null || _nmDistance == null) return;
+            var want = System.Enum.Parse(_nmQuality.FieldType, on ? "Fast" : "Disabled");
+            void Set(List<Light2D> ls) { for (int i = 0; i < ls.Count; i++) if (ls[i] != null && !want.Equals(_nmQuality.GetValue(ls[i]))) { _nmQuality.SetValue(ls[i], want); _nmDistance.SetValue(ls[i], 4f * TileUnits()); } }
+            Set(_flashes); Set(_points);
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP

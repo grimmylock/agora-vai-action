@@ -23,7 +23,7 @@ namespace GameCore
 
         public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
-            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; }   // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
+            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; }   // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
 
         /// <summary>One standing sprite: its pivot (ground contact) in map pixels, y down.</summary>
         public struct Standing
@@ -42,7 +42,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skinTried = false; SkinTexture = null; SkinNormals = null; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -60,10 +60,7 @@ namespace GameCore
             AtlasTexture = tex;
             foreach (var raw in meta.text.Split('\n'))
             {
-                var f = raw.Trim().Split(' ');
-                if (f.Length < 12) continue;
-                int I(int k) => int.Parse(f[k]);
-                var s = new Spr { Name = f[0], X = I(1), Y = I(2), W = I(3), H = I(4), PvX = I(5), PvY = I(6), ShW = I(7), ShH = I(8), ShDx = I(9), ShDy = I(10), Tall = f[11] == "1", S = f.Length > 12 && int.TryParse(f[12], out int sc) && sc > 1 ? sc : 1 };
+                if (!(Parse(raw) is Spr s)) continue;
                 _spr[s.Name] = s;
                 int us = s.Name.LastIndexOf('_');
                 if (us > 0 && int.TryParse(s.Name.Substring(us + 1), out int v))
@@ -74,7 +71,15 @@ namespace GameCore
             }
         }
 
-        public static Spr Get(string name) { Load(); return name != null && _spr.TryGetValue(name, out var s) ? s : null; }
+        private static Spr Parse(string line)
+        {
+            var f = line.Trim().Split(' ');
+            if (f.Length < 12) return null;
+            int I(int k) => int.Parse(f[k]);
+            return new Spr { Name = f[0], X = I(1), Y = I(2), W = I(3), H = I(4), PvX = I(5), PvY = I(6), ShW = I(7), ShH = I(8), ShDx = I(9), ShDy = I(10), Tall = f[11] == "1", S = f.Length > 12 && int.TryParse(f[12], out int sc) && sc > 1 ? sc : 1 };
+        }
+
+        public static Spr Get(string name) { Load(); if (name == null) return null; if (SkinOn && _skin.TryGetValue(name, out var k)) return k; return _spr.TryGetValue(name, out var s) ? s : null; }
 
         /// <summary>variant k of "p_tree" style families (k wraps), or the exact name.</summary>
         private static Spr Pick(string family, float roll)
@@ -101,7 +106,13 @@ namespace GameCore
             => System.Array.IndexOf(SpreadProps, look) >= 0 && _variants.TryGetValue(family, out int n) ? Get(family + "_" + SpreadIndex(x, y, n)) : Pick(family, H01(x, y, 3));
 
         // sprite px, y counted from the sprite's top
-        private static Color32 At(Spr s, int x, int y) => _atlas[(_ah - 1 - (s.Y + y)) * _aw + s.X + x];
+        private static Color32 At(Spr s, int x, int y)
+        {
+            var c = s.Src == null ? _atlas[(_ah - 1 - (s.Y + y)) * _aw + s.X + x] : s.Src[(s.SrcH - 1 - (s.Y + y)) * s.SrcW + s.X + x];
+            if (!NormalsPass || c.a == 0) return c;
+            if (s.NSrc == null) return new Color32(128, 128, 255, c.a);
+            var n = NormalAt(s, x, y); n.a = c.a; return n;
+        }
         /// <summary>The sprite as seen on the 16 px map grid (masks, lights, harness blits): a double-density sprite is sampled one pixel in S.</summary>
         private static Color32 AtM(Spr s, int x, int y) => s.S == 1 ? At(s, x, y) : At(s, x * s.S + s.S / 2, y * s.S + s.S / 2);
 
@@ -117,8 +128,10 @@ namespace GameCore
             if (_sprites.TryGetValue(s.Name, out var sp) && sp != null) return sp;
             if (s.Name.StartsWith("o:", StringComparison.Ordinal)) { (Spr spr, Color32[] px) o; bool have; lock (_grownLock) have = _synth.TryGetValue(s.Name, out o); if (have) return _sprites[s.Name] = Bake(o.px, o.spr); }
             if (s.Name.StartsWith("g:", StringComparison.Ordinal)) { var gs = GrownStrip(s); if (gs != null) return gs[Math.Min(_growthFrame, gs.Length - 1)]; }   // a grown wall: its pictures are made here, on the main thread
-            var rect = new Rect(s.X, _ah - s.Y - s.H, s.W, s.H);
-            sp = Sprite.Create(AtlasTexture, rect, new Vector2((s.PvX + 0.5f) / s.W, (s.H - s.PvY - 1f) / s.H), Px * s.S, 0, SpriteMeshType.FullRect);
+            var rect = new Rect(s.X, (s.Src == null ? _ah : s.SrcH) - s.Y - s.H, s.W, s.H);
+            var pivot = new Vector2((s.PvX + 0.5f) / s.W, (s.H - s.PvY - 1f) / s.H);
+            sp = s.Src == null ? Sprite.Create(AtlasTexture, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect)
+                : Sprite.Create(SkinTexture, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = SkinNormals } });
             _sprites[s.Name] = sp;
             return sp;
         }
@@ -299,7 +312,7 @@ namespace GameCore
         private static void BeginLocked(string zoneId)
         {
             Load();
-            _zone = zoneId; _theme = ZoneThemes.For(zoneId); _interior = ZoneLayoutRecipes.IsInterior(zoneId); _seed = TerrainCanvas.Seed(zoneId ?? "x");
+            _zone = zoneId; ChooseSkin(zoneId); _theme = ZoneThemes.For(zoneId); _interior = ZoneLayoutRecipes.IsInterior(zoneId); _seed = TerrainCanvas.Seed(zoneId ?? "x");
             _w = TerrainMap.Width; _h = TerrainMap.Height; _lat.Clear(); _wx1 = null; _gen++; _shade = null; SetSun();
             _look = new string[_w * _h]; _ground = new GroundType[_w * _h]; _uniform = new bool[_w * _h]; _buried = null; _core = null;
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);
@@ -487,18 +500,26 @@ namespace GameCore
             string kind = DoorAnim.KindOf(closed.Name.Substring(pre.Length)); var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {
-                res[k] = Bake(DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)), closed);
+                Color32[] n = null;
+                if (closed.Src != null) { n = new Color32[w * h]; var other = k < res.Length / 2 == opening ? closed : open; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) n[j * w + i] = NormalAt(other, i, j); }
+                res[k] = Bake(DoorAnim.Frame(c, o, w, h, kind, DoorAnim.Progress(opening, k)), closed, n);
             }
             return _doorFrames[key] = res;
         }
 
         /// <summary>A Unity sprite from top-down pixels, with the pivot of `like` (same size).</summary>
-        static Sprite Bake(Color32[] top, Spr like)
+        static Sprite Bake(Color32[] top, Spr like, Color32[] normals = null)
         {
-            int w = like.W, h = like.H; var bottomUp = new Color32[w * h];
-            for (int j = 0; j < h; j++) System.Array.Copy(top, j * w, bottomUp, (h - 1 - j) * w, w);
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point }; tex.SetPixels32(bottomUp); tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((like.PvX + 0.5f) / w, (h - like.PvY - 1f) / h), Px, 0, SpriteMeshType.FullRect);
+            int w = like.W, h = like.H;
+            Texture2D Tex(Color32[] src, bool linear)
+            {
+                var bottomUp = new Color32[w * h];
+                for (int j = 0; j < h; j++) System.Array.Copy(src, j * w, bottomUp, (h - 1 - j) * w, w);
+                var t = new Texture2D(w, h, TextureFormat.RGBA32, false, linear) { filterMode = FilterMode.Point }; t.SetPixels32(bottomUp); t.Apply(); return t;
+            }
+            var pivot = new Vector2((like.PvX + 0.5f) / w, (h - like.PvY - 1f) / h);
+            return normals == null ? Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px, 0, SpriteMeshType.FullRect)
+                : Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = Tex(normals, true) } });
         }
 
         static Color32[] Pixels(Spr s) { var c = new Color32[s.W * s.H]; for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) c[j * s.W + i] = At(s, i, j); return c; }
@@ -1240,18 +1261,18 @@ namespace GameCore
             var o = new Color32[W2 * H2];
             for (int y = 0; y < H2; y++) { int sr = (y / 2) * W; for (int x = 0; x < W2; x++) o[y * W2 + x] = px[sr + x / 2]; }
             var all = new List<Standing>();
-            for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) if (StandingAt(x, y, out var st) && st.Spr.S == 2) all.Add(st);
+            for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) if (StandingAt(x, y, out var st)) all.Add(st);   // every sprite again, in sort order, so a wall still hides what stands behind it
             all.Sort((a, b) => a.Sort != b.Sort ? a.Sort.CompareTo(b.Sort) : a.X.CompareTo(b.X));
             foreach (var st in all)
             {
-                var sp = st.Spr; int left = st.X * 2 - sp.PvX, top = st.Y * 2 - sp.PvY;
-                for (int y = 0; y < sp.H; y++)
+                var sp = st.Spr; int k = 2 / sp.S, left = st.X * 2 - sp.PvX * k, top = st.Y * 2 - sp.PvY * k;
+                for (int y = 0; y < sp.H * k; y++)
                 {
                     int gy = top + y; if (gy < 0 || gy >= H2) continue;
-                    for (int x = 0; x < sp.W; x++)
+                    for (int x = 0; x < sp.W * k; x++)
                     {
                         int gx = left + x; if (gx < 0 || gx >= W2) continue;
-                        var c = At(sp, x, y); if (c.a == 0) continue;
+                        var c = At(sp, x / k, y / k); if (c.a == 0) continue;
                         int i = (H2 - 1 - gy) * W2 + gx; o[i] = Over(o[i], c);
                     }
                 }
@@ -1264,6 +1285,7 @@ namespace GameCore
             Begin(zoneId);
             if (_atlas == null) return null;
             var px = ComposeGround();
+            if (NormalsPass) px = ComposeGroundNormals() ?? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(new Color32(128, 128, 255, 255), px.Length));
             var all = new List<Standing>();
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) if (StandingAt(x, y, out var st)) all.Add(st);
             all.Sort((a, b) => a.Sort != b.Sort ? a.Sort.CompareTo(b.Sort) : a.X.CompareTo(b.X));
