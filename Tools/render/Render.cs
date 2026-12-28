@@ -143,6 +143,8 @@ static class RenderMain {
         System.IO.File.WriteAllLines(rockFile, Enumerable.Range(0, TerrainMap.Height).Select(y => new string(Enumerable.Range(0, TerrainMap.Width).Select(x => { var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid && t.Look == "cliff" ? '#' : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? 'D' : t.Look == "light" || t.Look == "redlight" ? 'L' : WorldArt.HoldsProp(x, y) ? 'P' : '.'; }).ToArray())));
       if (Environment.GetEnvironmentVariable("OPENDOOR") == "1") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // every door drawn open
         if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen, TerrainMap.GetTile(x, y).Look);
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") == "2") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // alarm on: the ceiling lights turn red, as Tier2Story.RedLights does
+        if (TerrainMap.GetTile(x, y).Look == "light") TerrainMap.SetTileType(x, y, TileType.Empty, "redlight");
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
