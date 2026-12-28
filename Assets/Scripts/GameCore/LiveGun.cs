@@ -13,7 +13,8 @@ namespace GameCore
             "BlackHarrier", "PSh18Pchela", "WaldenP9", "Halden45Service", "SR21Gadyuka", "Corvan57", "SperlingS96", "HaldenServiceRevolver", "RinaldiR6", "VargaRevolver",
             "VosaVz62", "PPZZubr", "CorvanWasp9", "CorvanHornet45", "CorvanGnatPDW",
             "VKS74U", "VK103", "VK74Obelisk", "VKM", "Smerch3", "TS9Tishina", "TR30", "HaldenHR36K", "BR86Bulldog", "NA94Yenisei", "CorvanBullpup", "CorvanBattleRifle",
-            "SKNKarabin", "FrontierLeverRifle", "VSNShepot", "Nightwalker4570", "CorvanMarksman", "SV2Strela", "Sever98", "VK127Grom", "HaldenAM50Sledge", "G7RailPrototype" };
+            "SKNKarabin", "FrontierLeverRifle", "VSNShepot", "Nightwalker4570", "CorvanMarksman", "SV2Strela", "Sever98", "VK127Grom", "HaldenAM50Sledge", "G7RailPrototype",
+            "Obrez66", "HaldenLeverShotgun", "Hound13", "TrintaEDoze", "RangerP8", "Karusel5", "MorgueTorch", "BayouPump", "Sever34", "Tambour12", "SP14Warden", "Sayan12" };
         public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
         static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;

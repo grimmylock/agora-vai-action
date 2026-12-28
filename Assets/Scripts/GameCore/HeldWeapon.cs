@@ -1334,7 +1334,7 @@ namespace GameCore
         {
             bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))
                 && !_gun2.gameObject.activeSelf && LiveGun.Loaded(WeaponArt.Identify(weapon.Db).Item2);
-            _gun.enabled = _mag.enabled = _magHd.enabled = _barrels.enabled = _part2.enabled = _shell.enabled = !on;
+            _gun.enabled = _mag.enabled = _magHd.enabled = _barrels.enabled = _part2.enabled = !on;      // (the shell in the loading hand stays: it is not part of the gun)
             if (_live != null) _live.gameObject.SetActive(on);
             if (!on) return;
             if (_live == null)
@@ -1357,8 +1357,8 @@ namespace GameCore
                 if (LiveHandles.TryGetValue(key, out var ch) && _topK <= 0f && !_whole)      // the flat drawings have no loose handle; the real gun's is dragged after a new magazine, and on some runs back with each shot
                     handle = new LiveGun.Move { X = (short)Mathf.RoundToInt(-ch.travel * Mathf.Max(ch.shot ? WeaponArt.PartPhase("slide", since) : 0f, rr >= 0f && rr < 1f ? WeaponArt.ChargeRack(rr) : 0f)) };
                 if (drum && rr >= 0f && rr < 1f && WeaponArt.Cylinder("sidearm", key).cyl == null) turn = (int)(rr * 24f) % 4;      // no swing-out cylinder (Varga): it is turned round at the loading gate
-                var part = Piece(_mag, key, rot, left, false);
-                if (WeaponArt.PartInfo.TryGetValue(key, out var pi) && pi.style == "lever")      // the flat lever is placed by its hinge; the model turns about the grip, so take that back out: X' = H - R H
+                bool breaks = WeaponArt.Hinges.ContainsKey(key); var part = Piece(breaks ? _barrels : _mag, key, rot, left, false);
+                if (breaks || WeaponArt.PartInfo.TryGetValue(key, out var pi) && pi.style == "lever")      // a lever or a break action's barrels: the flat one is placed by its hinge; the model turns about the grip, so take that back out: X' = H - R H
                 {
                     float t = part.Turn * 5f * Mathf.Deg2Rad, tc = Mathf.Cos(t), ts = Mathf.Sin(t); int hx = part.X, hy = part.Y;
                     part.X = (short)Mathf.RoundToInt(hx - (hx * tc - hy * ts)); part.Y = (short)Mathf.RoundToInt(hy - (hx * ts + hy * tc));
@@ -1380,7 +1380,7 @@ namespace GameCore
         static readonly System.Collections.Generic.Dictionary<string, (float travel, bool shot)> LiveHandles = new System.Collections.Generic.Dictionary<string, (float, bool)>
         { ["Kaban12"] = (14f, true), ["VosaVz62"] = (14f, true), ["PPZZubr"] = (16f, true), ["CorvanWasp9"] = (12f, false), ["CorvanHornet45"] = (12f, false), ["CorvanGnatPDW"] = (10f, false),
           ["Smerch3"] = (12f, true), ["TS9Tishina"] = (12f, true), ["TR30"] = (12f, false), ["HaldenHR36K"] = (12f, false), ["BR86Bulldog"] = (12f, true), ["NA94Yenisei"] = (14f, true), ["CorvanBullpup"] = (12f, false),
-          ["SKNKarabin"] = (14f, true), ["VSNShepot"] = (12f, false), ["CorvanMarksman"] = (12f, false), ["SV2Strela"] = (14f, true), ["HaldenAM50Sledge"] = (14f, true) };
+          ["SKNKarabin"] = (14f, true), ["VSNShepot"] = (12f, false), ["CorvanMarksman"] = (12f, false), ["SV2Strela"] = (14f, true), ["HaldenAM50Sledge"] = (14f, true), ["SP14Warden"] = (12f, true), ["Sayan12"] = (14f, true) };
         LiveGun.Move Piece(SpriteRenderer r, string key, float rot, bool left, bool magazine)
         {
             if (_topK > 0f || _whole) return default;
