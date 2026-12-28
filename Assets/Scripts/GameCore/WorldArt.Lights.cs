@@ -85,7 +85,7 @@ namespace GameCore
             var m = b.Mask;
             foreach (var st in casters)
             {
-                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.H - Px : int.MaxValue;
+                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.MH - Px : int.MaxValue;
                 bool near = System.Math.Abs(st.X - lamp.X) <= lamp.R + 40f && System.Math.Abs(st.Y - lamp.Y) <= lamp.R + 40f;
                 for (int sy = 0; sy < s.MH; sy++)
                 {

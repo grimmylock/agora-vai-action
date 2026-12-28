@@ -5912,6 +5912,28 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void HouseSkinChecks(FakeLink link) {      // 2026-12-28: the Medic's House's Blender version (WorldArt.Skin.cs, ArtSource/blender/clinic.py)
+    string res = "../../Assets/Resources/Sprites/"; const string Z = "perimeter";
+    var today = new HashSet<string>(System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')[0]));
+    var skin = System.IO.File.ReadLines(res + "skin_clinic_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0])).Select(f => f[0]).ToList();
+    Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
+      var at = new HashSet<string>(skin.Select(f => f[0]).Where(n => n.StartsWith("w_at_"))); var off = new List<string>(); int doors = 0, walls = 0;
+      foreach (var n in at.Where(n => !n.EndsWith("_open"))) { var q = n.Split('_'); var t = TerrainMap.GetTile(int.Parse(q[2]), int.Parse(q[3]));
+        if (t.Type == TileType.Door) { doors++; if (!at.Contains(n + "_open")) off.Add(n + " has no open picture"); } else if (t.Type == TileType.Solid && (t.Look == "stucco" || t.Look == "window")) walls++; else off.Add($"{n} is {t.Type} {t.Look}"); }
+      Check(off.Count == 0 && doors == 1 && walls == 29, $"Medic's House in Blender: every wall picture sits on a wall of the real house, the door on its door ({walls} walls, {doors} door; off: {string.Join(", ", off.Take(5))})");
+      foreach (bool on in new[] { true, false }) {
+        Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = "bonfire_village"; EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
+        WorldArt.Blender = on; var snap = Net.EncodeSnapshot();
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(Z); bool still = !WorldArt.StaleSkin; Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(Z);
+        Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z && still && redraw && !WorldArt.StaleSkin, $"Medic's House in Blender: a friend sees the host's version, the map drawn again once ({on})");
+      }
+      Check(WorldArt.HasSkin(Z) && WorldArt.HasSkin(WorldArt.SkinZone) && !WorldArt.HasSkin("scrapyard"), "Medic's House in Blender: the village's map and Taken have a Blender version, no other");
+      Net.Reset(); link.Id = 0; WorldArt.Blender = true; Check(!WorldArt.RockOn, "Medic's House in Blender: Taken's curved rock stays out of the village");
+    } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
   static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
@@ -9494,7 +9516,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

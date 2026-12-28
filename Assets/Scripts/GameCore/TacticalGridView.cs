@@ -184,7 +184,7 @@ namespace GameCore
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
 
             if (tactical && (_rebuild != null || !_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
-                || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
+                || !ReferenceEquals(TerrainMap.Tiles, _builtTiles) || WorldArt.StaleSkin))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
                 Loading = true;
                 if (_rebuild == null && _loadWait < 2) { _loadWait++; return; }   // the loading veil is drawn for two frames before the work starts

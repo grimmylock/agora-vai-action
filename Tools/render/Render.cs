@@ -6,9 +6,7 @@ static class RenderMain {
       if (path == "Sprites/world_atlas") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") };
       if (path == "Sprites/world_atlas_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") };
       if (path.StartsWith("Sprites/Props/blender_")) return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/" + path.Substring("Sprites/Props/".Length) + ".raw") };
-      if (path == "Sprites/skin_blender") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin.raw") };
-      if (path == "Sprites/skin_blender_n") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin_n.raw") };
-      if (path == "Sprites/skin_blender_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/../../../Assets/Resources/Sprites/skin_blender_meta.txt") };
+      if (path.StartsWith("Sprites/skin_")) return path.EndsWith("_meta") ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/../../../Assets/Resources/" + path + ".txt") } : new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + path.Substring("Sprites".Length) + ".raw") };
       return null;
     };
     GameServices.Grid = new TacticalGridSystem();

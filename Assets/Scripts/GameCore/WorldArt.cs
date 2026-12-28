@@ -23,7 +23,8 @@ namespace GameCore
 
         public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
-            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; }   // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
+            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; internal Spr Like; }   // Like: of a Blender picture, the atlas sprite it stands in for (its sun shadow is cut from the atlas)
+              // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
 
         /// <summary>One standing sprite: its pivot (ground contact) in map pixels, y down.</summary>
         public struct Standing
@@ -42,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skinTried = false; SkinTexture = null; SkinNormals = null; SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); SkinTexture = null; SkinNormals = null; _worn = _asked = null; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -79,7 +80,7 @@ namespace GameCore
             return new Spr { Name = f[0], X = I(1), Y = I(2), W = I(3), H = I(4), PvX = I(5), PvY = I(6), ShW = I(7), ShH = I(8), ShDx = I(9), ShDy = I(10), Tall = f[11] == "1", S = f.Length > 12 && int.TryParse(f[12], out int sc) && sc > 1 ? sc : 1 };
         }
 
-        public static Spr Get(string name) { Load(); if (name == null) return null; if (SkinOn && _skin.TryGetValue(name, out var k)) return k; return _spr.TryGetValue(name, out var s) ? s : null; }
+        public static Spr Get(string name) { Load(); if (name == null) return null; if (_worn != null && _skin.TryGetValue(name, out var k)) return k; return _spr.TryGetValue(name, out var s) ? s : null; }
 
         /// <summary>variant k of "p_tree" style families (k wraps), or the exact name.</summary>
         private static Spr Pick(string family, float roll)
@@ -508,11 +509,12 @@ namespace GameCore
             if (_atlas == null || AtlasTexture == null) return null;
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
+            if (PlaceSpr(x, y, false) is Spr pc && PlaceSpr(x, y, true) is Spr po) { closed = pc; open = po; }
             if (closed == null || open == null || closed.S != open.S || closed.W != open.W || closed.H != open.H) return null;
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
             for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { c[j * w + i] = At(closed, i, j); o[j * w + i] = At(open, i, j); }
-            string kind = DoorAnim.KindOf(closed.Name.Substring(pre.Length)); var res = new Sprite[DoorAnim.Frames];
+            string kind = DoorAnim.KindOf(closed.Name.StartsWith(pre) ? closed.Name.Substring(pre.Length) : face); var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {
                 Color32[] n = null;
@@ -643,6 +645,7 @@ namespace GameCore
                     if (l == "rubble") { ox = (int)((H01(x, y, 4) - 0.5f) * 14); oy = 2 - (int)(H01(x, y, 5) * 10); }   // flat litter: scatter it wider so the tile rows don't show (drawing only)
                 }
             }
+            if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
             if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
             if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
             if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture
@@ -1098,7 +1101,7 @@ namespace GameCore
                     if (x < 0 || y < 0 || x >= _w || y >= _h || !StandingAt(x, y, out var st)) continue;
                     var s = st.Spr; int left = st.Left, top = st.Top;
                     // a 3/4 wall sprite is a face (H - 16 px tall) plus its top surface: the top's rows are depth, not height
-                    int hw = s.Name.StartsWith("w_") ? s.H - Px : int.MaxValue;
+                    int hw = s.Name.StartsWith("w_") ? s.MH - Px : int.MaxValue;
                     for (int sy = 0; sy < s.MH; sy++)
                     {
                         int up = st.Y - (top + sy);

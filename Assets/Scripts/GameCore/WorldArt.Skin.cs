@@ -12,13 +12,22 @@ namespace GameCore
         /// <summary>The choice: the Testing Ground's Blender entry (or, on a joined friend's machine, the host's snapshot).</summary>
         public static bool Blender;
         public const string SkinZone = "taken_tunnels";
-        /// <summary>True while the map being drawn wears it (set by Begin).</summary>
-        public static bool SkinOn { get; private set; }
+        /// <summary>The maps with a Blender version and the atlas each wears. Taken is a whole dungeon; the village's map has the Medic's House (ArtSource/blender/clinic.py) and its furniture.</summary>
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic") };
+        static string AtlasFor(string zone) { foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return null; }
+        public static bool HasSkin(string zone) => AtlasFor(zone) != null;
+        private static string _worn;                                     // the atlas the map being drawn wears (set by Begin), null = today's art
+        public static bool Skinned => _worn != null;
+        private static string _asked;                                    // what was wanted when it was drawn (its files may be missing)
+        /// <summary>The version was switched since the map was drawn: the view draws it again (a map visited before keeps its tiles, so they do not tell).</summary>
+        public static bool StaleSkin => _asked != (Blender ? AtlasFor(TerrainMap.ZoneId) : null);
+        /// <summary>True while the map being drawn is Taken's Blender version: its rock, lamps and slabs have rules of their own. Any Blender map: Skinned.</summary>
+        public static bool SkinOn => _worn != null && _worn == Skins[0].Atlas;
         /// <summary>Harness only: every sprite and the ground come out as their normals (flat for today's art).</summary>
         public static bool NormalsPass;
 
         private static Dictionary<string, Spr> _skin;
-        private static bool _skinTried;
+        private static readonly Dictionary<string, (Dictionary<string, Spr> Spr, Texture2D Tex, Texture2D Nrm)> _skins = new Dictionary<string, (Dictionary<string, Spr>, Texture2D, Texture2D)>();   // ponytail: a visited map's atlas stays loaded (32 MB for Taken); drop it on leaving if more maps get one
         public static Texture2D SkinTexture { get; private set; }
         public static Texture2D SkinNormals { get; private set; }
 
@@ -86,28 +95,32 @@ namespace GameCore
             return t != null && t.Type != TileType.Solid && t.Type != TileType.Door && t.Type != TileType.DoorOpen && t.Look != null && t.Look != "light" && t.Look != "redlight" && !IsDecal(t.Look);
         }
 
-        private static void LoadSkin()
+        /// <summary>Makes `atlas` the current one (_skin, SkinTexture, SkinNormals), read once. False when its files are missing.</summary>
+        private static bool LoadSkin(string atlas)
         {
-            if (_skinTried) return;
-            _skinTried = true;
-            var png = Resources.Load<TextAsset>("Sprites/skin_blender"); var npng = Resources.Load<TextAsset>("Sprites/skin_blender_n"); var meta = Resources.Load<TextAsset>("Sprites/skin_blender_meta");
-            if (png == null || npng == null || meta == null) return;
+            if (_skins.TryGetValue(atlas, out var had)) { (_skin, SkinTexture, SkinNormals) = had; return true; }
+            var png = Resources.Load<TextAsset>("Sprites/" + atlas); var npng = Resources.Load<TextAsset>("Sprites/" + atlas + "_n"); var meta = Resources.Load<TextAsset>("Sprites/" + atlas + "_meta");
+            if (png == null || npng == null || meta == null) return false;
             SkinTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false); SkinTexture.LoadImage(png.bytes); SkinTexture.filterMode = FilterMode.Point; SkinTexture.wrapMode = TextureWrapMode.Clamp;
             SkinNormals = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); SkinNormals.LoadImage(npng.bytes); SkinNormals.filterMode = FilterMode.Point; SkinNormals.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
             var px = SkinTexture.GetPixels32(); var npx = SkinNormals.GetPixels32(); int w = SkinTexture.width, h = SkinTexture.height;
             _skin = new Dictionary<string, Spr>();
             foreach (var raw in meta.text.Split('\n'))
-                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; _skin[s.Name] = s; }
+                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; s.Like = _spr.TryGetValue(s.Name, out var like) ? like : null; _skin[s.Name] = s; }
+            _skins[atlas] = (_skin, SkinTexture, SkinNormals); return true;
         }
 
         /// <summary>Called by Begin: on or off for this map. The sprites made so far are dropped when it changes (same names, other pictures).</summary>
         private static void ChooseSkin(string zoneId)
         {
-            bool on = Blender && zoneId == SkinZone;
-            if (on) { LoadSkin(); on = _skin != null; }
-            if (on == SkinOn) return;
-            SkinOn = on; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
+            string want = _asked = Blender ? AtlasFor(zoneId) : null;
+            if (want != null && !LoadSkin(want)) want = null;
+            if (want == _worn) return;
+            _worn = want; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
         }
+
+        /// <summary>A built wall or door modelled for its own place on the map (a house made as one model and cut a picture a tile), or null.</summary>
+        static Spr PlaceSpr(int x, int y, bool open) => _worn != null && _skin.TryGetValue($"w_at_{x}_{y}" + (open ? "_open" : ""), out var s) ? s : null;
 
         /// <summary>The ground's normal map, same size and row order as ComposeGround: per pixel, the floor's tile normal (flat where there is none). Null when the skin is off.</summary>
         public static Color32[] ComposeGroundNormals()

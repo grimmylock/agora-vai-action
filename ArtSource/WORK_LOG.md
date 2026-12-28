@@ -9792,3 +9792,14 @@ Second Blender set, from `HANDOFF_BLENDER_2026-12-28.md`. Yan's rule: pictures f
 - The walls are one model cut per map tile (`w_rock_<x>_<y>`, looked up by place in `WorldArt.StandingAt`), so only this house changes, not every stucco building on Tier 1. Furniture and the kitchen tile are swapped by name and do change over the whole Tier 1 map.
 - Still to do after the picks: the opened door, beds facing the other ways, the Testing Ground entry, the skin zone list, co-op flag and its harness check, night lighting.
 - Not run: the harness, Unity.
+
+## Medic's House in Blender, built in (2026-12-28)
+Yan picked: "Build house B". He named no furniture numbers, so the ones proposed with B went in: cabinet 2, shelf 2, chest 1, sink 2, fridge 2, bed 1 (swap: one word each in `PIECES`, `clinic.py`).
+- **Where:** Testing Ground > "The Medic's House - BLENDER VERSION": "New look" or "Today's", both at its door in Bonfire Village. A normal game keeps today's art.
+- `clinic.py` now holds house B only (A and C are in git, commit "three styles of the house"), plus the open door and beds facing east, west and south. It writes `skin_clinic{.bytes,_n.bytes,_meta.txt}` (1024 x 512).
+- `WorldArt.Skin.cs`: a list of maps and atlases instead of one. `Skinned` = any Blender map; `SkinOn` stays Taken's own (curved rock, lamps, slabs). Walls by place are `w_at_<x>_<y>`, the opened door `..._open`.
+- Fixed on the way: sun shadows of Blender pictures read the wrong atlas (Taken has no sun, so it never showed); wall height of double-density walls in the shadow and light bakes; switching version on a map visited before did not redraw it (`WorldArt.StaleSkin`).
+- Settled: the grey floor in the handoff's picture is the house's flat roof seen from outside; inside, the game shows the tiles.
+- Co-op: the same snapshot flag as Taken, checked for this map (`HouseSkinChecks`).
+- Checked: the full harness: one failure, "Density probe: close alone" (1235 of 1000), which the code before this work gives with the same numbers; its one other failure, a missing pt-BR line, is fixed and its check re-run. Offline renders of Taken (both versions) and of today's Tier 1 map are pixel for pixel what they were. **Not run in Unity.**
+- Limits: the furniture and the kitchen tile change on the whole Tier 1 map while it is on; the roof is still today's; the tile floor has no normal map in use there (a whole-map one would cost about 90 MB for a few rooms); the two side-wall windows do not show, as today.

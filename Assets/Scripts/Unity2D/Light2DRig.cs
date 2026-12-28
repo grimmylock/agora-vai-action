@@ -46,7 +46,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
             Report();
-            Normals(WorldArt.SkinOn);
+            Normals(WorldArt.Skinned);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 
