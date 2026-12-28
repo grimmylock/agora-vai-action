@@ -5925,6 +5925,20 @@ static class Program {
         if (!(a0 < -0.03f && a0 > -0.09f && (Math.Abs(d) == 90 ? Math.Abs(s0) > 0.07f && s0 * s1 < 0f && Math.Abs(s0) < 0.11f : Math.Abs(s0) < 0.05f && a1 > a0 && Math.Abs(s1) < 0.07f))) off.Add($"{d}: {a0:0.000},{s0:0.000} / {a1:0.000},{s1:0.000}");
       }
       Check(off.Count == 0, "Live RK-12: both gloves on the grip at every aim, from both sides above and below " + string.Join("; ", off));
+      LiveGun.On = true;       // the other kinds: each loads, turns both ways, moves its piece, and takes the flat gun's place in the hand
+      foreach (var (cat, key) in new[] { ("sidearm", "SteppeEagle"), ("assault", "VK74"), ("shotgun", "Kaban12"), ("sniper", "M91Trekhlineyka") })
+      {
+        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        float Sum(UnityEngine.Mesh m) => m.vertices.Sum(v => v.x + 3f * v.y);
+        var rest = LiveGun.Get(key, false, 0, default, default, default);
+        Check(rest.triangles.Length > 1500 && Muzzle(rest, true) > 0.3f && Muzzle(LiveGun.Get(key, true, 0, default, default, default), false) < -0.3f, $"Live {key}: drawn facing both ways ({rest.triangles.Length / 3} triangles)");
+        Check(Sum(LiveGun.Get(key, false, 0, new LiveGun.Move { X = -12 }, new LiveGun.Move { Y = -20 }, default)) != Sum(rest), $"Live {key}: its slide, bolt or magazine moves");
+        var gun = W(cat, key); var held = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        void Frame() { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); }
+        Frame(); held.StartReload(WeaponFeel.For(gun.Db), 5, 1f); for (int i = 0; i < 90; i++) Frame(); held.Recoil(WeaponFeel.For(gun.Db), 1f); for (int i = 0; i < 90; i++) Frame();
+        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
+      }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
@@ -5935,6 +5949,8 @@ static class Program {
         UnityEngine.Vector3 R(string f) => ((UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv)).transform.localPosition;
         void Show() { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); }
         for (int i = 0; i < 40; i++) Show(); hv.Carry = false; float step = 0f; var g = R("_gun"); var s = R("_support"); var s0 = s;
+        bool Mag() => ((UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField("_magHd", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv)).gameObject.activeSelf;
+        if (key == "VK74") { Show(); Show(); bool gone = !Mag(); for (int i = 0; i < 30; i++) Show(); Check(gone && Mag(), "Raising a lowered gun: it comes up in one piece, the magazine back as its own part after"); hv.Carry = true; for (int i = 0; i < 40; i++) Show(); hv.Carry = false; g = R("_gun"); s = R("_support"); }
         for (int i = 0; i < 20; i++) { Show(); if (System.Environment.GetEnvironmentVariable("RAISE") != null) Console.WriteLine($"{i} gun {g.x:0.00},{g.y:0.00} -> {R("_gun").x:0.00},{R("_gun").y:0.00} hand {s.x:0.00},{s.y:0.00} -> {R("_support").x:0.00},{R("_support").y:0.00}"); step = Math.Max(step, Math.Max(UnityEngine.Vector3.Distance(g, R("_gun")), UnityEngine.Vector3.Distance(s, R("_support")))); g = R("_gun"); s = R("_support"); }
         Check(step < 0.16f, $"Raising a lowered gun, {key}: gun and free hand move at most {step:0.00} tiles a frame (the hand travels {UnityEngine.Vector3.Distance(s0, s):0.00})"); }
       UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;

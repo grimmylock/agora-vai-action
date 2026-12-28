@@ -9655,3 +9655,6 @@ The RK-12 modelled in Blender (ArtSource/weapons/model3d/live_lib.py, live_expor
 
 ## 2026-12-28 - live RK-12 hands (Yan: "the hand positions and stuff is messed up")
 Gloves go to points on the model (LiveGun.Hand): the grip point of the drawing sat on the front edge of the grip. Grip and support hand moved back onto it, close in from both sides seen from above, support follows the drum in a reload. A hand away from the gun keeps its animation. Only with the model on. Full harness: only the older Density probe failure. Not run in Unity, so the cause of what Yan saw is not confirmed.
+
+## 2026-12-28 - live 3D: one gun of each kind
+Steppe Eagle, VK-74, Kaban-12, M91 Trekhlineyka, built by ArtSource/weapons/model3d/live_parts.py from the game's own drawing and cut pieces (slide/bolt, magazine, handle), widths from model3.py. The model copies where the flat gun has each piece, so no animation was re-done. Simpler than the hand-built RK-12: flat-sided parts, no round sections or one-side ports. Same switch (now LIVE 3D GUNS), off by default, friend gets it. Also fixed: raising a lowered gun left the magazine where the aim ends (flat guns too): drawn in one piece during the 0.18 s. Full harness: only the older Density probe failure. Not run in Unity.

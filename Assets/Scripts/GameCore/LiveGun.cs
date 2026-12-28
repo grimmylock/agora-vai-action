@@ -4,43 +4,46 @@ using UnityEngine;
 
 namespace GameCore
 {
-    /// <summary>2026-12-28 TEST (Yan: "isn't it a 3d model?"): the RK-12 as a real model instead of pictures. Resources/Models/rk12_mesh.bytes (ArtSource/weapons/model3d/live_export.py) is posed, turned
+    /// <summary>2026-12-28 TEST (Yan: "isn't it a 3d model?"): guns as real models instead of pictures, one of each kind so far. Resources/Models/*_mesh.bytes (ArtSource/weapons/model3d/live_export.py the RK-12, live_parts.py the rest) is posed, turned
     /// and flattened here into an ordinary 2D mesh, far triangles first, so it draws and sorts like a sprite: no depth buffer, no special renderer features. View only; off by default (Testing Ground).</summary>
     public static class LiveGun
     {
         public const string Key = "RK12Kuvalda";
-        public const float PixelsPerTile = 32f * 7.17f;      // the model is in the big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
+        public static readonly string[] Others = { "SteppeEagle", "VK74", "Kaban12", "M91Trekhlineyka" };
+        public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
+        static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
+
+        /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
+        public struct Move { public short X, Y; public sbyte Turn; public bool Gone; }
         public static bool On;
 
         sealed class Part { public int Group; public Vector3[] V; public Vector2[] U; }
-        static Part[] _parts; static float[] _piv; static bool _tried;
-        static UnityEngine.Material _lit, _flat;
-        static readonly Dictionary<int, UnityEngine.Mesh> Cache = new Dictionary<int, UnityEngine.Mesh>();
+        sealed class Model { public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
+        static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>();      // null = tried and missing
+        static float[] _piv;                                                                     // the RK-12's hinges
+        static readonly Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh> Cache = new Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _parts = null; _tried = false; _lit = _flat = null; Cache.Clear(); }
+        static void Reset() { On = false; _piv = null; Models.Clear(); Cache.Clear(); }
 
-        public static bool Ready
-        {
-            get
-            {
-                if (!_tried) { _tried = true; Load(); }
-                return _parts != null;
-            }
-        }
-        public static UnityEngine.Material Material(bool lit) => lit && _lit != null ? _lit : _flat;
+        public static bool Ready => For(Key) != null;
+        public static bool Loaded(string key) => Has(key) && For(key) != null;
+        public static UnityEngine.Material Material(string key, bool lit) { var m = For(key); return lit && m.Lit != null ? m.Lit : m.Flat; }
 
-        static void Load()
+        static Model For(string key)
         {
-            var mesh = Resources.Load<TextAsset>("Models/rk12_mesh"); var atlas = Resources.Load<TextAsset>("Models/rk12_atlas");
-            if (mesh == null || atlas == null) return;
+            if (Models.TryGetValue(key, out var have)) return have;
+            var file = key == Key ? "Models/rk12" : "Models/live_" + key;
+            var mesh = Resources.Load<TextAsset>(file + "_mesh"); var atlas = Resources.Load<TextAsset>(file + "_atlas");
             var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); var flat = Shader.Find("Universal Render Pipeline/Unlit");
-            if (flat == null) return;
+            if (mesh == null || atlas == null || flat == null) return Models[key] = null;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(atlas.bytes); tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
-            _flat = new UnityEngine.Material(flat) { mainTexture = tex };
-            if (lit != null) _lit = new UnityEngine.Material(lit) { mainTexture = tex };
-            _parts = Read(mesh.bytes, out _piv);
+            var m = new Model { Flat = new UnityEngine.Material(flat) { mainTexture = tex }, PerTile = PixelsPerTile(key) };
+            if (lit != null) m.Lit = new UnityEngine.Material(lit) { mainTexture = tex };
+            m.Parts = Read(mesh.bytes, out m.Piv);
+            if (key == Key) _piv = m.Piv;
+            return Models[key] = m;
         }
 
         static Part[] Read(byte[] data, out float[] piv)
@@ -68,32 +71,61 @@ namespace GameCore
             return new Vector3(v.x, v.y * c - z * s, pz + v.y * s + z * c);
         }
 
-        /// <summary>The gun flattened for one pose, in tiles, the grip at (0,0), muzzle to +x (to -x facing left: that side of the model shows, not a mirror).
+        /// <summary>The RK-12 flattened for one pose, in tiles, the grip at (0,0), muzzle to +x (to -x facing left: that side of the model shows, not a mirror).
         /// roll 0..18 = 5 degrees each, top toward the camera; hammer 0..4 (trigger with it); turn 0..3 = 18 degrees of drum; swing 0..6 = drum out to 75 degrees; eject 0..2 rounds backed out.</summary>
         public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
         {
-            int key = (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * (swing + 7 * (eject + 3 * (empty ? 1 : 0))))));
-            if (Cache.TryGetValue(key, out var have) && have != null) return have;
+            int pose = (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * (swing + 7 * (eject + 3 * (empty ? 1 : 0))))));
+            return Build(Key, pose, default, default, default, left, roll, hammer, turn, swing, eject, empty);
+        }
+
+        /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, Move part, Move mag, Move handle)
+            => Build(key, (left ? 1 : 0) + 2 * roll, part, mag, handle, left, roll, 0, 0, 0, 0, false);
+
+        static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty)
+        {
+            var id = (key, pose, part, mag, handle);
+            if (Cache.TryGetValue(id, out var have) && have != null) return have;
             if (Cache.Count >= CacheMax) { foreach (var m in Cache.Values) Object.Destroy(m); Cache.Clear(); }
-            var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
-            foreach (var p in _parts)
+            var model = For(key); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            foreach (var p in model.Parts)
             {
                 if (empty && p.Group == 4) continue;
+                var move = p.Group == 10 ? part : p.Group == 11 ? mag : p.Group == 12 ? handle : default;
+                if (move.Gone) continue;
+                float turned = move.Turn * 5f * Mathf.Deg2Rad, cos = Mathf.Cos(turned), sin = Mathf.Sin(turned);
                 for (int i = 0; i < p.V.Length; i += 3)
                 {
                     var a = Pose(p.V[i], p.Group, left, roll, hammer, turn, swing, eject); var b = Pose(p.V[i + 1], p.Group, left, roll, hammer, turn, swing, eject); var c = Pose(p.V[i + 2], p.Group, left, roll, hammer, turn, swing, eject);
                     if ((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z) <= 0f) continue;                   // turned away from the camera
+                    if (p.Group >= 10) { a = Slid(a); b = Slid(b); c = Slid(c); }
                     pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[i + 2]); pos.Add(b); uv.Add(p.U[i + 1]);  // clockwise on screen = Unity's front
                     depth.Add(-(a.y + b.y + c.y));
                 }
+                Vector3 Slid(Vector3 v) => new Vector3(v.x * cos - v.z * sin + move.X, v.y, v.x * sin + v.z * cos + move.Y);
             }
             var order = new int[depth.Count]; var keys = depth.ToArray(); for (int i = 0; i < order.Length; i++) order[i] = i;
             System.Array.Sort(keys, order);                                                                     // far (large y) first
             var verts = new Vector3[pos.Count]; var tex = new Vector2[pos.Count]; var tris = new int[pos.Count];
             for (int i = 0; i < order.Length; i++)
-                for (int k = 0; k < 3; k++) { int to = i * 3 + k, from = order[i] * 3 + k; verts[to] = new Vector3(pos[from].x / PixelsPerTile, pos[from].z / PixelsPerTile, 0f); tex[to] = uv[from]; tris[to] = to; }
+                for (int k = 0; k < 3; k++) { int to = i * 3 + k, from = order[i] * 3 + k; verts[to] = new Vector3(pos[from].x / model.PerTile, pos[from].z / model.PerTile, 0f); tex[to] = uv[from]; tris[to] = to; }
             var mesh = new UnityEngine.Mesh { vertices = verts, uv = tex, triangles = tris }; mesh.RecalculateBounds();
-            return Cache[key] = mesh;
+            return Cache[id] = mesh;
+        }
+
+        static Vector3 Pose(Vector3 v, int group, bool left, int roll, int hammer, int turn, int swing, int eject)
+        {
+            if (group == 1) v = AboutY(v, _piv[0], _piv[1], -hammer * 9.5f);
+            else if (group == 2) v = AboutY(v, _piv[2], _piv[3], hammer * 4.5f);
+            else if (group >= 3 && group < 10)
+            {
+                if (group == 4) v.x -= eject * 8f;
+                if (group == 3 || group == 4) v = AboutX(v, _piv[4], turn * 18f);
+                v = AboutX(v, _piv[5], -swing * 12.5f);
+            }
+            if (left) { v.x = -v.x; v.y = -v.y; }
+            return AboutX(v, 0f, roll * 5f);
         }
 
         // where the gloves go, on the model itself (drawing pixels from the grip pivot, which sits on the grip's FRONT edge: x = along the gun, z = up)
@@ -105,21 +137,7 @@ namespace GameCore
         {
             var v = !support ? GripAt : cylinder ? new Vector3(DrumAlong, 0f, _piv[4] - DrumUnder) : SupportAt;
             v = Pose(v, support && cylinder ? 3 : 0, left, roll, 0, 0, swing, 0);
-            return new Vector3(v.x / PixelsPerTile, v.z / PixelsPerTile, 0f);
-        }
-
-        static Vector3 Pose(Vector3 v, int group, bool left, int roll, int hammer, int turn, int swing, int eject)
-        {
-            if (group == 1) v = AboutY(v, _piv[0], _piv[1], -hammer * 9.5f);
-            else if (group == 2) v = AboutY(v, _piv[2], _piv[3], hammer * 4.5f);
-            else if (group >= 3)
-            {
-                if (group == 4) v.x -= eject * 8f;
-                if (group == 3 || group == 4) v = AboutX(v, _piv[4], turn * 18f);
-                v = AboutX(v, _piv[5], -swing * 12.5f);
-            }
-            if (left) { v.x = -v.x; v.y = -v.y; }
-            return AboutX(v, 0f, roll * 5f);
+            return new Vector3(v.x / PixelsPerTile(Key), v.z / PixelsPerTile(Key), 0f);
         }
     }
 }

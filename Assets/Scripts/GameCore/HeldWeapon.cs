@@ -1153,6 +1153,7 @@ namespace GameCore
         private float _aimUntil = -99f;
         private float[] _g;          // grip/support/muzzle points of the sprite on show
         float _topK;                 // how far into the from-above view the gun is (ShowTop)
+        bool _whole;                 // the gun is drawn in one piece this frame (being raised)
         float _bs = 1f;              // 2026-11-18: this weapon's size boost (WeaponArt.Boost); Ppu = the pixels per unit the loose parts are laid out with
         float Ppu => WeaponArt.PixelsPerUnit / _bs;
 
@@ -1332,7 +1333,7 @@ namespace GameCore
         void ShowLive(Weapon weapon, bool visible)
         {
             bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))
-                && WeaponArt.Identify(weapon.Db).Item2 == LiveGun.Key && LiveGun.Ready;
+                && !_gun2.gameObject.activeSelf && LiveGun.Loaded(WeaponArt.Identify(weapon.Db).Item2);
             _gun.enabled = _mag.enabled = _magHd.enabled = _barrels.enabled = _part2.enabled = _shell.enabled = !on;
             if (_live != null) _live.gameObject.SetActive(on);
             if (!on) return;
@@ -1341,9 +1342,17 @@ namespace GameCore
                 var go = new GameObject("LiveGun"); go.transform.SetParent(_gun.transform.parent, false);
                 _liveMesh = go.AddComponent<MeshFilter>(); _live = go.AddComponent<MeshRenderer>();
             }
+            var key = WeaponArt.Identify(weapon.Db).Item2;
             float rot = _gun.transform.localEulerAngles.z, sin = Mathf.Sin(rot * Mathf.Deg2Rad), since = Time.time - _shotAt;
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
             int roll = Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)), hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
+            _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
+            if (key != LiveGun.Key)
+            {
+                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, Piece(_mag, key, rot, left, false), Piece(_magHd, key, rot, left, true), Piece(_part2, key, rot, left, false));
+                return;
+            }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
             if (p >= 0f && p < 1f)      // drum out, spent rounds back and gone, fresh ones in, drum shut
             {
@@ -1351,9 +1360,21 @@ namespace GameCore
                 eject = p > 0.25f && p < 0.8f ? (p < 0.35f || p > 0.7f ? 1 : 2) : 0; empty = p > 0.45f && p < 0.6f;
             }
             _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty);
-            _live.sharedMaterial = LiveGun.Material(Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
-            _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
             LiveHands(left, rot, roll, swing);
+        }
+        /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
+        LiveGun.Move Piece(SpriteRenderer r, string key, float rot, bool left, bool magazine)
+        {
+            if (_topK > 0f || _whole) return default;
+            if (!r.gameObject.activeSelf) return new LiveGun.Move { Gone = magazine };      // a magazine that is not drawn is out of the gun
+            float a = -(left ? rot - 180f : rot) * Mathf.Deg2Rad, perPixel = WeaponArt.PixelsPerUnit * WeaponArt.Density(key) / _bs;
+            Vector3 d = r.transform.localPosition - _gun.transform.localPosition;
+            return new LiveGun.Move
+            {
+                X = (short)Mathf.RoundToInt((d.x * Mathf.Cos(a) - d.y * Mathf.Sin(a)) * perPixel),
+                Y = (short)Mathf.RoundToInt((d.x * Mathf.Sin(a) + d.y * Mathf.Cos(a)) * perPixel),
+                Turn = (sbyte)Mathf.RoundToInt(Mathf.DeltaAngle(rot, r.transform.localEulerAngles.z) / 5f),
+            };
         }
         /// <summary>2026-12-28 (Yan: "the hand positions and stuff is messed up"): with the model on show the gloves go to points on it. Seen from above they close in on the grip from both sides.
         /// A hand that is away from the gun (hanging while carried, fetching rounds from the belt) is left where its animation put it.</summary>
@@ -1385,6 +1406,13 @@ namespace GameCore
             // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
             if (raise || src != 0 && _mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = raise ? CarryRaise : src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
             _mixWas = src; if (CarrySnap) _mixAt = -9f; float k = (Time.time - _mixAt) / _mixLen; Vector3 gunAt = _gun.transform.localPosition;
+            // on the way up from the lowered hold the gun is one whole picture: its loose pieces (magazine, slide, handle) do not glide, and would hang where the aim ends
+            _whole = k < 1f && _mixLen == CarryRaise && _topK <= 0f && weapon?.Db != null && !CombatRules.IsMelee(weapon) && _gun.gameObject.activeSelf;
+            if (_whole)
+            {
+                var (cat, key) = WeaponArt.Identify(weapon.Db); _gun.sprite = WeaponArt.For(cat, key).sprite;
+                _mag.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false);
+            }
             for (int i = 0; i < 3; i++)
             {
                 var r = i == 0 ? _gun : i == 1 ? _grip : _support; var tf = r.transform; var pos = tf.localPosition; var rot = r.flipX || r.flipY ? tf.localRotation * Quaternion.Euler(r.flipY ? 180f : 0f, r.flipX ? 180f : 0f, 0f) : tf.localRotation;      // a flip is half a turn, so the two drawings can be blended
