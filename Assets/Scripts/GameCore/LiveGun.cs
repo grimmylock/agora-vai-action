@@ -102,6 +102,7 @@ namespace GameCore
                 bool slides = p.Group >= 10 || p.Group == 3 && key != Key;      // the RK-12 swings its drum on its crane instead
                 var move = p.Group == 10 ? part : p.Group == 11 || slides && p.Group == 3 ? mag : p.Group == 12 ? handle : default;
                 if (move.Gone) continue;
+                bool carried = p.Group == 11 && (left ? move.X > 12 : move.X < -12);      // a magazine on its way from the belt passes in front of the grip, not through it
                 float turned = move.Turn * 5f * Mathf.Deg2Rad, cos = Mathf.Cos(turned), sin = Mathf.Sin(turned);
                 for (int i = 0; i < p.V.Length; i += 3)
                 {
@@ -109,7 +110,7 @@ namespace GameCore
                     if ((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z) <= 0f) continue;                   // turned away from the camera
                     if (slides) { a = Slid(a); b = Slid(b); c = Slid(c); }
                     pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[i + 2]); pos.Add(b); uv.Add(p.U[i + 1]);  // clockwise on screen = Unity's front
-                    depth.Add(-(a.y + b.y + c.y));
+                    depth.Add(-(a.y + b.y + c.y) + (carried ? 1000f : 0f));
                 }
                 Vector3 Slid(Vector3 v) => new Vector3(v.x * cos - v.z * sin + move.X, v.y, v.x * sin + v.z * cos + move.Y);
             }

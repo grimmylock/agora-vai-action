@@ -68,7 +68,7 @@ class Model:
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
             thin = s.raw[name][0] == 'tube' and s.raw[name][1]['r'] < 4.5 if name in s.raw else False      # the drawing wrapped round a thin barrel reads as dashes from above: plain shade there
-            if thin:      # its colour from the drawing inside its own box (the traced region can pick up a neighbour's)
+            if thin and tex:      # its colour from the drawing inside its own box (the traced region can pick up a neighbour's)
                 a = s.raw[name][1]; px = A[max(0, int(a['v']-a['r'])):int(a['v']+a['r']), int(a['x0']):int(a['x1'])].reshape(-1, 4)
                 px = px[(px[:, 3] > 110) & (px[:, :3] @ np.array([.3, .59, .11]) > 30)][:, :3]
                 if len(px): col = np.median(px, 0).astype(float)

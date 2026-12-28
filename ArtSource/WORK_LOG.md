@@ -9706,3 +9706,7 @@ In live_rifles.py. Ammo boxes (Kobza, Corvan LMG, PL-74) are built in their own 
 
 ## 2026-12-28 - live 3D guns: fixes off the preview sheets
 Trinta's frame between cylinder and barrels, a round Tambour drum, a dark Grom bolt handle, the battle rifle's carry handle in the right place, the Polovets' drawn ammo box on the Kobza, Corvan LMG and PL-74, and thin barrels shaded plain from above (they read as dashes). Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - 3D guns: moving clips and four fixes
+Yan: "and the animations?". Clips of firing and a full reload at game timing, one gun per action (project files weapon_previews/real3d/gun_animations.mp4, drawn outside Unity from the harness's per-frame positions; dropped magazine, no casings or flash).
+Fixed: the tube under a pump wore the pump's drawing (split tube, plain under the pump); VK-74 family handle travel 6 -> 14 on the 3D model (2.9 -> 6.8 screen px at 1080p); a magazine coming from the belt is drawn in front of the grip. TR-30 and HR36K handles do not move on a shot, as on the real guns. Karusel-5, SP-14, Morgue Torch load shell by shell: the hand carries each in (it was not in the still strips). Harness gun checks pass; not run in Unity.

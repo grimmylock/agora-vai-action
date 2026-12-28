@@ -69,7 +69,7 @@ def skin(m):
     g = m.g; on = g.A[..., 3] > 110; regions = []; tubes = []; keep = set()
     for name, (kind, a) in m.raw.items():
         group = m.meta[name][0]
-        hidden = group == 11 and m.key not in SHOWN_MAG or name.startswith('under barrel')
+        hidden = group == 11 and m.key not in SHOWN_MAG or name.startswith('under ')
         twin = any(b and b.get('y') == -a.get('y', 0) and {**b, 'y': a.get('y')} == a for _, b in m.raw.values())
         if hidden or FLAT.match(name) or a.get('y', 0) > 0 and not twin and name != 'crane latch': keep.add(name)     # LEFT-only pins and levers stay; the right's are in the drawing
         elif kind == 'lathe': keep.add(name); regions.append((group, 99, name, a['poly']))      # already its own shape: it only claims its pixels

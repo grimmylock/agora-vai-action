@@ -1381,7 +1381,8 @@ namespace GameCore
         { ["Kaban12"] = (14f, true), ["VosaVz62"] = (14f, true), ["PPZZubr"] = (16f, true), ["CorvanWasp9"] = (12f, false), ["CorvanHornet45"] = (12f, false), ["CorvanGnatPDW"] = (10f, false),
           ["Smerch3"] = (12f, true), ["TS9Tishina"] = (12f, true), ["TR30"] = (12f, false), ["HaldenHR36K"] = (12f, false), ["BR86Bulldog"] = (12f, true), ["NA94Yenisei"] = (14f, true), ["CorvanBullpup"] = (12f, false),
           ["SKNKarabin"] = (14f, true), ["VSNShepot"] = (12f, false), ["CorvanMarksman"] = (12f, false), ["SV2Strela"] = (14f, true), ["HaldenAM50Sledge"] = (14f, true), ["SP14Warden"] = (12f, true), ["Sayan12"] = (14f, true),
-          ["PL62Kobza"] = (14f, true), ["CorvanLMG"] = (14f, true), ["RL44"] = (14f, true), ["PL74"] = (14f, true), ["PL74PPolovets"] = (14f, true), ["PL74PPolovetsZulu"] = (12f, true) };
+          ["PL62Kobza"] = (14f, true), ["CorvanLMG"] = (14f, true), ["RL44"] = (14f, true), ["PL74"] = (14f, true), ["PL74PPolovets"] = (14f, true), ["PL74PPolovetsZulu"] = (12f, true),
+          ["VK74"] = (14f, true), ["VKM"] = (14f, true), ["VKS74U"] = (14f, true), ["VK74Obelisk"] = (14f, true), ["VK103"] = (14f, true) };   // the flat piece travels 6: unseen on the model at game size
         LiveGun.Move Piece(SpriteRenderer r, string key, float rot, bool left, bool magazine)
         {
             if (_topK > 0f || _whole) return default;
