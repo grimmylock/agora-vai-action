@@ -1329,9 +1329,11 @@ namespace GameCore
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
-        MeshFilter _liveMesh; MeshRenderer _live; SwingBand _band; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
+        MeshFilter _liveMesh; MeshRenderer _live; readonly LiveGun.Shape _shape = new LiveGun.Shape(); SwingBand _band; DuelPose.Pose? _duelPose;      // set while a boss's new move poses the weapon
         string LiveKey(Weapon w) => _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.Visor ? LiveGun.VisorKnife : _duelPose.HasValue && _duel != null && _duel.Who == DuelPose.King ? LiveGun.KingHammerNew : WeaponArt.Identify(w.Db).Item2;
         /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
+        void Wear(UnityEngine.Mesh mesh) { if (_worn == mesh) return; _worn = mesh; _liveMesh.sharedMesh = mesh; _live.gameObject.AddComponent<LiveGun.OwnMesh>().Mesh = mesh; }
+        UnityEngine.Mesh _worn;      // (one mesh for good, rewritten: LiveGun.Shape)
         void ShowLive(Weapon weapon, bool visible, Vector3? aim)
         {
             bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !BossArt.Drawn(h))      // (human bosses too, 2026-12-28; creature bosses have no weapon to model)
@@ -1352,8 +1354,8 @@ namespace GameCore
                 _live.transform.localPosition = tf.localPosition; _live.transform.localRotation = Quaternion.identity; _live.transform.localScale = new Vector3(sc.y, sc.y, 1f);
                 if (key == "VergerScythe") _live.sharedMaterial.color = _gun.color;      // his second-phase red glow (only he carries it)
                 if (_duelPose is DuelPose.Pose d)      // a boss's new move: the pose itself, not the baked cell standing in for it (there the picture's upper side is the edge's way)
-                    { _liveMesh.sharedMesh = LiveGun.Swung(key, DuelPose.Turn(new DuelPose.Pose { H = d.H, D = d.D, F = d.F * -1f }).eulerAngles, 1f, false, false); return; }
-                _liveMesh.sharedMesh = LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY, !(_suitDrawn && _duel.Real));
+                    { Wear(LiveGun.Swung(key, DuelPose.Turn(new DuelPose.Pose { H = d.H, D = d.D, F = d.F * -1f }).eulerAngles, 1f, false, false, _shape)); return; }
+                Wear(LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY, !(_suitDrawn && _duel.Real), _shape));
                 return;
             }
             float rot = _gun.transform.localEulerAngles.z, since = Time.time - _shotAt;
@@ -1377,8 +1379,8 @@ namespace GameCore
                     float t = part.Turn * 5f * Mathf.Deg2Rad, tc = Mathf.Cos(t), ts = Mathf.Sin(t); int hx = part.X, hy = part.Y;
                     part.X = (short)Mathf.RoundToInt(hx - (hx * tc - hy * ts)); part.Y = (short)Mathf.RoundToInt(hy - (hx * ts + hy * tc));
                 }
-                _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, part, mag, handle,
-                    drum ? turn : 0, top);
+                Wear(LiveGun.Get(key, left, roll, hammer, part, mag, handle,
+                    drum ? turn : 0, top, _shape));
                 return;
             }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
@@ -1387,7 +1389,7 @@ namespace GameCore
                 swing = Mathf.RoundToInt(6f * Mathf.Clamp01(Mathf.Min(p / 0.2f, (1f - p) / 0.15f)));
                 eject = p > 0.25f && p < 0.8f ? (p < 0.35f || p > 0.7f ? 1 : 2) : 0; empty = p > 0.45f && p < 0.6f;
             }
-            _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty, top);
+            Wear(LiveGun.Get(left, roll, hammer, turn, swing, eject, empty, top, _shape));
             LiveHands(left, rot, roll, swing);
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>

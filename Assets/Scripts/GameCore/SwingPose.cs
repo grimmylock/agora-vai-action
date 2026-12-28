@@ -51,7 +51,11 @@ namespace GameCore
         /// <summary>The band the head sweeps behind it: this many cuts, this far apart in time.</summary>
         public const int TrailCuts = 11; public const float TrailStep = 0.005f;
         Pose RealPose(int p, float u) => ArcOf(p) is Arc a ? Swept(a, u) : Thrust(u);
-        const float RealWhirl = 0.25f;
+        /// <summary>The band behind the head: the swing was already under way `back` seconds ago.</summary>
+        public bool Trails(float now, float back) => _pose >= 0 && now < _hit + BandOut && (SwingOf(_pose).Whirl ? _vel > 300f && now - back >= _t0 : now - back >= _go);
+        /// <summary>How much of the band is left: it goes while the weapon follows through; a spin's also comes in as it gathers speed.</summary>
+        public float BandLeft(float now) => (SwingOf(_pose).Whirl ? Mathf.Clamp01((_vel - 300f) / 300f) : 1f) * (1f - Mathf.Clamp01((now - _hit) / BandOut));
+        const float BandOut = 0.1f, RealWhirl = 0.25f;
         /// <summary>A spin's start: from upright it spirals down to level while it turns (a straight blend to a turning weapon flips through itself).</summary>
         Pose WhirlIn(float now, float ti)
         {
@@ -84,19 +88,19 @@ namespace GameCore
     public sealed class SwingBand
     {
         const int N = DuelPose.TrailCuts; const float From = 0.66f, Edge = 0.8f;      // from two thirds up the weapon to its tip, near its edge
-        static UnityEngine.Material _lit, _flat; static readonly Vector2[] Uv = new Vector2[N * 2]; static readonly int[] Tris = new int[(N - 1) * 12];
+        static UnityEngine.Material _lit, _flat; static readonly Vector2[] Uv = new Vector2[N * 2]; const float Thin = 1f / 16f, Full = 2.5f / 16f;      // a cut seen this narrow across its own way (nearly edge-on) is not drawn; from Full on, all of it
+        static readonly int[] Tris = new int[(N - 1) * 12];
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { _lit = _flat = null; }
-        readonly GameObject _go; readonly MeshRenderer _r; readonly UnityEngine.Mesh _mesh; public readonly Vector3[] Points = new Vector3[N * 2]; public bool Shown { get; private set; }
+        readonly GameObject _go; readonly MeshRenderer _r; readonly UnityEngine.Mesh _mesh; public readonly Vector3[] Points = new Vector3[N * 2]; public readonly float[] Alpha = new float[N]; public bool Shown { get; private set; }
 
         public SwingBand(Transform parent)
         {
             Make(); _go = new GameObject("SwingBand"); _go.transform.SetParent(parent, false); _r = _go.AddComponent<MeshRenderer>();
-            _mesh = new UnityEngine.Mesh { vertices = Points, uv = Uv, triangles = Tris }; _go.AddComponent<MeshFilter>().sharedMesh = _mesh; _go.SetActive(false);
+            _mesh = new UnityEngine.Mesh { vertices = Points, uv = Uv, triangles = Tris }; _mesh.MarkDynamic(); _go.AddComponent<LiveGun.OwnMesh>().Mesh = _mesh; _go.AddComponent<MeshFilter>().sharedMesh = _mesh; _go.SetActive(false);
         }
         static void Make()
         {
             if (_lit != null) return;
-            for (int i = 0; i < N; i++) Uv[i * 2] = Uv[i * 2 + 1] = new Vector2((i + 0.5f) / N, 0.5f);
             for (int i = 0, t = 0; i < N - 1; i++) { int a = i * 2; foreach (int k in new[] { 0, 1, 2, 1, 3, 2, 0, 2, 1, 1, 2, 3 }) Tris[t++] = a + k; }      // both sides
             var tex = new Texture2D(N, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; var px = new Color32[N]; for (int i = 0; i < N; i++) px[i] = new Color32(255, 247, 224, (byte)(130 * (N - 1 - i) / (N - 1))); tex.SetPixels32(px); tex.Apply();
             var flat = Shader.Find("Sprites/Default"); var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); if (lit == null) lit = flat; if (lit == null) return;
@@ -108,16 +112,28 @@ namespace GameCore
             if (_lit == null) return; var (tip, edge) = LiveGun.Head(key); int n = 0; Vector3 a = default, b = default;
             for (int i = 0; i < N; i++)
             {
-                if (d.Striking(now, i * DuelPose.TrailStep))
+                if (n == i && d.Trails(now, i * DuelPose.TrailStep))
                 {
                     var p = d.At(now - i * DuelPose.TrailStep); float x = p.H.x / 16f + p.F.x * edge * Edge, y = (p.H.y - 8f) / 16f + bob + p.F.y * edge * Edge; n++;
                     a = new Vector3(x + p.D.x * tip * From, y + p.D.y * tip * From, 0f); b = new Vector3(x + p.D.x * tip, y + p.D.y * tip, 0f);
-                    if (n == 1) for (int k = 0; k < i; k++) { Points[k * 2] = a; Points[k * 2 + 1] = b; }      // (the strike is just over: the band starts where it ended)
                 }
                 Points[i * 2] = a; Points[i * 2 + 1] = b;      // (nothing older: folded up)
             }
             if (n < 2) { Hide(); return; }
-            _mesh.vertices = Points; _mesh.RecalculateBounds(); _r.sharedMaterial = Lighting2D.On ? _lit : _flat; _r.sortingOrder = order; _r.sortingLayerID = layer; Shown = true; _go.SetActive(true);
+            float wx = 0f, wy = 0f, left = d.BandLeft(now);
+            for (int i = n - 1; i >= 0; i--)      // how wide each cut is seen, across the way it moves there (a pause keeps the way it came)
+            {
+                int o = Mathf.Min(i + 1, n - 1) * 2, w = Mathf.Max(i - 1, 0) * 2; float mx = Points[w].x + Points[w + 1].x - Points[o].x - Points[o + 1].x, my = Points[w].y + Points[w + 1].y - Points[o].y - Points[o + 1].y, l = Mathf.Sqrt(mx * mx + my * my);
+                if (l > 0.01f) { wx = mx / l; wy = my / l; }
+                var c = Points[i * 2 + 1] - Points[i * 2]; Alpha[i] = left * Mathf.Clamp01((Mathf.Abs(c.x * wy - c.y * wx) - Thin) / (Full - Thin));
+            }
+            for (int i = 0; i < N; i++)      // nothing is left standing behind a cut that is gone; the texture's own fade runs along x, so a paler cut is one further along
+            {
+                Alpha[i] = i >= n ? 0f : i > 0 ? Mathf.Min(Alpha[i], Alpha[i - 1]) : Alpha[i];
+                Uv[i * 2] = Uv[i * 2 + 1] = new Vector2(((N - 1) - (N - 1 - i) * Alpha[i] + 0.5f) / N, 0.5f); Alpha[i] *= (N - 1 - i) / (N - 1f);
+            }
+            if (Alpha[0] < 0.02f) { Hide(); return; }
+            _mesh.vertices = Points; _mesh.uv = Uv; _mesh.RecalculateBounds(); _r.sharedMaterial = Lighting2D.On ? _lit : _flat; _r.sortingOrder = order; _r.sortingLayerID = layer; Shown = true; _go.SetActive(true);
         }
     }
 }

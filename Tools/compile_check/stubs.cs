@@ -68,7 +68,10 @@ namespace UnityEngine
     public enum FilterMode { Point, Bilinear, Trilinear }
     public class Material : Object { public Color color; public Texture mainTexture; public Material() {} public Material(Shader s) {} }
     public class Shader : Object { public static Shader Find(string name) => new Shader(); }
-    public class Mesh : Object { public Vector3[] vertices; public Vector2[] uv; public int[] triangles; public void RecalculateBounds() {} }
+    public class Mesh : Object {      // keeps lists like the engine keeps its own copy: writing it again makes no garbage
+        readonly List<Vector3> _v = new List<Vector3>(); readonly List<Vector2> _u = new List<Vector2>(); readonly List<int> _t = new List<int>(); static void Put<T>(List<T> to, IList<T> from) { to.Clear(); for (int i = 0; i < from.Count; i++) to.Add(from[i]); }
+        public Vector3[] vertices { get => _v.ToArray(); set => Put(_v, value); } public Vector2[] uv { get => _u.ToArray(); set => Put(_u, value); } public int[] triangles { get => _t.ToArray(); set => Put(_t, value); }
+        public void SetVertices(List<Vector3> v) => Put(_v, v); public void SetUVs(int channel, List<Vector2> u) => Put(_u, u); public void SetTriangles(List<int> t, int sub) => Put(_t, t); public void Clear() { _v.Clear(); _u.Clear(); _t.Clear(); } public void MarkDynamic() {} public void RecalculateBounds() {} }
     public class MeshFilter : Component { public Mesh sharedMesh; }
     public class MeshRenderer : Renderer {}
     public class Renderer : Component { public int sortingOrder, sortingLayerID; public string sortingLayerName; public bool enabled; public Material sharedMaterial; }

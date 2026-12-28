@@ -22,7 +22,6 @@ namespace GameCore
             "ObeliskRitualBlade", "Hatchet", "WoodenBaseballBat", "Hammer", "BarbedWireBat", "TacticalHatchet", "VergerScythe" };
         public static bool Has(string key) => key == Key || key == VisorKnife || key == KingHammerNew || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
         static float PixelsPerTile(string key) => key == "VergerScythe" ? 32f * 2f / 1.4f : key == VisorKnife ? 32f * 2.86f / 1.15f : key == KingHammerNew ? 32f * 1.94f / 1.15f : 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
-        const int CacheMax = 200;
 
         /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
         public struct Move { public short X, Y; public sbyte Turn; public bool Gone; }
@@ -32,10 +31,25 @@ namespace GameCore
         sealed class Model { public float Barrel, Front; public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
         static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>();      // null = tried and missing
         static float[] _piv;                                                                     // the hinges of the model being posed
-        static readonly Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh> Cache = new Dictionary<(string, int, Move, Move, Move), UnityEngine.Mesh>();
+        /// <summary>One held weapon's own mesh and the pose it shows. It is written over when the pose changes: a mesh per pose (as it was) made 100+ KB of garbage a frame with a few soldiers swinging.</summary>
+        public sealed class Shape
+        {
+            public UnityEngine.Mesh Mesh; string _key; int _pose; Move _a, _b, _c;
+            public bool Shows(string key, int pose, Move a, Move b, Move c)
+            {
+                if (Mesh != null && _pose == pose && _key == key && Same(_a, a) && Same(_b, b) && Same(_c, c)) return true;
+                _key = key; _pose = pose; _a = a; _b = b; _c = c; return false;
+            }
+            static bool Same(Move a, Move b) => a.X == b.X && a.Y == b.Y && a.Turn == b.Turn && a.Gone == b.Gone;
+        }
+        /// <summary>A mesh made at run time outlives its object: this takes it along.</summary>
+        public sealed class OwnMesh : MonoBehaviour { public UnityEngine.Mesh Mesh; void OnDestroy() { if (Mesh != null) Destroy(Mesh); } }
+        // the triangles being built, shared by every weapon (main thread only)
+        static readonly List<Vector3> Pos = new List<Vector3>(), Verts = new List<Vector3>(); static readonly List<Vector2> Uvs = new List<Vector2>(), Tex = new List<Vector2>(); static readonly List<float> Depth = new List<float>(); static readonly List<int> Tris = new List<int>();
+        static float[] _keys = new float[4096]; static int[] _order = new int[4096];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _piv = null; Models.Clear(); Cache.Clear(); }
+        static void Reset() { On = false; _piv = null; Models.Clear(); }
 
         public static bool Ready => For(Key) != null;
         public static bool Loaded(string key) => Has(key) && For(key) != null;
@@ -99,23 +113,22 @@ namespace GameCore
             _wide = k * Mathf.Max(0f, Mathf.Min(t.Width * per, m.Barrel * 2.4f) - m.Barrel) * 0.5f;      // (a long thin barrel at full width read as a plank) _long = Mathf.Lerp(1f, Mathf.Clamp(t.Muzzle * per / m.Front, 1f, 1.4f), k);
         }
 
-        public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top = default)
+        public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top = default, Shape into = null)
         {
             int pose = TopKey(top) + (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * (turn + 4 * (swing + 7 * (eject + 3 * (empty ? 1 : 0))))));
-            return Build(Key, pose, default, default, default, left, roll, hammer, turn, swing, eject, empty, top);
+            return Build(Key, pose, default, default, default, left, roll, hammer, turn, swing, eject, empty, top, into);
         }
 
         /// <summary>One of the other guns: its moving piece (slide or bolt), magazine and charging handle where the flat gun has its own.</summary>
-        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0, Top top = default)
-            => Build(key, TopKey(top) + (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * turn)), part, mag, handle, left, roll, hammer, turn, 0, 0, false, top);
+        public static UnityEngine.Mesh Get(string key, bool left, int roll, int hammer, Move part, Move mag, Move handle, int turn = 0, Top top = default, Shape into = null)
+            => Build(key, TopKey(top) + (left ? 1 : 0) + 2 * (roll + 19 * (hammer + 5 * turn)), part, mag, handle, left, roll, hammer, turn, 0, 0, false, top, into);
         /// <summary>It has a cylinder (the file gives its axis): it turns, and on a reload goes where the flat gun's cylinder goes.</summary>
         public static bool Revolver(string key) => Loaded(key) && For(key).Piv[4] != 0f;
 
-        static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top)
+        static UnityEngine.Mesh Build(string key, int pose, Move part, Move mag, Move handle, bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top, Shape into)
         {
-            var id = (key, pose, part, mag, handle);
-            if (Cache.TryGetValue(id, out var have) && have != null) return have;
-            var model = For(key); _piv = model.Piv; Widen(model, key, top); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            into ??= new Shape(); if (into.Shows(key, pose, part, mag, handle)) return into.Mesh;
+            var model = For(key); _piv = model.Piv; Widen(model, key, top); Pos.Clear(); Uvs.Clear(); Depth.Clear();
             foreach (var p in model.Parts)
             {
                 if (empty && p.Group == 4) continue;
@@ -129,12 +142,12 @@ namespace GameCore
                     var a = Pose(p.V[i], p.Group, left, roll, hammer, turn, swing, eject); var b = Pose(p.V[i + 1], p.Group, left, roll, hammer, turn, swing, eject); var c = Pose(p.V[i + 2], p.Group, left, roll, hammer, turn, swing, eject);
                     if ((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z) <= 0f) continue;                   // turned away from the camera
                     if (slides) { a = Slid(a); b = Slid(b); c = Slid(c); }
-                    pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[i + 2]); pos.Add(b); uv.Add(p.U[i + 1]);  // clockwise on screen = Unity's front
-                    depth.Add(-(a.y + b.y + c.y) + (carried ? 1000f : 0f));
+                    Pos.Add(a); Uvs.Add(p.U[i]); Pos.Add(c); Uvs.Add(p.U[i + 2]); Pos.Add(b); Uvs.Add(p.U[i + 1]);  // clockwise on screen = Unity's front
+                    Depth.Add(-(a.y + b.y + c.y) + (carried ? 1000f : 0f));
                 }
                 Vector3 Slid(Vector3 v) => new Vector3(v.x * cos - v.z * sin + move.X, v.y, v.x * sin + v.z * cos + move.Y);
             }
-            return Flatten(id, model, pos, uv, depth);
+            return Flatten(into, model);
         }
 
         /// <summary>Where a melee weapon's head ends along the shaft and toward the edge, in tiles from the grip (for the band it leaves behind it: SwingBand).</summary>
@@ -148,13 +161,12 @@ namespace GameCore
 
         /// <summary>A melee weapon turned as its flat picture is: the same euler turn (6 degree steps), shortened along its length by `length`, mirrored top to bottom by `flip`,
         /// and rolled a little toward the camera where it points up or down, so its thickness shows.</summary>
-        public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip, bool rolled = true)
+        public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip, bool rolled = true, Shape into = null)
         {
             int Step(float a) => (Mathf.RoundToInt(a / 6f) % 60 + 60) % 60;
             int ex = Step(euler.x), ey = Step(euler.y), ez = Step(euler.z), len = Mathf.Clamp(Mathf.RoundToInt(length * 10f), -20, 20);
-            var id = (key, ex + 60 * (ey + 60 * (ez + 60 * (len + 20 + 41 * ((flip ? 1 : 0) + (rolled ? 0 : 2))))), default(Move), default(Move), default(Move));
-            if (Cache.TryGetValue(id, out var have) && have != null) return have;
-            var model = For(key); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            into ??= new Shape(); if (into.Shows(key, ex + 60 * (ey + 60 * (ez + 60 * (len + 20 + 41 * ((flip ? 1 : 0) + (rolled ? 0 : 2))))), default, default, default)) return into.Mesh;
+            var model = For(key); Pos.Clear(); Uvs.Clear(); Depth.Clear();
             float rx = ex * 6f * Mathf.Deg2Rad, ry = ey * 6f * Mathf.Deg2Rad, rz = ez * 6f * Mathf.Deg2Rad, sin = Mathf.Sin(rz);
             float cx = Mathf.Cos(rx), sx = Mathf.Sin(rx), cy = Mathf.Cos(ry), sy = Mathf.Sin(ry), cz = Mathf.Cos(rz), sz = sin, roll = rolled ? BladeRoll * sin * sin : 0f, along = len / 10f, up = flip ? -1f : 1f;
             bool mirrored = flip ^ (len < 0);
@@ -173,22 +185,23 @@ namespace GameCore
                     float area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
                     if (mirrored ? area >= 0f : area <= 0f) continue;                       // turned away from the camera
                     int u1 = i + 1, u2 = i + 2; if (mirrored) { (b, c) = (c, b); (u1, u2) = (u2, u1); }
-                    pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[u2]); pos.Add(b); uv.Add(p.U[u1]); depth.Add(-(a.y + b.y + c.y));
+                    Pos.Add(a); Uvs.Add(p.U[i]); Pos.Add(c); Uvs.Add(p.U[u2]); Pos.Add(b); Uvs.Add(p.U[u1]); Depth.Add(-(a.y + b.y + c.y));
                 }
-            return Flatten(id, model, pos, uv, depth);
+            return Flatten(into, model);
         }
         public const float BladeRoll = 35f;
 
-        static UnityEngine.Mesh Flatten((string, int, Move, Move, Move) id, Model model, List<Vector3> pos, List<Vector2> uv, List<float> depth)
+        static UnityEngine.Mesh Flatten(Shape into, Model model)
         {
-            if (Cache.Count >= CacheMax) { foreach (var m in Cache.Values) Object.Destroy(m); Cache.Clear(); }
-            var order = new int[depth.Count]; var keys = depth.ToArray(); for (int i = 0; i < order.Length; i++) order[i] = i;
-            System.Array.Sort(keys, order);                                                                     // far (large y) first
-            var verts = new Vector3[pos.Count]; var tex = new Vector2[pos.Count]; var tris = new int[pos.Count];
-            for (int i = 0; i < order.Length; i++)
-                for (int k = 0; k < 3; k++) { int to = i * 3 + k, from = order[i] * 3 + k; verts[to] = new Vector3(pos[from].x / model.PerTile, pos[from].z / model.PerTile, 0f); tex[to] = uv[from]; tris[to] = to; }
-            var mesh = new UnityEngine.Mesh { vertices = verts, uv = tex, triangles = tris }; mesh.RecalculateBounds();
-            return Cache[id] = mesh;
+            int n = Depth.Count; if (n > _order.Length) { _order = new int[n * 2]; _keys = new float[n * 2]; }
+            for (int i = 0; i < n; i++) { _order[i] = i; _keys[i] = Depth[i]; }
+            System.Array.Sort(_keys, _order, 0, n);                                                             // far (large y) first
+            Verts.Clear(); Tex.Clear(); Tris.Clear();
+            for (int i = 0; i < n; i++)
+                for (int k = 0; k < 3; k++) { int from = _order[i] * 3 + k; var v = Pos[from]; Tris.Add(Verts.Count); Verts.Add(new Vector3(v.x / model.PerTile, v.z / model.PerTile, 0f)); Tex.Add(Uvs[from]); }
+            var mesh = into.Mesh; if (mesh == null) { mesh = into.Mesh = new UnityEngine.Mesh(); mesh.MarkDynamic(); } else mesh.Clear();
+            mesh.SetVertices(Verts); mesh.SetUVs(0, Tex); mesh.SetTriangles(Tris, 0); mesh.RecalculateBounds();
+            return mesh;
         }
 
         static Vector3 Pose(Vector3 v, int group, bool left, int roll, int hammer, int turn, int swing, int eject)
