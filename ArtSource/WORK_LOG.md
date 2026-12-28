@@ -9763,3 +9763,6 @@ Unity on 223c5fb9: full check clean, three faults. (1) The band stayed at the hi
 
 ## 2026-12-28 - Live 3D: the up/down stretch now runs (side branch)
 In ca9c2e90 the line stretching a gun to the flat picture's muzzle ended up inside a comment (my edit), so only the widening ran, although the entry above and my report said both. Without it 8 pistols aimed up ended about 1.3 art pixels short of the muzzle flash; with it none of the 58 guns does (measured in the harness dump). Enabled, with a topchecks check. Not run in Unity.
+
+## 2026-12-28 - Live 3D: Trinta e Doze and torch up and down (side branch)
+In Unity both broke into thin loose bits aimed up or down. They have no painted from-above picture, so the flat version keeps their side view; the model was still rolled onto its edge. Those two no longer roll. Harness topchecks only, not run in Unity.

@@ -6008,6 +6008,13 @@ static class Program {
         var sh = new LiveGun.Shape(); float Tip(LiveGun.Top t) => LiveGun.Get("PSh18Pchela", false, 18, 0, default, default, default, 0, t, sh).vertices.Max(v => v.x);
         float flat = Tip(default); Check(Tip(new LiveGun.Top { Step = 8, Up = true, Muzzle = 1f, Width = 0f }) > flat * 1.2f, "Live guns seen from above: the front stretches to the picture's muzzle");
       }
+      foreach (var key in new[] { "TrintaEDoze", "MorgueTorch" })      // no from-above picture: aimed up or down the model keeps its side, as the flat one does (on edge it read as loose bits)
+      {
+        var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("s").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        float Wide(float x, float y) { for (int i = 0; i < 30; i++) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(x, y, 0f), true); }
+          var v = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh.vertices; return v.Max(q => q.y) - v.Min(q => q.y); }
+        float side = Wide(3f, 0f); Check(Wide(0f, 3f) > side * 0.9f && Wide(0f, -3f) > side * 0.9f, $"Live {key}: aimed up and down it stays on its side");
+      }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
