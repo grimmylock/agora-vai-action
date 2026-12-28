@@ -1354,8 +1354,8 @@ namespace GameCore
             {
                 bool drum = LiveGun.Revolver(key); var mag = Piece(_magHd, key, rot, left, !drum);      // a revolver's cylinder goes where the flat gun's goes (never "gone")
                 var handle = Piece(_part2, key, rot, left, false); float rr = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
-                if (key == "Kaban12" && _topK <= 0f && !_whole)      // the flat drawing has no loose handle; the real gun's runs back with a shot and is dragged after a new magazine
-                    handle = new LiveGun.Move { X = (short)Mathf.RoundToInt(-14f * Mathf.Max(WeaponArt.PartPhase("slide", since), rr >= 0f && rr < 1f ? WeaponArt.ChargeRack(rr) : 0f)) };
+                if (LiveHandles.TryGetValue(key, out var ch) && _topK <= 0f && !_whole)      // the flat drawings have no loose handle; the real gun's is dragged after a new magazine, and on some runs back with each shot
+                    handle = new LiveGun.Move { X = (short)Mathf.RoundToInt(-ch.travel * Mathf.Max(ch.shot ? WeaponArt.PartPhase("slide", since) : 0f, rr >= 0f && rr < 1f ? WeaponArt.ChargeRack(rr) : 0f)) };
                 if (drum && rr >= 0f && rr < 1f && WeaponArt.Cylinder("sidearm", key).cyl == null) turn = (int)(rr * 24f) % 4;      // no swing-out cylinder (Varga): it is turned round at the loading gate
                 _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, Piece(_mag, key, rot, left, false), mag, handle,
                     drum ? turn : 0);
@@ -1371,6 +1371,8 @@ namespace GameCore
             LiveHands(left, rot, roll, swing);
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
+        static readonly System.Collections.Generic.Dictionary<string, (float travel, bool shot)> LiveHandles = new System.Collections.Generic.Dictionary<string, (float, bool)>
+        { ["Kaban12"] = (14f, true), ["VosaVz62"] = (14f, true), ["PPZZubr"] = (16f, true), ["CorvanWasp9"] = (12f, false), ["CorvanHornet45"] = (12f, false), ["CorvanGnatPDW"] = (10f, false) };
         LiveGun.Move Piece(SpriteRenderer r, string key, float rot, bool left, bool magazine)
         {
             if (_topK > 0f || _whole) return default;

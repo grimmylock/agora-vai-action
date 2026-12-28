@@ -9679,3 +9679,6 @@ Cause: barrels, cylinder and several parts were flat colour, not the drawing, an
 
 ## 2026-12-28 - the drawing-faced look on every hand-modelled gun (Yan: "can you apply the improvements to all of them?")
 ArtSource/weapons/model3d/live_skin.py: the hand-written part outlines now only say which part a pixel is and how thick; each part's outline is traced from the drawing and its sides wear it. Left-only pins and levers kept. The RK-12 is untouched (its own exporter). Removed the harness check that told left from right by triangle count (slabs are symmetric, so it could not); live_hand.py asserts it instead. Triangles per gun are now up to about 9000 (was 6300): watch frame time in Unity. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - live 3D SMGs, and lighter gun models (Yan: "continue but make sure the parts are movable, like the magazines for reloads")
+live_smgs.py: Vosa, Zubr, Wasp-9, Hornet, Gnat. Magazines leave and return on reload, triggers pull, charging handles run (Vosa and Zubr with each shot and on reload; Wasp, Hornet, Gnat on reload only; Wasp and Hornet on the left side, as real). All live guns re-exported with about half the triangles (outline steps 1 px, longer pieces); same look side by side. Harness gun checks pass; not run in Unity.
