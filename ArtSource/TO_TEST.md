@@ -206,6 +206,12 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2026-12-25 Elder Gaunt moves: wind-ups read longer, hits feel heavy, smear sits at his claws (both facings), ghosts trail the charge, friend sees the same.
 - 2026-12-25 Elder Gaunt arena: claw marks, old blood and bones show on the floor, warnings still read over them, nothing blocks; new rocks look right.
 - 2026-12-25 Elder Gaunt: rake reads as claw marks; you are easy to find in the arena; late in the fight he stands out from the red adds.
+- [ ] New rocks, stones, tyres and rubble (branch claude/project-thread-suovua, not merged): walk past them in the scrapyard and perimeter. Do rocks still read as cover, and does the rubble read as walkable, in day and night?
+- [ ] New pines: no gap, no more than 2 alike side by side; they sway gently, neighbours out of step; walking behind one still fades it; no new stutter in dense forest (also with Lighting High: their ground shadows stay still). (branch claude/project-thread-0j8ll5)
+- [ ] New bushes and dry brush (branch claude/project-thread-suovua): can you still see them well against grass, day and night?
+- [ ] New sandbags, log barricades and fences (branch claude/project-thread-suovua): do the pieces join, at corners too, and do they still read as cover?
+- [ ] New debris, reeds, pillars, tanks and vehicles (branch claude/project-thread-suovua): do the angled buses and carriers match where you actually get blocked?
+- [ ] New concrete barriers and block walls (side branch): do runs and corners join cleanly, and does the cover match what you see?
 - [ ] **New pines** (in realtime-proto, passed the Unity check): no gap, never more than 2 alike side by side, sway gently with neighbours out of step. Too wide or crowded?
 - [ ] **New rocks, stones, tyres, rubble**: do rocks still read as cover and rubble as walkable, day and night (rubble nearly disappears outside the flashlight)?
 - [ ] **Tree fade**: walk into the densest forest. You should show through most of the way, and trees ease in and out. A tree should not fade when only empty space around it is over you.
@@ -297,3 +303,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - **3D gun animation fixes (2026-12-28, harness only):** LIVE 3D GUNS on: pump back on Ranger P8, Bayou, Hound-13 leaves a plain grey tube, nothing stays in front; VK-74 family charging handle visible on each shot; on a reload the new magazine passes in front of the grip (both facings), then seats behind.
 - **3D melee trial (2026-12-28, harness only):** LIVE 3D WEAPONS on, fire axe, sledgehammer, hunting knife: follows every swing with NEW MOVES on and off, edge leads as with the flat picture, flips when facing left, no hitch on the first swings, a friend sees it. Thrown/stuck ones are still flat.
 - **Tambour drum arm (2026-12-28, harness only):** LIVE 3D WEAPONS on, reload the Tambour-12: the drum hangs from an arm under the frame and the barrel stays joined to the gun.
+- [ ] Props fit fix: single machines, reeds/debris as cover, raised pipeline (does it fade when you stand behind it?), roots and rubble at night.
+- [ ] Parked cars and the armored carrier block their whole width (harness only): walk and shoot at both ends of a car; nothing unseen blocks you, no doorway or road got closed; shoot one end to rubble and the whole car should go. [2P] the friend is blocked at the same places. (branch claude/project-thread-suovua)

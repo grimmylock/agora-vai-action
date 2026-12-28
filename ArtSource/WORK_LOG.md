@@ -9369,6 +9369,13 @@ Yan: "The trees need to be redone remember, even the one on the image has a gap 
 
 ## Trees 2: tall trees fade from further (2026-12-25)
 The fade only looked 3 tiles below a unit; pines and birches are up to ~7 tall, so a tree rooted further down hid you unfaded (also true of the old pines). `UpdateFades` now looks as far as the tallest fading sprite on the map; each sprite's own rectangle still decides, so short ones don't fade. NOT run in Unity.
+- 2026-12-25 (prop check, Yan: "check all the props from the game to match them all"): 235 standing families listed by use (139 match, 57 small fix, 39 redraw; sheets in project files prop_check/). Batch 1: bush, redbush (bush shapes, autumn tone) and brush redrawn, 16 each, spread by tile. Renders only, not seen in Unity. Harness: 3 failures, all from the hound commit.
+- 2026-12-25 (props batch 2, no PC: Yan was gaming): sandbags, log barricades and chain-link fence redrawn in code at double density (props_runs.py), same footprints, 16 each. Renders only.
+- 2026-12-25: Yan OK'd the soft bushes without the thick outline. Office and morgue props toned down (props_polish.py). Tried the same code shading on the code-drawn small-fix props: barely a difference, so they stay as they were until they can be drawn.
+- 2026-12-25 (props batch 3, Gemini): debris and reeds (16 each), 16 pillars, and tank, bus, burnt carrier, flat wagon, bus stop (4 each). Vehicles are drawn at an angle and stand taller than the old flat boxes; footprints unchanged. Harness: only the 3 hound-commit failures.
+- 2026-12-25 (props batch 4, Gemini): vehicles redrawn facing straight (the angled ones did not match what blocks); concrete barriers and block walls redrawn, 16 each way, corners composed. North-south barriers were drawn pointed: far end trimmed square in cut.py.
+- 2026-12-25 (props batch 5, code): heating line, floor pipe and pipe stack redrawn at double density (props_runs.py).
+- 2026-12-25 (props batch 6): street lamps redrawn (3 drawings). Tried and left old: fountain (tiles side by side, one basin per tile would repeat), culvert (old headwall with water reads better), boom barrier (new art too low in one tile).
 
 ## Trees 3: yellow trees (2026-12-25)
 Yan: the new pines look better; yellow trees next. Six airy yellow trees by Gemini (chat "Yellow Tree Sprites", no credits): `gem_pl/cut_yellow.py`, `props_leaf_gem.py`. They share the "tree" family with six of the old code-drawn green/rust drawings (14 in all, all swaying); "tree" joined `WorldArt.SpreadProps`. Birches, green and red leafy trees still to redraw. NOT run in Unity.
@@ -9722,3 +9729,10 @@ Fixed: the tube under a pump wore the pump's drawing (split tube, plain under th
 Yan: "and melee?". Models from their drawings (model3d/live_melee.py), under the same switch (off by default, already synced in co-op). The model copies the flat picture's turn, shortening and flip, plus up to 35 degrees of roll aiming up or down (LiveGun.Swung). Film: project files weapon_previews/real3d/melee_swings.mp4 (drawn outside Unity, body not animated, no smear). At game size the difference from today is small. Harness gun/melee checks pass; not run in Unity.
 
 Tambour-12: the swung-out drum now hangs from an arm, and the top strap stays when it leaves (the drum had claimed its pixels, so the barrel floated).
+- 2026-12-25 (props batch 7, Gemini): rockfall and cleared rockfall, cables, hanging roots, trash, engines (4 drawings each, mirrored to 8), 16 oil drums, 16 factory machines.
+- 2026-12-25 (Unity check of cf9c16b3, matching drawings to blocking): single machines draw one tile wide; debris, lying tyres and reeds built into heaps and clumps so cover reads; pipeline raised on taller posts and fades over you; roots thicker and lighter; debris and engines lighter. Carrier and parked cars unchanged: needs more blocking tiles (Yan's call).
+
+## 2026-12-25 - parked cars and the carrier block their full width (Yan: "they should block")
+- `Grit.Widen`: a wreck/carrier/van adds "carpart" tiles (unseen, steel) beside it, 2 or 3 tiles in all, the same on every machine (map generation, so nothing to sync in co-op). A side tile stays open if it is next to a door or landmark, or if blocking it could cut a route; then a smaller wreck is drawn (`WorldArt` picks a drawing as wide as the blocked tiles). Carriers/vans with no room for 3 become wrecks.
+- Damage to any tile of a car counts on the middle one; when it breaks, the whole car goes to rubble.
+- Harness: 247 one-tile, 325 two, 62 three, 16 carriers/vans, no side tile splits open ground; only the 3 hound-commit failures. Not run in Unity. North-south cars are still 1 tile deep.
