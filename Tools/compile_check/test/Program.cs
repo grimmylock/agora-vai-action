@@ -5897,6 +5897,26 @@ static class Program {
         Check(off.Max() < 40f, $"Melee aimed up and down, {key}: the fist at the blow is within {off.Max():0} degrees of the aim in eight directions"); }
     }
     var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
+    { // 2026-12-28 (live RK-12 test): the model reads, poses and turns; off by default; a friend gets the switch
+      var h0 = UnityEngine.Resources.Hook; float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
+      Check(!LiveGun.On, "Live RK-12: off by default");
+      UnityEngine.Resources.Hook = (path, type) => type == typeof(UnityEngine.TextAsset) && path.StartsWith("Models/") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + path + ".bytes") } : h0?.Invoke(path, type);
+      Check(LiveGun.Ready, "Live RK-12: the model loads");
+      float Muzzle(UnityEngine.Mesh m, bool max) => max ? m.vertices.Max(v => v.x) : m.vertices.Min(v => v.x);
+      var right = LiveGun.Get(false, 0, 0, 0, 0, 0, false); var left = LiveGun.Get(true, 0, 0, 0, 0, 0, false); float len = Muzzle(right, true) - Muzzle(right, false);
+      Check(len > 0.6f && len < 0.9f && Muzzle(right, true) > 0.45f && Muzzle(left, false) < -0.45f && right.triangles.Length > 3000, $"Live RK-12: {len:0.00} tiles long, muzzle ahead of the grip both ways ({right.triangles.Length / 3} triangles seen)");
+      Check(right.vertices.Length != left.vertices.Length, "Live RK-12: the left side is its own side, not a mirror");
+      Check(LiveGun.Get(false, 0, 4, 2, 0, 0, false).vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y) != right.vertices.Where((v, i) => i % 7 == 0).Sum(v => v.x + v.y), "Live RK-12: the hammer and drum move");
+      var w = W("sidearm", "RK12Kuvalda"); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+      object F(string f) => typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv);
+      void Show() { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(-3f, -1f, 0f), true); }
+      LiveGun.On = true; Show(); hv.StartReload(WeaponFeel.For(w.Db), 5, 1f); for (int i = 0; i < 90; i++) Show();
+      Check(!((UnityEngine.SpriteRenderer)F("_gun")).enabled && ((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: the model is in the hand instead of the picture, through a reload");
+      Net.Host(); var e = Net.DecodeSnapshot(Net.EncodeSnapshot()).Players[0]; LiveGun.On = false; var friend = Player.All.Count > 1 ? Player.All[1] : p; SuitPose.Apply(friend, e.Swing, e.SwingMove, e.SwingAge);
+      Check(LiveGun.On, "Live RK-12: a friend gets the host's switch");
+      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
+      UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
+    }
     { // 2026-12-28 (Yan: smooth the raise from the lowered gun to the aim): no part jumps on the way up
       float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
       foreach (var (cat, key) in new[] { ("sidearm", "PSh18Pchela"), ("assault", "VK74") }) {

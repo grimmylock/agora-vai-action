@@ -9649,3 +9649,6 @@ NEW MOVES off: `HeldPoseMath.MeleeFrame` only mirrored left/right, so aimed up o
 
 ## 2026-12-28 - smoother raise from the lowered gun (Yan: "yes")
 The gun jumped up to half a tile on the way up when the side it is held on changed. Gun and hands now glide from the lowered hold over 0.18 s (HeldWeaponView.Show, the existing hand mix); a shot still snaps. Harness topchecks only, not run in Unity. Lowering is unchanged.
+
+## 2026-12-28 - live RK-12 test (Yan: "push it to realtime and i'll see it")
+The RK-12 modelled in Blender (ArtSource/weapons/model3d/live_lib.py, live_export.py -> Resources/Models/) and drawn live by GameCore/LiveGun.cs: posed, turned and flattened into a 2D mesh, far triangles first. Both sides are their own, hammer/trigger/drum/reload move, rails squared. Off by default (Testing Ground switch, sent to a friend in the free top bit of the swing number). Harness: all pass but the old density probe. NOT run in Unity. Desert Eagle slide stays real (Yan).

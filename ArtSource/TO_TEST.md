@@ -279,3 +279,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - Melee with NEW MOVES off: swing an axe and a knife aimed straight up, down and diagonal, standing and walking; also a soldier swinging at you from above/below, and on the friend's screen.
 
 - Raising a lowered gun to aim (2026-12-28): pistol and rifle, mouse left and right, above and below: it should glide quickly, no hop; a click to fire still snaps up at once; friend's screen too.
+
+- **LIVE RK-12 test (2026-12-28, never run in Unity):** Testing Ground > Weapons, give yourself an RK-12 Kuvalda; then the tab with "RK-12 AS A LIVE 3D MODEL", Turn on. Look: does it show at all (pink or invisible = the shader); sides not inside out; lit like the hands in the dark (try Lighting High and Low); hands over/under it right; turn the aim a full circle; fire (hammer, drum) and reload (drum swings out); walk behind cover; a friend sees it; [PERF] lines with several armed with it.

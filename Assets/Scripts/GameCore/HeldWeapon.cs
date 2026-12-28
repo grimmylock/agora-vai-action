@@ -1277,6 +1277,7 @@ namespace GameCore
         public void GripHands(ArmorDef armor, Vector3 upperWorld, Vector3 lowerWorld, float faceX)
         {
             _gun.gameObject.SetActive(false); _gun2.gameObject.SetActive(false); _mag.gameObject.SetActive(false); _barrels.gameObject.SetActive(false); _item.gameObject.SetActive(false); _part2.gameObject.SetActive(false); _optic.gameObject.SetActive(false); _under.gameObject.SetActive(false); _magHd.gameObject.SetActive(false); _shell.gameObject.SetActive(false);
+            if (_live != null) _live.gameObject.SetActive(false);
             foreach (var sm in _smear) sm.gameObject.SetActive(false);
             var big = HandSprite(armor, false);
             for (int h = 0; h < 2; h++)
@@ -1325,7 +1326,38 @@ namespace GameCore
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
         bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
+        MeshFilter _liveMesh; MeshRenderer _live;
+        /// <summary>2026-12-28 test (LiveGun): the real model stands in for the RK-12's picture, at the same grip and angle. Its own sprites are only switched off, so everything else still reads them.</summary>
+        void ShowLive(Weapon weapon, bool visible)
+        {
+            bool on = LiveGun.On && visible && weapon?.Db != null && _gun.gameObject.activeSelf && !ScriptBeat.HasValue && (Unit is Player || Unit is HumanEnemy h && !Boss.Is(h) && !BossArt.Drawn(h))
+                && WeaponArt.Identify(weapon.Db).Item2 == LiveGun.Key && LiveGun.Ready;
+            _gun.enabled = _mag.enabled = _magHd.enabled = _barrels.enabled = _part2.enabled = _shell.enabled = !on;
+            if (_live != null) _live.gameObject.SetActive(on);
+            if (!on) return;
+            if (_live == null)
+            {
+                var go = new GameObject("LiveGun"); go.transform.SetParent(_gun.transform.parent, false);
+                _liveMesh = go.AddComponent<MeshFilter>(); _live = go.AddComponent<MeshRenderer>();
+            }
+            float rot = _gun.transform.localEulerAngles.z, sin = Mathf.Sin(rot * Mathf.Deg2Rad), since = Time.time - _shotAt;
+            bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
+            int roll = Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)), hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
+            if (p >= 0f && p < 1f)      // drum out, spent rounds back and gone, fresh ones in, drum shut
+            {
+                swing = Mathf.RoundToInt(6f * Mathf.Clamp01(Mathf.Min(p / 0.2f, (1f - p) / 0.15f)));
+                eject = p > 0.25f && p < 0.8f ? (p < 0.35f || p > 0.7f ? 1 : 2) : 0; empty = p > 0.45f && p < 0.6f;
+            }
+            _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty);
+            _live.sharedMaterial = LiveGun.Material(Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
+            _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
+        }
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
+        {
+            ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible);
+        }
+        void ShowMixed(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
             _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? _faceLeft ? 3 : 2 : 0;
             bool raise = _wasCarry && !Carry && !CarrySnap && weapon?.Db != null && !CombatRules.IsMelee(weapon); _wasCarry = Carry;

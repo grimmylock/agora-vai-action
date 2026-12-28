@@ -247,14 +247,14 @@ namespace GameCore
         public static void Write(System.IO.BinaryWriter w, Player p)
         {
             var c = Melee.ChargeOf(p); float now = Melee.T, since = now - c.SwungAt; bool wind = c.SwingFrom >= 0f, lift = !wind && c.ThrowFrom >= 0f, threw = !wind && !lift && now - c.ThrewAt < 0.25f, swung = !wind && !lift && !threw && since >= 0f && since < HeldPoseMath.SwingLength;
-            w.Write((byte)((wind ? 1 : 0) | (swung ? 2 : 0) | (lift ? 4 : 0) | (threw ? 8 : 0) | (now - c.GuardAt < 0.25f ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (TopGuns ? 64 : 0) | (On ? 128 : 0))); w.Write((byte)(c.Move & 255));
+            w.Write((byte)((wind ? 1 : 0) | (swung ? 2 : 0) | (lift ? 4 : 0) | (threw ? 8 : 0) | (now - c.GuardAt < 0.25f ? 16 : 0) | (now - c.BrokenAt < 0.25f ? 32 : 0) | (TopGuns ? 64 : 0) | (On ? 128 : 0)));  w.Write((byte)((c.Move & 127) | (LiveGun.On ? 128 : 0)));   // (a swing's number in its string is small: the top bit is free, and a packet has no byte to spare)
             w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((wind ? now - c.SwingFrom : swung ? since : lift ? now - c.ThrowFrom : threw ? now - c.ThrewAt : 0f) * 100f), 0, 255));
         }
         /// <summary>On a friend's machine. A swing already under way keeps its own clock unless it is more than 60 ms off, so it does not stutter 20 times a second.</summary>
         public static void Apply(Player p, int bits, int move, int age)
         {
             On = (bits & 128) != 0; TopGuns = (bits & 64) != 0; var c = Melee.ChargeOf(p); float now = Melee.T, at = now - age / 100f; float Keep(float had) => Mathf.Abs(had - at) < 0.06f || age == 255 && had >= 0f && had < at ? had : at;
-            if (move != (c.Move & 255)) c.From = -1f; c.Move = move; bool wind = (bits & 1) != 0, lift = (bits & 4) != 0; c.SwingFrom = wind ? Keep(c.SwingFrom) : -1f; c.ThrowFrom = lift ? Keep(c.ThrowFrom) : -1f;
+            LiveGun.On = (move & 128) != 0; move &= 127; if (move != (c.Move & 127)) c.From = -1f; c.Move = move; bool wind = (bits & 1) != 0, lift = (bits & 4) != 0; c.SwingFrom = wind ? Keep(c.SwingFrom) : -1f; c.ThrowFrom = lift ? Keep(c.ThrowFrom) : -1f;
             if ((bits & 2) != 0) c.SwungAt = Keep(c.SwungAt); if ((bits & 8) != 0) c.ThrewAt = Keep(c.ThrewAt); if ((bits & 16) != 0 && now - c.GuardAt > 0.5f) c.GuardAt = now; if ((bits & 32) != 0 && now - c.BrokenAt > 0.5f) c.BrokenAt = now;
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = false; TopGuns = true; }
