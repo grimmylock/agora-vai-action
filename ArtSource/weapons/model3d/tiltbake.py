@@ -14,12 +14,14 @@ def frame(key, k):
     try: P, C_ = build(key)
     finally: OVERRIDE.pop(key, None); BUILT.pop((key, MID), None)
     P = P.reshape(STEPS, 16, -1, 3); zh = P[-1, ..., 2]
-    phi = 1.45*min(1, 1.08*k); c, s = np.cos(phi), np.sin(phi); back = zh[None] - P[..., 2]          # how far behind the face
+    phi = np.pi/2 if k >= 1 else 1.45*min(1, 1.08*k); c, s = np.cos(phi), np.sin(phi); back = zh[None] - P[..., 2]          # how far behind the face
     U = P[..., 0]; V = gy + (P[..., 1] - gy)*c - back*LIFT*(1-k) - (zh[None]*(1-k) - P[..., 2])*s          # ends centred on the drawing, where the from-above picture sits
     pad = img.height//2; h, W_ = img.height + 2*pad, img.width + 8
     px = np.floor((U.ravel()+4)*4).astype(int); py = np.floor((V.ravel()+pad)*4).astype(int); ok = (px >= 0) & (py >= 0) & (px < W_*4) & (py < h*4)
     assert ok.all(), key + ': cut off by the canvas'
-    buf = np.zeros((h*4, W_*4, 4), np.float32); buf[py, px, :3] = C_.reshape(-1, 3); buf[py, px, 3] = 1          # nearer steps come later and win
+    buf = np.zeros((h*4, W_*4, 4), np.float32); col = C_.reshape(-1, 3)
+    if k > 0 and __import__('os').environ.get('TOPDETAIL'): o = np.argsort((P[..., 2]*c + (gy - P[..., 1])*s).ravel(), kind='stable'); px, py, col = px[o], py[o], col[o]      # rolled: what is higher covers what is lower
+    buf[py, px, :3] = col; buf[py, px, 3] = 1          # nearer points come later and win
     b = buf.reshape(h, 4, W_, 4, 4).sum((1, 3)); n = b[..., 3]; rgb = b[..., :3]/np.maximum(n, 1)[..., None]
     on = n >= 7
     if k > .5:                                           # the from-above picture's dark rim, as wide as one of its pixels

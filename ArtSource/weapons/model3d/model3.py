@@ -1,3 +1,4 @@
+import os          # TOPDETAIL=1 paints topdetail.py on the upper faces (preview, waits for Yan)
 """Three guns modelled part by part (preview only). Side view = the game's own drawing, pixel for pixel on the near face;
 each part gets the cross-section the real object has. Run from this folder: OUT=somewhere/ python3 model3.py [check]"""
 import sys as _s; ARGS = _s.argv[1:]
@@ -106,6 +107,7 @@ def runs_frac(mask, axis):
             while y < m.shape[0] and m[y, x]: y += 1
             r = (y-y0)/2; off[y0:y, x] = np.arange(y0, y)+.5-(y0+r); half[y0:y, x] = r
     return (off, half) if axis == 'v' else (off.T, half.T)
+exec(open('topdetail.py').read())
 BUILT = {}
 def calm_rk12(a):
     """at game size four slots and toothed rails turn into dots: three longer slots, solid rails, same steel"""
@@ -166,6 +168,10 @@ def build(key):
     ys, xs = np.nonzero(on); P = []; C = []
     mix = (face[on] @ LUM).mean()*.6 + (wall[on] @ LUM).mean()*.4        # what the camera gets: never lighter than the drawing
     g = min(1.0, drawn.mean()/mix); wall *= g      # the face is the drawing, untouched
+    surf = np.zeros(on.shape, bool)                                      # the pixels a camera above sees: the first 7 rows of each part, column by column
+    for n in range(len(parts)):
+        m = label == n
+        surf |= m & (yy < np.where(m.any(0), m.argmax(0), 0)[None] + 7)
     subs = [(i/4+1/8, j/4+1/8) for i in range(4) for j in range(4)]
     steps = 33
     for q in np.linspace(-1, 1, steps):
@@ -174,6 +180,7 @@ def build(key):
         elif .55 < abs(q) < 1: src = wall*.85
         if MID:                       # the drawing stays on the near part of each side; only the real top and underside get their own shade
             src = face if abs(q) > .7 else np.where((v_t < -.55)[..., None], np.minimum(255, wall*1.15+12), np.where((v_t > .5)[..., None], wall*.6, wall))
+        if key in TOP and __import__('os').environ.get('TOPDETAIL'): src = top_detail(src, q, TOP[key], surf, xx)
         for du, dv in subs: P.append(np.stack([xs+du, ys+dv, zh[ys, xs]*q], 1)); C.append(src[ys, xs].astype(np.uint8))
     BUILT[key, MID] = (np.concatenate(P), np.concatenate(C)); return BUILT[key, MID]
 SS = 4      # average like today's flat picture (4x then box down)
