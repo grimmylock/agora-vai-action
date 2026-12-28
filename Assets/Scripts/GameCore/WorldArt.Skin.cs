@@ -60,7 +60,7 @@ namespace GameCore
         }
 
         static object _wallTiles; static readonly System.Collections.Generic.List<(float x, float y)> _walls = new System.Collections.Generic.List<(float x, float y)>();
-        /// <summary>The north-wall lamps of the Blender map: x = the middle of the lamp, y = the north edge of the floor tile under it, in tiles. Listed once a map (before the alarm turns "light" into "redlight" both count).</summary>
+        /// <summary>Every caged lamp of the Blender map, for the red lens of the alarm: x = its middle, y = 1.3 map px above the lens's lower edge, in tiles. Listed once a map (before the alarm turns "light" into "redlight" both count).</summary>
         public static System.Collections.Generic.IReadOnlyList<(float x, float y)> WallLamps
         {
             get
@@ -70,7 +70,10 @@ namespace GameCore
                 for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
                 {
                     var l = TerrainMap.GetTile(x, y).Look; if (l != "light" && l != "redlight") continue;
-                    if (SkinLamp(x, y, out float lx, out float ly) && ly % 1f > 0.2f && ly % 1f < 0.4f && !IsDoorTile(x, (int)ly - 1)) _walls.Add((lx, (int)ly));
+                    if (!SkinLamp(x, y, out float lx, out float ly)) continue;
+                    if (ly % 1f > 0.4f) _walls.Add(((int)lx + 2f / 16f, y - 8.6f / 16f));          // the bracket lamp over a side wall
+                    else if (IsDoorTile(x, (int)ly - 1)) _walls.Add((lx, (int)ly - 23.8f / 16f));   // the lamp over the door
+                    else _walls.Add((lx, (int)ly));
                 }
                 return _walls;
             }
