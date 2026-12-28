@@ -110,7 +110,8 @@ namespace GameCore
         {
             _wide = 0f; _long = 1f; if (t.Step == 0) return;
             float k = t.Step / 8f, per = PixelsPerTile(key);
-            _wide = k * Mathf.Max(0f, Mathf.Min(t.Width * per, m.Barrel * 2.4f) - m.Barrel) * 0.5f;      // (a long thin barrel at full width read as a plank) _long = Mathf.Lerp(1f, Mathf.Clamp(t.Muzzle * per / m.Front, 1f, 1.4f), k);
+            _wide = k * Mathf.Max(0f, Mathf.Min(t.Width * per, m.Barrel * 2.4f) - m.Barrel) * 0.5f;      // (a long thin barrel at full width read as a plank)
+            _long = Mathf.Lerp(1f, Mathf.Clamp(t.Muzzle * per / m.Front, 1f, 1.4f), k);
         }
 
         public static UnityEngine.Mesh Get(bool left, int roll, int hammer, int turn, int swing, int eject, bool empty, Top top = default, Shape into = null)

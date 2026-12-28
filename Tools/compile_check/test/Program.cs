@@ -6004,6 +6004,10 @@ static class Program {
         held.StartReload(WeaponFeel.For(gun.Db), 0, 2f); n = 0; for (int i = 0; i < 120; i++) Frame("reload", 6);
         System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, key + ".txt"), lines);
       }
+      {      // the stretch toward the flat picture's muzzle once sat inside a comment and never ran
+        var sh = new LiveGun.Shape(); float Tip(LiveGun.Top t) => LiveGun.Get("PSh18Pchela", false, 18, 0, default, default, default, 0, t, sh).vertices.Max(v => v.x);
+        float flat = Tip(default); Check(Tip(new LiveGun.Top { Step = 8, Up = true, Muzzle = 1f, Width = 0f }) > flat * 1.2f, "Live guns seen from above: the front stretches to the picture's muzzle");
+      }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
