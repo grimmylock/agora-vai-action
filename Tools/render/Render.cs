@@ -5,6 +5,7 @@ static class RenderMain {
     UnityEngine.Resources.Hook = (path, type) => {
       if (path == "Sprites/world_atlas") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") };
       if (path == "Sprites/world_atlas_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") };
+      if (path.StartsWith("Sprites/Props/blender_")) return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/" + path.Substring("Sprites/Props/".Length) + ".raw") };
       if (path == "Sprites/skin_blender") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin.raw") };
       if (path == "Sprites/skin_blender_n") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/skin_n.raw") };
       if (path == "Sprites/skin_blender_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/../../../Assets/Resources/Sprites/skin_blender_meta.txt") };
@@ -138,13 +139,26 @@ static class RenderMain {
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
       if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;
-      if (Environment.GetEnvironmentVariable("DUMPROCK") is string rockFile)   // the rock of this map, one letter a tile, for ArtSource/blender/skin.py: # rock, D a door in it, . the rest
-        System.IO.File.WriteAllLines(rockFile, Enumerable.Range(0, TerrainMap.Height).Select(y => new string(Enumerable.Range(0, TerrainMap.Width).Select(x => { var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid && t.Look == "cliff" ? '#' : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? 'D' : '.'; }).ToArray())));
+      if (Environment.GetEnvironmentVariable("DUMPROCK") is string rockFile)   // the rock of this map, one letter a tile, for ArtSource/blender/skin.py: # rock, D a door in it, L floor under a ceiling light, P a prop on the floor, . the rest
+        System.IO.File.WriteAllLines(rockFile, Enumerable.Range(0, TerrainMap.Height).Select(y => new string(Enumerable.Range(0, TerrainMap.Width).Select(x => { var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid && t.Look == "cliff" ? '#' : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? 'D' : t.Look == "light" || t.Look == "redlight" ? 'L' : WorldArt.HoldsProp(x, y) ? 'P' : '.'; }).ToArray())));
+      if (Environment.GetEnvironmentVariable("OPENDOOR") == "1") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // every door drawn open
+        if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen, TerrainMap.GetTile(x, y).Look);
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
         Console.WriteLine($"{id}: ComposeGround {tw.ElapsedMilliseconds / 3} ms per bake"); }
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") is string vl && WorldArt.SkinOn) {   // the lamps the game's VIEW draws (not in the atlas), at the game's own cells: 1 = before the alarm, 2 = alarm on. Their pictures are 2 px a map px.
+        bool alarm = vl == "2";
+        void Stamp(string name, float cx, float bottom) {   // cx = middle, bottom = lower edge, both in tiles, y south
+          var t = WorldArt.OwnTexture(name); if (t == null) return; var p = t.GetPixels32();
+          int W = t.width * xs / 2, H = t.height * xs / 2, x0 = (int)Math.Round(cx * 16 * xs) - W / 2, y1 = (int)Math.Round(bottom * 16 * xs);
+          for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
+            var c = p[(j * 2 / xs) * t.width + i * 2 / xs]; int x = x0 + i, y = y1 - 1 - j; if (c.a < 128 || x < 0 || y < 0 || x >= w || y >= h) continue; px[(h - 1 - y) * w + x] = c; } }
+        foreach (var s in Beacon.LampSpots) Stamp(alarm ? "worklight_on" : "worklight_off", s.x + 0.5f, s.y + 0.8f);
+        foreach (var s in Beacon.Spots) Stamp(alarm ? "beacon_on" : "beacon_off", s.x + 0.5f + Beacon.SkinShift, s.y + 0.5f - 0.85f + 7f / 16f);
+        if (alarm) foreach (var s in WorldArt.WallLamps) Stamp("walllamp_red", s.x, s.y + 1.3f / 16f);
+      }
       if (Environment.GetEnvironmentVariable("GRADE") == "1") {   // Batch 94: the in-game colour of the hour (AtmosphereView wash at half + ColorGrade: saturation, filter, haze); no vignette
         var g = Atmosphere.Look(); float wa = g.WashA * 0.5f;
         for (int i = 0; i < px.Length; i++) {

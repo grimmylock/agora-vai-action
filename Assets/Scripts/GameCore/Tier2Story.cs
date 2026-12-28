@@ -355,7 +355,9 @@ namespace GameCore
                 int first = -1;
                 for (int y = door.Y - 1; y <= door.Y + 4 && first < 0; y++) { var t = TerrainMap.GetTile(x, y); if (t != null && !TileRules.BlocksMovement(t.Type) && t.Type != TileType.Door && t.Type != TileType.DoorOpen) first = y; }
                 if (first < 0) continue;
-                int ty = Mathf.Min(first + (k % 3) * 2, door.Y + 4); var tt = TerrainMap.GetTile(x, ty);
+                int ty = Mathf.Min(first + (k % 3) * 2, door.Y + 4);
+                if (WorldArt.RockOn && Mathf.Abs(x - door.X) <= 2 && ty <= door.Y + 1) x += 3;   // the Blender map: that one stood in front of the card reader
+                var tt = TerrainMap.GetTile(x, ty);
                 if (tt != null && !TileRules.BlocksMovement(tt.Type) && tt.Type != TileType.Door && tt.Type != TileType.DoorOpen) r.Add((x, ty));
             }
             return r;

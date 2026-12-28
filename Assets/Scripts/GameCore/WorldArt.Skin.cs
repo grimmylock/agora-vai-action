@@ -38,6 +38,51 @@ namespace GameCore
             return _own[name] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, pivotY), 1f, 0, SpriteMeshType.FullRect);
         }
 
+        /// <summary>The Blender map: the door's row is one concrete bulkhead, three tiles wide (the door's tile and the wall tile each side of it).</summary>
+        public static bool Bulkhead(int x, int y)
+        {
+            var t = TerrainMap.GetTile(x, y); if (t == null || t.Type != TileType.Solid) return false;
+            return IsDoorTile(x - 1, y) || IsDoorTile(x + 1, y);
+        }
+        static bool IsDoorTile(int x, int y) { var t = TerrainMap.GetTile(x, y); return t != null && (t.Type == TileType.Door || t.Type == TileType.DoorOpen); }
+
+        /// <summary>The Blender map: where the lamp hangs that throws the pool of light marked on tile (x, y), in tiles. On the wall up to three tiles north (over a door: the bulkhead's own lamp), else on the wall to the west.
+        /// ArtSource/blender/skin.py places the drawn lamp by the same rule.</summary>
+        public static bool SkinLamp(int x, int y, out float lx, out float ly)
+        {
+            for (int k = 1; k <= 3; k++)
+            {
+                var t = TerrainMap.GetTile(x, y - k); if (t == null) break;
+                if (t.Type == TileType.Solid || IsDoorTile(x, y - k)) { lx = x + 0.5f; ly = y - k + 1.3f; return true; }
+            }
+            for (int k = 1; k <= 3; k++) { var t = TerrainMap.GetTile(x - k, y); if (t == null) break; if (t.Type == TileType.Solid) { lx = x - k + 1.1f; ly = y + 0.5f; return true; } }
+            lx = x + 0.5f; ly = y + 0.5f; return false;
+        }
+
+        static object _wallTiles; static readonly System.Collections.Generic.List<(float x, float y)> _walls = new System.Collections.Generic.List<(float x, float y)>();
+        /// <summary>The north-wall lamps of the Blender map: x = the middle of the lamp, y = the north edge of the floor tile under it, in tiles. Listed once a map (before the alarm turns "light" into "redlight" both count).</summary>
+        public static System.Collections.Generic.IReadOnlyList<(float x, float y)> WallLamps
+        {
+            get
+            {
+                if (ReferenceEquals(_wallTiles, TerrainMap.Tiles)) return _walls;
+                _wallTiles = TerrainMap.Tiles; _walls.Clear();
+                for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
+                {
+                    var l = TerrainMap.GetTile(x, y).Look; if (l != "light" && l != "redlight") continue;
+                    if (SkinLamp(x, y, out float lx, out float ly) && ly % 1f > 0.2f && ly % 1f < 0.4f && !IsDoorTile(x, (int)ly - 1)) _walls.Add((lx, (int)ly));
+                }
+                return _walls;
+            }
+        }
+
+        /// <summary>An open tile with something standing on it (crate, barrel, stash...): it draws that, so no rock may reach onto it. taken_rock.txt marks the same tiles 'P'.</summary>
+        public static bool HoldsProp(int x, int y)
+        {
+            var t = TerrainMap.GetTile(x, y);
+            return t != null && t.Type != TileType.Solid && t.Type != TileType.Door && t.Type != TileType.DoorOpen && t.Look != null && t.Look != "light" && t.Look != "redlight" && !IsDecal(t.Look);
+        }
+
         private static void LoadSkin()
         {
             if (_skinTried) return;
@@ -96,6 +141,8 @@ namespace GameCore
         /// <summary>Is the point (in tiles; y grows south) inside the drawn rock?</summary>
         public static bool RockAt(float tx, float ty)
         {
+            if (HoldsProp((int)Mathf.Floor(tx), (int)Mathf.Floor(ty))) return false;   // the rock never laps onto a tile with something standing on it
+            if (Bulkhead((int)Mathf.Floor(tx), (int)Mathf.Floor(ty))) return true;   // the concrete collar is square: its whole tile is solid, as drawn
             float x = tx * 16f, y = ty * 16f;
             float x2 = x + RockWarp * (Mathf.Sin(y / 23f) + 0.6f * Mathf.Sin(y / 9f + x / 31f)), y2 = y + RockWarp * (Mathf.Sin(x / 27f) + 0.6f * Mathf.Sin(x / 11f + y / 29f));
             int ti = Mathf.FloorToInt(x2 / 16f), tj = Mathf.FloorToInt(y2 / 16f); float f = 0f;

@@ -41,7 +41,8 @@ namespace GameCore
                 for (int x = System.Math.Max(0, tx0); x <= System.Math.Min(_w - 1, tx1); x++)
                 {
                     if (!LightKind(TerrainMap.GetTile(x, y)?.Look, out var l)) continue;
-                    if (StandingAt(x, y, out var st)) { l.X = st.X; l.Y = st.Y; } else { l.X = x * Px + 8; l.Y = y * Px + 13; }
+                    if (SkinOn && (TerrainMap.GetTile(x, y).Look == "light" || TerrainMap.GetTile(x, y).Look == "redlight") && SkinLamp(x, y, out float lx, out float ly)) { l.X = lx * Px; l.Y = ly * Px; }   // the Blender map's lamps are on the walls
+                    else if (StandingAt(x, y, out var st)) { l.X = st.X; l.Y = st.Y; } else { l.X = x * Px + 8; l.Y = y * Px + 13; }
                     list.Add(l);
                 }
             var vat = BrainBoss.Current;                                                                    // the brain's vat glows: green light spilling over the lab floor (Yan: "the brain looks good but really out of place")
@@ -77,23 +78,31 @@ namespace GameCore
             var m = b.Mask;
             foreach (var st in casters)
             {
-                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"); int hw = wall ? s.H - Px : int.MaxValue;
+                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.H - Px : int.MaxValue;
                 bool near = System.Math.Abs(st.X - lamp.X) <= lamp.R + 40f && System.Math.Abs(st.Y - lamp.Y) <= lamp.R + 40f;
                 for (int sy = 0; sy < s.MH; sy++)
                 {
                     int gy = top + sy, u = st.Y - gy; if (u < 0) continue;
-                    float h = u <= hw ? u : hw, gyp = u <= hw ? st.Y : st.Y - (u - hw);
+                    float h0 = u <= hw ? u : hw, gyp0 = u <= hw ? st.Y : st.Y - (u - hw);
                     for (int sx = 0; sx < s.MW; sx++)
                     {
                         if (AtM(s, sx, sy).a < 128) continue;
                         int gx = left + sx, lx = gx - ox, ly = gy - oy;
+                        float h = h0, gyp = gyp0; int uu = u;
+                        if (rock)                                                  // the Blender map's curved rock is cut into tile pictures: face or top is read from the curve, not from the tile's foot
+                        {
+                            int k = 2; while (k <= Px && RockAt((gx + 0.5f) / Px, (gy + k) / (float)Px)) k += 2;   // this far south the rock ends: a face that high; further and it is the top
+                            bool face = k <= Px; int up = face ? k : Px; uu = up; h = up; gyp = gy + up;
+                            if (lx >= 0 && ly >= 0 && lx < mw && ly < mw) { int i = ly * mw + lx; b.Up[i] = (short)up; b.Foot[i] = gy + up; b.Kind[i] = (byte)(face ? 1 : 2); }
+                        }
+                        else
                         if (lx >= 0 && ly >= 0 && lx < mw && ly < mw)            // what this pixel of the picture is
                         {
                             int i = ly * mw + lx;
                             if (u <= hw) { b.Up[i] = (short)u; b.Foot[i] = st.Y; b.Kind[i] = (byte)(wall ? 1 : 3); }
                             else { b.Up[i] = (short)hw; b.Foot[i] = st.Y - (u - hw); b.Kind[i] = 2; }
                         }
-                        if (!near || u < 1 || h >= lamp.H - 3f) continue;         // the shadow it throws on the ground (not from above the light)
+                        if (!near || uu < 1 || h >= lamp.H - 3f) continue;         // the shadow it throws on the ground (not from above the light)
                         float dx = gx - lamp.X, dy = gyp - lamp.Y;
                         for (int sub = 0; sub < 3; sub++)                          // sub-steps in height: the shadow is a smear, not dots
                         {

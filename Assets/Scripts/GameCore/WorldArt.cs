@@ -446,7 +446,7 @@ namespace GameCore
             if (x < 0 || y < 0 || x >= _w || y >= _h) return;
             _look[y * _w + x] = TerrainArt.ObjectLook(x, y, _theme);
             if (relight) Lighting.Invalidate(x, y);   // a prop moved, a wall broke: the lights round it must look again (not for water rising: it blocks no light)
-            _ground[y * _w + x] = TileAt(x, y).Ground;
+            _ground[y * _w + x] = SkinOn && x > 0 && (_look[y * _w + x] == "light" || _look[y * _w + x] == "redlight") ? TileAt(x - 1, y).Ground : TileAt(x, y).Ground;   // a lamp's mark is not a hole in the slab
             if (_buried != null)
                 for (int dy = -1; dy <= 1; dy++)
                     for (int dx = -1; dx <= 1; dx++)
@@ -493,7 +493,7 @@ namespace GameCore
             if (_atlas == null || AtlasTexture == null) return null;
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
-            if (closed == null || open == null || closed.S != 1 || open.S != 1 || closed.W != open.W || closed.H != open.H) return null;
+            if (closed == null || open == null || closed.S != open.S || closed.W != open.W || closed.H != open.H) return null;
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
             for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { c[j * w + i] = At(closed, i, j); o[j * w + i] = At(open, i, j); }
@@ -518,8 +518,8 @@ namespace GameCore
                 var t = new Texture2D(w, h, TextureFormat.RGBA32, false, linear) { filterMode = FilterMode.Point }; t.SetPixels32(bottomUp); t.Apply(); return t;
             }
             var pivot = new Vector2((like.PvX + 0.5f) / w, (h - like.PvY - 1f) / h);
-            return normals == null ? Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px, 0, SpriteMeshType.FullRect)
-                : Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = Tex(normals, true) } });
+            return normals == null ? Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px * like.S, 0, SpriteMeshType.FullRect)
+                : Sprite.Create(Tex(top, false), new Rect(0, 0, w, h), pivot, Px * like.S, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = Tex(normals, true) } });
         }
 
         static Color32[] Pixels(Spr s) { var c = new Color32[s.W * s.H]; for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) c[j * s.W + i] = At(s, i, j); return c; }
@@ -685,14 +685,14 @@ namespace GameCore
         {
             int cx = Mathf.Clamp(gx / Px, 0, _w - 1), cy = Mathf.Clamp(gy / Px, 0, _h - 1);
             var own = _ground[cy * _w + cx];
-            if (Crisp(own)) return CrispEdge(gx, gy, own, out var edge) ? edge : own;     // 2026-12-16: two built floors meet on a wandering line (WorldArt.Floors.cs)
+            if (Crisp(own) && !(SkinOn && own == GroundType.Concrete)) return CrispEdge(gx, gy, own, out var edge) ? edge : own;     // 2026-12-16: two built floors meet on a wandering line (WorldArt.Floors.cs)
             if (_uniform[cy * _w + cx]) return own;
             if (_wx1 == null) { _wx1 = GetLat(23, 21); _wx2 = GetLat(7, 23); _wy1 = GetLat(23, 22); _wy2 = GetLat(7, 24); }
             float ox = (_wx1.At(gx, gy) * 0.65f + _wx2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
             float oy = (_wy1.At(gx, gy) * 0.65f + _wy2.At(gx, gy) * 0.35f - 0.5f) * 2f * Warp;
             int sx = Mathf.Clamp(Mathf.FloorToInt((gx + ox) / Px), 0, _w - 1), sy = Mathf.Clamp(Mathf.FloorToInt((gy + oy) / Px), 0, _h - 1);
             var g = _ground[sy * _w + sx];
-            return Crisp(g) || Paved(g) && Paved(own) ? own : g;     // pavement meets road in a straight kerb
+            return Crisp(g) && !(SkinOn && g == GroundType.Concrete) || Paved(g) && Paved(own) ? own : g;     // pavement meets road in a straight kerb
         }
 
         // Natural floors are generated per pixel in world space (no repeating texture tile): a tone

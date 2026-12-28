@@ -158,7 +158,7 @@ def sprite(name, build, s, seed=None):
     build(mw, mh, ox, oy, bb)
     col, nr, z, a = render(mw, mh, s)
     if build is b_block: col = paint_block(col, nr, a, z)
-    if build in (b_rock, b_pillar): col, nr, a = trace(name, col, nr, a)
+    if build is b_rock: col, nr, a = trace(name, col, nr, a)
     c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build in (b_block, b_rock, b_pillar) else .5)
     W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
@@ -184,6 +184,56 @@ def rock_field(x, y):
             v = np.where(inside, S[np.clip(j, 0, MH - 1), np.clip(i, 0, MW - 1)], 1.0)
             F = F + v * (step(16 * (i + 1) - x2) - step(16 * i - x2)) * (step(16 * (j + 1) - y2) - step(16 * j - y2))
     return F
+def lamp_spots():
+    """The same rule as WorldArt.SkinLamp: (kind, col, row) for every ceiling light of the map."""
+    out = []
+    at = lambda i, j: ROCKMAP[j][i] if 0 <= j < MH and 0 <= i < MW else ' '
+    for y, l in enumerate(ROCKMAP):
+        for x, c in enumerate(l):
+            if c != 'L': continue
+            north = next((k for k in (1, 2, 3) if at(x, y - k) in '#D'), None)
+            if north: out.append(('door' if at(x, y - north) == 'D' else 'north', x, y - north + 1)); continue
+            west = next((k for k in (1, 2, 3) if at(x - k, y) == '#'), None)
+            if west: out.append(('west', x - west + 1, y))
+    return out
+RIB = rgb('5a3a2a', '6a4632')
+def fittings(H):
+    """What the diggers bolted to the rock: steel ribs along the corridor's north face, a caged lamp where each pool of light falls, one cable stapled from lamp to lamp."""
+    north = sorted((x, row) for k, x, row in lamp_spots() if k == 'north')
+    def Y(row): return H - row * 16 - 5                                  # 5 px in front of the tile edge: proud of the roughest stone
+    for x, row in north:
+        cx, y = x * 16 + 8, Y(row)
+        box(cx - 5.5, y, 5, cx + 5.5, y + 6, 16, hx('46403a'), bev=.8)             # the plate it is bolted to
+        lamp_cage(cx, y - .6, 8.4)
+    runs = []                                                             # lamps in one straight stretch of wall share a cable
+    for x, row in north:
+        if runs and runs[-1][-1][1] == row and x - runs[-1][-1][0] <= 14 and 'D' not in ROCKMAP[row - 1][runs[-1][-1][0]:x]: runs[-1].append((x, row))
+        else: runs.append([(x, row)])
+    for r in runs:
+        row = r[0][1]; y = Y(row) - .4
+        xs = [r[0][0] * 16 - 24] + [x * 16 + 8 for x, _ in r] + [r[-1][0] * 16 + 40]
+        for i, c_ in enumerate(ROCKMAP[row - 1]):                          # and stops at the bulkhead's side, where it goes into the concrete
+            if c_ == 'D':
+                if xs[0] < i * 16 + 8 < xs[-1]: xs[-1] = min(xs[-1], (i - 1) * 16 - 2)
+                elif 0 < xs[0] - (i * 16 + 8) < 64: xs[0] = (i + 2) * 16 + 2
+                elif 0 < (i * 16 + 8) - xs[-1] < 64: xs[-1] = (i - 1) * 16 - 2
+        for a_, b_ in zip(xs, xs[1:]):
+            n = max(2, int((b_ - a_) // 8))
+            pts = [(a_ + (b_ - a_) * t / n, y, 13.6 - 2.6 * math.sin(math.pi * t / n)) for t in range(n + 1)]
+            for p, q in zip(pts, pts[1:]): rod(p, q, .5, hx('141516'), 5)
+        for a_, b_ in zip(r, r[1:]):                                      # a steel rib between each pair of lamps
+            cx = (a_[0] + b_[0]) * 8 + 8
+            box(cx - 2, y + 1.6, 0, cx + 2, y + 6, 15.6, RIB[0], bev=.4)
+            box(cx - .6, y + 1, 0, cx + .6, y + 1.8, 15.6, RIB[1])
+            box(cx - 3.4, y + 1.2, 14.6, cx + 3.4, y + 6.4, 16.4, RIB[1], bev=.4)
+            box(cx - 3, y + 1.4, 0, cx + 3, y + 6, 1.2, RIB[0], bev=.3)
+            for z in (3, 11.5): box(cx - .4, y + .7, z - .4, cx + .4, y + 1.1, z + .4, STEEL[4], shade=False)
+    for k, x, row in lamp_spots():                                        # a lamp on a bracket over a side wall
+        if k != 'west': continue
+        ex, y = x * 16, H - row * 16 - 9
+        box(ex - 9, y, 16, ex - 4, y + 4, 19, STEEL[1], bev=.5); rod((ex - 6, y + 2, 19), (ex - 6, y + 2, 23), .7, STEEL[2])
+        rod((ex - 6, y + 2, 23), (ex + 2, y + 2, 23), .7, STEEL[2]); lamp_cage(ex + 2, y + 2, 18.4)
+        for p, q in (((ex - 6, y + 2, 19), (ex - 14, y + 9, 16)), ((ex - 14, y + 9, 16), (ex - 15, y + 22, 16))): rod(p, q, .45, hx('141516'), 5)
 def walls():
     global SINK
     from scipy import ndimage
@@ -191,6 +241,11 @@ def walls():
     X, Y = np.meshgrid(np.arange(W) + .5, np.arange(H) + .5)
     tiles = np.array([[c in '#D' for c in l] for l in ROCKMAP], bool).repeat(16, 0).repeat(16, 1)
     solid = (rock_field(X, Y) >= .5) & (ndimage.distance_transform_edt(~tiles) <= LAP)          # never more than LAP px onto an open tile: no way through is pinched
+    for j, l in enumerate(ROCKMAP):                                              # a tile with a prop on it keeps the rock off (WorldArt.HoldsProp)
+        for i, c in enumerate(l):
+            if c == 'P': solid[j * 16: j * 16 + 16, i * 16: i * 16 + 16] = False
+    doors = [(i, j) for j, l in enumerate(ROCKMAP) for i, c in enumerate(l) if c == 'D']
+    for i, j in doors: solid[j * 16 - 6: j * 16 + 24, (i - 1) * 16 - 4: (i + 2) * 16 + 4] = False       # the bulkhead stands here; the stones line its sides
     deep = ndimage.distance_transform_edt(solid)                                    # how far into the rock from any floor
     edge = ndimage.gaussian_filter(np.random.default_rng(5).random((H, W)), 18); edge = (edge - edge.mean()) / edge.std()
     band = 52 + 4 * edge                                                            # the rock fades into the dark along a wandering line, not a tile edge
@@ -228,6 +283,7 @@ def walls():
         chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, CLIFF, jit=.13, prof=((0, 1.0, 6), (rnd.uniform(.72, .85), .97, 6), (1.0, .72, 4)))
         chunk(x + nx * 5.5 + rnd.uniform(-2.5, 2.5), y + ny * 5.5, 9, w * rnd.uniform(1.1, 1.4), d, 14.8 - 9 - rnd.uniform(0, 1.5), CLIFF)      # the rolled-over edge
         if rnd.random() < .1: chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
+    fittings(H)
     gathered(); SINK = None
 
     S = 2
@@ -298,8 +354,9 @@ def b_block(mw, mh, ox, oy, bb):
         for a, e in zip(xs, xs[1:]):
             box(a + .3, y, z0, e - .3, base + d + .2, z1, rnd.choice(CAST), jit=.14, bev=.75)
             box(a + .6, y + .5, z0 - .2, e - .6, base + d, z1 - .5, CONC[0])                       # the dark joint behind
-    course(0, lo, (rnd.uniform(.3, .4), rnd.uniform(.66, .74)) if VAR % 3 == 0 else (rnd.uniform(.42, .58),), base + .35)
-    course(lo + .45, hz, (rnd.uniform(.45, .55),), base + .55)
+    for sx in (x0 + wid * .14, x0 + wid * .74): box(sx, base - .5, 0, sx + wid * .12, base + d + .8, 1.5, WOOD[2], jit=.08, bev=.3)      # the sleepers
+    course(1.5, lo + .7, (rnd.uniform(.3, .4), rnd.uniform(.66, .74)) if VAR % 3 == 0 else (rnd.uniform(.42, .58),), base + .35)
+    course(lo + 1.15, hz + .7, (rnd.uniform(.45, .55),), base + .55)
     for lx in (x0 + wid * .2, x0 + wid * .72):                              # lifting loops
         for px in (lx, lx + 1.6): box(px, base + 1.6, hz - .3, px + .6, base + 2.2, hz + 1.3, RUST[1])
         box(lx, base + 1.6, hz + .9, lx + 2.2, base + 2.2, hz + 1.5, RUST[2])
@@ -327,47 +384,29 @@ def paint_block(col, n, a, z):
     on = a & (n[..., 1] < -.6) & (z > 1.5) & (noise(H, W, 2, VAR) < .86)
     return np.where(on[..., None], tone * (col.mean(-1, keepdims=True) / .5), col)
 
-def chop(o, cx, cy, z, sx, sy):
-    """Breaks a column off along a slanted plane (positions are already sheared: y holds y + z)."""
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    n = Vector((-sx, -sy, 1 + sy)).normalized()
-    g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(cx, cy + z, z), plane_no=n, clear_outer=True)
-    edges = [e for e in g['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
-    if edges: bmesh.ops.contextual_create(bm, geom=edges)
-    bm.to_mesh(o.data); bm.free()
-def rebar_px(t): r, g = t[..., 0].astype(float), t[..., 1].astype(float); return (t[..., 3] > 127) & (r > g * 1.3) & (r > 55)
 def b_pillar(mw, mh, ox, oy, bb):
-    """A broken concrete column whose outline, lean and break are today's: rings lofted up its rows, a corner (square) or a facet toward the viewer."""
-    t = today(f'p_pillar_{VAR}'); H, W = t.shape[:2]; S = META[f'p_pillar_{VAR}'][11]
-    mask = (t[..., 3] > 127) & ~rebar_px(t)
-    big = max(parts(mask, 6), key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
-    n = 4 if VAR in (0, 1, 2, 3, 8, 10, 14) else 9
-    rows = []
-    for j in range(big[3] - 1, big[1] - 1, -2):                        # bottom up, the widest unbroken run of each row
-        xs = np.nonzero(mask[j, big[0]:big[2]])[0]
-        if not len(xs): continue
-        run = max(np.split(xs, np.nonzero(np.diff(xs) > 1)[0] + 1), key=len)
-        if len(run) >= 3: rows.append(((H - 1 - j) / S, (big[0] + (run[0] + run[-1] + 1) / 2) / S, len(run) / S / 2))
-    foot = rows[0][0]; bm = bmesh.new(); rings = []
-    for sy, cx, R in rows:
-        ry = R * .45; z = max(0, sy - foot - ry * .5); y = foot + ry
-        if rings and z <= rings[-1][0]: continue
-        rings.append((z, [bm.verts.new((cx + math.cos(math.tau * i / n - math.pi / 2) * R, y + math.sin(math.tau * i / n - math.pi / 2) * ry, z)) for i in range(n)]))
-    for (_, a), (_, b) in zip(rings, rings[1:]):
-        for i in range(n): bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-    bm.faces.new(rings[0][1][::-1]); bm.faces.new(rings[-1][1])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, CAST[1])
-    for x0, y0, x1, y1 in parts(mask, 8):                              # the rubble round the foot
-        if (x0, y0, x1, y1) == big: continue
-        w = (x1 - x0 + 1) / S; hi = (y1 - y0 + 1) / S; chunk((x0 + x1) / 2 / S, (H - y1) / S + hi * .25, 0, w, hi * .6, hi * .65, CAST)
+    """A roof support ('+' in the plan: a timber prop): a crib of squared timbers laid crosswise, two one way, two the other, wedged tight under a cap. It fills the tile it blocks."""
+    base = oy + 1; T = 3.4; n = 5 + VAR % 2; cx = ox
+    for k in range(n):
+        z = k * T; tone = [WOOD[2], WOOD[3], WOOD[4]]
+        if k % 2 == 0:                                                       # two beams running east-west, near and far
+            for y in (base, base + 8.4): box(cx - 7.8 + rnd.uniform(-.5, .5), y, z + .1, cx + 7.8 + rnd.uniform(-.5, .5), y + 3.2, z + T - .25, rnd.choice(tone), jit=.1, bev=.35)
+            box(cx - 4, base + 2.8, z, cx + 4, base + 8.4, z + T - .4, WOOD[0])
+        else:                                                                # two running north-south: their end grain faces you
+            for x in (cx - 7, cx + 3.4):
+                e = rnd.uniform(-.4, .4); box(x, base - 1.2 + e, z + .1, x + 3.6, base + 11.8, z + T - .25, rnd.choice(tone), jit=.1, bev=.35)
+                box(x + .8, base - 1.5 + e, z + .7, x + 2.8, base - 1.2 + e, z + T - .9, hx('9a8460'), shade=False)
+            box(cx - 3.2, base + 2, z, cx + 3.2, base + 9, z + T - .4, WOOD[0])
+    top = n * T
+    for x in (cx - 5, cx + 2): box(x, base + 1, top, x + 3, base + 9, top + 1.2, WOOD[1], tilt=rnd.uniform(-.12, .12), bev=.2)      # wedges
+    box(cx - 7.4, base + 1.4, top + 1.1, cx + 7.4, base + 9.6, top + 3, WOOD[2], jit=.12, bev=.45)
+    for x in (cx - 6.6, cx + 5.6): box(x, base - .2, top - 1.6, x + 1, base + .3, top + 2, STEEL[2], shade=False)                        # steel dogs holding the cap
+    for _ in range(3): rock(cx + rnd.uniform(-7, 7), base - rnd.uniform(.5, 1.5), .4, rnd.uniform(.7, 1.4), .9, rnd.uniform(.5, 1), ROCK[2:4], sub=0)
 
 def trace(name, col, n, a):
-    """Cracks, crevices and rebar put where today's picture has them (same canvas, same pivot)."""
+    """Cracks and crevices put where today's picture has them (same canvas, same pivot)."""
     t = today(name)
-    col = np.where((dark(t) & a)[..., None], col * .58, col)
-    if name.startswith('p_pillar_'):
-        r = rebar_px(t); col = np.where(r[..., None], t[..., :3] / 255.0, col); n = np.where(r[..., None], np.array((0., 0., 1.)), n); a = a | r
-    return col, n, a
+    return np.where((dark(t) & a)[..., None], col * .58, col), n, a
 
 def b_crate(mw, mh, ox, oy, bb):
     l, r, b, t = bb; x0, x1, base = ox + l + .3, ox + r - .3, oy + b; hi = t - b; d = hi * .3; hz = hi - d - .3
@@ -417,37 +456,62 @@ def b_rubble(mw, mh, ox, oy, bb):
         rock(ox + rnd.uniform(l + 1, r - 1), base + rnd.uniform(.5, max(1.5, t - b - 2)), .5, rnd.uniform(.8, 2.4), rnd.uniform(.7, 1.8), rnd.uniform(.6, 1.8), CONC[1:4] + ROCK[2:4], sub=0)
     for _ in range(2): x = ox + rnd.uniform(l + 2, r - 2); box(x, base + rnd.uniform(.5, 3), .8, x + 5, base + rnd.uniform(.5, 3) + .6, 1.4, RUST[2], rot=rnd.uniform(-.8, .8))
 
-# ------------------------------------------------------------ the lab door (1 px a map px: the game's swing frames need it)
+def rod(a, b, r, col, seg=8):
+    a, b = Vector(a), Vector(b); d = b - a; bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
+    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Vector((0, 0, 1)).rotation_difference(d).to_matrix())
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2); return emit(bm, col)
+# ------------------------------------------------------------ the lab's bulkhead: a concrete collar three tiles wide cast between the two rock faces, a steel frame, the door recessed in it
+CAST2 = rgb('585a55', '5e605a', '535550')
+def lamp_cage(x, y, z, warm=True):
+    """A caged bulkhead lamp: iron backplate, hood, glass, bars across it."""
+    box(x - 4, y - .2, z - 1, x + 4, y + 1.6, z + 6, hx('33363a'), bev=.8)
+    box(x - 2.8, y - 1.6, z, x + 2.8, y - .1, z + 4.6, hx('fff2bc') if warm else hx('8a2018'), bev=1.1, shade=False)
+    box(x - 1.4, y - 1.8, z + 1, x + 1.4, y - 1.5, z + 3.6, hx('ffffe8') if warm else hx('b03020'), shade=False)
+    for dx in (-1.9, 1.9): box(x + dx - .3, y - 2.2, z - .4, x + dx + .3, y - 1.7, z + 5, hx('26282a'), shade=False)
+    box(x - 3.2, y - 2.2, z + 2.1, x + 3.2, y - 1.7, z + 2.6, hx('26282a'), shade=False)
+    box(x - 3.6, y - 2.6, z + 5, x + 3.6, y + 1.4, z + 6.2, hx('5a6064'), bev=.4)
 def door(kind):
-    name = 'w_wall_10_' + kind
-    def build(mw, mh, ox, oy, bb):
-        H = 40; yf = 3
-        opening = (2.0, 14.0, 26.0)                                      # x0, x1, height
-        def bricks(x0, x1, z0, z1):
-            k = 0; z = z0
-            while z < z1 - .5:
-                x = x0 - (4 if k % 2 else 0)
-                while x < x1:
-                    a, e = max(x, x0), min(x + 8, x1)
-                    if e - a > 1: box(a + .35, yf, z + .3, e - .35, yf + 10, min(z + 4, z1) - .3, BRICK, bev=.3);
-                    x += 8
-                box(x0, yf + .5, z, x1, yf + 9.5, min(z + 4, z1), CONC[0]); z += 4; k += 1
-        bricks(0, opening[0], 0, H); bricks(opening[1], 16, 0, H); bricks(opening[0], opening[1], opening[2] + 3, H)
-        box(0, yf - .3, H, 16, yf + 10.3, H + 1, CONC[3], bev=.3)
-        box(opening[0] - 1.2, yf - 1, 0, opening[0], yf + 2, opening[2] + 1.5, STEEL[2], bev=.3); box(opening[1], yf - 1, 0, opening[1] + 1.2, yf + 2, opening[2] + 1.5, STEEL[2], bev=.3)
-        box(opening[0] - 1.2, yf - 1, opening[2], opening[1] + 1.2, yf + 2, opening[2] + 3, STEEL[3], bev=.3)
-        for i in range(6): box(opening[0] + i * 2, yf - 1.2, opening[2] + .6, opening[0] + i * 2 + 1, yf - .9, opening[2] + 2.4, hx('b89430'), shade=False)
-        if kind == 'dooropen':
-            box(opening[0], yf + 6, 0, opening[1], yf + 7, opening[2], hx('0b0a09'), shade=False)
-            box(opening[1] - 2, yf + .5, 0, opening[1], yf + 5, opening[2], STEEL[1])
-        else:
-            box(opening[0], yf + 1.5, 0, opening[1], yf + 3, opening[2], STEEL[2])
-            for z in (1, 9.5, 18, 24.5): box(opening[0], yf + 1, z, opening[1], yf + 1.6, z + 1, STEEL[3], bev=.2)
-            box(7.7, yf + 1, 0, 8.3, yf + 1.5, opening[2], STEEL[0])
-            light = hx('4ae070') if kind == 'badgedoor_on' else hx('4aa8ff')
-            box(12.6, yf - 1.6, 11, 15, yf - .9, 17, STEEL[0]); box(13.2, yf - 1.9, 14.5, 14.6, yf - 1.6, 16, light, shade=False)
-            box(3, yf - 1.6, opening[2] + 4.5, 13, yf - 1.1, opening[2] + 5.7, light, shade=False)
-    sprite(name, build, 1)
+    """Canvas 56 x 48 map px, 2 px a map px; the ground line at the bottom, the door's tile centred. All three faces share one seed: only what differs between closed and open may move."""
+    name = 'w_wall_10_' + kind; clear(); rnd.seed(11)
+    X, yf = 28, 2                                                     # the door's centre; the collar's front
+    for x0, x1 in ((4, 20), (36, 52)):                                # jambs: each covers one wall tile
+        for z0, z1 in ((0, 8), (8.3, 16), (16.3, 24)):                # poured in three lifts
+            box(x0, yf, z0, x1, yf + 12, z1, rnd.choice(CAST2), jit=.08, bev=.45)
+        box(x0 + .5, yf + .6, 0, x1 - .5, yf + 11, 24, hx('44463f'))
+        for z in (4, 12, 20):
+            for px_ in (x0 + 3.5, x1 - 3.5): box(px_ - .4, yf - .2, z - .4, px_ + .4, yf + .1, z + .4, hx('3a3b37'), shade=False)     # form-tie holes
+    box(4, yf - .8, 24, 52, yf + 7, 31, CAST2[1], bev=1.4)                                                                       # the header beam
+    box(4.6, yf, 23.6, 51.4, yf + 11, 24.4, hx('34352f'), shade=False)
+    for i in range(16): box(20 + i, yf - 1.1, 24.4, 21 + i, yf - .8, 26, hx('c89a28') if i % 4 < 2 else hx('26251f'), shade=False)   # hazard band over the opening
+    for x0 in (19.2, 35.2): box(x0, yf - .6, 0, x0 + 1.6, yf + 5, 23.6, STEEL[2], bev=.25)                                          # steel frame
+    box(19.2, yf - .6, 22.2, 36.8, yf + 5, 23.8, STEEL[3], bev=.25)
+    for z in (2, 7, 12, 17, 21):
+        for px_ in (20, 36): box(px_ - .3, yf - 1, z - .3, px_ + .3, yf - .6, z + .3, STEEL[4], shade=False)
+    box(19.2, yf - 2, 0, 36.8, yf + 5, .8, STEEL[3], bev=.2)                                                                       # threshold plate
+    for i in range(6): box(21.5 + i * 2.4, yf - 1.5, .8, 22.5 + i * 2.4, yf + 3, 1.0, STEEL[1])
+    if kind == 'dooropen':
+        box(20.8, yf + 9, .8, 35.2, yf + 10, 22.2, hx('0c0d0e'), shade=False)                                                       # the dark of the lab's stair
+        box(20.8, yf + 3, .8, 35.2, yf + 9, 1.4, hx('2a2c2d'))
+        for i in range(3): box(22, yf + 4 + i * 1.6, 1.4, 34, yf + 4.6 + i * 1.6, 1.8, STEEL[1])
+    else:
+        box(20.8, yf + 2.4, .8, 35.2, yf + 4, 22.2, STEEL[2])
+        for z0, z1 in ((2, 8), (10, 14), (16, 21)): box(22, yf + 2, z0, 34, yf + 2.5, z1, STEEL[1], bev=.3)
+        box(27.6, yf + 1.7, .8, 28.4, yf + 2.2, 22.2, STEEL[0])
+        box(23.5, yf + 1.4, 16.8, 27, yf + 2, 19.6, hx('15191c'), shade=False); box(23.9, yf + 1.3, 18.4, 26.6, yf + 1.5, 19.2, hx('37505c'), shade=False)     # a small window
+        for x0 in (23, 31.6): box(x0, yf + .9, 9.5, x0 + 1.4, yf + 2, 14.5, STEEL[4], bev=.3)                                      # handles
+    lit = hx('4ae070') if kind != 'badgedoor' else hx('4aa8ff')
+    box(41.4, yf - .9, 3.6, 46.6, yf + .2, 11.8, hx('8a9094'), bev=.4); box(42.2, yf - 1.3, 4.8, 45.8, yf - .9, 10, hx('2b3033'))   # the card reader on the right jamb
+    box(43.6, yf - 1.6, 5.6, 44.4, yf - 1.3, 9, hx('08090a'), shade=False); box(42.8, yf - 1.6, 10.4, 45.2, yf - 1.3, 11.3, lit, shade=False)
+    box(41.6, yf - .8, 17, 46.4, yf + .2, 20.4, STEEL[0], bev=.4); box(42.4, yf - 1.3, 17.8, 45.6, yf - .8, 19.6, lit, bev=.5, shade=False)    # locked / open lamp
+    for x_ in (7, 13, 43, 49): rod((x_, yf + 4, 30.5), (x_, yf + 4, 33.5), .8, STEEL[1], 6)                                       # anchor bolts
+    for p, q in (((5, yf + 9, 26), (19, yf + 9, 33)), ((19, yf + 9, 33), (37, yf + 9, 33)), ((37, yf + 9, 33), (51, yf + 9, 26))): rod(p, q, .9, RUST[2], 7)   # the lab's service pipe
+    lamp_cage(X, yf - 1.4, 26)                                                                                                  # the lamp over the door
+    conduit = hx('1d1f21')
+    for p, q in (((X + 2.6, yf - 1.1, 28.5), (48.5, yf - 1.1, 28.5)), ((48.5, yf - 1.1, 28.5), (48.5, yf - 1.1, 8)), ((48.5, yf - 1.1, 8), (46.6, yf - 1.1, 8))): rod(p, q, .45, conduit, 6)
+    col, n, z, a = render(56, 48, 2)
+    c, nn = finish(col, n, z, a, seed=311, rim=.5)
+    PACK.append((name, c, nn, (112, 96, 57, 95, 0, 0, 0, 0, 0, 2)))
 
 # ------------------------------------------------------------ floor marks: today's footprint, given shape (1 px a map px: the ground is painted at that)
 def shaped(name):
@@ -488,12 +552,7 @@ def shaped(name):
     c = np.dstack([np.clip(col, 0, 1), al]); n = normals_png(nr, al > 0)
     PACK.append((name, c, n, tuple(META[name][2:])))
 
-# ------------------------------------------------------------ lamps and the door's card reader: the game draws these itself (not from the atlas), so each gets its own file
-def rod(a, b, r, col, seg=8):
-    a, b = Vector(a), Vector(b); d = b - a; bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=d.length)
-    bmesh.ops.rotate(bm, verts=bm.verts, matrix=Vector((0, 0, 1)).rotation_difference(d).to_matrix())
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2); return emit(bm, col)
+# ------------------------------------------------------------ lamps: the game draws these itself (not from the atlas), so each gets its own file
 def own(name, build, w, h, s=2):
     clear(); rnd.seed(zlib.crc32(name.encode())); build()
     col, n, z, a = render(w, h, s)
@@ -501,32 +560,29 @@ def own(name, build, w, h, s=2):
     Image.fromarray((c * 255 + .5).astype(np.uint8), 'RGBA').save(f'{OUT}/Props/blender_{name}.bytes', 'PNG')
 YELLOW = hx('d9ad1c'); BLACK = hx('232326')
 def b_worklight(lit):
-    def build():                                                     # 16 x 20 map px, feet at y 1, the panel turned to the WEST (the game flips it for the other way)
-        hub = (8, 3.6, 8)
-        for foot in ((2.6, 1.6, 0), (13.4, 1.6, 0), (9, 6.5, 0)): rod(foot, hub, .55, YELLOW); rod((foot[0], foot[1], 0), (foot[0], foot[1], .7), .8, BLACK); rod(((foot[0] + 8) / 2, (foot[1] + 3.6) / 2, 4), (8, 3.6, 3), .28, YELLOW)
-        rod(hub, (8, 3.6, 13), .65, YELLOW); rod((8, 3.6, 5.5), (8, 3.6, 8.5), .95, BLACK)
-        turn = -.55
-        box(4.2, 2.4, 12.4, 11.6, 4.8, 17.4, BLACK, bev=.6, rot=turn)
-        ax = Vector((math.cos(turn), math.sin(turn), 0)); out = Vector((math.sin(turn), -math.cos(turn), 0)); mid = Vector((7.9, 3.6, 14.9)) + out * 1.35
-        face = hx('fff3c4') if lit else hx('6d7880')
-        box(mid.x - 3, mid.y - .15, mid.z - 1.8, mid.x + 3, mid.y + .15, mid.z + 1.8, face, rot=turn, shade=False)
-        if not lit: rod(mid - ax * 1.8 + out * .3 + Vector((0, 0, -1.2)), mid - ax * .2 + out * .3 + Vector((0, 0, 1.2)), .25, hx('aab4ba'), 4)   # the glass catches a little
-        for dx in (-1, 1): p = Vector((7.9, 3.6, 0)) + ax * dx * 4.1; rod((p.x, p.y, 12.6), (p.x, p.y, 16), .4, YELLOW)
-        rod((5.5, 4, 17.4), (5.5, 4, 18.4), .35, YELLOW); rod((5.5, 4, 18.4), (10, 3, 18.4), .35, YELLOW); rod((10, 3, 18.4), (10, 3, 17.4), .35, YELLOW)
-        for p, q in (((10.5, 4.6, 13), (12, 5, 8)), ((12, 5, 8), (11.2, 5, 2)), ((11.2, 5, 2), (13.8, 3, .2))): rod(p, q, .25, BLACK, 6)
+    def build():                                                     # 16 x 20 map px, ground at y 1: a site floodlight on its own generator - the box is as wide as the tile it blocks; the heads face WEST (the game flips it)
+        for x in (1.6, 13): box(x, 1, 0, x + 1.6, 7, 1.4, BLACK, bev=.3)                                  # skids
+        box(2, 1.4, 1.2, 14, 6.4, 7.4, YELLOW, bev=.9)
+        for i in range(4): box(3.2 + i * 1.3, 1.1, 2.6, 4 + i * 1.3, 1.4, 5.8, BLACK, shade=False)          # cooling slots
+        box(9.4, 1.0, 3, 12.6, 1.4, 6, STEEL[1]); box(10, .8, 4.2, 10.8, 1.0, 5.2, hx('b0281e'), shade=False); box(11.4, .8, 3.6, 12, 1.0, 4.2, hx('5ad070') if lit else hx('33403a'), shade=False)
+        box(2.6, 2.4, 7.2, 13.4, 3.2, 8, BLACK)                                                            # the handle rail
+        rod((8, 4.4, 7), (8, 4.4, 14), .8, STEEL[2])
+        rod((4.6, 4, 14), (11.4, 4, 14), .55, STEEL[1])
+        for cx in (4.8, 11.2):                                                                             # two heads, turned west
+            box(cx - 2.7, 2.6, 13.4, cx + 2.7, 5.4, 18.4, BLACK, bev=.7, rot=-.5)
+            box(cx - 3.0, 2.0, 14.0, cx + 1.2, 2.5, 17.8, hx('fff3c4') if lit else hx('6d7880'), rot=-.5, shade=False)
+        for p, q in (((8, 5, 14), (9.6, 6.4, 8)), ((14, 5, 4), (15.6, 6, .3))): rod(p, q, .35, BLACK, 6)
     return build
 def b_beacon(lit):
     def build():                                                     # 10 x 12 map px; the game hangs it with its centre 5 px up: horn below, red dome above
+        box(1, 3.6, .4, 9, 4.6, 9, hx('4a4e52'), bev=.5)                                                   # its bracket plate
+        for x, z in ((2, 1.6), (8, 1.6), (2, 7.8), (8, 7.8)): box(x - .5, 3.2, z - .5, x + .5, 3.7, z + .5, hx('b8bcbe'), shade=False)
         box(2.2, 1, .2, 7.8, 3.5, 3.2, hx('1b1b1e'), bev=.8); cyl(5, 1, 1.2, 2.4, 1.3, hx('46505a'), 10)
         box(2.4, .8, 3.4, 7.6, 3.8, 5, hx('d8d4c4'), bev=.4); box(3.4, .5, 3.8, 6.6, .9, 4.6, hx('b01a1a'), shade=False)
         dome = hx('ff4a32') if lit else hx('6a1614')
         cyl(5, 2.2, 5, 6.6, 2.3, dome, 12); rock(5, 2.2, 6.6, 2.3, 2.3, 1.9, [dome], rough=.02, sub=1)
         box(3.6, -.4, 6.6, 4.5, 0, 7.6, hx('ffd0c0') if lit else hx('a0504a'), shade=False)
     return build
-def b_reader():                                                      # 7 x 10 map px, centred on (3.5, 5): the case, the face, the slot and the lamp's socket
-    box(1.1, 1, 1.3, 5.9, 2.4, 8.7, hx('80868a'), bev=.5); box(2, .6, 2.6, 5, 1.2, 7, hx('383d40'))
-    for x, z in ((1.7, 2), (5.3, 2), (1.7, 8), (5.3, 8)): rod((x, 1.2, z), (x, .6, z), .35, hx('c0c4c4'), 6)
-
 # ------------------------------------------------------------ floors: 128 x 128 map px, wraps both ways, 1 px a map px (the ground is painted at that)
 G = 128
 def tile(n):
@@ -590,7 +646,7 @@ sprite('p_stash_footlocker_0', b_footlocker(False), 2); sprite('p_stash_footlock
 for k in ('badgedoor', 'badgedoor_on', 'dooropen'): door(k)
 for n in sorted(k for k in META if k.startswith('d_') and k.split('_')[1] in ('blood', 'bloodtrail', 'oldblood', 'clawmarks', 'bones', 'oldbones', 'crack', 'litter', 'oil', 'pebbles')): shaped(n)
 own('worklight_off', b_worklight(False), 16, 20); own('worklight_on', b_worklight(True), 16, 20)
-own('beacon_off', b_beacon(False), 10, 12); own('beacon_on', b_beacon(True), 10, 12); own('reader', b_reader, 7, 10)
+own('walllamp_red', lambda: lamp_cage(5, 2.6, 1.5, False), 10, 12); own('beacon_off', b_beacon(False), 10, 12); own('beacon_on', b_beacon(True), 10, 12)
 tile(256); ground('g_cavefloor_pl', g_cave); tile(128); ground('g_concrete_pl', g_concrete)
 
 # pack: shelves, 1024 wide; meta lines as ArtSource/world/pack.py writes them

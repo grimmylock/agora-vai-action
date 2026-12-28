@@ -7,6 +7,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="$HERE/_render"; mkdir -p "$OUT"
 [ -f "$OUT/world_atlas.raw" ] || (cd "$ROOT/ArtSource/world" && python3 pack.py "$OUT" >/dev/null)
+for f in "$ROOT"/Assets/Resources/Sprites/Props/blender_*.bytes; do python3 "$ROOT/Tools/compile_check/raw.py" to "$f" "$OUT/$(basename "$f" .bytes).raw"; done
 for n in "" _n; do python3 "$ROOT/Tools/compile_check/raw.py" to "$ROOT/Assets/Resources/Sprites/skin_blender$n.bytes" "$OUT/skin$n.raw"; done
 SDK=$(ls -d /usr/lib/dotnet/sdk/8.* 2>/dev/null | head -1); [ -n "$SDK" ] || SDK=$(ls -d "$(dirname "$(readlink -f "$(which dotnet)")")"/sdk/8.* | head -1)
 REF=$(ls -d "$(dirname "$SDK")"/../packs/Microsoft.NETCore.App.Ref/8.*/ref/net8.0 | head -1)

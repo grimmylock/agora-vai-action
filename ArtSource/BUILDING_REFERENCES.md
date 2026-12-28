@@ -54,3 +54,10 @@ Principles from the references (Franklin rod / air terminal, historic and substa
 - Height beats width: it must read as the tallest thing on the deck.
 Built from these: `ArtSource/world/make_lightning_rod.py` (hand-drawn, 0 credits, writes `settle_pl/raw_pole.png`): concrete plinth with bolts, steel collar, aged-copper ground cable, a long slim steel mast with clamp rings, a ribbed porcelain insulator, a thinner steel terminal with a brass ferrule and a long brass needle. The old Pixel Lab capacitor-bank pole is replaced (it is in git history).
 Sources: https://en.wikipedia.org/wiki/Franklin_rod , https://www.designingbuildings.co.uk/wiki/Lightning_rod , https://www.proficad.com/help/lp/lightning/lightning.htm , https://www.nps.gov/orgs/1739/upload/preservation-brief-50-lightning-protection.pdf , https://edisontechcenter.org/LightningSuppression.html
+
+## Place: a tunnel dug to a hidden lab (2026-12-28, the Blender version of "Taken")
+Text searches, thin: DTIC report ADA146814 (blast doors are set in reinforced concrete cast round a frame), declassified CIA imagery report 1675137 (concrete-framed adit doors, small personnel doors), US 30 CFR 75.522-1 (mine lighting: lamps in glass enclosures, cable on insulators or armoured).
+- A door in rock has a concrete collar cast from one rock face to the other, a steel frame, a threshold; reader, status lamp and conduit are on the collar. No brick.
+- Every pool of light has a lamp: caged bulkhead lamps on the wall, one cable stapled from lamp to lamp, going into the concrete at the door.
+- The corridor is held up: steel ribs on the face between the lamps, timber cribs where the plan has props.
+- Loose things stand on something: precast blocks on sleepers; portable floodlights on their own generator.

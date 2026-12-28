@@ -178,7 +178,7 @@ namespace GameCore
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
-            CineProps(); BeaconProps(); LampProps();
+            CineProps(); BeaconProps(); LampProps(); WallLampAlarm();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { if (Loading) { Loading = false; _rebuild = null; _loadWait = 0; _built = false; } TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
@@ -1563,8 +1563,7 @@ namespace GameCore
             float W = DoorReader.W, H = DoorReader.H;
             Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
             Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
-            var own = WorldArt.OwnSprite("reader"); _reader[0].sprite = own != null ? own : GetWhiteSprite();                                        // the Blender map: a modelled case in place of the three rectangles
-            if (own != null) { Put(0, 0f, 0f, 0.5f, 0.5f, Color.white); _reader[1].gameObject.SetActive(false); _reader[2].gameObject.SetActive(false); }
+            if (WorldArt.SkinOn) for (int k = 0; k < 3; k++) _reader[k].gameObject.SetActive(false);   // the Blender map: the case is modelled into the bulkhead's picture
             Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
             Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
             Put(5, (hx - rx) / px, (hy - ry) / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f)); _reader[5].gameObject.SetActive(held);               // the card, held between the fingers
@@ -1588,7 +1587,7 @@ namespace GameCore
             float t = Time.time; float tw = TileWorldSize, px = tw / 16f;
             for (int i = 0; i < n; i++)
             {
-                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(Beacon.SkinShift * tw, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
                 float lens = alarm ? 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f) : 0f;                                                                                                     // brightest as the beam swings past the camera
                 void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
                 var dome = alarm ? Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens) : new Color(0.32f, 0.07f, 0.07f);
@@ -1642,6 +1641,25 @@ namespace GameCore
                 Put(5, 0.04f * f, 0.58f, 0.3f, 0.05f, yellow);                                                              // the handle
                 var gl = _lampR[b + 6]; bool glow = on && !Lighting2D.On; gl.gameObject.SetActive(glow);
                 if (glow) { gl.transform.position = p + new Vector3(2.6f * f, 0.35f, 0f); gl.transform.rotation = Quaternion.identity; gl.transform.localScale = new Vector3(5.5f, 3.2f, 1f); gl.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
+            }
+        }
+
+        // The Blender map's wall lamps are part of the rock's picture, lit white; during the alarm a red lens is laid over each (same cells on every machine).
+        SpriteRenderer[] _wall; int _wallN;
+        private void WallLampAlarm()
+        {
+            var spots = _root != null && WorldArt.SkinOn && Beacon.Active ? WorldArt.WallLamps : null; int n = spots?.Count ?? 0;
+            if (_wall == null || _wallN != n || (n > 0 && _wall[0] == null))
+            {
+                if (_wall != null) foreach (var r in _wall) if (r != null) Destroy(r.gameObject);
+                _wallN = n; _wall = new SpriteRenderer[n];
+                for (int i = 0; i < n; i++) _wall[i] = CreateMarker("WallLamp" + i, Color.white, 1f, WorldArt.SortTop - 45, _root.transform, GetWhiteSprite());
+            }
+            float tw = TileWorldSize;
+            for (int i = 0; i < n; i++)
+            {
+                var r = _wall[i]; r.sprite = WorldArt.OwnSprite("walllamp_red", 0f); r.transform.localScale = Vector3.one * (tw / 32f);   // 2 sprite px to a map px
+                r.transform.position = new Vector3(spots[i].x * tw, -(spots[i].y + 1.3f / 16f) * tw, 0f);
             }
         }
 

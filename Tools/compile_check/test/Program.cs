@@ -5921,8 +5921,8 @@ static class Program {
     var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
     var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
     var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
-    var own = new[] { "worklight_off", "worklight_on", "beacon_off", "beacon_on", "reader" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
-    Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the lamps and card reader have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
+    var own = new[] { "worklight_off", "worklight_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
+    Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the view's lamps have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
     const string Z = WorldArt.SkinZone;
     try {
       foreach (bool on in new[] { true, false }) {
@@ -5933,6 +5933,10 @@ static class Program {
       }
       // the curved rock: every open tile and every step between two open neighbours stays clear of it (a body probes 0.6 of its radius), so no route is pinched shut
       Net.Reset(); link.Id = 0; WorldArt.Blender = true; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+      var hidden = new List<string>(); WorldArt.Begin(Z);
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
+        if (WorldArt.HoldsProp(x, y) && WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_rock_")) hidden.Add($"{x},{y}");
+      Check(hidden.Count == 0, $"Taken in Blender: no crate, barrel or stash is swapped for a rock picture ({string.Join(" ", hidden.Take(6))})");
       int pinched = 0, curved = 0, steps = 0; float rad = Rt.Radius * 0.6f;
       for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) {
         if (!TerrainMap.CanEnterTile(x, y)) continue;
