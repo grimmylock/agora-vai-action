@@ -5897,6 +5897,17 @@ static class Program {
         Check(off.Max() < 40f, $"Melee aimed up and down, {key}: the fist at the blow is within {off.Max():0} degrees of the aim in eight directions"); }
     }
     var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
+    { // 2026-12-28 (Yan: smooth the raise from the lowered gun to the aim): no part jumps on the way up
+      float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
+      foreach (var (cat, key) in new[] { ("sidearm", "PSh18Pchela"), ("assault", "VK74") }) {
+        var w = W(cat, key); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Carry = true };
+        UnityEngine.Vector3 R(string f) => ((UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(hv)).transform.localPosition;
+        void Show() { UnityEngine.Time.time += 1f / 60f; hv.Show(w, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); }
+        for (int i = 0; i < 40; i++) Show(); hv.Carry = false; float step = 0f; var g = R("_gun"); var s = R("_support"); var s0 = s;
+        for (int i = 0; i < 20; i++) { Show(); if (System.Environment.GetEnvironmentVariable("RAISE") != null) Console.WriteLine($"{i} gun {g.x:0.00},{g.y:0.00} -> {R("_gun").x:0.00},{R("_gun").y:0.00} hand {s.x:0.00},{s.y:0.00} -> {R("_support").x:0.00},{R("_support").y:0.00}"); step = Math.Max(step, Math.Max(UnityEngine.Vector3.Distance(g, R("_gun")), UnityEngine.Vector3.Distance(s, R("_support")))); g = R("_gun"); s = R("_support"); }
+        Check(step < 0.16f, $"Raising a lowered gun, {key}: gun and free hand move at most {step:0.00} tiles a frame (the hand travels {UnityEngine.Vector3.Distance(s0, s):0.00})"); }
+      UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
+    }
     { // every held picture has its V2 twin, V2Pad rows taller, and the switch leaves the grip where it was
       string dir = "../../Assets/Resources/Sprites/Weapons/"; var bad = new List<string>(); int moved = 0, seen = 0;
       (int w, int h) Size(string f) { var b = System.IO.File.ReadAllBytes(f); int At(int i) => b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; return (At(16), At(20)); }

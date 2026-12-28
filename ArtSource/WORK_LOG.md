@@ -9646,3 +9646,6 @@ The tilt frames were a separate 4 px render of the model (flat colours, no outli
 
 ## 2026-12-27 Melee swings follow the aim up and down (Yan: "melee weapons are bugged as well attacking down and up")
 NEW MOVES off: `HeldPoseMath.MeleeFrame` only mirrored left/right, so aimed up or down the swing went sideways, and near the vertical it flipped sides mid-swing. The hands and weapon are now turned about the chest toward the aim during wind-up and swing (players and soldiers; not bosses, throws, the whirlwind or executions), and a swing near the vertical keeps one side. View only; hits already used the aim. Not caused by the gun work. Not run in Unity.
+
+## 2026-12-28 - smoother raise from the lowered gun (Yan: "yes")
+The gun jumped up to half a tile on the way up when the side it is held on changed. Gun and hands now glide from the lowered hold over 0.18 s (HeldWeaponView.Show, the existing hand mix); a shot still snaps. Harness topchecks only, not run in Unity. Lowering is unchanged.

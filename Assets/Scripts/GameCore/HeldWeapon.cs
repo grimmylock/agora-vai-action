@@ -1324,18 +1324,21 @@ namespace GameCore
         public Vector3 LifeOff; public bool LifeOn; float _runK, _walkK, _phase2, _spdSm; Vector3? _lastPos2;
         /// <summary>New moves: >= 0 while he walks crouched (his foot cycles): the hands keep time with the feet. Side: which way his body is turned (-1, 0, 1).</summary>
         public float StepAt = -1f; public int Side; bool _suitDrawn, _suitRest; int _mixWas; float _mixAt = -9f, _mixLen = 1f; readonly (Vector3 pos, Quaternion rot)[] _mixFrom = new (Vector3, Quaternion)[3], _mixLast = new (Vector3, Quaternion)[3];
+        bool _wasCarry; const float CarryRaise = 0.18f;   // 2026-12-28 (Yan: smooth the raise): seconds the gun and hands glide from the lowered hold to the aim. A shot still snaps (CarrySnap).
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
             _suitDrawn = _suitRest = false; ShowHands(weapon, armor, unitPos, aimAt, visible, back, offhand); int src = _suitDrawn ? 1 : _suitRest ? _faceLeft ? 3 : 2 : 0;
-            if (src == 0) { _mixWas = 0; return; }                                     // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
-            if (_mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
-            _mixWas = src; float k = (Time.time - _mixAt) / _mixLen;
+            bool raise = _wasCarry && !Carry && !CarrySnap && weapon?.Db != null && !CombatRules.IsMelee(weapon); _wasCarry = Carry;
+            // a melee weapon in the new moves: from today's rest into a swing and back, no snap (Yan, 2026-12-26: "the old hand positions with the rested weapons ... were better, we need to mix both")
+            if (raise || src != 0 && _mixWas != 0 && src != _mixWas) { _mixAt = Time.time - Time.deltaTime; _mixLen = raise ? CarryRaise : src == 1 ? 0.05f : 0.16f; for (int i = 0; i < 3; i++) _mixFrom[i] = _mixLast[i]; }
+            _mixWas = src; if (CarrySnap) _mixAt = -9f; float k = (Time.time - _mixAt) / _mixLen; Vector3 gunAt = _gun.transform.localPosition;
             for (int i = 0; i < 3; i++)
             {
                 var r = i == 0 ? _gun : i == 1 ? _grip : _support; var tf = r.transform; var pos = tf.localPosition; var rot = r.flipX || r.flipY ? tf.localRotation * Quaternion.Euler(r.flipY ? 180f : 0f, r.flipX ? 180f : 0f, 0f) : tf.localRotation;      // a flip is half a turn, so the two drawings can be blended
                 if (k < 1f) { pos = Vector3.Lerp(_mixFrom[i].pos, pos, k); rot = Quaternion.Slerp(_mixFrom[i].rot, rot, k); r.flipX = r.flipY = false; tf.localPosition = pos; tf.localRotation = rot; }
                 _mixLast[i] = (pos, rot);
             }
+            if (k < 1f) foreach (var r in new[] { _mag, _magHd, _barrels, _part2, _optic, _under, _shell }) r.transform.localPosition += _gun.transform.localPosition - gunAt;   // the gun's loose parts come along
         }
         void ShowHands(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
