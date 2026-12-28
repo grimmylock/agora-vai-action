@@ -1153,6 +1153,7 @@ namespace GameCore
         private float _aimUntil = -99f;
         private float[] _g;          // grip/support/muzzle points of the sprite on show
         float _topK;                 // how far into the from-above view the gun is (ShowTop)
+        float _topMuzzle; bool _topUp;      // the from-above picture's muzzle (tiles from the grip), for the live model
         bool _whole;                 // the gun is drawn in one piece this frame (being raised)
         float _bs = 1f;              // 2026-11-18: this weapon's size boost (WeaponArt.Boost); Ppu = the pixels per unit the loose parts are laid out with
         float Ppu => WeaponArt.PixelsPerUnit / _bs;
@@ -1360,6 +1361,7 @@ namespace GameCore
             Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
             int roll = Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)), hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            var top = new LiveGun.Top { Step = Mathf.RoundToInt(_topK * 8f), Up = _topUp, Muzzle = _topMuzzle / _bs, Width = LiveGun.TopWide / _bs };
             _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
             if (key != LiveGun.Key)
@@ -1376,7 +1378,7 @@ namespace GameCore
                     part.X = (short)Mathf.RoundToInt(hx - (hx * tc - hy * ts)); part.Y = (short)Mathf.RoundToInt(hy - (hx * ts + hy * tc));
                 }
                 _liveMesh.sharedMesh = LiveGun.Get(key, left, roll, hammer, part, mag, handle,
-                    drum ? turn : 0);
+                    drum ? turn : 0, top);
                 return;
             }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
@@ -1385,7 +1387,7 @@ namespace GameCore
                 swing = Mathf.RoundToInt(6f * Mathf.Clamp01(Mathf.Min(p / 0.2f, (1f - p) / 0.15f)));
                 eject = p > 0.25f && p < 0.8f ? (p < 0.35f || p > 0.7f ? 1 : 2) : 0; empty = p > 0.45f && p < 0.6f;
             }
-            _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty);
+            _liveMesh.sharedMesh = LiveGun.Get(left, roll, hammer, turn, swing, eject, empty, top);
             LiveHands(left, rot, roll, swing);
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
@@ -1520,7 +1522,7 @@ namespace GameCore
             float x = Mathf.Clamp01((TiltArc - Mathf.Abs(Mathf.Abs(local) - 90f)) / TiltArc), k = x * x * (3f - 2f * x) * _tiltGate * (1f - _carryK);
             if (k <= 0.001f) return;
             _topK = k;
-            bool up = local > 0f, small = cat == "sidearm"; int o = up ? 6 : 0, n = Mathf.RoundToInt(k * (TiltArt.Frames + 1));
+            bool up = local > 0f, small = cat == "sidearm"; _topUp = up; _topMuzzle = t[(up ? 6 : 0) + 2] / 16f; int o = up ? 6 : 0, n = Mathf.RoundToInt(k * (TiltArt.Frames + 1));
             float a = local * Mathf.Deg2Rad, ca = Mathf.Cos(a), sa = Mathf.Sin(a), kick = Mathf.Min(_kick, 3f) * HeldPoseMath.Recoil(Time.time - _shotAt, _recover, _hold);
             // the from-above grip's place in the 16 px cell (y down): in front of the chest aimed down; behind the head aimed up, a pistol beside it (topview.py's hold points)
             float ox = up ? (small ? 11.2f : 8f) : (small ? 8f : 7f), oy = up ? 16f - t[12] : (small ? 12.2f : 13.4f);

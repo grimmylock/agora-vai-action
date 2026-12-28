@@ -1,3 +1,6 @@
+import os, tempfile
+from PIL import Image
+from live_lib import ART
 import numpy as np
 from scipy import ndimage
 from live_skin import slab
@@ -34,7 +37,7 @@ MELEE = {
 }
 # the two boss weapons the players never carry (2026-12-28): the Verger's scythe and the Visor's longer knife
 MELEE['VergerScythe'] = [('butt cap', R(1, 29, 4, 35), 2.3), ('haft', R(3, 30, 58, 34), 1.7), ('spur', R(31, 34, 33, 39), 1.2), ('collar', R(57, 29, 65, 36), 2.7),
-                         ('blade', [(32, 4), (38, 5), (45, 8), (52, 11), (58, 17), (64, 24), (68, 30), (65, 31), (57, 31), (55, 24), (50, 18), (44, 11), (37, 6)], .6)]
+                         ('blade', [(32, 2), (40, 2), (46, 6), (54, 12), (60, 19), (66, 26), (70, 30), (65, 31), (55, 31), (53, 24), (48, 18), (42, 11), (34, 5)], .6)]
 MELEE['KingHammer'] = []
 MELEE['VisorKnife'] = [(n, [(x+9 if x >= 54 else x, v) for x, v in p], hw) for n, p, hw in MELEE['SerratedTrenchKnife']]
 PLACE = dict(VisorKnife=(2.86, (5, 4.5)), VergerScythe=(2, (7, 15)))      # as make_duel_art.py places them
@@ -55,7 +58,14 @@ def king_hammer(Model):
     m.ball('left rivet', 56, 15, 6.5, 1.0, (150, 150, 158))
     return m.export()
 
+def scythe_art():
+    """the scythe's blade as the game's flat picture draws it (the small one, twice the size): the hd blade came out thinner in the model (2026-12-28, first Unity run)"""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Sprites/Weapons/weapon_VergerScythe')
+    art = Image.open(root+'_hd.png').convert('RGBA'); small = Image.open(root+'.png').convert('RGBA').resize(art.size, Image.NEAREST)
+    art.paste(small.crop((0, 0, art.width, 28)), (0, 0)); out = os.path.join(tempfile.gettempdir(), 'live_scythe.png'); art.save(out); return out
+
 def build(Model, key):
+    if key == 'VergerScythe': ART[key] = scythe_art()
     if key == 'KingHammer': return king_hammer(Model)
     m = Model(key, *(PLACE.get(key) or placing(key)))
     for name, poly, hw in MELEE[key]: m.prism(name, poly, hw, None, 0, True, .6)
