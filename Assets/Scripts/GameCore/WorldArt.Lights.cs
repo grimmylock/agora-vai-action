@@ -49,8 +49,8 @@ namespace GameCore
                 for (int i = 0; i < Beacon.LampSpots.Count; i++)
                 {
                     var s = Beacon.LampSpots[i]; if (s.x < tx0 || s.x > tx1 || s.y < ty0 || s.y > ty1) continue;
-                    float dir = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f, h = Beacon.LampVariant(i) == 0 ? 26f : 24f;
-                    list.Add(new PointLight { X = s.x * Px + 8 + dir * 5, Y = s.y * Px + 13, H = h, R = 10f * Px, Cr = 1f, Cg = 0.95f, Cb = 0.78f, Power = 1.5f, Dir = dir });
+                    float dir = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f, h = Beacon.LampVariant(i) == 0 ? 30f : 23f;
+                    list.Add(new PointLight { X = s.x * Px + 8 + dir * 3, Y = s.y * Px + 13, H = h, R = 10f * Px, Cr = 1f, Cg = 0.95f, Cb = 0.78f, Power = 1.5f, Dir = dir });
                 }
             var vat = BrainBoss.Current;                                                                    // the brain's vat glows: green light spilling over the lab floor (Yan: "the brain looks good but really out of place")
             if (vat != null && !vat.Gone && vat.Unit != null && vat.Unit.X >= tx0 && vat.Unit.X <= tx1 && vat.Unit.Y >= ty0 && vat.Unit.Y <= ty1)

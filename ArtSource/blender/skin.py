@@ -14,6 +14,8 @@ TMP = tempfile.mkdtemp()
 atlas = Image.open(f'{SRC}/world_atlas.png').convert('RGBA')
 META = {l.split()[0]: [int(v) for v in l.split()[1:]] for l in open(f'{SRC}/world_atlas.txt') if l.strip()}
 SUN = np.array((-.5, -.25, .82)); SUN /= np.linalg.norm(SUN)
+PSUN = np.array((-.5, .25, .83)); PSUN /= np.linalg.norm(PSUN)                  # props and the door: the first test's light (the one Yan approved): bright tops and left faces, fronts and right sides dark
+PROP = False
 
 def today(n):
     x, y, w, h = META[n][:4]; return np.array(atlas.crop((x, y, x + w, y + h)))
@@ -23,7 +25,7 @@ ROCK = rgb('33343a', '43454b', '55575c', '68696b', '7c7c7a')
 CAP = rgb('45484a', '505354', '5b5d5c', '676864')
 CONC = rgb('5c5d57', '6c6d65', '7c7c72', '8b8a7e', '9a9789')
 RUST = rgb('4a2a1e', '6b3a24', '8a4d2a', '9c6236')
-WOOD = rgb('342a22', '473a2e', '594a3a', '6a5946', '796651')
+WOOD = rgb('2e2119', '4a3424', '6b4b30', '86603c', '9c7448')                 # warm, as the first test's crates
 STEEL = rgb('2b2e31', '3d4246', '525a5e', '6a7276', '8a9294')
 OLIVE = rgb('33352c', '46493b', '5a5d4c', '6b6e5c')
 BRICK = rgb('4a2c24', '5c3529', '6c3f2f', '7a4a36', '56332c')
@@ -58,7 +60,7 @@ def emit(bm, col, shade=True):
     for p in me.polygons:
         n = np.array(p.normal); c = col(p) if callable(col) else col
         if isinstance(c, list): c = rnd.choice(c)
-        k = max(.46, .66 + .45 * float(n @ SUN)) if shade else 1.0      # from the front left: faces read, right sides go dark
+        k = (.62 + .55 * max(0.0, float(n @ PSUN)) if PROP else max(.46, .66 + .45 * float(n @ SUN))) if shade else 1.0      # rock and floors: from the front left
         if SINK is not None:
             base = len(SINK['v']); face = []
             for li in p.loop_indices:
@@ -137,10 +139,11 @@ def normals_png(n, a):
     n = n * .6 + np.array((0, 0, .4)); n[..., 2] = np.maximum(n[..., 2], .55); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6   # softened: a face turned from the lamp dims, it must not go black
     n[~a] = (0, 0, 1)
     return np.dstack([n * .5 + .5, a.astype(float)])
-def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5):
+def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5, grain=1):
+    """grain: picture px per grain cell. Props use one MAP px (2): finer grain reads as speckle and blurs the plank edges."""
     h, w = a.shape
-    col = col * np.where(noise(h, w, 3, seed) > .74, 1 - .15 * grime, 1.0)[..., None] * np.where(noise(h, w, 1, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
-    col = col * np.where(noise(h, w, 1, seed + 2) > .965, 1 + .2 * grime, 1.0)[..., None]
+    col = col * np.where(noise(h, w, 3 * grain, seed) > .74, 1 - .15 * grime, 1.0)[..., None] * np.where(noise(h, w, grain, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
+    col = col * np.where(noise(h, w, grain, seed + 2) > .965, 1 + .2 * grime, 1.0)[..., None]
     if ao: col = col * (.72 + .28 * np.clip(z / 7, 0, 1))[..., None]                    # darker at the foot
     if outline:                                                                       # a darker shade of its own colour round the shape (Yan's pick for the 3D guns)
         p = np.pad(a, 1, constant_values=True)
@@ -148,21 +151,40 @@ def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5):
         col = np.where(edge[..., None], col * rim, col)
     return (np.dstack([np.clip(col, 0, 1), a.astype(float)]), normals_png(n, a))
 
+def cast_shadow(c, n, m, reach=5):
+    """The shadow the first test drew under its props, baked in: down and to the right of the shape, see-through (bullets and light ignore anything under half).
+    Room is added on the right and below only, so the pivot stays."""
+    a = c[..., 3] > .5; h, w = a.shape
+    pa = np.pad(a, ((0, reach * 2), (0, reach))); cast = np.zeros_like(pa)
+    for k in range(1, reach * 2 + 1): cast |= np.roll(np.roll(pa, k, 0), k // 2, 1)
+    foot = np.nonzero(a.any(1))[0].max()                                              # only on the floor round the foot, not beside the top of a tall thing
+    cast &= ~pa; cast[:max(0, foot - reach * 3)] = False
+    out = np.pad(c, ((0, reach * 2), (0, reach), (0, 0))); on = pa.copy()
+    out = np.where(cast[..., None], np.array((0., 0., 0., .36)), out)
+    nn = np.pad(n, ((0, reach * 2), (0, reach), (0, 0))); flat = np.array((.5, .5, 1.0, 1.0)); nn[cast] = flat
+    ys, xs = np.nonzero(out[..., 3] > 0)
+    W, H = max(w, xs.max() + 1), max(h, ys.max() + 1)
+    return out[:H, :W], nn[:H, :W], (W, H) + tuple(m[2:])
+
 def sprite(name, build, s, seed=None):
     """Models `name` on today's canvas: build(map_w, map_h, pivot_x, ground_y, today's drawn box in map px from the pivot)."""
     x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]
     t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t)
     mw, mh = w / sc, h / sc; ox, oy = (pvx + .5) / sc, (h - pvy - 1) / sc
     bb = (xs.min() / sc - ox, (xs.max() + 1) / sc - ox, (h - ys.max() - 1) / sc - oy, (h - ys.min()) / sc - oy)   # left, right, bottom, top
+    global PROP
     clear(); rnd.seed(seed if seed is not None else zlib.crc32(name.encode()))
+    PROP = True
     build(mw, mh, ox, oy, bb)
     col, nr, z, a = render(mw, mh, s)
+    PROP = False
     if build is b_block: col = paint_block(col, nr, a, z)
     if build is b_rock: col, nr, a = trace(name, col, nr, a)
-    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build in (b_block, b_rock, b_pillar) else .5)
+    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build in (b_block, b_rock, b_pillar) else .55, ao=False, grain=s)
     W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
     else: meta = (W, H, pvx * s + 1, pvy * s + 1, shw, shh, shdx, shdy, tall, s)
+    c, n, meta = cast_shadow(c, n, meta)
     PACK.append((name, c, n, meta))
 PACK = []
 
@@ -214,17 +236,21 @@ def lamp_oval(x, y, z, warm=True):
     box(x - 1.7, y - .6, z + 6.6, x + 1.7, y + 1.4, z + 9.0, RIM, bev=.35); box(x - .3, y - .9, z + 7.5, x + .3, y - .6, z + 8.1, CAGE, shade=False)   # the cable box
 JUNCTION = 16.2                                                                                               # the height the cable meets each wall lamp at (its cable box)
 FYEL, HOUS = hx('9d8434'), hx('26292c')
-def head(cx, y, z, h, lit):
-    """A floodlight head in SIDE VIEW, aimed west along the corridor (the game mirrors the sprite for the eastward ones): rear cap, deep body, a wide rim, the bulging glass and a hood reaching out over it.
-    shortcut: flat profile, not a turned box: the view's shear made a turned head read as tipped toward the floor."""
-    lens, hot = (hx('ffeeb0'), hx('fffdf0')) if lit else (hx('8c9ca8'), hx('b4c2cc'))
-    box(cx + 3.0, y - .2, z + 1.8, cx + 4.8, y + 1.6, z + h - 1.8, IRON, bev=.5)                                # rear cap
-    box(cx - 2.4, y - .6, z + .9, cx + 3.2, y + 1.8, z + h - .9, HOUS, bev=.6)                                  # body
-    for x in (cx - .2, cx + 1.4): box(x, y - .9, z + 1.6, x + .5, y - .6, z + h - 1.6, hx('3c4246'), shade=False)     # cooling ribs
-    box(cx - 4.2, y - 1.0, z - .1, cx - 2.2, y + 1.8, z + h + .1, hx('565d63'), bev=.3)                         # the rim round the glass
-    box(cx - 6.2, y - 1.2, z + .7, cx - 4.1, y + 1.4, z + h - .7, lens, bev=.5, shade=False)                    # the glass, seen edge on
-    box(cx - 5.7, y - 1.5, z + h * .3, cx - 4.4, y - 1.2, z + h * .7, hot, shade=False)
-    box(cx - 7.6, y - 1.2, z + h - .1, cx - 3.0, y + 1.6, z + h + .9, hx('44494e'), bev=.2)                     # the hood
+def head(cx, y, z, w, h, lit, grid=(3, 2)):
+    """A floodlight head seen three quarters, aimed west: the lens face with its grid toward you and leaning out west of the mast, the housing running back
+    to the east behind it, a hood over the glass. Every edge stays level: a really turned box reads as tipped toward the floor under the game's shear."""
+    glass, hot = (hx('fff0b8'), hx('fffdf2')) if lit else (hx('8b9daa'), hx('b9c8d2'))
+    x0, x1 = cx - w / 2, cx + w / 2
+    box(x1 - .2, y + .6, z + .6, x1 + 2.0, y + 2.4, z + h - .8, IRON, bev=.4)                                          # the housing running back
+    box(x1 + 1.9, y + 1.0, z + 1.5, x1 + 2.7, y + 2.2, z + h - 1.8, BLACK, bev=.25)                                    # its rear cap
+    box(x0, y, z, x1, y + 2.6, z + h, HOUS, bev=.45)                                                                   # the bezel
+    box(x0 + .6, y - .4, z + .6, x1 - .5, y, z + h - .8, glass, shade=False)
+    box(x0 + .6, y - .5, z + .6, x0 + 1.6, y - .4, z + h - .8, hot, shade=False)                                       # brightest on the side it throws to
+    nx, nz = grid; iw, ih = w - 1.1, h - 1.4
+    for i in range(1, nx): box(x0 + .6 + iw * i / nx - .25, y - .8, z + .6, x0 + .6 + iw * i / nx + .25, y - .55, z + h - .8, HOUS, shade=False)
+    for j in range(1, nz): box(x0 + .6, y - .8, z + .6 + ih * j / nz - .25, x1 - .5, y - .55, z + .6 + ih * j / nz + .25, HOUS, shade=False)
+    box(x0 - 1.1, y - 1.6, z + h - .4, x1 - .4, y + .2, z + h + .8, hx('50585e'), bev=.15)                             # the hood, reaching west
+    box(x0 - 1.1, y - 1.6, z + h - 1.4, x0 - .4, y - .9, z + h - .4, hx('50585e'))
 def genset(lit):
     for x in (2.2, 11.8): box(x, 1.2, 0, x + 2, 3, 2.2, BLACK, bev=.6)                                        # wheels
     box(1.4, 1.6, 1.4, 14.6, 6.6, 7.6, FYEL, bev=.8)
@@ -232,21 +258,20 @@ def genset(lit):
     box(9.2, 1.2, 3.2, 13.2, 1.6, 6.4, IRON); box(10, 1.0, 4.4, 10.9, 1.2, 5.4, hx('5ad070') if lit else hx('33403a'), shade=False); box(11.6, 1.0, 4.4, 12.5, 1.2, 5.4, hx('8a2a20'), shade=False)
     rod((14.4, 5, 3), (15.6, 6, .3), .35, BLACK, 6)
 def flood_tower(lit):
-    def build():                                                     # A: 16 x 40: a light tower - a stout mast, two heads one over the other, both aimed the same way
+    def build():                                                     # A: 16 x 40: a light tower - a stout mast, a crossbar, two boxed heads side by side
         genset(lit)
-        rod((9, 4.4, 7.4), (9, 4.4, 15), 1.4, STEEL[2], 10); rod((9, 4.4, 15), (9, 4.4, 30), 1.0, STEEL[3], 10)
+        rod((9, 4.4, 7.4), (9, 4.4, 15), 1.4, STEEL[2], 10); rod((9, 4.4, 15), (9, 4.4, 27), 1.0, STEEL[3], 10)
         box(7.4, 3.2, 14.2, 10.6, 5.6, 15.8, IRON)
-        for z in (19.5, 26.5):
-            box(6.6, 3.8, z + 1.8, 9.4, 4.8, z + 3, STEEL[2])
-            head(8.2, 3.4, z, 5.8, lit)
+        box(2.6, 4.2, 26.4, 13.4, 4.9, 27.4, STEEL[2])
+        for cx in (3.6, 11.2): head(cx, 2.6, 27.2, 4.6, 6.4, lit, grid=(2, 2))
     return build
 def flood_panel(lit):
     def build():                                                     # B: 16 x 36: one big panel on a yoke and twin posts
         genset(lit)
         for x in (7, 11.6): rod((x, 4.4, 7.4), (x, 4.4, 18), .75, STEEL[2], 8)
         box(6.4, 3.8, 12, 12.2, 4.8, 13.2, STEEL[1])
-        box(7.6, 3.2, 17.2, 11.4, 5.2, 19, IRON)
-        head(8.6, 3.2, 18.4, 10, lit)
+        box(1.2, 3.6, 17.2, 2.2, 4.8, 23, STEEL[3]); box(1.4, 3.8, 17.2, 13.4, 4.6, 18.2, STEEL[2])                      # the yoke
+        head(7.4, 2.4, 18.4, 10.4, 8.4, lit, grid=(4, 2))
     return build
 def b_beacon(lit):
     def build():                                                     # 10 x 12: one plate, one bracket, a red dome in two guard hoops
@@ -470,13 +495,13 @@ def trace(name, col, n, a):
 
 def b_crate(mw, mh, ox, oy, bb):
     l, r, b, t = bb; x0, x1, base = ox + l + .3, ox + r - .3, oy + b; hi = t - b; d = hi * .3; hz = hi - d - .3
-    box(x0 + .5, base + .9, 0, x1 - .5, base + d - .5, hz - .6, WOOD[1])
+    box(x0 + .5, base + .9, 0, x1 - .5, base + d - .5, hz - .6, WOOD[0])
     n = 3
-    for i in range(n): box(x0 + .5, base + .45, i * hz / n + .25, x1 - .5, base + 1, (i + 1) * hz / n - .25, WOOD[2:4], jit=.1, bev=.25)
-    for x in (x0, x1 - 2): box(x, base + .2, 0, x + 2, base + d, hz, WOOD[2], jit=.08, bev=.35)
-    box(x0, base + .2, 0, x1, base + 1.1, 1.7, WOOD[2], bev=.3); box(x0, base + .2, hz - 1.7, x1, base + 1.1, hz, WOOD[3], bev=.3)
+    for i in range(n): box(x0 + .5, base + .45, i * hz / n + .5, x1 - .5, base + 1, (i + 1) * hz / n - .4, WOOD[2:], jit=.05, bev=.2)
+    for x in (x0, x1 - 2): box(x, base + .2, 0, x + 2, base + d, hz, WOOD[3], jit=.05, bev=.35)
+    box(x0, base + .2, 0, x1, base + 1.1, 1.7, WOOD[3], bev=.3); box(x0, base + .2, hz - 1.7, x1, base + 1.1, hz, WOOD[4], bev=.3)
     ang = math.atan2(hz - 3.4, x1 - x0 - 4); L = math.hypot(hz - 3.4, x1 - x0 - 4)
-    box((x0 + x1) / 2 - L / 2, base + .15, hz / 2 - .8, (x0 + x1) / 2 + L / 2, base + .5, hz / 2 + .8, WOOD[3], tilt=-ang)
+    box((x0 + x1) / 2 - L / 2, base + .15, hz / 2 - .8, (x0 + x1) / 2 + L / 2, base + .5, hz / 2 + .8, WOOD[4], tilt=-ang)
     w = (x1 - x0) / 4
     for i in range(4): box(x0 + i * w + .15, base + .2, hz - .5, x0 + (i + 1) * w - .15, base + d, hz + rnd.uniform(.1, .4), WOOD[2:], jit=.08, bev=.2)
     for x in (x0 + 1, x1 - 1):
@@ -525,7 +550,8 @@ def rod(a, b, r, col, seg=8):
 CAST2 = rgb('585a55', '5e605a', '535550')
 def door(kind):
     """Canvas 56 x 48 map px, 2 px a map px; the ground line at the bottom, the door's tile centred. All three faces share one seed: only what differs between closed and open may move."""
-    name = 'w_wall_10_' + kind; clear(); rnd.seed(11)
+    global PROP
+    name = 'w_wall_10_' + kind; clear(); rnd.seed(11); PROP = True
     X, yf = 28, 2                                                     # the door's centre; the collar's front
     for x0, x1 in ((4, 20), (36, 52)):                                # jambs: each covers one wall tile
         for z0, z1 in ((0, 8), (8.3, 16), (16.3, 24)):                # poured in three lifts
@@ -560,8 +586,8 @@ def door(kind):
     lamp_oval(X, yf - 1.4, 26)                                                                                                  # the lamp over the door
     conduit = hx('1d1f21')
     for p, q in (((X + 2.6, yf - 1.1, 28.5), (48.5, yf - 1.1, 28.5)), ((48.5, yf - 1.1, 28.5), (48.5, yf - 1.1, 8)), ((48.5, yf - 1.1, 8), (46.6, yf - 1.1, 8))): rod(p, q, .45, conduit, 6)
-    col, n, z, a = render(56, 48, 2)
-    c, nn = finish(col, n, z, a, seed=311, rim=.5)
+    col, n, z, a = render(56, 48, 2); PROP = False
+    c, nn = finish(col, n, z, a, seed=311, rim=.55, grain=2)
     PACK.append((name, c, nn, (112, 96, 57, 95, 0, 0, 0, 0, 0, 2)))
 
 # ------------------------------------------------------------ floor marks: today's footprint, given shape (1 px a map px: the ground is painted at that)
@@ -605,9 +631,10 @@ def shaped(name):
 
 # ------------------------------------------------------------ lamps: the game draws these itself (not from the atlas), so each gets its own file
 def own(name, build, w, h, s=2):
-    clear(); rnd.seed(zlib.crc32(name.encode())); build()
-    col, n, z, a = render(w, h, s)
-    c, _ = finish(col, n, z, a, seed=7, grime=.6, ao=False, rim=.45)
+    global PROP
+    clear(); rnd.seed(zlib.crc32(name.encode())); PROP = True; build()
+    col, n, z, a = render(w, h, s); PROP = False
+    c, _ = finish(col, n, z, a, seed=7, grime=.6, ao=False, rim=.45, grain=s)
     Image.fromarray((c * 255 + .5).astype(np.uint8), 'RGBA').save(f'{OUT}/Props/blender_{name}.bytes', 'PNG')
 YELLOW = hx('d9ad1c'); BLACK = hx('232326')
 # ------------------------------------------------------------ floors: 128 x 128 map px, wraps both ways, 1 px a map px (the ground is painted at that)
