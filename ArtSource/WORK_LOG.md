@@ -9694,3 +9694,6 @@ No black outline: the drawing edge line takes a darker shade (live_hand.export).
 
 ## 2026-12-28 - live 3D assault rifles (12)
 live_rifles.py, B look and painted tops. Magazines out and in on reload, triggers, charging handles. VK-74 was already done. Harness gun checks pass; not run in Unity.
+
+## 2026-12-28 - live 3D marksman, bolt and lever rifles (10)
+live_rifles.py, B look. Levers swing on the flat lever's hinge (HeldWeapon.ShowLive takes the hinge offset back out), bolts and magazines follow the flat pieces, triggers, hammers on the levers, handles on the semi-autos. Harness gun checks pass; not run in Unity.
