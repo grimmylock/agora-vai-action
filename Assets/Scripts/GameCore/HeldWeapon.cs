@@ -1343,6 +1343,14 @@ namespace GameCore
                 _liveMesh = go.AddComponent<MeshFilter>(); _live = go.AddComponent<MeshRenderer>();
             }
             var key = WeaponArt.Identify(weapon.Db).Item2;
+            if (CombatRules.IsMelee(weapon))      // the model takes the picture's own turn, shortening and flip, so it follows every swing, old moves and new
+            {
+                var tf = _gun.transform; var e = tf.localEulerAngles; var sc = tf.localScale;
+                _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
+                _live.transform.localPosition = tf.localPosition; _live.transform.localRotation = Quaternion.identity; _live.transform.localScale = new Vector3(sc.y, sc.y, 1f);
+                _liveMesh.sharedMesh = LiveGun.Swung(key, e, sc.x / sc.y, _gun.flipY);
+                return;
+            }
             float rot = _gun.transform.localEulerAngles.z, since = Time.time - _shotAt;
             // the roll to the top view follows where he AIMS, not the gun's own tilt: a revolver tipped muzzle-up to reload still shows its side (and its drum swinging out)
             Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);

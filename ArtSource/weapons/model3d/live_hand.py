@@ -263,7 +263,8 @@ def draw(model, deg, z, size, roll=None):
 from live_pistols import PISTOLS
 from live_smgs import SMGS
 from live_rifles import RIFLES, build
-GUNS = {'SteppeEagle': eagle, 'VK74': vk74, 'Kaban12': kaban, 'M91Trekhlineyka': mosin, **{k: (lambda f=f: f(Model)) for k, f in {**PISTOLS, **SMGS}.items()}, **{k: (lambda k=k: build(Model, k)) for k in RIFLES}}
+from live_melee import MELEE, build as blade
+GUNS = {'SteppeEagle': eagle, 'VK74': vk74, 'Kaban12': kaban, 'M91Trekhlineyka': mosin, **{k: (lambda f=f: f(Model)) for k, f in {**PISTOLS, **SMGS}.items()}, **{k: (lambda k=k: build(Model, k)) for k in RIFLES}, **{k: (lambda k=k: blade(Model, k)) for k in MELEE}}
 def load(path):
     """a mesh file back as (parts, atlas), for the preview"""
     d = open(path+'_mesh.bytes', 'rb').read(); n = struct.unpack_from('<i', d)[0]; o = 28; out = []

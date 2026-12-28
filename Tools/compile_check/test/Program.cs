@@ -5939,6 +5939,21 @@ static class Program {
         Frame(); held.StartReload(WeaponFeel.For(gun.Db), 5, 1f); for (int i = 0; i < 90; i++) Frame(); held.Recoil(WeaponFeel.For(gun.Db), 1f); for (int i = 0; i < 90; i++) Frame();
         Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
       }
+      foreach (var key in LiveGun.Blades)      // 2026-12-28 (Yan: "and melee?"): the first three melee models take the flat picture's place and follow it through a swing
+      {
+        bool there = LiveGun.Loaded(key); Check(there, $"Live {key}: the model loads"); if (!there) continue;
+        var axe = W("melee", key); var held = new HeldWeaponView(new UnityEngine.GameObject("m").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        void Frame(float x, float y) { UnityEngine.Time.time += 1f / 60f; held.Show(axe, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(x, y, 0f), true); }
+        var seen = new HashSet<UnityEngine.Mesh>(); int empty = 0;
+        foreach (var (x, y) in new[] { (3f, 0f), (0f, 3f), (-3f, 0f), (0f, -3f) })
+        {
+          for (int i = 0; i < 20; i++) Frame(x, y); held.Swing();
+          for (int i = 0; i < 40; i++) { Frame(x, y); var m = Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh; seen.Add(m); if (m.triangles.Length < 60) empty++; }
+        }
+        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && seen.Count > 5 && empty == 0, $"Live {key}: in the hand, turning through swings four ways ({seen.Count} poses, {empty} empty)");
+        LiveGun.On = false; Frame(3f, 0f); Check(Of<UnityEngine.SpriteRenderer>("_gun").enabled && !Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf, $"Live {key}: switched off, the picture is back"); LiveGun.On = true;
+      }
       if (Environment.GetEnvironmentVariable("LIVEDUMP") is string dir) foreach (var key in LiveGun.Others)
       {
         var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("d").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };

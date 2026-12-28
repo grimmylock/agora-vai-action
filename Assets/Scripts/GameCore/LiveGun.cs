@@ -16,8 +16,10 @@ namespace GameCore
             "SKNKarabin", "FrontierLeverRifle", "VSNShepot", "Nightwalker4570", "CorvanMarksman", "SV2Strela", "Sever98", "VK127Grom", "HaldenAM50Sledge", "G7RailPrototype",
             "Obrez66", "HaldenLeverShotgun", "Hound13", "TrintaEDoze", "RangerP8", "Karusel5", "MorgueTorch", "BayouPump", "Sever34", "Tambour12", "SP14Warden", "Sayan12",
             "PL62Kobza", "CorvanLMG", "RL44", "PL74", "PL74PPolovets", "PL74PPolovetsZulu" };
-        public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0;
-        static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
+        /// <summary>The melee weapons modelled so far (2026-12-28, the first three, on trial).</summary>
+        public static readonly string[] Blades = { "FireAxe", "Sledgehammer", "HuntingKnife" };
+        public static bool Has(string key) => key == Key || System.Array.IndexOf(Others, key) >= 0 || System.Array.IndexOf(Blades, key) >= 0;
+        static float PixelsPerTile(string key) => 32f * WeaponArt.Density(key) / WeaponArt.Scale(key);      // a model is in its big drawing's pixels (WeaponArt.PixelsPerUnit x Dense)
         const int CacheMax = 200;
 
         /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
@@ -94,7 +96,6 @@ namespace GameCore
         {
             var id = (key, pose, part, mag, handle);
             if (Cache.TryGetValue(id, out var have) && have != null) return have;
-            if (Cache.Count >= CacheMax) { foreach (var m in Cache.Values) Object.Destroy(m); Cache.Clear(); }
             var model = For(key); _piv = model.Piv; var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
             foreach (var p in model.Parts)
             {
@@ -114,6 +115,45 @@ namespace GameCore
                 }
                 Vector3 Slid(Vector3 v) => new Vector3(v.x * cos - v.z * sin + move.X, v.y, v.x * sin + v.z * cos + move.Y);
             }
+            return Flatten(id, model, pos, uv, depth);
+        }
+
+        /// <summary>A melee weapon turned as its flat picture is: the same euler turn (6 degree steps), shortened along its length by `length`, mirrored top to bottom by `flip`,
+        /// and rolled a little toward the camera where it points up or down, so its thickness shows.</summary>
+        public static UnityEngine.Mesh Swung(string key, Vector3 euler, float length, bool flip)
+        {
+            int Step(float a) => (Mathf.RoundToInt(a / 6f) % 60 + 60) % 60;
+            int ex = Step(euler.x), ey = Step(euler.y), ez = Step(euler.z), len = Mathf.Clamp(Mathf.RoundToInt(length * 10f), -20, 20);
+            var id = (key, ex + 60 * (ey + 60 * (ez + 60 * (len + 20 + 41 * (flip ? 1 : 0)))), default(Move), default(Move), default(Move));
+            if (Cache.TryGetValue(id, out var have) && have != null) return have;
+            var model = For(key); var pos = new List<Vector3>(); var uv = new List<Vector2>(); var depth = new List<float>();
+            float rx = ex * 6f * Mathf.Deg2Rad, ry = ey * 6f * Mathf.Deg2Rad, rz = ez * 6f * Mathf.Deg2Rad, sin = Mathf.Sin(rz);
+            float cx = Mathf.Cos(rx), sx = Mathf.Sin(rx), cy = Mathf.Cos(ry), sy = Mathf.Sin(ry), cz = Mathf.Cos(rz), sz = sin, roll = BladeRoll * sin * sin, along = len / 10f, up = flip ? -1f : 1f;
+            bool mirrored = flip ^ (len < 0);
+            // model (along, depth, up) -> the screen's (right, up, away), then Unity's turn: z first, then x, then y
+            Vector3 See(Vector3 v)
+            {
+                v = AboutX(v, 0f, roll);
+                float x = v.x * along, y = v.z * up, z = v.y;
+                float x1 = x * cz - y * sz, y1 = x * sz + y * cz, y2 = y1 * cx - z * sx, z2 = y1 * sx + z * cx;
+                return new Vector3(x1 * cy + z2 * sy, z2 * cy - x1 * sy, y2);        // back to (right, depth, up)
+            }
+            foreach (var p in model.Parts)
+                for (int i = 0; i < p.V.Length; i += 3)
+                {
+                    var a = See(p.V[i]); var b = See(p.V[i + 1]); var c = See(p.V[i + 2]);
+                    float area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+                    if (mirrored ? area >= 0f : area <= 0f) continue;                       // turned away from the camera
+                    int u1 = i + 1, u2 = i + 2; if (mirrored) { (b, c) = (c, b); (u1, u2) = (u2, u1); }
+                    pos.Add(a); uv.Add(p.U[i]); pos.Add(c); uv.Add(p.U[u2]); pos.Add(b); uv.Add(p.U[u1]); depth.Add(-(a.y + b.y + c.y));
+                }
+            return Flatten(id, model, pos, uv, depth);
+        }
+        const float BladeRoll = 35f;
+
+        static UnityEngine.Mesh Flatten((string, int, Move, Move, Move) id, Model model, List<Vector3> pos, List<Vector2> uv, List<float> depth)
+        {
+            if (Cache.Count >= CacheMax) { foreach (var m in Cache.Values) Object.Destroy(m); Cache.Clear(); }
             var order = new int[depth.Count]; var keys = depth.ToArray(); for (int i = 0; i < order.Length; i++) order[i] = i;
             System.Array.Sort(keys, order);                                                                     // far (large y) first
             var verts = new Vector3[pos.Count]; var tex = new Vector2[pos.Count]; var tris = new int[pos.Count];
