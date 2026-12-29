@@ -317,3 +317,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - Blender "Taken" (2026-12-29): first-entry hitch and graphics memory again; column, crate and barrel with the torch on each side, next to rubble (unchanged, for comparison). Optional local try: `Light2DRig.Normals`, `4f * TileUnits()` -> `2.5f`.
 - (2026-12-29) Blender Taken: barrels at (34,7) and (46,7) visible; walking along a south wall you are less hidden; the south wall edge does not look sliced flat. Graphics memory still grows per walk (cause not found yet).
 - (2026-12-29) Blender Taken walls drawn in runs: no missing or doubled wall pieces, units sort correctly beside walls, graphics memory close to the original.
+- (2026-12-29) Blender Taken first entry: the worst frame should drop (was 390-500 ms, original about 125); the skin still goes on.

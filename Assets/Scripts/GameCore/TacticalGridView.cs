@@ -670,6 +670,7 @@ namespace GameCore
             var oldBake = _bake; _bake = null;                    // an unfinished re-bake belongs to the old map: let it finish before Begin() replaces the state it reads (a TileAt IndexOutOfRange in the Unity check)
             while (oldBake != null && !oldBake.IsCompleted) yield return null;
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
+            if (_world && WorldArt.Blender && mapId == WorldArt.SkinZone) while (WorldArt.LoadSkinStep()) yield return null;   // the Blender pictures, a step a frame behind the veil
             using (Perf.Sec("Rebuild.ground"))
             { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
               else _mapPx = TerrainArt.Compose(mapId); }

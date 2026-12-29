@@ -88,23 +88,38 @@ namespace GameCore
             return t != null && t.Type != TileType.Solid && t.Type != TileType.Door && t.Type != TileType.DoorOpen && t.Look != null && t.Look != "light" && t.Look != "redlight" && !IsDecal(t.Look);
         }
 
-        private static void LoadSkin()
+        // Reading the skin's two big pictures takes ~300 ms in one go (the first-entry hitch, 2026-12-29), so the loading screen does it a step a frame.
+        // Whoever needs it at once (LoadSkin) finishes the same steps in place.
+        private static System.Collections.IEnumerator _skinSteps;
+        /// <summary>One step of loading the skin; false once there is nothing left to do.</summary>
+        public static bool LoadSkinStep()
         {
-            if (_skinTried) return;
-            _skinTried = true;
+            if (_skinTried) return false;
+            if (_skinSteps == null) _skinSteps = SkinSteps();
+            if (_skinSteps.MoveNext()) return true;
+            _skinTried = true; _skinSteps = null; return false;
+        }
+        private static void LoadSkin() { while (LoadSkinStep()) { } }
+
+        private static System.Collections.IEnumerator SkinSteps()
+        {
             var png = Resources.Load<TextAsset>("Sprites/skin_blender"); var npng = Resources.Load<TextAsset>("Sprites/skin_blender_n"); var meta = Resources.Load<TextAsset>("Sprites/skin_blender_meta");
-            if (png == null || npng == null || meta == null) return;
+            if (png == null || npng == null || meta == null) yield break;
             SkinTexture = new Texture2D(2, 2, TextureFormat.RGBA32, false); SkinTexture.LoadImage(png.bytes); SkinTexture.filterMode = FilterMode.Point; SkinTexture.wrapMode = TextureWrapMode.Clamp;
+            yield return null;
             SkinNormals = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); SkinNormals.LoadImage(npng.bytes); SkinNormals.filterMode = FilterMode.Point; SkinNormals.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
+            yield return null;
             var px = SkinTexture.GetPixels32(); var npx = SkinNormals.GetPixels32(); int w = SkinTexture.width, h = SkinTexture.height;
             SkinTexture.Apply(false, true); SkinNormals.Apply(false, true);   // px/npx are the copies we read: drop Unity's own
-            _skin = new Dictionary<string, Spr>();
+            yield return null;
+            var skin = new Dictionary<string, Spr>();
             foreach (var raw in meta.text.Split('\n'))
-                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; _skin[s.Name] = s; }
+                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; skin[s.Name] = s; }
             _rockTail.Clear();
-            foreach (var s in _skin.Values)
+            foreach (var s in skin.Values)
                 if (s.Name.StartsWith("r_rock_"))
                     for (int k = 1; k < s.W / 32; k++) { var p = s.Name.Split('_'); _rockTail.Add($"w_rock_{int.Parse(p[2]) + k}_{p[3]}"); }
+            _skin = skin;   // last: a half-read skin is never worn
         }
 
         // The rock walls are DRAWN a run of tiles at a time (skin.py: one r_rock_ picture per run), so Unity holds ~1,000 wall sprites instead of 4,300.

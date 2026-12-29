@@ -5934,6 +5934,12 @@ static class Program {
     }
     int pictures = rockTiles - covered.Count + runs.Count;
     Check(wrong == 0 && runs.Count > 100 && pictures < rockTiles / 2, $"Taken in Blender: {rockTiles} rock tiles are drawn as {pictures} pictures ({wrong} wrong windows)");
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
+      UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_blender") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + "skin_blender_meta.txt") } : null;
+      reset.Invoke(null, null); int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep()) stepsTaken++;
+      Check(stepsTaken == 3 && WorldArt.SkinTexture != null && !WorldArt.LoadSkinStep(), $"Taken in Blender: the skin loads over {stepsTaken + 1} frames, once");
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     const string Z = WorldArt.SkinZone;
     try {
       foreach (bool on in new[] { true, false }) {
