@@ -215,13 +215,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | gurney | 10 / 3 | 1 | gurney |  |
-| [ ] | ivstand | 17 / 8 | 1 | ivstand |  |
-| [ ] | wheelchair | 4 / 4 | 1 | wheelchair |  |
-| [ ] | bodybag | 12 / 2 | 1 | bodybag |  |
-| [ ] | medcabinet | 48 / 18 | 1 | medcabinet | Furniture |
-| [ ] | standmirror | 6 / 3 | 1 | standmirror |  |
-| [ ] | fittingbooth | 0 / 0 | 1 | fittingbooth |  |
+| [x] | gurney | 10 / 3 | 1 | gurney |  |
+| [x] | ivstand | 17 / 8 | 1 | ivstand |  |
+| [x] | wheelchair | 4 / 4 | 1 | wheelchair |  |
+| [x] | bodybag | 12 / 2 | 1 | bodybag |  |
+| [x] | medcabinet | 48 / 18 | 1 | medcabinet | Furniture |
+| [x] | standmirror | 6 / 3 | 1 | standmirror |  |
+| [x] | fittingbooth | 0 / 0 | 1 | fittingbooth |  |
 
 ## Batch 18. Church
 
