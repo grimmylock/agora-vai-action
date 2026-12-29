@@ -708,6 +708,17 @@ static class Program {
     int wrong = 0; for (int y = 246; y < 262; y++) for (int x = 134; x < 150; x++) if (Masked(x + 0.5f, y + 0.5f) != RoofView.Roofed(x, y)) wrong++;
     Check(wrong == 0 && Masked(139.5f, 252.5f) && !Masked(142.5f, 258.5f) && fall.All(v => v == 0f) && tri.Count == pos.Count / 4 * 6, $"sun mesh: the rooms are closed to every sun shadow, the ground outside is not ({pos.Count / 4} strips, {wrong} cells wrong)");
     Check(!RoofView.Roofed(148, 251) && Cast(148, 251) > 0 && Cast(138, 252) > 0, "sun mesh: a crate outside and the house's outer wall still do");
+    // 2026-12-29 (Yan: "im inside a building and it's raining on me"): the Central Plant's hall (concrete floor). Roof drawn: rain falls on it. Roof off (you're inside): the floor and the back wall's face are dry, the yard is not.
+    const string S = "scrapyard"; MacroState.Current.PersistedZoneTerrain.Remove(S); MacroState.Current.CurrentZoneId = S; TerrainMap.BuildTerrainForZone(S); RoofView.Find();
+    bool Dry(int x, int y) => RoofView.Dry(x * 16 + 8, y * 16 + 8);
+    Check(RoofView.Roofed(48, 160) && !Dry(48, 160), "rain: falls on a roof that is drawn");
+    var hall = RoofView.Buildings[RoofView.IdMap[160 * TerrainMap.Width + 48]]; hall.Alpha = 0f;   // as when you stand inside
+    Check(Dry(48, 160) && Dry(40, 152) && RoofView.Dry(48 * 16 + 8, 152 * 16 - 20), "rain: none on the floor or the back wall's face inside");
+    Check(!Dry(48, 145) && !Dry(48, 185) && !Dry(20, 160) && !RoofView.Dry(48 * 16 + 8, 176 * 16 + 4), "rain: the yard and the front wall stay wet");
+    var pp = new Player { X = 48, Y = 160 }; MacroState.Current.CurrentZoneId = "industrial_basin";
+    Check(WorldEvents.Sheltered(pp), "surge: a hall with a concrete floor is shelter");
+    Check(Enumerable.Range(168, 8).All(y => Enumerable.Range(34, 7).All(x => TerrainMap.GetTile(x, y).Ground != GroundType.Floor)), "Central Plant: no collapsed shed dropped inside the hall");
+    Check(Enumerable.Range(152, 24).All(y => Enumerable.Range(29, 52).All(x => TerrainMap.GetTile(x, y).Type != TileType.Door && TerrainMap.GetTile(x, y).Look != "concrete")), "Central Plant: no solid blocks or stray doors inside the hall");
   }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();

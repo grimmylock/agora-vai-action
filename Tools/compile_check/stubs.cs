@@ -77,7 +77,9 @@ namespace UnityEngine
     public class MeshRenderer : Renderer {}
     public class Renderer : Component { public int sortingOrder, sortingLayerID; public string sortingLayerName; public bool enabled; public Material sharedMaterial; }
     public enum SpriteDrawMode { Simple, Sliced, Tiled }
-    public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; public bool flipX, flipY; public SpriteDrawMode drawMode; public Vector2 size; }
+    public class SpriteRenderer : Renderer { public Sprite sprite; public Color color; public bool flipX, flipY; public SpriteDrawMode drawMode; public Vector2 size; public SpriteMaskInteraction maskInteraction; }
+    public enum SpriteMaskInteraction { None, VisibleInsideMask, VisibleOutsideMask }
+    public class SpriteMask : Renderer { public Sprite sprite; public bool isCustomRangeActive; public int frontSortingLayerID, backSortingLayerID, frontSortingOrder, backSortingOrder; }
     public class Camera : Behaviour { public static Camera main; public bool orthographic; public float orthographicSize; public Color backgroundColor; public Vector3 ScreenToWorldPoint(Vector3 v) => v; public Vector3 WorldToScreenPoint(Vector3 v) => v; public float aspect; }
     public class Canvas : Behaviour { public RenderMode renderMode; public int sortingOrder; public Camera worldCamera; public float scaleFactor = 1f; }
     public static class RectTransformUtility { public static bool RectangleContainsScreenPoint(RectTransform r, Vector2 p, Camera c) => false; public static bool ScreenPointToLocalPointInRectangle(RectTransform r, Vector2 p, Camera c, out Vector2 local) { local = p; return true; } }
