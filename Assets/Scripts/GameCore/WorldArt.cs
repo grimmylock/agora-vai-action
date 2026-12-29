@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _placeFloor = null; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -900,8 +900,8 @@ namespace GameCore
                             {
                                 if (!uni) g = GroundPx(gx, gy);
                                 var style = Styles[(int)g];
-                                var s = tex[(int)g];
-                                c = style != null && !texFirst[(int)g] ? Procedural(style, (int)g, gx, gy)
+                                var here = PlaceFloor((int)g, cx, cy); var s = here ?? tex[(int)g];
+                                c = style != null && !texFirst[(int)g] && here == null ? Procedural(style, (int)g, gx, gy)
                                   : s != null ? TexFloor(s, gx, gy) : new Color32(60, 60, 56, 255);
                                 if (!uni && Soft(g))                            // 2026-11-11 (the world look-over: dark mud on pale sand met in a hard stair-step line): where two kinds of loose ground meet, a ragged fringe a few pixels wide of half-and-half pixels
                                 {

@@ -52,16 +52,34 @@ def block_e():                                                             # an 
     def f(): box(-4.6, -2.2, -2.2, 4.6, 2.2, 2.2, STEELP, bev=.35); [lathe(-3.3 + k * 2.2, 0, 2.2, [(1, 0), (1, .1), (.8, .1), (.8, -.6), (0, -.6)], lambda i, k: hx('b4b8b2') if i < 2 else hx('17191b'), 12) for k in range(4)]; [box(-4 + k * 2.2, -2.6, -1.6, -2.8 + k * 2.2, -2.2, 1.4, STEELP[1]) for k in range(4)]; lathe(4.6, 0, -.4, [(1.7, 0), (1.7, .9), (.6, .9), (0, .9)], STEELP[2], 14, 1, math.pi / 2, 0)
     return corners(9.6, 4.6, 4.6), f
 def scrap(x0, x1, y, hi, v):
-    """0 a breaker's heap (doors, a washing machine, wheels, roofing), 1 a cage of offcuts, 2 engines and wheels."""
+    """0 and 2 a crushed car with what fell round it, 1 a cage of offcuts."""
+    global XF
     m, W = (x0 + x1) / 2, x1 - x0
     if v == 1:
         h = hi - 7; c = [CARP['blue'], CARP['cream'], CARP['green'], RUSTP[1:3], STEELP]; items = [boxy(rnd.uniform(3, 6), rnd.uniform(2, 4), rnd.uniform(1, 3), c[i % 5], .2) if i % 3 else pipe_p(c[i % 5]) if i % 2 else sheetm(c[i % 5]) for i in range(24)]; drop(items, m, y + .8, W - 2.6, 9, seed=5, h0=2, gap=1.4, spread=.4, walls=60, k=.62)
         part(); bars = np.linspace(x0 + .1, x1 - .9, 5); [box(a, y, 0, a + .8, y + .7, h, STEELP[0]) for a in bars]; [box(x0, y - .1, z, x1, y + .8, z + .8, STEELP[2]) for z in (.2, h * .5, h - .8)]; part(); [box(a, y + .7, h - .8, a + .8, y + 7, h, STEELP[2]) for a in (x0, x1 - .8)]; box(x0, y + 6.4, h - .8, x1, y + 7.1, h, STEELP[2]); return
-    for i in range(34): a = i * 2.4; q = rnd.uniform(.55, 1.02); w = rnd.uniform(1.4, 3.4); part(); hull([(p[0] + m + math.cos(a) * 13.5 * q, p[1] * .66 + y + 7.6 + math.sin(a) * 7 * q, p[2] + w * .3) for p in hullpts(w * 1.4, w, w * .6)], rnd.choice(RUSTP + STEELP[:2] + CARP['green'][1:] + CARP['blue'][1:]))      # small scrap all round its foot
-    r = [sheetm(RUSTP[1:4]), pipe_p(RUSTP[1]), sheetm(STEELP), pipe_p(STEELP[0]), sheetm(RUSTP[:3]), pipe_p(RUSTP[2])]
-    top = [cardoor(CARP['rust']) + ((-5.6, -2.4, 26, (.1, 0, .25)),), washer() + ((4.4, 2.6, 24, (0, 1.45, .3)),), wheel_(WHL[0]) + ((1.4, -5.6, 32, (.3, 0, 0)),), cardoor(CARP['blue']) + ((-3, 2.4, 36, (-.1, .1, -.3)),), wheel_(None) + ((-5.6, -3, 42, (0, 0, 0)),)] if v == 0 else [block_e() + ((-5.4, -2.6, 26, (0, 0, .12)),), block_e() + ((5.2, 2, 26, (0, 0, -.25)),), wheel_(WHL[1]) + ((6, -3, 33, (.1, 0, 0)),), wheel_(WHL[2]) + ((-6, 3, 33, (.2, 0, 0)),), block_e() + ((-.4, 1, 40, (.1, 0, .3)),)]
-    drop([(q[0], q[1], (a * .7, b * .7, 2 + 1.6 * i, (0, 0, c))) for i, (q, (a, b, c)) in enumerate(zip(r * 2, ((-7, 3, .2), (6, -4, -.3), (7, 4, .5), (-4, -6, .1), (0, 5, 1.2), (0, -3, -.6)) * 2))] + top, m, y, W + 6, 24, seed=v + 2, box_=(23, 17), frames=170)
-scrap.edge = .5
+    for i in range(64): a = i * 2.4; q = rnd.uniform(.1, .6) if i > 33 else rnd.uniform(.55, 1.02); w = rnd.uniform(1.4, 3.4); part(); hull([(p[0] + m + math.cos(a) * 13.5 * q, p[1] * .66 + y + 7.6 + math.sin(a) * 7 * q, p[2] + w * .3) for p in hullpts(w * 1.4, w, w * .6)], rnd.choice(RUSTP + STEELP[:2] + CARP['green'][1:] + CARP['blue'][1:]))      # small scrap all round its foot
+    rot = (.04, -.1, .1) if v == 0 else (.05, .09, -.42); at = (0, 1, 5.5); L_ = crushed(CARP['blue'] if v == 0 else CARP['cream'])
+    side = [sheetm(RUSTP[1:4]) + ((-9, -7.5, 5, (0, 0, .3)),), pipe_p(RUSTP[1]) + ((5, -8, 5, (0, 0, -.2)),), sheetm(STEELP) + ((10, -6, 7, (0, 0, .5)),), pipe_p(STEELP[0]) + ((-4, -9, 7, (0, 0, .1)),)]
+    top = [wheel_(WHL[0]) + ((11.4, -8.6, 5, (.2, 0, 0)),), pipe_p(RUSTP[2]) + ((-5, 3, 18, (0, 0, .5)),)] if v == 0 else [block_e() + ((8.4, -9, 5, (0, 0, .2)),), wheel_(WHL[1]) + ((-10.6, -7.4, 5, (.2, 0, 0)),)]
+    drop(side + top, m, y, W + 6, 24, seed=v + 2, frames=120, statics=[(corners(26, 11, 9), at, rot)])
+    M = Matrix.Translation(at) @ __import__('mathutils').Euler(rot).to_matrix().to_4x4(); XF = lambda q: (lambda p: (m + p.x, y + (p.y + 12) * .66, p.z))(M @ Vector(q)); L_(); XF = None
+def crushed(c):
+    """A saloon out of the crusher, on its flat wheels: the roof pressed down to the doors, bonnet buckled up, glass gone. Its nose is at +x, its side faces you; about its own middle."""
+    def f():
+        g = random.Random(5); n = 6; O = [(-13, -3.4), (13, -3.4), (13.3, -.6), (12.4, .9), (9.6, 1.9), (7, 1.2), (5.6, 1.7), (3.6, 4), (.6, 3.1), (-2.4, 3.9), (-5.6, 3.3), (-7.6, 1.6), (-12.4, 1.3), (-13.2, -.4)]
+        part(); bm = bmesh.new(); R = [[bm.verts.new((p + (g.uniform(-.35, .35) if 2 < i else 0), -5.2 + 10.4 * k / n, z + (g.uniform(-.55, .55) if i > 3 and 0 < k < n else 0))) for i, (p, z) in enumerate(O)] for k in range(n + 1)]
+        for a, b in zip(R, R[1:]):
+            for i in range(len(O)): bm.faces.new((a[i], a[(i + 1) % len(O)], b[(i + 1) % len(O)], b[i]))
+        bm.faces.new(R[0][::-1]); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.triangulate(bm, faces=[q for q in bm.faces if len(q.verts) == 4]); emit(bm, lambda p: RUSTP[2] if len(p.vertices) == 3 and g.random() < .1 else c[p.index % 2])
+        lt = tuple(min(1, q * 1.25) for q in c[0]); dk = hx('15181a'); part(True)
+        for a, b, zt in ((-6.6, -2.7, 2.9), (-1.9, 3.6, 2.7)): prism([(a, .9), (b + .9, .9), (b, zt), (a + .7, zt)], -5.5, -5, dk)      # what is left of the side windows: two slits
+        prism([(3.9, 3.6), (4.3, 3.9), (6.4, 1.5), (6, 1.2)], -4.2, 4.2, dk)                                               # the windscreen gone
+        [box(p, -5.42, -2.9, p + .4, -5.1, .8, dk, shade=False) for p in (-6.6, -2.2, 3.8)]; box(-12.6, -5.45, .3, 12.4, -5.1, .75, lt); [box(p, -5.6, -.3, p + 1.3, -5.2, .15, hx('b9bdb8')) for p in (-4.2, 1.8)]
+        part(); box(12.7, -4.8, -2.6, 13.9, 4.8, -1.2, STEELP[2], rot=0); box(-13.9, -4.8, -2.6, -12.7, 4.8, -1.2, STEELP[1]); box(12.9, -4.9, -.7, 13.5, -2.8, .5, hx('d8d2b0')); box(-13.6, -4.9, -.7, -12.9, -3, .5, hx('a03a32'))
+        for p in (-8.4, 8.6): part(True); lathe(p, -4.9, -3, [(0, 0), (3.3, 0), (3.3, .5)], hx('101214'), 16, 1, math.pi / 2, -math.pi / 2, False); part(); lathe(p, -4.4, -3.2, [(2.7, 0), (2.7, 1.5), (1.5, 1.6), (1.4, 1.2), (0, 1.3)], lambda i, k: hx('34383b') if i < 2 else hx('8b8f8c') if i == 3 else hx('1a1c1e'), 16, 1, math.pi / 2, -math.pi / 2)
+    return f
+scrap.edge = .5; scrap.rust = .22
 
 BAGC = dict(k=rgb('43484d', '34383c'), g=rgb('46644a', '37503a'), b=rgb('56626b', '465058'))
 def sack(c, s=1.):                                                         # a filled bin bag: pleats running up to its knot, slumped wider at the foot

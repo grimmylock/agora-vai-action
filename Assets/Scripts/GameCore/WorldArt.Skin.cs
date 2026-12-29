@@ -157,8 +157,17 @@ namespace GameCore
             _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
-            _skin = skin;
+            _skin = skin; _placeFloor = null;
+            if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
+            {
+                var q = kv.Key.Split('_'); int n = q.Length; int I(int k) => int.Parse(q[n - k]);   // g_<ground>_at_<x>_<y>_<w>_<h>
+                _placeFloor = kv.Value; _pfGround = System.Array.IndexOf(GroundName, kv.Key.Substring(2, kv.Key.IndexOf("_at_") - 2)); _pfX = I(4); _pfY = I(3); _pfW = I(2); _pfH = I(1);
+            }
         }
+
+        // A floor modelled for one house (the medic's kitchen tiles), named g_<ground>_at_<x>_<y>_<w>_<h>: that ground wears it inside those tiles and nowhere else on the map.
+        private static Spr _placeFloor; private static int _pfGround, _pfX, _pfY, _pfW, _pfH;
+        static Spr PlaceFloor(int g, int x, int y) => _placeFloor != null && g == _pfGround && x >= _pfX && y >= _pfY && x < _pfX + _pfW && y < _pfY + _pfH ? _placeFloor : null;
 
         /// <summary>A built wall or door modelled for its own place on the map (a house made as one model and cut a picture a tile), or null.</summary>
         static Spr PlaceSpr(int x, int y, bool open) => _worn != null && _skin.TryGetValue($"w_at_{x}_{y}" + (open ? "_open" : ""), out var s) ? s : null;

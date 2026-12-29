@@ -70,7 +70,7 @@ def prop(name, f, v=0):
     else: c, n = shadow(c, n, np.isin(ids, list(THIN)), getattr(f, 'reach', 10))
     px, py = round((pvx + .5) * 2 / sc - .5) + SIDEW * 2, round((pvy + .5) * 2 / sc - .5) + UP * 2
     ys, xs = np.nonzero(c[..., 3] > 0); a0, b0 = ys.min() // 2 * 2, xs.min() // 2 * 2; a1, b1 = a0 + (ys.max() - a0) // 2 * 2 + 2, b0 + (xs.max() - b0) // 2 * 2 + 2      # cut on whole map pixels, so the offline maps (which place by map pixel) agree with Unity
-    return name, c[a0:a1, b0:b1], n[a0:a1, b0:b1], (b1 - b0, a1 - a0, int(px - b0), int(py - a0), 1, 1, 0, 0, tall, 2)
+    return name, c[a0:a1, b0:b1], n[a0:a1, b0:b1], (b1 - b0, a1 - a0, int(px - b0), int(py - a0), min(1, shw), min(1, shh), 0, 0, tall, 2)      # flat on the ground today (cables, rubble, a wire fence) = no patch, and the flashlight throws no shadow off it
 def angled(f, w, d, deg):
     """The same solid really turned where it stands (no squashing): deg > 0 its front looks east, < 0 west, 180 away from you. w = its length, d = its depth."""
     def g(x0, x1, y, hi, v):
@@ -240,18 +240,24 @@ def _fall(items, W, D, seed, frames, h0, gap, spread, statics, walls, tip, dish,
     return M
 
 # ------------------------------------------------------------ a real tyre, and a real wheel in one
-RUB, RUB2, RUB3 = rgb('54595e', '4d5257'), rgb('6d7378', '656b70'), hx('3a3e42')
-def tyre3(R=5.6, w=3.6, wheel=None, bald=False):
-    """Centred, lying flat: tread cut in blocks, square shoulders, a raised line round the sidewall, the hollow inside. wheel = the paint of the steel wheel left in it."""
+RUB, RUB2, RUB3 = rgb('3f4346', '393c3f'), rgb('54585b', '4c5053'), hx('303336')
+def tyre3(R=5.6, w=4.8, wheel=None, bald=False):
+    """Centred, lying flat: a fat round-shouldered tyre with a black hole. The tread is a few short blocks near the shoulder, close in tone: full-height stripes made it a cog."""
     if R < 4: lathe(0, 0, 0, [(R * .6, -w * .43), (R * .92, -w / 2), (R, -w * .3), (R, w * .3), (R * .92, w / 2), (R * .62, w * .46), (R * .6, 0)], lambda i, k: hx('3c4044') if i in (1, 2, 3) else hx('565b60'), 18); (rim(R * .62, w * .43, wheel) if wheel else None); return     # a car's wheel is six pixels: tread and lettering would only be noise
-    h = w / 2; prof = [(R * .60, -h * .86), (R * .90, -h), (R, -h * .72), (R, h * .72), (R * .90, h), (R * .80, h), (R * .76, h * 1.06), (R * .66, h), (R * .60, h * .86), (R * .78, h * .5), (R * .80, -h * .5)]
-    lathe(0, 0, 0, prof, lambda i, k: (RUB3 if k % 2 and not bald else RUB[0]) if i in (1, 2, 3) else RUB2[0] if i in (4, 6) else hx('8a9095') if i == 5 else RUB[1] if i in (0, 7) else hx('2a2d30'), 26)
-    if wheel: rim(R * .62, h * .86, wheel)
+    h = w / 2; prof = [(R * .56, -h * .8), (R * .84, -h), (R * .96, -h * .8), (R, -h * .4), (R, h * .15), (R * .985, h * .5), (R * .93, h * .84), (R * .82, h), (R * .68, h * .98), (R * .56, h * .8), (R * .54, h * .3), (R * .7, -h * .2)]; g = random.Random(int(w * 100) + bald)
+    def C(i, k):
+        if i in (0, 1): return RUB3
+        if i < 4: return RUB[1] if (k + i) % 5 or bald else RUB3
+        if i == 4: return RUB[0] if (k % 3 or bald) else RUB[1]
+        return RUB[0] if i == 5 else RUB2[1] if i == 6 else RUB2[0] if i == 7 else RUB[0] if i == 8 else hx('1b1d1f')
+    lathe(0, 0, 0, prof, C, 30); lathe(0, 0, 0, [(R * .9, -h * .7), (0, -h * .66)], hx('0f1112'), 20, 1, 0, 0, False)
+    if wheel: rim(R * .56, h * .7, tuple(q * .82 for q in wheel))
+
 def rim(r, h, paint_):
     """A pressed steel wheel: the bright flange, a dark well, a dished disc with five holes, the hub. Rust has taken one side of it; it is not made of rust."""
     if r < 2.7: lathe(0, 0, 0, [(r, h), (r * .74, h), (r * .7, h * .6), (r * .34, h * .8), (r * .3, h), (0, h)], lambda i, k: tuple(q * .92 for q in paint_) if i == 0 else tuple(q * .5 for q in paint_) if i == 1 else tuple(q * .74 for q in paint_) if i == 2 else hx('2c2f31'), 16); return
     q0 = int(r * 7 + paint_[0] * 90) % 20; rusty_ = lambda k: (k - q0) % 20 < 6; P = [(r, h), (r * .82, h), (r * .74, h * .5), (r * .56, h * .66), (r * .38, h * .72), (r * .26, h * .74), (r * .24, h), (0, h)]
-    def C(i, k): return (RUSTP[2] if rusty_(k) else hx('c2c6c0')) if i == 0 else hx('24272a') if i == 1 else hx('1a1c1e') if i == 3 and k % 4 == 0 else (RUSTP[1] if rusty_(k) else paint_) if i < 5 else hx('b4b8b2') if i == 5 else hx('3a3d40')
+    def C(i, k): return (RUSTP[2] if rusty_(k) else hx('9a9e9a')) if i == 0 else hx('24272a') if i == 1 else hx('1a1c1e') if i == 3 and k % 4 == 0 else (RUSTP[1] if rusty_(k) else paint_) if i < 5 else hx('8e928d') if i == 5 else hx('3a3d40')
     lathe(0, 0, 0, P, C, 20); lathe(0, 0, 0, [(0, -h * .1), (r * .8, -h * .1), (r, -h)], hx('26292b'), 20)
 _disc = disc
 def disc(x, y, z, rx, rz, depth, col, seg=16, shade=True):

@@ -373,7 +373,7 @@ def write(atlas):
 # ---- its own atlas
 piece('p_footlocker_0', chest_a); PACK[-1] = (f'p_footlocker_0_at_{HX + 4}_{HY + 1}',) + PACK[-1][1:]
 house(False); house(True)
-tile(128); ground('g_kitchentile_pl', tiles(8, lambda i, j: '9c9484' if (i + j) % 2 else '8d7f72', '786e61', 40))    # a faded check, close in tone: blood, loot and red warnings have to stand out on it
+tile(128); ground(f'g_kitchentile_at_{HX}_{HY}_{TW}_{TH}', tiles(8, lambda i, j: '9c9484' if (i + j) % 2 else '8d7f72', '786e61', 40))    # only inside these walls (WorldArt.Skin.cs PlaceFloor): the map has other kitchen floors, the station shop's among them. A faded check, close in tone: blood, loot and red warnings have to stand out on it
 c = PACK[-1][1]; r = np.random.default_rng(12); dirt = lambda k: (lambda f: (f - f.min()) / np.ptp(f))(ndimage.gaussian_filter(r.random((G, G)), k, mode='wrap'))
 d = .6 * dirt(9) + .4 * dirt(3); c[..., :3] *= (1.06 - .26 * np.clip((d - .42) / .3, 0, 1))[..., None]          # trodden-in dirt, in patches
 write('skin_clinic')

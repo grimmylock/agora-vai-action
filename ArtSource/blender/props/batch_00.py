@@ -77,14 +77,14 @@ for f_ in (sand, sand_v, sand_c): f_.edge = .5
 WHEELS = rgb('8a8f92', '7f6a50', '5f7078', '9a9684')
 def tyres(x0, x1, y, hi, v):
     """Old tyres, some with the wheel still in them. The stacks are stacked; every heap really fell (drop), so each lies on the one below."""
-    m = (x0 + x1) / 2; g = random.Random(v); R = 5.8; ring = discpts(R, 3.7); wh = {3: 1, 9: 2, 14: 1, 11: 1, 12: 1}.get(v, 0); N = {0: 3, 4: 4, 10: 3, 1: 3, 2: 5, 3: 5, 5: 6, 6: 4, 7: 4, 8: 7, 9: 5, 11: 7, 12: 6, 13: 5, 14: 4, 15: 7}[v]; T = lambda i: (ring, lambda: tyre3(R, 3.6, WHEELS[(v + i) % 4] if N - 1 - wh <= i < N - 1 or (wh and i == N - 1) else None, bald=(i + v) % 4 == 0)); up = lambda n: [T(i) + ((g.uniform(-.7, .7), g.uniform(-.6, .6), 1.9 + i * 3.7, (0, 0, g.uniform(0, 6))),) for i in range(n)]; W, D = 29, 27
-    if v in (0, 4): R = 7; ring = discpts(R, 4.3); items = [(ring, lambda i=i: tyre3(R, 4.2, None, i == 1), (g.uniform(-.7, .7), g.uniform(-.6, .6), 2.2 + i * 4.3, (0, 0, i))) for i in range(3 + (v == 4))]; drop(items, m, y, 18, 17, seed=v, frames=30); return
-    if v == 10: drop(up(2) + [T(2) + ((3.4, -1, 9.6, (0, .1, 0)),)], m - 1, y, 26, 18, seed=v, flat=True); return
+    m = (x0 + x1) / 2; g = random.Random(v); R = 5.8; ring = discpts(R, 4.9); wh = {3: 1, 9: 2, 14: 1, 11: 1, 12: 1}.get(v, 0); N = {0: 3, 4: 4, 10: 3, 1: 3, 2: 5, 3: 5, 5: 6, 6: 4, 7: 4, 8: 7, 9: 5, 11: 7, 12: 6, 13: 5, 14: 4, 15: 7}[v]; T = lambda i: (ring, lambda: tyre3(R, 4.8, WHEELS[(v + i) % 4] if N - 1 - wh <= i < N - 1 or (wh and i == N - 1) else None, bald=(i + v) % 4 == 0)); up = lambda n: [T(i) + ((g.uniform(-.7, .7), g.uniform(-.6, .6), 2.5 + i * 4.9, (0, 0, g.uniform(0, 6))),) for i in range(n)]; W, D = 29, 27
+    if v in (0, 4): R = 7; ring = discpts(R, 5.1); items = [(ring, lambda i=i: tyre3(R, 5, None, i == 1), (g.uniform(-.7, .7), g.uniform(-.6, .6), 2.6 + i * 5.1, (0, 0, i))) for i in range(3 + (v == 4))]; drop(items, m, y, 18, 17, seed=v, frames=30); return
+    if v == 10: drop(up(2) + [T(2) + ((3, -1, 12.4, (0, .1, 0)),)], m - 1, y, 26, 18, seed=v, flat=True); return
     lay = [T(i) for i in range(N)]; first = [(-6.2, 3.6), (6.2, 3.2), (.1, -6.8)]
-    if v in (8, 13, 15): base = [T(i) + ((-6.3 + g.uniform(-.4, .4), 2, 1.9 + i * 3.7, (0, 0, i)),) for i in range(3 if v != 13 else 2)]; lay = base + [(it[0], it[1]) + ((6 + g.uniform(-.6, .6), -2 + g.uniform(-1, 1), 2.2 + i * 4.4, (g.uniform(-.2, .2), g.uniform(-.3, .3), 0)),) for i, it in enumerate(lay[len(base):])]
-    else: lay = [(it[0], it[1]) + (((*first[i], 1.9, (0, 0, i)) if i < 3 else (g.uniform(-2, 2), g.uniform(-1, 3), 3.4 + (i - 2) * 4.6, (g.uniform(-.25, .25), g.uniform(-.35, .35), 0))),) for i, it in enumerate(lay)]
+    if v in (8, 13, 15): base = [T(i) + ((-6.3 + g.uniform(-.4, .4), 2, 2.5 + i * 4.9, (0, 0, i)),) for i in range(3 if v != 13 else 2)]; lay = base + [(it[0], it[1]) + ((6 + g.uniform(-.6, .6), -2 + g.uniform(-1, 1), 2.8 + i * 5.4, (g.uniform(-.2, .2), g.uniform(-.3, .3), 0)),) for i, it in enumerate(lay[len(base):])]
+    else: lay = [(it[0], it[1]) + (((*first[i], 2.5, (0, 0, i)) if i < 3 else (g.uniform(-2, 2), g.uniform(-1, 3), 4.6 + (i - 2) * 5.8, (g.uniform(-.7, .3), g.uniform(-.7, .7), 0))),) for i, it in enumerate(lay)]
     if v in (6, 14): sh = lambda: [box(-7 + k * 1.4, -4, -.3 + .35 * (k % 2), -5.6 + k * 1.4, 4, .2 + .35 * (k % 2), RUSTP[1 + k % 3]) for k in range(10)]; lay = [(corners(14, 8, 1), sh, (0, -1, .6, (0, 0, .25)))] + [(a_, b_, (c_[0], c_[1], c_[2] + 1.4, c_[3])) for a_, b_, c_ in lay]   # a sheet of roofing under them
-    drop(lay, m, y, W, D, seed=v, flat=v not in (9, 11, 15))
+    drop(lay, m, y, W, D, seed=v, flat=v in (8, 13))
 tyres.edge = .5
 
 LK = ((hx('5f7078'), hx('6d7f87'), hx('54646c')), (hx('66694a'), hx('747755'), hx('5a5d41')))

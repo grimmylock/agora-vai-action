@@ -9975,3 +9975,13 @@ Yan: "Put props in game". Testing Ground > "BLENDER PROPS ON EVERY MAP" (was "FU
 - **Known:** searched containers (locker, crate, cabinet, fridge...) do not show their open picture in the Blender version, as before with the furniture (`WorldArt.OpenOf` only cuts today's small pictures); growth does not creep over them; no answer yet on `QUESTIONS.md` (plaza fountain, long altar, square blots, shadow direction).
 - **Merged `realtime-proto` in** (newer Blender Taken, 3D weapons on by default). Both sides had changed how the sheets load: now every sheet, the props' too, is read a step a frame behind the loading screen (`WorldArt.LoadSkinStep(zone)`). Full harness on the merged code: 1 failure, "Density probe", which was there before this work.
 - Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.
+
+### Blender props after the Unity check of 900da06e, 2026-12-29 (branch `claude/blender-props`)
+
+Yan: "Unity check of 900da06e passed. Fix these": lab cables, the kitchen tiles, tyre heaps, the scrap heap.
+
+- **Pale square behind the cables:** the packed sheet gave every prop a one-pixel ground patch, and any patch makes `Light2DRig` build a flashlight shadow block. Today's art gives none to what lies flat. The patch now follows today's (`style.py`), which also frees wire fences, rubble, hatches, pipes, floor pipes and campfires (153 pictures in all) from a block of shadow they never had before.
+- **Cables** are a loose tangle of five or six wires in dull insulation colours, no rings.
+- **Kitchen tiles:** `g_kitchentile_pl` repainted that ground on the whole Tier 1 map. It is now `g_kitchentile_at_138_250_9_8`: a floor with a place in its name is laid only inside those tiles (`WorldArt.Skin.cs PlaceFloor`). Drawn with the switch on and off: the station shop's floor is the same, the Medic's House keeps its own.
+- **Tyres** are a third thicker, round-shouldered, with a black hole; the tread stripes that made them cogs are gone. **Scrap heaps** 0 and 2 are a crushed saloon (roof pressed down, slit windows, rust) on what fell round it. `maps/renders/props/on_map_scrapyard_2.png`, `on_map_cables.png`.
+- New harness checks: flat things stay flat; the house's floor covers its own walls only. Fixes not run in Unity.

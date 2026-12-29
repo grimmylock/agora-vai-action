@@ -87,17 +87,15 @@ def pipes(x0, x1, y, hi, v):                                            # a stac
 def floorpipe(x0, x1, y, hi, v):
     C = rgb('8b9296', '848b8f', '92999c'); R = 1.7; r = random.Random(v); hot = {0, 1, 3, 6, 9, 12, 15}; nn = 44; h0 = r.uniform(14, 30); part(); [box(x0 + a, y + .3, 0, x0 + a + 1.6, y + 3.6, 1.1, hx('4a4f52')) for a in (3, 11.4)]; part(); lathe(x0 - 3, y + 2.3, R + .7, [(R, 0)] + [(R, .5 * k) for k in range(1, nn + 1)], lambda i, k: RUSTP[r.randrange(1, 4)] if v in hot and abs(i - h0) + abs(k - 8) * 1.4 < r.uniform(1, 5) else C[(k + (i > 20)) % 3], 14, 1, math.pi / 2, 0); part(); [lathe(x0 + a, y + 2.3, R + .7, [(R, 0), (R + .6, 0), (R + .6, .9), (R, .9)], hx('5c6468'), 14, 1, math.pi / 2, 0) for a in ((3.4, 11.8) if v % 2 else (7.6,))]
 def cables(x0, x1, y, hi, v):
-    """Cut cable left on the floor: 0 and 4 a loose snake of two, 1 2 5 6 a coil thrown down, 3 and 7 a coil with its tail out. One picture px thick, copper bared at the cut ends."""
-    m, W = (x0 + x1) / 2, x1 - x0; r = random.Random(v + 1); BLK_, RED = hx('24282b'), hx('a83c34'); cy = y + hi / 2; ry = max(2.2, hi / 2 - .6)
-    def run(P, c, ends=True):
-        part(True); [rod(a, b, .42, c, 5) for a, b in zip(P, P[1:])]
-        for a, b in ((P[1], P[0]), (P[-2], P[-1])) if ends else (): d = Vector(b) - Vector(a); d.normalize(); part(True); rod(b, tuple(Vector(b) + d * 1.1), .4, hx('d08a4c'), 5)
-    snake = lambda a, b, ph, k_, z: [(a + (b - a) * t, cy + ry * .9 * math.sin(ph + t * k_), z) for t in np.linspace(0, 1, 26)]
-    def coil(cx, rx, ry_, n, c, z, tail=0): run([(cx + (rx - .55 * t / math.tau) * math.cos(t), cy + (ry_ - .42 * t / math.tau) * math.sin(t), z + t * .02) for t in np.linspace(0, math.tau * n, int(26 * n))] if not tail else [(cx + (rx - .55 * t / math.tau) * math.cos(t), cy + (ry_ - .42 * t / math.tau) * math.sin(t), z + t * .02) for t in np.linspace(math.tau * n, 0, int(26 * n))] + [(cx + rx + tail * q, cy + ry_ * .7 * math.sin(q * 5), z) for q in np.linspace(.15, 1, 8)], c)
-    if v in (0, 4): run(snake(x0 + 1.4, x1 - 1.4, r.uniform(0, 2), 8.6, .5), BLK_); run(snake(x0 + 2.6, x1 - 2.4, r.uniform(2.4, 4), 6.6, 1.1), RED); run(snake(x0 + 1.8, m + 2, 1, 5, 1.6), BLK_)
-    elif v in (3, 7): coil(x0 + W * .36, W * .3, ry, 2, BLK_ if v == 3 else RED, .5, W * .3); coil(x0 + W * .4, W * .22, ry * .62, 1.6, RED if v == 3 else BLK_, 1)
-    else: coil(m, W * .44, ry, 2.2, RED if v in (1, 5) else BLK_, .5); coil(m + r.uniform(-1, 1), W * .3, ry * .55, 1.5, BLK_ if v in (1, 5) else RED, 1)
-cables.reach = 3
+    """Wires pulled out and dropped: a loose tangle, no two the same way, a few ends straying. One picture px thick, old insulation colours, a bare end here and there."""
+    m, W = (x0 + x1) / 2, x1 - x0; r = random.Random(v + 11); cy = y + hi / 2; ry = max(2.6, hi / 2); COL = [hx(c) for c in ('24272a', '2f2c2a', '5b3431', '24272a', '3d3f3a', '4a2c2b', '2a2e33')]
+    for i in range(5 + v % 2):
+        a, b = r.uniform(.8, 1.5), r.uniform(1.7, 3.4); p, q = r.uniform(0, 6.3), r.uniform(0, 6.3); A, B_ = W * r.uniform(.24, .37), ry * r.uniform(.3, .8); ox = r.uniform(-.05, .05) * W; T = np.linspace(0, r.uniform(3, 4.6), 30); drift = r.uniform(-.1, .1) * W; z0 = .3 + i * .16
+        P = [(m + ox + A * math.sin(a * t + p) + drift * (t / 2 - 1) + .5 * math.sin(5 * t + q), cy + B_ * math.sin(b * t + q) + .35 * math.sin(7 * t + p), z0 + .25 * math.sin(3 * t)) for t in T]
+        part(True); [rod(c, d, .3, COL[(i + v) % 7], 4) for c, d in zip(P, P[1:])]
+        if i % 3 == 0: d = Vector(P[-1]) - Vector(P[-2]); d.normalize(); part(True); rod(P[-1], tuple(Vector(P[-1]) + d * .9), .3, hx('8a6242'), 4)
+cables.reach = 2
+
 def valve(x0, x1, y, hi, v):
     m = (x0 + x1) / 2 - 1.6; c = rgb('6a6458', '5f5a4f'); part(); lathe(m, y + 3.4, 0, [(4, 0), (4, 1), (2.6, 1.2), (2.4, 4), (3.6, 5.6), (3.6, 8), (2.2, 9.6), (1.4, 10)], lambda i, k: RUSTP[1] if rnd.random() < .12 else c[k % 2], 14, .75); part(); rod((m, y + 3.4, 9), (m, y + 3.4, 14.4), .7, STEEL[3], 8); part(); lathe(m, y + 1.8, 14, [(3.2, 0), (4.2, 0), (4.2, 1), (3.2, 1)], rgb('9a3f36', '8a3a30'), 18, 1, math.pi / 2, -math.pi / 2); [rod((m - 3.4 * math.cos(a), y + 1.4, 14 - 3.4 * math.sin(a)), (m + 3.4 * math.cos(a), y + 1.4, 14 + 3.4 * math.sin(a)), .45, hx('9a3f36'), 6) for a in (.5, 1.55, 2.6)]
     part(); rod((m + 2, y + 3.4, 7), (m + 6, y + 3.4, 7), 1.3, c[0], 10); rod((m + 5.4, y + 3.4, 7), (m + 5.4, y + 3.4, 10), .5, STEEL[2], 6); part(); lathe(m + 5.4, y + 3.4, 11.4, [(2.4, 0), (2.4, 1), (1.8, 1.1)], STEEL[2], 16, 1, math.pi / 2, -math.pi / 2); lathe(m + 5.4, y + 2.3, 11.4, [(1.8, 0), (0, .05)], hx('d8d2bc'), 16, 1, math.pi / 2, -math.pi / 2); flat(m + 5.2, y + 2.2, 11.4, m + 5.7, 12.8, hx('9a3f36'), .1)
