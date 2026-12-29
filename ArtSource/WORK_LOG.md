@@ -9904,3 +9904,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 20, offices** (pictures only): 16 pictures, 12 keep, 4 fix, 0 redo. `maps/renders/props/batch_20.png`.
 
 - **Props batch 21, big structures** (pictures only): 15 pictures, 12 keep, 3 fix, 0 redo. `maps/renders/props/batch_21.png`.
+
+- **Props batch 22, bonfire, six frames** (pictures only): 6 pictures, 6 keep, 0 fix, 0 redo. `maps/renders/props/batch_22.png`.

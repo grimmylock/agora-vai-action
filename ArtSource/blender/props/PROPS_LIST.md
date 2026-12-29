@@ -280,7 +280,7 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | bonfire | strip | 6 | six frames |  |
+| [x] | bonfire | strip | 6 | six frames |  |
 
 ## Drawn outside the atlas (not in the counts above)
 

@@ -2,7 +2,7 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
 
-**22 of 23 batches done: 798 pictures, 645 keep, 153 fix, 0 redo.** Open questions: 9, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**23 of 23 batches done: 804 pictures, 651 keep, 153 fix, 0 redo.** Open questions: 9, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
@@ -28,3 +28,4 @@ Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only
 | [19](batch_19.png) | Gates and mechanisms | 32 | 30 | 2 | 0 | open and shut states keep the same foot and size |
 | [20](batch_20.png) | Offices | 16 | 12 | 4 | 0 | `_fn` pictures are real backs here; today's `_fn` drawings mostly show the front again |
 | [21](batch_21.png) | Big structures | 15 | 12 | 3 | 0 | towers, outhouse and silo may be buildings (see QUESTIONS); escalators and stairs run away from you |
+| [22](batch_22.png) | Bonfire, six frames | 6 | 6 | 0 | 0 | the floodlight and the alarm lamps were left alone (see QUESTIONS) |

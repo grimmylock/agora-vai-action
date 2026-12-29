@@ -152,5 +152,12 @@
   "keep": 12,
   "fix": 3,
   "redo": 0
+ },
+ "22": {
+  "title": "Bonfire, six frames",
+  "pictures": 6,
+  "keep": 6,
+  "fix": 0,
+  "redo": 0
  }
 }
