@@ -60,8 +60,8 @@ namespace GameCore
     public static class SuitBody
     {
         public const int W = 24, H = 22, X0 = 4, Y0 = 3;      // the canvas; the 16 px cell's corner sits at (X0, Y0) from the top left
-        static readonly Dictionary<(string, int), Sprite> Made = new Dictionary<(string, int), Sprite>(); static readonly Dictionary<Texture2D, Color32[]> Texels = new Dictionary<Texture2D, Color32[]>(); static readonly Dictionary<(string, bool), Color32[][]> Cells = new Dictionary<(string, bool), Color32[][]>();
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { foreach (var s in Made.Values) if (s != null) { Object.Destroy(s.texture); Object.Destroy(s); } Made.Clear(); Texels.Clear(); Cells.Clear(); }
+        static readonly Dictionary<(string, int), Sprite> Made = new Dictionary<(string, int), Sprite>(); static readonly Dictionary<Sprite, int> Keys = new Dictionary<Sprite, int>(), Lies = new Dictionary<Sprite, int>(); static readonly Dictionary<Texture2D, Color32[]> Texels = new Dictionary<Texture2D, Color32[]>(); static readonly Dictionary<(string, bool), Color32[][]> Cells = new Dictionary<(string, bool), Color32[][]>();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { foreach (var s in Made.Values) if (s != null) { Object.Destroy(s.texture); Object.Destroy(s); } Made.Clear(); Keys.Clear(); Lies.Clear(); Texels.Clear(); Cells.Clear(); }
 
         /// <summary>`head` / `chest`: which way they are turned (-1 .. 1 on the screen); cx, cy, hx, hy: chest and head moved, right and down (-3 .. 4); tuck: the legs drawn up under him; crouch: 0 no, 1 crouched, 2 both feet down (a pixel lower), 3 / 4 the left / right one lifted (his own crouch picture's legs).</summary>
         public static int Key(bool back, int head, int chest, int leg, int cx, int cy, int hx, int hy, int tuck = 0, int crouch = 0) => crouch << 22 | tuck << 20 | (back ? 1 : 0) | (head + 1) << 1 | (chest + 1) << 3 | leg << 5 | (cx + 3) << 7 | (cy + 3) << 10 | (hx + 3) << 13 | (hy + 3) << 16; const int HuskBit = 1 << 19;
@@ -73,7 +73,7 @@ namespace GameCore
         {
             string suit = UnitSprites.SuitOf(u, out bool husk); if (suit == null) return null; if (husk) key |= HuskBit; if (Made.TryGetValue((suit, key), out var s) && s != null) return s;
             var px = Pixels(suit, key); if (px == null) return null; var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(px); t.Apply();
-            return Made[(suit, key)] = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2((X0 + 8f) / W, 1f - (Y0 + 8f) / H), 16f, 0, SpriteMeshType.FullRect);
+            var made = Made[(suit, key)] = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2((X0 + 8f) / W, 1f - (Y0 + 8f) / H), 16f, 0, SpriteMeshType.FullRect); Keys[made] = key; return made;
         }
 
         /// <summary>Rows bottom-up like every Unity texture.</summary>
@@ -86,6 +86,29 @@ namespace GameCore
             else for (int y = 12; y < 16; y++) for (int x = 0; x < 16; x++) Put(x, y - tuck, c[back * 3 + leg][y * 16 + x]);
             for (int y = 11; y >= 0; y--) { bool h = y < 7; int n = h ? head : chest; for (int x = 0; x < 16; x++) Put(x + (h ? hx : cx), y + (h ? hy : cy), Turned(f, other, x, y, back > 0 ? -n : n)); }      // from behind, a head turned right shows its back sliding left and the cheek coming in on the right
             return o;
+        }
+        /// <summary>Whether one of these composed pictures shows his back (lying: on his front, so yes); null = not one of them.</summary>
+        public static bool? ShowsBack(Sprite s) => s == null ? (bool?)null : Keys.TryGetValue(s, out int k) ? (k & 1) != 0 : Lies.ContainsKey(s) ? true : (bool?)null;
+        /// <summary>Where the standing body's pixel (x, y) went in this picture; false = not a composed picture.</summary>
+        public static bool Move(Sprite s, ref int x, ref int y)
+        {
+            if (Keys.TryGetValue(s, out int k)) Move(k, ref x, ref y); else if (Lies.TryGetValue(s, out int l)) Lie(l, ref x, ref y); else return false;
+            return true;
+        }
+        /// <summary>The same moves as Pixels makes: head and chest by their offsets and turn, the legs tucked or lifted.</summary>
+        public static void Move(int key, ref int x, ref int y)
+        {
+            int back = key & 1, head = (key >> 1 & 3) - 1, chest = (key >> 3 & 3) - 1, cx = (key >> 7 & 7) - 3, cy = (key >> 10 & 7) - 3, hx = (key >> 13 & 7) - 3, hy = (key >> 16 & 7) - 3, tuck = key >> 20 & 3, crouch = key >> 22 & 7;
+            int drop = crouch == 0 ? 0 : crouch == 2 ? 2 : 1;
+            if (y >= 12) { if (crouch == 0) y -= tuck; else { y = Mathf.Max(13, y); if (crouch == (x < 8 ? 3 : 4)) y--; } return; }
+            bool h = y < 7; int n = h ? head : chest; if (back > 0) n = -n;
+            x += (h ? hx : cx) + (y < 3 ? 0 : n); y += (h ? hy : cy) + drop;
+        }
+        public static void Lie(int key, ref int x, ref int y)
+        {
+            int dir = key & 3, kick = key >> 2 & 3, nod = key >> 4 & 1, lx = y, ly = x;      // lying with his head to the left: down the body is along the picture
+            if (lx >= 11) lx -= kick == (ly < 9 ? 1 : 2) ? 1 : 0; else if (lx < 6) lx += nod;
+            x = dir == 0 ? lx : dir == 1 ? 15 - lx : dir == 2 ? 15 - ly : ly; y = dir < 2 ? ly : dir == 2 ? lx : 15 - lx;
         }
         static bool Ink(Color32 c) => c.r == 20 && c.g == 22 && c.b == 23;
         static bool Edge(Color32[] p, int x, int y)
@@ -105,7 +128,7 @@ namespace GameCore
         {
             var src = UnitSprites.Pose(u, "lying", true); if (src == null) return null; string suit = "lying " + UnitSprites.SuitOf(u, out _); int key = dir | kick << 2 | nod << 4; if (Made.TryGetValue((suit, key), out var s) && s != null) return s;
             var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(LyingPixels(CellOf(src), dir, kick, nod)); t.Apply();
-            return Made[(suit, key)] = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2((X0 + 8f) / W, 1f - (Y0 + 8f) / H), 16f, 0, SpriteMeshType.FullRect);
+            var made = Made[(suit, key)] = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2((X0 + 8f) / W, 1f - (Y0 + 8f) / H), 16f, 0, SpriteMeshType.FullRect); Lies[made] = key; return made;
         }
         public static Color32[] LyingPixels(Color32[] c, int dir, int kick, int nod)
         {
@@ -133,7 +156,7 @@ namespace GameCore
             var r = s.rect; float k = r.width / 16f; var c = new Color32[256]; for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) c[y * 16 + x] = all[(int)(r.y + (15 - y + 0.5f) * k) * tex.width + (int)(r.x + (x + 0.5f) * k)];      // (a doubled sheet: every second pixel)
             return c;
         }
-        static Color32[] TexelsOf(Texture2D t)
+        internal static Color32[] TexelsOf(Texture2D t)
         {
             if (Texels.TryGetValue(t, out var px)) return px;
 #if UNITY_5_3_OR_NEWER
@@ -144,6 +167,42 @@ namespace GameCore
             }
 #endif
             return Texels[t] = t.GetPixels32();
+        }
+    }
+
+    /// <summary>For pictures drawn by hand (walking, crouched, kneeling, sitting, a duel boss mid-blow): the stains go as far as the head went from the standing picture.</summary>
+    public static class BodyFit
+    {
+        public static void Move(Sprite shown, Sprite stand, bool lie, ref int x, ref int y)
+        {
+            if (lie) { (x, y) = (y, x); return; }
+            if (shown == stand || stand == null || y >= 12 || !Head(shown, out int ax, out int ay) || !Head(stand, out int bx, out int by)) return;
+            x += Mathf.Clamp(ax - bx, -5, 5); y += Mathf.Clamp(ay - by, -5, 5);
+        }
+        /// <summary>Is there body at this pixel of the 16 px cell (measured from the picture's pivot, so a wider canvas counts too). True when the picture can't be read.</summary>
+        public static bool Opaque(Sprite s, int x, int y)
+        {
+            var tex = s != null ? s.texture : null; var px = tex == null ? null : SuitBody.TexelsOf(tex); if (px == null) return true;
+            var r = s.rect; var p = s.pivot; float k = s.pixelsPerUnit / 16f;
+            int tx = Mathf.FloorToInt(p.x + (x - 7.5f) * k), ty = Mathf.FloorToInt(p.y + (7.5f - y) * k);
+            return tx >= 0 && ty >= 0 && tx < r.width && ty < r.height && px[((int)r.y + ty) * tex.width + (int)r.x + tx].a > 0;
+        }
+        /// <summary>The middle of the top four rows of the picture, and its first row.</summary>
+        static readonly Dictionary<Sprite, (bool, int, int)> Heads = new Dictionary<Sprite, (bool, int, int)>();      // one scan per picture, not per stain per frame
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Heads.Clear();
+        static bool Head(Sprite s, out int cx, out int top)
+        {
+            if (Heads.TryGetValue(s, out var h)) { cx = h.Item2; top = h.Item3; return h.Item1; }
+            bool ok = Scan(s, out cx, out top); Heads[s] = (ok, cx, top); return ok;
+        }
+        static bool Scan(Sprite s, out int cx, out int top)
+        {
+            cx = 0; top = 0; int sum = 0, n = 0; bool found = false;
+            for (int y = -4; y < 16 && (!found || y < top + 4); y++)
+                for (int x = -4; x < 20; x++)
+                    if (Opaque(s, x, y)) { if (!found) { found = true; top = y; } sum += x; n++; }
+            if (n > 0) cx = Mathf.RoundToInt(sum / (float)n);
+            return found;
         }
     }
 

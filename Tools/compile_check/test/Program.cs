@@ -13755,6 +13755,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     e.X = sx; e.Y = sy; UnityEngine.Time.deltaTime = 0f;
     for (int i = 0; i < 25; i++) mv.Bleed(e);
     Check(mv.StainCount(e) > 0 && mv.StainCount(e) <= 10, "hits stain the body, capped: " + mv.StainCount(e));
+    { // 2026-12-29 wounds follow the body: the side they are on, and the moves of the composed pictures
+      var wm = mv; var go = new UnityEngine.GameObject("m"); var sr = go.AddComponent<UnityEngine.SpriteRenderer>(); sr.color = UnityEngine.Color.white;
+      wm.SyncStains(e, sr, true, false); wm.Bleed(e, 1f);                    // facing us, hit from the near side: the chest
+      wm.SyncStains(e, sr, true, false); bool front = wm.Spot(e, 7, 9, false, out _, out _) && !wm.Spot(e, 7, 9, true, out _, out _);
+      wm.SyncStains(e, sr, true, true); bool turned = !wm.Spot(e, 7, 9, false, out _, out _) && wm.Spot(e, 7, 9, true, out _, out _);
+      Check(front && turned, "a chest wound is hidden when he turns his back, a back wound shows then");
+      int x = 7, y = 9; SuitBody.Move(SuitBody.Key(false, 0, 1, 0, 1, 2, 0, 0), ref x, ref y);
+      Check(x == 9 && y == 11, $"a chest wound goes with the chest, moved and turned ({x},{y})");
+      int x2 = 7, y2 = 9; SuitBody.Move(SuitBody.Key(true, 0, 1, 0, 0, 0, 0, 0, 0, 1), ref x2, ref y2);
+      Check(x2 == 6 && y2 == 10, $"from behind the turn goes the other way, and a crouch takes it down ({x2},{y2})");
+      int x3 = 6, y3 = 3; SuitBody.Lie(0, ref x3, ref y3);
+      Check(x3 == 3 && y3 == 6, $"lying head left, a head wound is at the left end ({x3},{y3})"); }
     foreach (var cat in WeaponDatabase.Categories) foreach (var kv in cat.Value) Check(WeaponArt.HasGrip(kv.Key), "hand points for " + kv.Key);
     var drawn = new System.Collections.Generic.HashSet<string> { "pyre", "livewire", "acid_bloom", "spindle", "radiation" };   // ArtSource/make_anomalies.py
     foreach (var an in AnomalyDatabase.All.Values) Check(drawn.Contains(TacticalGridView.AnomalyArtKey(an.AnomalyType)), "anomaly art for " + an.AnomalyType);
