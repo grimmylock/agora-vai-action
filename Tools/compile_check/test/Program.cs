@@ -5916,13 +5916,24 @@ static class Program {
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
     var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
-    var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !f[0].StartsWith("r_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
     Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
     var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
     var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
     var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
     var own = new[] { "worklight_off", "worklight_on", "worklightb_off", "worklightb_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
     Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the view's lamps have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
+    var windows = skin.ToDictionary(f => f[0], f => f);                                 // the walls are drawn a run of tiles at a time: each r_rock_ picture is exactly its tiles' windows side by side
+    var runs = skin.Where(f => f[0].StartsWith("r_rock_")).ToList(); var covered = new HashSet<string>(); int wrong = 0, rockTiles = skin.Count(f => f[0].StartsWith("w_rock_"));
+    foreach (var r in runs) {
+      var p = r[0].Split('_'); int x0 = int.Parse(p[2]);
+      for (int k = 0; k < int.Parse(r[3]) / 32; k++) {
+        string name = $"w_rock_{x0 + k}_{p[3]}";
+        if (!covered.Add(name) || !windows.TryGetValue(name, out var t) || int.Parse(t[1]) != int.Parse(r[1]) + 32 * k || t[2] != r[2] || t[4] != r[4]) wrong++;
+      }
+    }
+    int pictures = rockTiles - covered.Count + runs.Count;
+    Check(wrong == 0 && runs.Count > 100 && pictures < rockTiles / 2, $"Taken in Blender: {rockTiles} rock tiles are drawn as {pictures} pictures ({wrong} wrong windows)");
     const string Z = WorldArt.SkinZone;
     try {
       foreach (bool on in new[] { true, false }) {

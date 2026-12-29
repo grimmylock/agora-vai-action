@@ -194,6 +194,7 @@ def sprite(name, build, s, seed=None):
     c, n, meta = cast_shadow(c, n, meta)
     PACK.append((name, c, n, meta))
 PACK = []
+ALIAS = {}                      # PACK index -> more names that are windows into that picture: (name, x inside it, meta)
 
 # ------------------------------------------------------------ cave walls: the whole map's rock as ONE curved mass, then cut into one picture a tile (w_rock_<x>_<y>)
 WH = 16
@@ -411,6 +412,7 @@ def walls():
     ground_row = np.arange(H * S)[:, None] + np.where(a, z, 0) * S                   # the row of floor under each picture pixel: which tile it belongs to
     owner_y = ((ground_row + 1) // 32).astype(int); owner_x = ((np.arange(W * S)[None, :] + 1) // 32) + np.zeros((H * S, 1), int)
     have = c[..., 3] > 0
+    cut = []                                                                        # (tx, ty, picture, normals, lift) per tile, in reading order
     for ty in range(MH):
         r0, r1 = ty * 32 - 57, ty * 32 + 31
         if r1 <= 0: continue
@@ -426,8 +428,24 @@ def walls():
             rows = np.nonzero((mine & a[a0:a1, b0:b1]).any(1))[0]
             low = (int(ground_row[a0:a1, b0:b1][mine & a[a0:a1, b0:b1]].max()) - (ty * 32 - 1)) if len(rows) else 0      # sorted by its southmost rock: a unit south of it stands in front
             lift = -(15 - min(15, max(0, low // 2)))
-            full = np.nonzero(pc[..., 3].any(1))[0]; t0, t1 = int(full.min()), int(full.max()) + 1     # (empty rows are not stored, so the atlas stays 4096: most slices are flat top)
-            PACK.append((f'w_rock_{tx}_{ty}', pc[t0:t1], pn[t0:t1], (32, t1 - t0, 17, 87 - t0, 0, 0, 0, lift, 0, 2)))
+            cut.append((tx, ty, pc, pn, lift))
+    # one picture per RUN of tiles, not per tile: Unity keeps a GPU buffer for every sprite it draws, and 4,300 of them cost ~500 MB (measured 2026-12-29).
+    # A run shares one sort line (the lowest lift), so its tiles' lifts stay within 3 px. Each tile keeps its own entry, a window into the run.
+    runs = []
+    def top(u): return int(np.nonzero(u[2][..., 3].any(1))[0].min())          # first drawn row: a run stores all its rows from the highest tile's
+    def spread(v): return max(v) - min(v)
+    TOPS = 12                                                                 # (more joins, but the atlas passes 4096)
+    for t in cut:
+        r = runs[-1] if runs else None
+        if r and r[-1][1] == t[1] and r[-1][0] == t[0] - 1 and len(r) < 16 and spread([u[4] for u in r + [t]]) <= 3 and spread([top(u) for u in r + [t]]) <= TOPS: r.append(t)
+        else: runs.append([t])
+    for r in runs:
+        pc = np.concatenate([u[2] for u in r], 1); pn = np.concatenate([u[3] for u in r], 1)
+        full = np.nonzero(pc[..., 3].any(1))[0]; t0, t1 = int(full.min()), int(full.max()) + 1     # (empty rows are not stored: most slices are flat top)
+        def meta(w, lift): return (w, t1 - t0, 17, 87 - t0, 0, 0, 0, lift, 0, 2)
+        head = f'{r[0][0]}_{r[0][1]}'
+        if len(r) > 1: ALIAS[len(PACK)] = [(f'w_rock_{u[0]}_{u[1]}', 32 * k, meta(32, u[4])) for k, u in enumerate(r)]
+        PACK.append((f'r_rock_{head}' if len(r) > 1 else f'w_rock_{head}', pc[t0:t1], pn[t0:t1], meta(32 * len(r), min(u[4] for u in r))))
 
 # ------------------------------------------------------------ props
 def parts(mask, least):
@@ -791,8 +809,8 @@ lines = []
 for i, (name, c, n, m) in enumerate(PACK):
     x, y = pos[i]; h, w = c.shape[:2]
     col[y:y + h, x:x + w] = c; nrm[y:y + h, x:x + w] = n
-    w_, h_, pvx, pvy, shw, shh, shdx, shdy, tall, s = m
-    lines.append(f'{name} {x} {y} {w_} {h_} {pvx} {pvy} {shw} {shh} {shdx} {shdy} {tall} {s}')
+    for nm, dx, meta_ in [(name, 0, m)] + ALIAS.get(i, []):
+        lines.append(' '.join(map(str, (nm, x + dx, y, *meta_))))
 nrm[..., 3] = 1
 Image.fromarray((col * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender.bytes', 'PNG')
 Image.fromarray((nrm * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender_n.bytes', 'PNG')

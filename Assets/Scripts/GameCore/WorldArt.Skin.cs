@@ -101,6 +101,21 @@ namespace GameCore
             _skin = new Dictionary<string, Spr>();
             foreach (var raw in meta.text.Split('\n'))
                 if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; _skin[s.Name] = s; }
+            _rockTail.Clear();
+            foreach (var s in _skin.Values)
+                if (s.Name.StartsWith("r_rock_"))
+                    for (int k = 1; k < s.W / 32; k++) { var p = s.Name.Split('_'); _rockTail.Add($"w_rock_{int.Parse(p[2]) + k}_{p[3]}"); }
+        }
+
+        // The rock walls are DRAWN a run of tiles at a time (skin.py: one r_rock_ picture per run), so Unity holds ~1,000 wall sprites instead of 4,300.
+        private static readonly HashSet<string> _rockTail = new HashSet<string>();
+        /// <summary>What the view draws for a tile's standing picture: a run's head draws the whole run, the tiles after it draw nothing. Everything else is left alone.</summary>
+        public static bool DrawnAs(ref Standing st)
+        {
+            if (!SkinOn || !st.Spr.Name.StartsWith("w_rock_")) return true;
+            if (_rockTail.Contains(st.Spr.Name)) return false;
+            if (Get("r" + st.Spr.Name.Substring(1)) is Spr run) { st.Spr = run; st.SortOff = run.ShDy; }
+            return true;
         }
 
         /// <summary>Called by Begin: on or off for this map. The sprites made so far are dropped when it changes (same names, other pictures).</summary>

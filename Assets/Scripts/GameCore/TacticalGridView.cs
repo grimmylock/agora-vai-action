@@ -1111,7 +1111,7 @@ namespace GameCore
             StandingStamp++;
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || _standingRoot == null) return;
             int key = y * TerrainMap.Width + x;
-            bool has = WorldArt.StandingAt(x, y, out var st) && !(WorldArt.ProbeNoRockWalls && WorldArt.SkinOn && st.Spr.Name.StartsWith("w_rock_"));
+            bool has = WorldArt.StandingAt(x, y, out var st) && !(WorldArt.ProbeNoRockWalls && WorldArt.SkinOn && st.Spr.Name.StartsWith("w_rock_")) && WorldArt.DrawnAs(ref st);
             _standing.TryGetValue(key, out var old);
             if (!has)
             {
