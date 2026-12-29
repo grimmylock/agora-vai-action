@@ -1,5 +1,6 @@
 """The Medic's House in Bonfire Village, modelled in Blender (map `perimeter`, tiles 138-146 x 250-257; Yan's pick 2026-12-28: house B). Models and light come from
-skin.py; the walls are one model cut a picture a tile (w_at_<x>_<y>, WorldArt.StandingAt), so only THIS stucco house changes. Furniture and the tile floor keep today's names.
+skin.py; the walls are one model cut a picture a tile (w_at_<x>_<y>, WorldArt.StandingAt), so only THIS stucco house changes. Its chest with the
+medic's cross is by place too; the rest of its furniture is modelled here but written by furniture.py, which every map wears.
 Run:  python3.11 ArtSource/blender/clinic.py <today's atlas dir>      -> Assets/Resources/Sprites/skin_clinic{.bytes,_n.bytes,_meta.txt}
 The houses not picked (A whitewash with the red band, C limewashed brick) are in git at 'Medic's House in Blender: three styles'."""
 import os, sys
@@ -200,8 +201,7 @@ def cot_b(x0, x1, y, hi):                                              # a foldi
     for k in range(3): box(x0 + 9.5 + k * 2, y + .4, 4.7, x0 + 10 + k * 2, y + d - 2, 4.85, OLV[2], rot=.12 * (k - 1))
     box(x1 - 4.5, y - .3, 2.5, x1 - 3.5, y + d - 1.2, 4.8, hx('8a8a62'))
 
-PIECES = {'p_medcabinet_0': med_b, 'p_bookshelf_0': shelf_b, 'p_footlocker_0': chest_a, 'p_kitchensink_0': sink_b, 'p_fridge_0': fridge_b,          # the other model of each (med_a ...) is one word away
-          'p_cot_e_0': cot_a, 'p_cot_w_0': cot_a_w, 'p_cot_0': cot_a_n}
+PIECES = {'p_medcabinet_0': med_b, 'p_bookshelf_0': shelf_b, 'p_kitchensink_0': sink_b, 'p_fridge_0': fridge_b, 'p_cot_e_0': cot_a, 'p_cot_w_0': cot_a_w, 'p_cot_0': cot_a_n}      # the other model of each (med_a ...) is one word away
 ROOM = {sink_b: 14, cot_a: 6, cot_a_w: 6, cot_a_n: 7, shelf_a: 1, med_a: 1, fridge_a: 1, cot_b: 0}   # map px a model stands taller than today's canvas
 def soft_shadow(c, n, reach=4, dark=.26):
     """The furniture's one shadow: down and to the right at the foot, fading out. The game would paint its own 50 % patch under it as well: piece() shrinks that to a pixel behind the foot
@@ -211,17 +211,18 @@ def soft_shadow(c, n, reach=4, dark=.26):
     foot = np.nonzero(a.any(1))[0].max(); al[pa] = 0; al[:max(0, foot - reach * 3)] = 0
     out = np.pad(c, ((0, reach * 2), (0, reach), (0, 0))); out[..., 3] = np.where(pa, out[..., 3], al); out[~pa, :3] = 0
     nn = np.pad(n, ((0, reach * 2), (0, reach), (0, 0))); nn[~pa] = (.5, .5, 1, 1); return out, nn
+SIDE = {}                                                               # and how much wider, each side
 def piece(name, f):
     """Like skin.py's sprite(), with room above today's canvas. The ground point stays where it is, so nothing moves on the map."""
     global PROP
-    x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; up = ROOM.get(f, 0) + 1
-    t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); mw, mh = w / 2, h / 2 + up
+    x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; up = ROOM.get(f, 0) + 1; rx = SIDE.get(f, 0)
+    t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); mw, mh = w / 2 + 2 * rx, h / 2 + up
     clear(); rnd.seed(zlib.crc32(name.encode())); PROP = True
-    f(xs.min() / 2, (xs.max() + 1) / 2, (h - ys.max() - 1) / 2, (ys.max() + 1 - ys.min()) / 2)
+    f(rx + xs.min() / 2, rx + (xs.max() + 1) / 2, (h - ys.max() - 1) / 2, (ys.max() + 1 - ys.min()) / 2)
     col, nr, z, a = render(mw, mh, 2); PROP = False
     assert not a[0].any(), f'{name} {f.__name__} touches the top of its canvas'
     c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.5, ao=False, grain=2, grime=.7)
-    c, n = soft_shadow(c, n); PACK.append((name, c, n, (c.shape[1], c.shape[0], pvx, pvy + up * 2, 1, 1, 0, 0, tall, 2)))
+    c, n = soft_shadow(c, n); PACK.append((name, c, n, (c.shape[1], c.shape[0], pvx + rx * 2, pvy + up * 2, 1, 1, 0, 0, tall, 2)))
 
 # ------------------------------------------------------------ the house: one model, 11 x 11 tiles round it, then cut per tile
 HX, HY, TW, TH = 138, 250, 9, 8                                          # its north-west tile and size
@@ -358,20 +359,21 @@ def tiles(size, pick, grout, wear):
                     for k in range(size): box(i * size + k, y, .1, i * size + k + 1, y + .8, .3, hx(grout), shade=False); y = min(max(y + rnd.choice((-1, 0, 0, 1)), j * size + 1), (j + 1) * size - 1.5)
         for _ in range(int(wear)): x, y = rnd.uniform(0, G - 2), rnd.uniform(0, G - 2); box(x, y, .1, x + rnd.choice((1, 1, 2)), y + 1, .2, hx(grout), shade=False)
     return f
-def write():
-    order = sorted(range(len(PACK)), key=lambda i: -PACK[i][1].shape[0]); AW, AH = 1024, 512; x = y = rowh = 0
+def write(atlas):
+    order = sorted(range(len(PACK)), key=lambda i: -PACK[i][1].shape[0]); AW, AH = 1024, 512 if sum(p[1].shape[0] * p[1].shape[1] for p in PACK) < 380000 else 1024; x = y = rowh = 0
     col = np.zeros((AH, AW, 4)); nrm = np.zeros((AH, AW, 4)); nrm[...] = (.5, .5, 1, 1); lines = []
     for i in order:
         name, c, n, m = PACK[i]; h, w = c.shape[:2]
         if x + w > AW: x = 0; y += rowh + 1; rowh = 0
         assert y + h <= AH, 'atlas full'
         col[y:y + h, x:x + w] = c; nrm[y:y + h, x:x + w, :3] = n[..., :3]; lines.append(' '.join(map(str, (name, x, y) + tuple(m)))); x += w + 1; rowh = max(rowh, h)
-    for a, f in ((col, 'skin_clinic'), (nrm, 'skin_clinic_n')): Image.fromarray((a * 255 + .5).astype(np.uint8)).save(f'{OUT}/{f}.bytes', 'PNG')
-    open(f'{OUT}/skin_clinic_meta.txt', 'w').write('\n'.join(lines) + '\n'); print('clinic', len(PACK), 'sprites', AW, AH)
+    for a, f in ((col, atlas), (nrm, atlas + '_n')): Image.fromarray((a * 255 + .5).astype(np.uint8)).save(f'{OUT}/{f}.bytes', 'PNG')
+    open(f'{OUT}/{atlas}_meta.txt', 'w').write('\n'.join(lines) + '\n'); print(atlas, len(PACK), 'sprites', AW, AH)
 
-for name, f in PIECES.items(): piece(name, f)
+# ---- its own atlas
+piece('p_footlocker_0', chest_a); PACK[-1] = (f'p_footlocker_0_at_{HX + 4}_{HY + 1}',) + PACK[-1][1:]
 house(False); house(True)
 tile(128); ground('g_kitchentile_pl', tiles(8, lambda i, j: '9c9484' if (i + j) % 2 else '8d7f72', '786e61', 40))    # a faded check, close in tone: blood, loot and red warnings have to stand out on it
 c = PACK[-1][1]; r = np.random.default_rng(12); dirt = lambda k: (lambda f: (f - f.min()) / np.ptp(f))(ndimage.gaussian_filter(r.random((G, G)), k, mode='wrap'))
 d = .6 * dirt(9) + .4 * dirt(3); c[..., :3] *= (1.06 - .26 * np.clip((d - .42) / .3, 0, 1))[..., None]          # trodden-in dirt, in patches
-write()
+write('skin_clinic')

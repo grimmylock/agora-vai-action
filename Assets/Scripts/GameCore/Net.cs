@@ -414,7 +414,7 @@ namespace GameCore
         {
             if (Mode != Role.Client || Player.Current == null) return;
             var s = DecodeSnapshot(data);
-            bool skin = s.Blender != WorldArt.Blender && WorldArt.HasSkin(s.Map); WorldArt.Blender = s.Blender;   // the host's look: a friend sees the same version
+            bool skin = s.Blender != WorldArt.Blender; WorldArt.Blender = s.Blender;   // the host's look: a friend sees the same version
             if (!string.IsNullOrEmpty(s.Map) && (s.Map != TerrainMap.ZoneId || skin)) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
             HostCharacter = s.Host;
             if (GuestId != null && Mark(GuestId) == s.Host) { GuestId = null; GameLog.Write("Co-op: that character is the host's own, so nothing is saved here."); }

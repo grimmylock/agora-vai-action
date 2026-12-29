@@ -5926,7 +5926,12 @@ static class Program {
     string res = "../../Assets/Resources/Sprites/"; const string Z = "perimeter";
     var today = new HashSet<string>(System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')[0]));
     var skin = System.IO.File.ReadLines(res + "skin_clinic_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
-    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0])).Select(f => f[0]).ToList();
+    foreach (var line in System.IO.File.ReadLines(res + "skin_furniture_meta.txt")) if (line.Split(' ') is { Length: > 12 } f) skin.Add(f);   // and the furniture every map wears
+    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0].Split("_at_")[0])).Select(f => f[0]).ToList();
+    var foot = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+    var moved = skin.Where(f => f[0].StartsWith("p_") && (int.Parse(f[5]) - int.Parse(foot[f[0].Split("_at_")[0]][5])) % 2 != 0).Select(f => f[0]).ToList();
+    Check(skin.Count(f => f[0].StartsWith("p_")) >= 42 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
+    foreach (var must in new[] { "p_lockers_fe_1", "p_lockers_fn_0", "p_desk_fw_1", "p_bunkbed_w_0", "p_goodsshelf_e_0", "p_stash_footlocker_open_0", "p_armchair_2", "p_cot_w_0" }) Check(skin.Any(f => f[0] == must), "Blender furniture: " + must + " is there");
     Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
     Check(skin.Where(f => f[0].StartsWith("p_")).All(f => f[7] == "1" && f[8] == "1"), "Medic's House in Blender: the furniture brings its own soft shadow, so the game's patch under it is shrunk to a pixel (no double shadow, and the flashlight still casts from it)");
     try {
@@ -5941,7 +5946,9 @@ static class Program {
         Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(Z); bool still = !WorldArt.StaleSkin; Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(Z);
         Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z && still && redraw && !WorldArt.StaleSkin, $"Medic's House in Blender: a friend sees the host's version, the map drawn again once ({on})");
       }
-      Check(WorldArt.HasSkin(Z) && WorldArt.HasSkin(WorldArt.SkinZone) && !WorldArt.HasSkin("scrapyard"), "Medic's House in Blender: the village's map and Taken have a Blender version, no other");
+      foreach (var z in new[] { Z, WorldArt.SkinZone, "scrapyard" }) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool calm = !WorldArt.StaleSkin; WorldArt.Blender = true; bool asks = WorldArt.StaleSkin; WorldArt.Begin(TerrainMap.ZoneId);
+        Check(calm && asks && !WorldArt.StaleSkin, "Blender furniture: switching it on draws " + z + " again, once"); }
+      MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
       Net.Reset(); link.Id = 0; WorldArt.Blender = true; Check(!WorldArt.RockOn, "Medic's House in Blender: Taken's curved rock stays out of the village");
     } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }

@@ -23,7 +23,7 @@ namespace GameCore
 
         public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
-            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; internal Spr Like; }   // Like: of a Blender picture, the atlas sprite it stands in for (its sun shadow is cut from the atlas)
+            public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; internal Spr Like; internal Texture2D Tex, Nrm; }   // Like: of a Blender picture, the atlas sprite it stands in for (its sun shadow is cut from the atlas)
               // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
 
         /// <summary>One standing sprite: its pivot (ground contact) in map pixels, y down.</summary>
@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); SkinTexture = null; SkinNormals = null; _worn = _asked = null; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = null; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -132,7 +132,7 @@ namespace GameCore
             var rect = new Rect(s.X, (s.Src == null ? _ah : s.SrcH) - s.Y - s.H, s.W, s.H);
             var pivot = new Vector2((s.PvX + 0.5f) / s.W, (s.H - s.PvY - 1f) / s.H);
             sp = s.Src == null ? Sprite.Create(AtlasTexture, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect)
-                : Sprite.Create(SkinTexture, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = SkinNormals } });
+                : Sprite.Create(s.Tex, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = s.Nrm } });
             _sprites[s.Name] = sp;
             return sp;
         }
@@ -647,6 +647,7 @@ namespace GameCore
                 }
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
+            if (s != null && !wall && PlaceProp(s, x, y) is Spr mine) { mine.Like = s.Like ?? s; s = mine; }
             if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
             if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
             if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture

@@ -1,9 +1,10 @@
-"""The furniture set in Blender: the twelve pieces the maps use most (PROP_USE=1), two models of each for Yan to pick from. CHOICE STAGE (2026-12-29), not in the game.
-Everything it stands on comes from clinic.py (which stands on skin.py): soft boxes, blankets, bottles, the one soft shadow.
-Run:  python3.11 ArtSource/blender/furniture.py <today's atlas dir> <out dir> <1|2>      -> skin_clinic.png, _n.png, _meta.txt (the names the village map's atlas uses, to try them on it)"""
+"""The furniture set in Blender, worn by EVERY map while the Blender version is on (WorldArt.Skin.cs): the pieces Yan picked on 2026-12-29 ("Use your picks") and the Medic's House ones,
+with the sides, backs and variants the game asks for, under today's names. Models stand on clinic.py (which stands on skin.py): soft boxes, blankets, bottles, the one soft shadow.
+Run:  python3.11 ArtSource/blender/furniture.py <today's atlas dir>      -> Assets/Resources/Sprites/skin_furniture{.bytes,_n.bytes,_meta.txt}
+The models not picked are in git at 'Furniture set in Blender: twelve pieces, two models of each'."""
 import os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); DEST, PICK = sys.argv[2], int(sys.argv[3]) - 1
-exec(open(f'{HERE}/clinic.py').read().split('for name, f in PIECES.items(): piece(name, f)')[0])
+HERE = os.path.dirname(os.path.abspath(__file__))
+exec(open(f'{HERE}/clinic.py').read().split('# ---- its own atlas')[0])
 
 LEATHER, LEATHER2 = rgb('7c5038', '74492f'), rgb('8a5b40', '835539'); FELT = rgb('5d6a50', '57644b'); FELT2 = rgb('6b785c', '657256')
 LSTEEL, LSTEEL2 = two('77878f', '6f7f87'), two('6a7a82', '637279'); LOLIVE, LOLIVE2 = two('767a58', '6f7352'), two('686c4d', '626648')
@@ -19,16 +20,22 @@ def rusty(x0, x1, y, z0, z1, n):
     for _ in range(n): x = round(rnd.uniform(x0, x1 - 1) * 2) / 2; z = round(rnd.uniform(z0, z1) * 2) / 2; flat(x, y, z, x + rnd.choice((.5, 1)), z + .5, rnd.choice(CHIP))
 
 # f(x0, x1, y, hi): left, right, front on the floor, today's height + depth
-def locker_box(x0, x1, y, hi):                                         # the army footlocker without the medic's cross: olive boards, steel corners, a stencilled plate
+def locker_box(x0, x1, y, hi, opened=False):                                         # the army footlocker without the medic's cross: olive boards, steel corners, a stencilled plate
     d = 6; hz = 7.5; x0 += .5; x1 -= .5; m = (x0 + x1) / 2
-    box(x0, y, .5, x1, y + d, hz - 2, OLV); box(x0, y, hz - 1.5, x1, y + d, hz, OLV[1], bev=.5); box(x0 + .3, y + .3, hz - 2.2, x1 - .3, y + d, hz - 1.4, STEEL[0])
+    box(x0, y, .5, x1, y + d, hz - 2, OLV)
+    if opened:                                                         # the lid up behind it, what is left of a kit inside
+        box(x0 + .8, y + .8, hz - 2, x1 - .8, y + d - .6, hz - 1.9, hx('1c1d16'), shade=False); box(x0, y + d - .6, hz - 2, x1, y + d + .6, hz + 3.5, OLV[1], bev=.3); box(x0 + 1, y + d - .8, hz - 1, x1 - 1, y + d - .5, hz + 2.7, hx('3c402c'))
+        soft(x0 + 1.5, y + 1.2, hz - 2, x0 + 6, y + d - 1, hz - 1, GREY_WOOL, .4, 2); box(x0 + 7, y + 1.5, hz - 2, x0 + 9.5, y + 4, hz - 1.2, hx('a08a62')); box(x0 + 10.5, y + 2, hz - 2, x1 - 1.5, y + 3, hz - 1.4, STEEL[3])
+        for x in (x0, x1 - 1.5): box(x - .2, y - .3, .5, x + 1.7, y + 1, 2, STEEL[3]); box(x - .2, y - .3, hz - 3.4, x + 1.7, y + 1, hz - 1.9, STEEL[3])
+        flat(m - 2, y, 2, m + 2, 4, hx('b8b296')); flat(m - 1.5, y - .2, 2.7, m + 1.5, 3.2, hx('4a4a3a'), .15); return
+    box(x0, y, hz - 1.5, x1, y + d, hz, OLV[1], bev=.5); box(x0 + .3, y + .3, hz - 2.2, x1 - .3, y + d, hz - 1.4, STEEL[0])
     for k in (1, 2): box(x0 + 1.5, y + k * 2, hz, x1 - 1.5, y + k * 2 + .5, hz + .05, hx('4a4e34'), shade=False)
     for x in (x0, x1 - 1.5):
         for z in (.5, hz - 1.5): box(x - .2, y - .3, z, x + 1.7, y + 1, z + 1.5, STEEL[3])
         box(x, y + d - 1.5, hz - .5, x + 1.5, y + d + .1, hz + .2, STEEL[3]); box(x, y, hz - .5, x + 1.5, y + 1.2, hz + .2, STEEL[3])
     for x in (x0 + 3.5, x1 - 4.5): box(x, y - .4, hz - 3, x + 1, y, hz - 1, STEEL[4])
     flat(m - 2, y, 2, m + 2, 4, hx('b8b296')); flat(m - 1.5, y - .2, 2.7, m + 1.5, 3.2, hx('4a4a3a'), .15)
-def chair_club(x0, x1, y, hi):                                         # a worn leather club chair
+def chair_club(x0, x1, y, hi, LEATHER=LEATHER, LEATHER2=LEATHER2):                                         # a worn leather club chair
     d = 8; x0 += .5; x1 -= .5
     for x in (x0 + .5, x1 - 1.5): box(x, y + .5, 0, x + 1, y + 1.5, 1.5, WOOD[0])
     soft(x0 + 1, y + 4.5, 1, x1 - 1, y + d, 10.5, LEATHER, 1.6)                                    # back
@@ -45,7 +52,9 @@ def chair_wood(x0, x1, y, hi):                                         # a sixti
     for x in (x0 + 4.5, x0 + 9): flat(x, y + 4.6, 8, x + .5, 8.5, hx('3f4a35'))
     flat(x0 + 3, y + .2, 4, x0 + 5, 4.5, hx('8a8a6a'))
 def lockers_3(x0, x1, y, hi):                                          # three narrow steel doors, vents, plates, one a hand's width open
-    d = 5; hz = hi - d; w = (x1 - x0) / 3
+    d = 5; hz = hi - d; w = (x1 - x0) / 3; m0 = (x0 + x1) / 2
+    for z in (4, 10, 15.5): box(x0 + 1, y + d - .2, z, x1 - 1, y + d + .3, z + .8, LSTEEL)                                                      # its back, ribbed
+    box(m0 - 1.5, y + d - .2, 12, m0 + 1.5, y + d + .2, 13.5, hx('b8b296'))
     box(x0, y + 1, 1, x1, y + d, hz, LSTEEL2)
     for x in (x0 + .5, x1 - 1.5): box(x, y + .5, 0, x + 1, y + 1.5, 1.2, STEEL[0])
     for i in range(3):
@@ -57,7 +66,9 @@ def lockers_3(x0, x1, y, hi):                                          # three n
         flat(a + 1.5, f, hz - 7, bb - 1.2, hz - 5.5, hx('cfc9b2')); flat(bb - 1, f, 8.5, bb - .5, 11, STEEL[4])
     rusty(x0 + .5, x1 - .5, y + .3, 1.5, 5, 5); box(x0 + 2, y + 2, hz, x0 + 7, y + 4.5, hz + 1.2, hx('8a7450'))
 def lockers_2(x0, x1, y, hi):                                          # two wide olive doors, the right one open on a coat and a pair of boots
-    d = 5; hz = hi - d; m = (x0 + x1) / 2
+    d = 5; hz = hi - d; m = m0 = (x0 + x1) / 2
+    for z in (4, 10, 15.5): box(x0 + 1, y + d - .2, z, x1 - 1, y + d + .3, z + .8, LOLIVE)                                                      # its back, ribbed
+    box(m0 - 1.5, y + d - .2, 12, m0 + 1.5, y + d + .2, 13.5, hx('b8b296'))
     box(x0, y + 1.5, 1, x1, y + d, hz, LOLIVE2); box(x0, y + .3, hz - 1, x1, y + d, hz, LOLIVE)
     for x in (x0 + .5, x1 - 1.5): box(x, y + .5, 0, x + 1, y + 1.5, 1.2, STEEL[0])
     box(x0 + .3, y + .3, 1.5, m - .2, y + 1.5, hz - 1, LOLIVE)
@@ -87,7 +98,7 @@ def bunk(iron):
             for x in (x1 - 6.5, x1 - 3.5): box(x, y - 1.2, 0, x + .8, y - .5, 16, WOOD[4])
             for z in (3, 6, 9, 12, 14.5): box(x1 - 6.2, y - 1.1, z, x1 - 3, y - .6, z + .8, WOOD[3])
     return f
-bunk_iron, bunk_wood = bunk(True), bunk(False)
+bunk_iron = bunk(True)
 def goods(x0, x1, y, n, st, z0):
     """Trade goods on shelves n high, st apart."""
     for k in range(n):
@@ -106,15 +117,6 @@ def shelf_wood(x0, x1, y, hi):                                         # rough b
     goods(x0 + 1.3, x1 - 1, y + .4, 3, st, 1.6)
     for x in (x0, x1 - 1): box(x, y - .1, 0, x + 1, y + d, hz + .8, WOOD[3])
     box(x0 + 2, y + 1, hz + .1, x0 + 7, y + 3.5, hz + 2, hx('8a6a42')); soft(x1 - 7, y + 1, hz, x1 - 3, y + 3.6, hz + 2, two('a4977a', '9a8d70'), .8, 2)
-def shelf_steel(x0, x1, y, hi):                                        # a depot rack: ammunition boxes, a jerrycan, cartons
-    d = 4.5; hz = 16.5; x0 += .5; x1 -= .5; st = 5
-    box(x0 + .5, y + d - .3, 1, x1 - .5, y + d, hz, hx('23282a'))
-    for k in range(4): box(x0, y, .8 + k * st, x1, y + d, 1.4 + k * st, STEEL[3])
-    z = 1.4; box(x0 + 1.5, y + .3, z, x0 + 7, y + 3, z + 3.2, OLV); flat(x0 + 2.5, y + .3, z + 1, x0 + 5.5, z + 1.6, hx('c8bf90')); box(x0 + 7.5, y + .3, z, x0 + 13, y + 3, z + 3.2, OLV); flat(x0 + 8.5, y + .3, z + 1, x0 + 11.5, z + 1.6, hx('c8bf90')); box(x0 + 14, y + .4, z, x0 + 17.5, y + 2.4, z + 3.8, rgb('6a3a2c')); flat(x0 + 14.8, y + .4, z + 1, x0 + 16.8, z + 1.4, hx('8a5240'))
-    goods(x0 + 1.5, x1 - 1, y + .4, 1, st, 1.4 + st)
-    z = 1.4 + 2 * st; box(x0 + 1.5, y + .3, z, x0 + 6, y + 3, z + 3, tuple(v * 1.3 for v in hx('94744c'))); box(x0 + 6.5, y + .3, z, x0 + 11.5, y + 3, z + 2.2, tuple(v * 1.3 for v in hx('8a6a44'))); [bottle(x0 + 12.5 + i * 1.3, y + .5, z, 3.2, c) for i, c in enumerate(('4a6350', '6e4a2a', '4a6350', '8a9490'))]
-    for x in (x0, x1 - 1): box(x, y - .2, 0, x + 1, y + .5, hz + .6, STEEL[4]); box(x, y + d - .5, 0, x + 1, y + d, hz + .6, STEEL[2])
-    soft(x0 + 3, y + 1, hz - .1, x0 + 12, y + 3.5, hz + 1.6, OLV, .7, 2)
 def stove_pot(x0, x1, y, hi):                                          # a pot-bellied stove: cast drum on legs, a glowing door, the pipe, a kettle, split logs beside it
     cx = (x0 + x1) / 2 - 1; cy = y + 4
     for x in (cx - 3, cx + 2.2): box(x, y + 2, 0, x + .8, y + 2.8, 2, CAST_)
@@ -124,15 +126,6 @@ def stove_pot(x0, x1, y, hi):                                          # a pot-b
     rod((cx + .5, cy + 1.6, 9.5), (cx + .5, cy + 1.6, 22), 1.2, STEEL[1:3], 10); cyl(cx + .5, cy + 1.6, 15, 15.8, 1.5, STEEL[3], 10)
     cyl(cx - 1.8, cy - .8, 9.8, 12, 1.7, two('9aa0a0', 'a8aeae'), 12, ry=1.3); rod((cx - 3.4, cy - .8, 10.8), (cx - 4.6, cy - .8, 11.9), .35, STEEL[4], 6)
     for dx, z in ((0, 0), (2.5, 0), (1.2, 2.1)): disc(x1 - 3.4 + dx, y + 1.6, z + 1.2, 1.25, 1.2, 3, WOOD[2]); disc(x1 - 3.4 + dx, y - 1.4, z + 1.2, .8, .8, .1, hx('c09a68'), shade=False)
-def stove_range(x0, x1, y, hi):                                        # a cast kitchen range: hotplates, an oven, a fire door with light behind its slots
-    d = 7; hz = 9; x0 += .5; x1 -= .5; m = (x0 + x1) / 2
-    for x in (x0 + .5, x1 - 1.7): box(x, y + .3, 0, x + 1.2, y + 1.5, 1.5, CAST_)
-    box(x0, y + .2, 1.3, x1, y + d, hz - .7, CAST_L); box(x0 - .4, y - .3, hz - .8, x1 + .4, y + d, hz, STEEL[1])
-    box(x0 + 5, y - .2, 2.3, x1 - .8, y + .2, 7.2, CAST_); box(x0 + 6, y - .8, 6, x1 - 1.8, y - .3, 6.5, BRASS); flat(x0 + 6.5, y - .2, 3.3, x1 - 2.3, 5, hx('4e5458'))
-    box(x0 + .8, y - .2, 4.4, x0 + 4.3, y + .2, 7.2, CAST_); [flat(x0 + 1.4, y - .2, z, x0 + 3.7, z + .4, EMBER2 if z < 5.3 else EMBER) for z in (5, 5.8, 6.5)]; box(x0 + .8, y - .2, 2.3, x0 + 4.3, y + .2, 3.8, CAST_)
-    for x in (x0 + 3, x1 - 3.6): cyl(x, y + 3, hz, hz + .1, 2, CAST_, 14, ry=1.5); cyl(x, y + 3, hz + .1, hz + .15, 1.1, STEEL[2], 12, ry=.8)
-    cyl(x1 - 3.6, y + 3, hz + .1, hz + 2.6, 2, two('5f7f8c', '3a4a50'), 14, ry=1.5); box(x1 - 6.2, y + 2.7, hz + 1.8, x1 - 1, y + 3.2, hz + 2.2, CAST_)
-    box(x0, y + d - .8, hz, x1, y + d, hz + 3, CAST_L); rod((x0 + 2.5, y + d - 1, hz), (x0 + 2.5, y + d - 1, hz + 11), 1.1, STEEL[1:3], 10)
 def bench_plain(x0, x1, y, hi):                                        # two thick planks on trestle legs
     d = 5; x0 += .5; x1 -= .5
     for x in (x0 + 2, x1 - 3.5): box(x, y + .5, 0, x + 1.5, y + d - .5, 5, WOOD[1:3]); box(x - .3, y + .3, 0, x + 1.8, y + d - .3, .8, WOOD[1])
@@ -140,22 +133,11 @@ def bench_plain(x0, x1, y, hi):                                        # two thi
     for k in range(2): box(x0, y + k * 2.55, 5, x1, y + k * 2.55 + 2.4, 6.4, WOOD[3 - k:5 - k], bev=.2)
     for x in (x0 + 2.5, x1 - 3): box(x, y + 1, 6.4, x + .5, y + 1.5, 6.45, WOOD[0], shade=False); box(x, y + 3.6, 6.4, x + .5, y + 4.1, 6.45, WOOD[0], shade=False)
     box(x0 + 9, y + 1.8, 6.4, x0 + 14, y + 2.1, 6.45, WOOD[1], shade=False)
-def bench_back(x0, x1, y, hi):                                         # a waiting-room bench: slats on an iron frame, with a back
-    d = 5.5; x0 += .5; x1 -= .5
-    for x in (x0 + 1.5, x1 - 2.5): box(x, y, 0, x + 1, y + 1, 5, IRONW); box(x, y + d - 1, 0, x + 1, y + d, 10.5, IRONW); box(x, y, 4.4, x + 1, y + d, 5, IRONW)
-    for k in range(3): box(x0, y + k * 1.6, 5, x1, y + k * 1.6 + 1.2, 5.8, rgb('7a8a70', '718168') if k != 1 else rgb('8a7a5c'), bev=.1)
-    for k in range(2): box(x0, y + d - 1.5, 7 + k * 2, x1, y + d - .9, 8.5 + k * 2, two('7a8a70', '718168'))
-    rusty(x0 + 2, x1 - 2, y + d - 1.5, 7, 9.5, 4)
 def stool_round(x0, x1, y, hi):                                        # a three-legged milking stool, its seat worn pale
     cx = (x0 + x1) / 2; cy = y + 3
     for a, b in (((cx - 2.5, cy - 1, 7), (cx - 4.6, cy - 2, 0)), ((cx + 2.5, cy - 1, 7), (cx + 4.6, cy - 2, 0)), ((cx, cy + 1.5, 7), (cx, cy + 2.8, 0))): rod(a, b, .75, WOOD[2:4], 7)
     rod((cx - 3.4, cy - 1.4, 3.2), (cx + 3.4, cy - 1.4, 3.2), .4, WOOD[2], 6)
     cyl(cx, cy, 7, 8.6, 5, WOOD[3], 20, ry=3.5); cyl(cx, cy, 8.6, 8.7, 4.4, WOOD[4], 20, ry=3); cyl(cx + .5, cy, 8.7, 8.75, 2, hx('b08a5a'), 14, ry=1.2)
-def stool_steel(x0, x1, y, hi):                                        # a canteen stool: steel tube, a square painted seat
-    m = (x0 + x1) / 2; a, b, d = m - 4.5, m + 4.5, 6
-    legs(a + .3, b - .3, y + .3, d - .6, 7, STEEL[2:4]); box(a + .5, y + .4, 2.5, b - .5, y + .9, 3.1, STEEL[3])
-    box(a, y, 7, b, y + d, 8.3, two('6d8a94', '66828c'), bev=.4); box(m - 1.5, y + d / 2 - .3, 8.3, m + 1.5, y + d / 2 + .3, 8.35, hx('2c383c'), shade=False)
-    for x, z in ((a + 1, 8.35), (b - 2.5, 8.35)): box(x, y + 1, 8.3, x + 1, y + 1.5, z, WOOD[3], shade=False)
 def drawers(a, b, y, z0, z1, n, col, knob):
     h = (z1 - z0) / n
     for i in range(n): box(a, y - .3, z0 + i * h + .2, b, y, z0 + (i + 1) * h - .2, col); flat((a + b) / 2 - .75, y - .3, z0 + i * h + h / 2 - .2, (a + b) / 2 + .75, z0 + i * h + h / 2 + .3, knob)
@@ -176,13 +158,6 @@ def bench_tools(x, y, z):
     box(x, y, z, x + 4, y + .8, z + .6, STEEL[4]); box(x + 3.5, y - .5, z, x + 4.5, y + 1.3, z + .8, STEEL[2]); box(x - 2, y + .2, z, x, y + .7, z + .6, WOOD[4])      # hammer
     rod((x + 6, y - .5, z + .4), (x + 9, y + 1.8, z + .4), .4, STEEL[3], 6)
 def vise(x, y, z): box(x, y, z, x + 3, y + 3, z + 1.2, STEEL[1]); box(x + .3, y - 1, z + 1, x + 2.7, y + .2, z + 3, [hx('4f6a78')]); box(x + .3, y + 1, z + 1, x + 2.7, y + 2.4, z + 3, [hx('4f6a78')]); rod((x + 1.5, y - 2, z + 1.8), (x + 1.5, y, z + 1.8), .4, STEEL[4], 6)
-def work_wood(x0, x1, y, hi):                                          # a joiner's bench: a thick scarred top, a vise, drawers, a shelf with a toolbox under
-    d = 8; hz = 8.5; x0 += .5; x1 -= .5
-    box(x0 + .5, y + d - 1, 0, x1 - .5, y + d, hz, WOOD[0]); legs(x0 + .3, x1 - .3, y + .3, d - .3, hz - 1.5, WOOD[2:4], 1.8)
-    box(x0 + 1.5, y + .8, 1, x1 - 1.5, y + d, 1.8, WOOD[2]); box(x1 - 9, y + 1.5, 1.8, x1 - 3, y + 5, 4.6, rgb('8a3f30')); box(x1 - 7.5, y + 1.8, 4.6, x1 - 4.5, y + 2.4, 5.4, STEEL[3]); box(x0 + 3, y + .5, 3, x0 + 9, y + d, hz - 1.5, WOOD[1]); drawers(x0 + 3.3, x0 + 8.7, y + .5, 3.1, hz - 1.6, 2, WOOD[3], STEEL[4])
-    for k in range(3): box(x0, y + k * 2.7, hz - 1.5, x1, y + k * 2.7 + 2.6, hz, WOOD[2 + k % 2:4 + k % 2], bev=.15)
-    vise(x0 + 1, y + .3, hz); bench_tools(x0 + 9, y + 3, hz); box(x1 - 6, y + 4.5, hz, x1 - 2, y + 7, hz + 2, hx('6a5a3a')); [box(x1 - 5.6 + k, y + 5, hz + 2, x1 - 5.1 + k, y + 5.5, hz + 3.6, (WOOD[4], STEEL[4], hx('a04838'), STEEL[3])[k]) for k in range(4)]
-    box(x0 + 7, y + 1, hz, x0 + 10, y + 1.5, hz + .05, WOOD[0], shade=False)
 def work_steel(x0, x1, y, hi):                                         # a garage bench: steel frame, a board of tools behind it, a lamp, a jar of screws
     d = 7; hz = 8.5; x0 += .5; x1 -= .5
     box(x0, y + d - .5, hz, x1, y + d, hz + 8.5, rgb('6b5a42', '64543d')); box(x0, y + d - .7, hz + 8, x1, y + d, hz + 8.8, WOOD[3])
@@ -199,10 +174,6 @@ def the_map(x0, x1, y0, y1, z):
     for q in (1, 2): tone[:, nx * q // 3] *= .86
     for a, b in ((.25, .72), (.72, .3)): i, j = int(nx * a), int(ny * b); tone[j, i] = tone[j - 1, i - 1] = tone[j - 1, i + 1] = tone[j + 1, i - 1] = tone[j + 1, i + 1] = np.array(hx('9a3a30')) if 0 < i < nx - 1 and 0 < j < ny - 1 else tone[j, i]
     P = np.zeros((ny + 1, nx + 1, 3)); P[..., 0] = x0 + np.arange(nx + 1) / 2; P[..., 1] = y0 + (np.arange(ny + 1) / 2)[:, None]; P[..., 2] = z; sheet(P, tone, np.ones((ny, nx), bool))
-def map_table(x0, x1, y, hi):                                          # a staff table: heavy legs, the map pinned flat, a lamp, a mug
-    d = 11; hz = 8; x0 += .5; x1 -= .5
-    legs(x0 + .5, x1 - .5, y + .5, d - 1, hz - 1, WOOD[1:3], 1.8); box(x0 + 1.5, y + .7, hz - 2.6, x1 - 1.5, y + 1.3, hz - 1, WOOD[2]); box(x0, y, hz - 1, x1, y + d, hz, WOOD[2:4], bev=.2)
-    the_map(x0 + 1.5, x1 - 1.5, y + 1, y + d - 1, hz + .1); lamp(x1 - 3, y + d - 2.4, hz, '6a3a30'); mug(x0 + 1, y + d - 3, hz)
 def map_trestle(x0, x1, y, hi):                                        # a door laid over two crates, the map held down by whatever was at hand
     d = 11; hz = 8; x0 += .5; x1 -= .5
     for a, b in ((x0 + 1, x0 + 7), (x1 - 7, x1 - 1)): box(a + .3, y + 1.3, 0, b - .3, y + d - 1, hz - 1, WOOD[0]); [box(a, y + 1, k * 2.4 + .2, b, y + 1.5, k * 2.4 + 2.3, WOOD[2:4]) for k in range(3)]; [box(x, y + .7, 0, x + 1, y + 1.5, hz - 1, WOOD[3]) for x in (a, b - 1)]
@@ -212,11 +183,6 @@ def bar_things(x0, x1, y, z):
     for x, h, c in ((x0 + 2, 4.2, '4a6350'), (x0 + 3.5, 3.6, '6e4a2a'), (x1 - 6, 4.4, '6e4a2a'), (x1 - 4.4, 3.8, '8a9490')): bottle(x, y + 2.8, z, h, c)
     for x in (x0 + 8, x0 + 10, x0 + 15): cyl(x, y + 2, z, z + 1.5, .7, two('a4b4b4', 'b8c6c6'), 8)
     box(x0 + 17.5, y + 1.4, z, x0 + 20, y + 3, z + .3, hx('8a8a7a'))
-def bar_panel(x0, x1, y, hi):                                          # a proper bar: panelled front, a dark polished top, a brass rail
-    d = 5.5; hz = 11; x0 += .5; x1 -= .5; n = 4; w = (x1 - x0 - 1) / n
-    box(x0 + .5, y + .8, 0, x1 - .5, y + d, hz - 1.2, WOOD[2]); box(x0 + .3, y + .3, 0, x1 - .3, y + 1, 1.4, WOOD[1])
-    for i in range(n): a = x0 + .5 + i * w; box(a + .6, y + .4, 2.2, a + w - .6, y + .8, hz - 2.2, WOOD[3], bev=.2); box(a + 1.6, y + .1, 3.2, a + w - 1.6, y + .5, hz - 3.2, WOOD[2])
-    box(x0 - .3, y - .5, hz - 1.2, x1 + .3, y + d, hz, rgb('6a3e2a', '633a27'), bev=.3); rod((x0 + .5, y - .9, 2.6), (x1 - .5, y - .9, 2.6), .4, BRASS, 6); bar_things(x0, x1, y, hz)
 def bar_tin(x0, x1, y, hi):                                            # a bar knocked together: corrugated tin front, a plank top, a crate at one end
     d = 5.5; hz = 11; x0 += .5; x1 -= .5
     box(x0 + .5, y + 1, 0, x1 - .5, y + d, hz - 1.2, hx('2c2622')); k = 0; x = x0 + .5
@@ -226,8 +192,44 @@ def bar_tin(x0, x1, y, hi):                                            # a bar k
     for q in range(2): box(x0 - .3, y - .5 + q * 3, hz - 1.2, x1 + .3, y + 2.4 + q * 3, hz, WOOD[3 + q % 2:5], bev=.15)
     bar_things(x0, x1, y, hz)
 
-SET = {'p_footlocker_0': (locker_box, chest_b), 'p_armchair_0': (chair_club, chair_wood), 'p_lockers_0': (lockers_3, lockers_2), 'p_bunkbed_0': (bunk_iron, bunk_wood), 'p_goodsshelf_0': (shelf_wood, shelf_steel), 'p_stove_0': (stove_pot, stove_range),
-       'p_bench_0': (bench_plain, bench_back), 'p_stool_0': (stool_round, stool_steel), 'p_desk_0': (desk_wood, desk_steel), 'p_workbench_0': (work_wood, work_steel), 'p_maptable_0': (map_table, map_trestle), 'p_barcounter_0': (bar_panel, bar_tin)}
-ROOM.update({f: 5 for fs in SET.values() for f in fs}); ROOM.update({stove_pot: 11, stove_range: 9, bunk_iron: 9, bunk_wood: 9, work_steel: 7})
-for name, fs in SET.items(): piece(name, fs[PICK])
-if DEST != '-': os.makedirs(DEST, exist_ok=True); OUT = DEST; write()
+# ------------------------------------------------------------ sides and backs: the same model turned where it stands
+TURN = None                                                            # (which way its front looks, left end, right end, front, depth, middle on the canvas, how much its length is shortened)
+_flip = emit
+def emit(bm, col, shade=True):
+    if TURN:
+        way, a, b, y, d, cx, sq, sl, wd = TURN; mid = sl * (b - a) * sq / 2
+        for v in bm.verts:
+            px, py = v.co.x, v.co.y - y
+            if way != 'n': py = (py - d / 2) * wd + d / 2
+            if way == 'e': v.co.x, v.co.y = cx + d / 2 - py + sl * (px - a) * sq - mid, y + (px - a) * sq
+            elif way == 'w': v.co.x, v.co.y = cx - d / 2 + py - sl * (b - px) * sq + mid, y + (b - px) * sq
+            else: v.co.x, v.co.y = a + b - px, y + d - py
+    return _flip(bm, col, shade)
+def turned(f, front, way, d, sq=1.0, slant=0.0, wide=1.0):
+    """f seen from another side. front = its sprite seen from the front (its length); sq shortens the length lying away from you, so it keeps to its tile and does not hide the wall behind;
+    slant leans it so a slice of its front shows (as today's side views do: a true side is a bare post);
+    wide makes it that much deeper than it is, for the same reason."""
+    x, y_, w, h = META[front][:4]; t = today(front)[..., 3] > 127; ys, xs = np.nonzero(t); L, hi0 = (xs.max() + 1 - xs.min()) / 2, (ys.max() + 1 - ys.min()) / 2
+    def g(x0, x1, y, hi):
+        global TURN
+        if way == 'n': TURN = (way, x0, x1, y, d, 0, 1, 0, 1); f(x0, x1, y, hi)
+        else: TURN = (way, 0, L, y, d, (x0 + x1) / 2, sq, slant, wide); f(0, L, y, hi0)
+        TURN = None
+    ROOM[g] = 16; SIDE[g] = 3 if slant else 0; return g
+def desk_back(f, d, col):                                              # seen from behind a desk shows its panel, and what stands on it
+    def g(x0, x1, y, hi): f(x0, x1, y, hi); box(x0 + 1, y + d - .2, .8, x1 - 1, y + d, 7, col); box(x0 + 2, y + d - .2, 2, x1 - 2, y + d + .3, 6, col)
+    return g
+
+chair_dark = lambda *a: chair_club(*a, rgb('5e4a38', '574431'), rgb('6b5542', '644e3b'))
+dw, ds = desk_back(desk_wood, 9, WOOD[2]), desk_back(desk_steel, 9, two('78836f', '707b68'))
+SET = {'p_footlocker_0': locker_box, 'p_stash_footlocker_0': locker_box, 'p_stash_footlocker_open_0': lambda *a: locker_box(*a, True), 'p_armchair_0': chair_club, 'p_armchair_1': chair_wood, 'p_armchair_2': chair_dark,
+       'p_lockers_0': lockers_3, 'p_lockers_1': lockers_2, 'p_bunkbed_0': bunk_iron, 'p_goodsshelf_0': shelf_wood, 'p_stove_0': stove_pot, 'p_bench_0': bench_plain, 'p_stool_0': stool_round, 'p_desk_0': desk_wood, 'p_desk_1': desk_steel,
+       'p_workbench_0': work_steel, 'p_maptable_0': map_trestle, 'p_barcounter_0': bar_tin, **PIECES}
+for way in 'enw':
+    for v, f in enumerate((lockers_3, lockers_2)): SET[f'p_lockers_f{way}_{v}'] = turned(f, 'p_lockers_0', way, 5, .65, .26, 1.6)
+    for v, f in enumerate((dw, ds)): SET[f'p_desk_f{way}_{v}'] = turned(f, 'p_desk_0', way, 9, .75, .15)
+for way in 'ew': SET[f'p_bunkbed_{way}_0'] = turned(bunk_iron, 'p_bunkbed_0', way, 7, .72, .18, 1.1); SET[f'p_goodsshelf_{way}_0'] = turned(shelf_wood, 'p_goodsshelf_0', way, 4.5, .62, .28, 1.5)
+for f in SET.values(): ROOM.setdefault(f, 6)
+ROOM.update({stove_pot: 11, bunk_iron: 9, work_steel: 7})
+for name, f in SET.items(): piece(name, f)
+write('skin_furniture')
