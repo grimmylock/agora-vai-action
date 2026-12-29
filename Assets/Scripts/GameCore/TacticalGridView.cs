@@ -200,6 +200,7 @@ namespace GameCore
                 }
                 _loadFails = 0;
                 if (more) return;
+                if (WorldArt.HeightShadows) WorldArt.WarmHeights(Standing);   // under the loading veil
                 _rebuild = null; Loading = false;
                 UnityEngine.Debug.Log("[PERF] map view rebuilt for " + zoneId + ": managed heap " + _heap0 / 1048576 + " -> " + System.GC.GetTotalMemory(false) / 1048576 + " MB (a heap that only grows across rebuilds = a leak or a big array thrown away each time)");
                 _built = true;

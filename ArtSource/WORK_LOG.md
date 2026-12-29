@@ -9797,3 +9797,5 @@ Now, behind Testing Ground > HEIGHT SHADOWS (off): each picture pixel has a heig
 Second pass after the first Unity run (7503adf8: compiled, no errors; hard stair edges, speckled rock and column, Compose 5-13 ms): four rays per light and a filtered floor map for soft edges,
 only things 3 px higher than the pixel shade it, raised pixels sampled just south of their footprint, torch 16 px high, people cast in the shader (all URP casters off while on), sprite heights cached.
 Harness run; not yet run in Unity.
+Third pass (run f3128362: edges and speckles gone, but people's shadows mostly missing, a dark box behind a soldier, ray streaks, 154 ms first call): people keep URP's casters as before (the shader posts are gone),
+the person box only applies over raised things, six staggered rays, height pictures warmed on map load / when the switch is turned on. Harness run; not yet run in Unity.

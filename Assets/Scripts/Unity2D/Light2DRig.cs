@@ -140,7 +140,6 @@ namespace GameCore
             void Take(Light2D L, float height, bool mine)   // mine: a flashlight, always among the eight
             {
                 if (L == null || !L.gameObject.activeSelf) return;
-                L.shadowsEnabled = false;
                 var q = L.transform.position; var up = L.transform.up; float u = WorldArt.Px;
                 _shadowed.Add((mine ? -1f : (q - at).sqrMagnitude, new WorldArt.ShadowLight { X = q.x * u, Y = -q.y * u, H = height, Inner = L.pointLightInnerRadius * u, Outer = L.pointLightOuterRadius * u, Power = L.intensity,
                     DirX = up.x, DirY = -up.y, CosOuter = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightOuterAngle * 0.5f * Mathf.Deg2Rad), CosInner = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightInnerAngle * 0.5f * Mathf.Deg2Rad) }));
@@ -202,7 +201,7 @@ namespace GameCore
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
             EnsureRoot();
             if (!ReferenceEquals(_tilesRef, TerrainMap.Tiles)) { ClearCasters(); EnsureRoot(); _tilesRef = TerrainMap.Tiles; }
-            if (WorldArt.HeightShadows) { if (_chunks.Count > 0) { ClearCasters(); EnsureRoot(); } return; }   // height shadows take over: walls, props and people
+            if (WorldArt.HeightShadows) { if (_chunks.Count > 0) { ClearCasters(); EnsureRoot(); } return; }   // height shadows take over walls and props; people keep their casters (UnitCasters)
             int cx0 = Mathf.Max(0, (p.X - CasterReach) / Chunk), cx1 = Mathf.Min((TerrainMap.Width - 1) / Chunk, (p.X + CasterReach) / Chunk);
             int cy0 = Mathf.Max(0, (p.Y - CasterReach) / Chunk), cy1 = Mathf.Min((TerrainMap.Height - 1) / Chunk, (p.Y + CasterReach) / Chunk);
             bool added = false;
@@ -289,7 +288,7 @@ namespace GameCore
                 while (_unitCasters.Count <= n) _unitCasters.Add(MakeCaster(_casterRoot, Vector3.zero, Vector3.one, true));   // people are capsules (SHADOW_FEASIBILITY (c))
                 var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
             }
-            if (Lighting2D.Shadows && _casterRoot != null && !WorldArt.HeightShadows)
+            if (Lighting2D.Shadows && _casterRoot != null)
             {
                 for (int i = 0; i < Player.All.Count; i++) { var pl = Player.All[i]; if (pl != null && pl.Hp > 0) Put(PlayerWorld(pl)); }
                 int cap = n + 14;

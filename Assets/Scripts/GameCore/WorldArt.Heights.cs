@@ -1,6 +1,6 @@
 // 2026-12-29 (Yan: "have a look onto having real shadows react to the 3d stuff too"): HEIGHT SHADOWS, a test behind a Testing Ground switch. Every standing picture says how high each of its
 // pixels is (the Blender skin from its models: ArtSource/blender/heights.py; other art counts as an upright cut-out on its foot row). From that, two maps of the view: the floor seen from
-// above (how high the thing standing there is) and the picture itself (how high each drawn pixel is). The shader (Resources/Shaders/AgoraHeightShadow; soft edges from four rays a light, people as round posts) walks from each pixel to each light over
+// above (how high the thing standing there is) and the picture itself (how high each drawn pixel is). The shader (Resources/Shaders/AgoraHeightShadow; soft edges from six rays a light; people keep URP's flat casters) walks from each pixel to each light over
 // the first map. Sees() below is the same walk, for the harness. View only: each machine builds it from its own map, so co-op has nothing to sync.
 using System.Collections.Generic;
 using UnityEngine;
@@ -47,6 +47,12 @@ namespace GameCore
                 for (int x = 0; x < s.MW; x++)
                     zs[y * s.MW + x] = AtM(s, x, y).a < 128 ? Clear : high != null ? (byte)System.Math.Min(254, (int)AtM(high, x, y).r) : (byte)System.Math.Min(cap, System.Math.Max(0, foot - y));
             return _heights[s] = zs;
+        }
+
+        /// <summary>Reads the height pictures of everything standing on the map at once (the atlas alone took 150 ms), while nobody is looking: a map load, or the Testing Ground's menu.</summary>
+        public static void WarmHeights(IEnumerable<Standing> all)
+        {
+            foreach (var st in all) if (st.Spr != null && !st.Spr.Name.StartsWith("o:", System.StringComparison.Ordinal)) Heights(st.Spr, out _);
         }
 
         private static readonly List<Standing> _highSort = new List<Standing>();

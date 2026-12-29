@@ -1,6 +1,6 @@
 // Draws the height shadows (WorldArt.Heights.cs) over the lit world as one quad that darkens: it keeps the part of each pixel's light that really reaches it. Light2DRig lists the lights.
 // Off unless the Testing Ground switch is on and URP lights run (Lighting Medium or High).
-// shortcut: a person is a box round their feet (to receive) and a round post (to cast); give units their own height maps if it shows.
+// People cast URP's own shadows (Light2DRig.UnitCasters). shortcut: against a raised thing a person is a box round their feet; give units their own height maps if it shows.
 using UnityEngine;
 
 namespace GameCore
