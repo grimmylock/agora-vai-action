@@ -10075,3 +10075,7 @@ Yan: "The walks are good, keep them. Camera: 30 degrees, smooth edges. The runs 
 - The skull faces where the Gaunt is going, which in a chase is at the player; the pictures cannot turn it apart from the body.
 - Memory with the switch on: 29 MB the Prowler (with version B), 113 MB the Gaunt.
 - Not run in Unity.
+
+### The Prowler's run gets legs that open, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "crawl and walk are okay, run is still bad", with two animated wolves as references (studied only, not in the repo). The Gaunt and both walks are untouched. The trot (A) and the gallop (B, Testing Ground) have a new leg action and longer steps: see `maps/renders/mutants3d/LOG.md`. Speed is still 2.4 tiles a second. Worst planted foot of the trot, by the game's code: 0.031 tile in a straight line, 0.032 on a friend's screen and while it goes over from the walk, 0.078 on a curve of 6 tiles radius. The gallop has no change of its own from the walk: it switches at the end of a step. Not run in Unity.

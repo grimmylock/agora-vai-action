@@ -64,6 +64,13 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 - The two wolves Yan sent were only looked at and measured (in the trot diagonal feet land together, each is down 40 to 45 % of the cycle, the head stays within 2 % of the body's length); nothing of them is in the models or the repo.
 - `compare.py ... runs` makes the GIF: before beside now, and the moment they spot you.
 
+**The Prowler's run, new legs, 2026-12-29.** Yan: "crawl and walk are okay, run is still bad. Here are 2 references" (two animated wolves: watched and measured, nothing taken from them).
+
+- What was wrong, seen as stick figures beside the wolves': our legs never opened. Crouched body, short steps, crumpled legs in both the trot and the gallop, and in the gallop the back folded like a hinge (54 degrees; the wolves 15 and 29).
+- Now, in both: the front leg lands almost straight, well ahead; the hind leg pushes off almost straight behind; in the air the paw folds up and trails. The body stands higher than in the first trot. `Dog.bones`, the block under `if S:`.
+- **A, the trot:** 1.29 tiles a cycle sideways (0.54 s; it was 0.42), 0.99 up and down (0.41 s). **B, the gallop:** 1.88 tiles sideways (0.78 s), the spine bends about half as much.
+- Longest step the legs take: 19 to 20 units (0.6 tile). Girth: front wrist 16 % in the trot, 19 % in the gallop (the rule is 15 %).
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).
