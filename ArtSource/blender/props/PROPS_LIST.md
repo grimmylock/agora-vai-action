@@ -88,13 +88,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | cabinet | 66 / 10 | 6 | cabinet, cabinet_fe, cabinet_fn, cabinet_fw | Furniture |
-| [ ] | wardrobe | 74 / 17 | 5 | wardrobe, wardrobe2_e, wardrobe2_n, wardrobe2_s, wardrobe2_w | Furniture |
-| [ ] | bookshelf | 50 / 13 | 1 | bookshelf | Furniture |
-| [ ] | goodsshelf | 253 / 30 | 3 | goodsshelf, goodsshelf_e, goodsshelf_w | Furniture |
-| [ ] | bottleshelf | 29 / 12 | 3 | bottleshelf, bottleshelf_e, bottleshelf_w | Furniture |
-| [ ] | boxstack | 189 / 32 | 1 | boxstack | Furniture |
-| [ ] | nightstand | 63 / 17 | 1 | nightstand | Furniture |
+| [x] | cabinet | 66 / 10 | 6 | cabinet, cabinet_fe, cabinet_fn, cabinet_fw | Furniture |
+| [x] | wardrobe | 74 / 17 | 5 | wardrobe, wardrobe2_e, wardrobe2_n, wardrobe2_s, wardrobe2_w | Furniture |
+| [x] | bookshelf | 50 / 13 | 1 | bookshelf | Furniture |
+| [x] | goodsshelf | 253 / 30 | 3 | goodsshelf, goodsshelf_e, goodsshelf_w | Furniture |
+| [x] | bottleshelf | 29 / 12 | 3 | bottleshelf, bottleshelf_e, bottleshelf_w | Furniture |
+| [x] | boxstack | 189 / 32 | 1 | boxstack | Furniture |
+| [x] | nightstand | 63 / 17 | 1 | nightstand | Furniture |
 
 ## Batch 8. Kitchen and bathroom
 

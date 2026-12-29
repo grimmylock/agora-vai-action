@@ -9874,3 +9874,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 5, seats and tables** (pictures only): 13 pictures, 13 keep, 0 fix, 0 redo. `maps/renders/props/batch_05.png`.
 
 - **Props batch 6, beds** (pictures only): 19 pictures, 16 keep, 3 fix, 0 redo. `maps/renders/props/batch_06.png`.
+
+- **Props batch 7, storage furniture** (pictures only): 20 pictures, 17 keep, 3 fix, 0 redo. `maps/renders/props/batch_07.png`.
