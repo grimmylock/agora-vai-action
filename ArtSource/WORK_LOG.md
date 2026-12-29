@@ -10092,6 +10092,17 @@ Yan: "The Prowler stays on clips. For the Gaunt, stop there: no extra clips ... 
 - **Drawing:** the 858 triangles flattened every frame, far ones first, like `LiveGun`, on Unity's own `Mesh2D-Lit-Default` with a normal at every corner, so lamps and flashlight shade it. (Read in URP's source: that shader takes the mesh's NORMAL; not seen running yet.) The outline is a soft strip along the silhouette. One 256 x 304 picture instead of 113 MB of them.
 - **View only.** It reads the drawn place, the prey and the strike. Nothing is sent but the host's switch (a bit in the looks byte).
 - **Checks (`LiveGauntChecks`):** no slip, no torn limb, no snap over a route of sharp turns, stops and speed changes; the crawl's order; skull and arm; the arm out in front at every hit; a fight in which posing it changes nothing, not even a die; a friend's screen from the snapshots alone; time and garbage.
-- **Not done:** screaming, climbing out of the ground and dying are still today's pictures, and it changes to them without a blend. On walls or over cover it knows nothing of heights.
+- **Not done:** on walls or over cover it knows nothing of heights.
 - Films: `ArtSource/mutants3d/live_show.py`. Not run in Unity.
 - Seen on the way, not changed: `LiveGun`'s meshes carry no normals. If the live guns look too dark under a lamp while the Blender props or the new mutants are on, that is why.
+
+### The live Gaunt made ready for Unity, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "Yes to live for the Gaunt. Keep the clips as a fallback for now." (Its switch is still off by default until it has been seen in Unity.) His four points:
+
+- **Strikes toward and away from the camera:** as it winds up the chest comes up, the striking arm goes wide with its elbow out to the side, the skull leans off it, the third arm keeps out of the way of a stab, and the standing limbs step apart. Same hit times. A check measures it from three sides: chest at least 0.09 tile higher, the wrist at least 0.22 tile from the middle of the skull on the screen at every hit.
+- **Standing:** trunk up, limbs set apart (`Body.Still`); low again as soon as it goes.
+- **Scream, climbing out, dying are posed live too** (`LiveGaunt.Scream`, `Climb`, `Fallen`), at today's times: a blend between the model and a picture of another look could not have hidden the change. The scream's arm snaps out as the call lands (1.2 s). Climbing out: hands first, then the body, nothing drawn below the ground. Dying: the arms go, it drops and lies, a little differently each time; the body stays (today's crumbles into bones). A body at rest is not worked out again.
+- **The skull lets go** of a player it has not seen for half a second (the game's own line of sight, checked 6 times a second on each machine), of one who is dead or down, and when it dies. The third arm folds with it.
+- Not run in Unity. From behind, standing tall, it looks a little more like a man than when it crawls.
+- Films: `LIVEGAUNT_HITS` / `LIVEGAUNT_MOVES` = file, `... only LiveGauntChecks`, then `live_show.py ... takes 0 3 1 4` / `solo`.

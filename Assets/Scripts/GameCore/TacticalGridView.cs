@@ -1003,7 +1003,7 @@ namespace GameCore
             bool down = _motion.Ragdolled(u);
             _motion.SyncStains(u, marker, !down);
             UnitShadow(marker, !down, u);
-            LiveGaunt.Show(u, marker, TileWorldSize);          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;

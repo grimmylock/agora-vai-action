@@ -1,6 +1,6 @@
 """The live Gaunt beside his clips, from what the game's own code draws (the harness writes it: LIVEGAUNT=<film.bin> ... only LiveGauntChecks): the live one's mesh triangle by triangle in its own order, one sample a pixel as on screen;
 the clips' pictures as the game picks and places them. 77 px a tile (1080p), real game speed.
-python3 live_show.py <film.bin> <floor.png, 32 px a tile> <out> sheet <from s> <to s> <step s> | gif | lit <s> [<s> ...]"""
+python3 live_show.py <film.bin> <floor.png, 32 px a tile> <out> sheet <from s> <to s> <step s> | gif | takes | solo | lit <s> [<s> ...]"""
 import sys, struct, math, os
 import numpy as np
 from functools import lru_cache
@@ -44,7 +44,9 @@ def table():
             elif q[0] != 'cycle': TABLE[q[0], int(q[1]), int(q[2])] = [float(x) for x in q[3:]]
     return TABLE
 def picture(im, nm, c, ox, oy, k=U):
-    clip, d, i, sx, sy, tilt = c; s, x, y, w, h, gx, gy = table()[clip, d, i]; out = []; x0, y0 = ox + sx * k, oy + sy * k
+    clip, d, i, sx, sy, tilt = c
+    if clip == 'none': return
+    s, x, y, w, h, gx, gy = table()[clip, d, i]; out = []; x0, y0 = ox + sx * k, oy + sy * k
     for suf, f in (('', 1), ('_n', 2)):
         S = sheet(f'{int(s)}{suf}'); H_ = S.height * f; q = S.crop([int(v / f) for v in (x, H_ - y - h, x + w, H_ - y)]).resize((int(w * k / TILE + .5), int(h * k / TILE + .5)), 2); px, py = gx * k / TILE, q.height - gy * k / TILE; big = Image.new('RGBA', (im.shape[1], im.shape[0])); big.paste(q, (round(x0 - px), round(y0 - py))); out.append(np.asarray(big.rotate(tilt, 2, center=(x0, y0 - GROUND * k)) if abs(tilt) > .3 else big).astype(np.float32))
         if nm is None: break
@@ -66,6 +68,7 @@ def scene(f, live, normals=False):
 def pair(f, t):
     o = Image.new('RGB', (floor.shape[1] * 2 + 8, floor.shape[0] + 28), (30, 30, 34)); D = ImageDraw.Draw(o)
     for a, (live, name) in enumerate(((True, 'LIVE: posed every frame'), (False, 'CLIPS: the pictures'))): x = a * (floor.shape[1] + 8); o.paste(Image.fromarray(scene(f, live).clip(0, 255).astype(np.uint8)), (x, 28)); D.text((x + 8, 4), name, fill=(240, 220, 150), font=F)
+    if TAKES: D.text((o.width - 330, 4), f['hit'] or 'standing', fill=(200, 200, 200), font=F); return o
     note = 'stab' if f['hit'] == 'stab' else 'swipe' if f['hit'] else 'strolling' if not f['hunts'] else 'driven, 4 tiles a second' if 7.2 < t < 9.6 else 'wounded leg, 1.8' if 10.6 < t < 12.4 else 'hunting, 3 tiles a second'; D.text((o.width - 330, 4), f'{t:4.1f} s   {note}', fill=(200, 200, 200), font=F); return o
 def lamp(im, nm, x, y, reach, power, col, high=4 * U):
     """One of the game's 2D lights as Unity shades with normal maps: how squarely the skin faces it (Light2DRig: the lamp stands 4 tiles in front of the picture)."""
@@ -74,7 +77,10 @@ def night(f, live):
     im, nm = scene(f, live, True); light = np.array((.10 * .62, .10 * .70, .10)) + lamp(im, nm, f['p'][0] * U, f['p'][1] * U, 6.5 * U, 1.35, (1, .96, .85), 1.2 * U) + lamp(im, nm, 1.2 * U, 1.8 * U, 4 * U, .9, (1, .72, .45), 1.2 * U); return (im * light).clip(0, 255)
 def init(a, b):
     global floor, FILM; floor = ground(b); FILM = film(a)
+TAKES = False
 def frame_(n): return pair(FILM[n], n * DT)
+def take_(n): global TAKES; TAKES = True; return pair(FILM[n], 0)
+def solo_(n): f = FILM[n]; im = Image.fromarray(scene(f, True).clip(0, 255).astype(np.uint8)); ImageDraw.Draw(im).text((8, 6), 'LIVE: ' + f['hit'], fill=(240, 220, 150), font=F); return im
 if __name__ == '__main__':
     A, B, OUT, MODE, *R = sys.argv[1:]; init(A, B)
     if MODE == 'sheet':
@@ -88,7 +94,7 @@ if __name__ == '__main__':
         for r, t in enumerate(R):
             for a, live in enumerate((True, False)): im = Image.fromarray(night(FILM[round(float(t) / DT)], live).astype(np.uint8)); ImageDraw.Draw(im).text((8, 6), 'LIVE' if live else 'CLIPS', fill=(240, 220, 150), font=F); o.paste(im, (a * (floor.shape[1] + 8), r * (floor.shape[0] + 8)))
         o.save(OUT)
-    elif MODE == 'gif':
-        N = range(0, len(FILM), 2)
-        with Pool(4, init, (A, B)) as P: S = P.map(frame_, N, 20)
+    elif MODE in ('gif', 'takes', 'solo'):
+        N = [n for q in R for n in range(int(q) * 160, int(q) * 160 + 160, 2)] or range(0, len(FILM), 2)          # takes 0 1 2 = the stab toward, away, sideways; 3 4 5 = the swipe
+        with Pool(4, init, (A, B)) as P: S = P.map(dict(gif=frame_, takes=take_, solo=solo_)[MODE], N, 20)
         pal = S[len(S) // 2].quantize(256, method=0, kmeans=1); q = [s.quantize(palette=pal, dither=0) for s in S]; q[0].save(OUT, save_all=True, append_images=q[1:], duration=40, loop=0); print(S[0].size, len(S), os.path.getsize(OUT) // 1000, 'kB')
