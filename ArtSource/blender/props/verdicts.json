@@ -227,8 +227,8 @@
    "the sheet thrown back"
   ],
   "stash_safe": [
-   "fix",
-   "the dial still reads as a small grey blob"
+   "keep",
+   "thick door, a pale dial, a lever"
   ],
   "stash_safe_open": [
    "keep",
@@ -796,5 +796,425 @@
    "ribbed sheet, hoops, ladder, hatch"
   ],
   "_note": "the silo may be a building (see QUESTIONS)"
+ },
+ "13": {
+  "campfire": [
+   "keep",
+   "ring of stones, sticks, embers, flame"
+  ],
+  "antenna": [
+   "keep",
+   "lattice mast, dish, red lamp"
+  ],
+  "fountain": [
+   "keep",
+   "cut stone, five states: water, dry and broken, pipe and tyre, leaves, overgrown"
+  ],
+  "trough": [
+   "keep",
+   "planks, water, iron straps"
+  ],
+  "dryingrack": [
+   "keep",
+   "fish by the tail on two poles"
+  ],
+  "netrack": [
+   "keep",
+   "a real net with floats"
+  ],
+  "crabpots": [
+   "fix",
+   "reads as crates more than pots"
+  ],
+  "_note": "the campfire is one frame, as today"
+ },
+ "14": {
+  "fishcrates": [
+   "keep",
+   "tub and two crates of fish"
+  ],
+  "cleantable": [
+   "keep",
+   "fish, knife, basin, rope"
+  ],
+  "jerrycan": [
+   "keep",
+   "pressed X, three handles"
+  ],
+  "barrel": [
+   "keep",
+   "red, ochre band, warning mark: still says 'explodes'"
+  ],
+  "doghouse": [
+   "keep",
+   "plank walls, pitched roof, bowl"
+  ],
+  "rowboat": [
+   "keep",
+   "clinker planks, thwarts, oars"
+  ],
+  "fuelpump": [
+   "keep",
+   "lamp, dial, hose"
+  ],
+  "dumpster": [
+   "keep",
+   "open and shut, rust"
+  ]
+ },
+ "15": {
+  "flatcar": [
+   "keep",
+   "bogies, buffers, four loads"
+  ],
+  "container": [
+   "keep",
+   "ribbed sides, corner posts, rust"
+  ],
+  "truckstopsign": [
+   "keep",
+   "DINER and a cup"
+  ],
+  "stationsign": [
+   "keep",
+   "drop sign and price board, no brand"
+  ],
+  "storesign": [
+   "keep",
+   "hanging board, STORE added"
+  ],
+  "storepost": [
+   "keep",
+   "same words as today"
+  ],
+  "busstop": [
+   "keep",
+   "broken eave, bench, timetable"
+  ],
+  "canopy": [
+   "fix",
+   "a very big flat roof: the stains are still busy"
+  ],
+  "_note": "`container` and `storesign` have no placement today but the code knows them"
+ },
+ "16": {
+  "labbench": [
+   "keep",
+   "vials, microscope, paper"
+  ],
+  "labtable": [
+   "keep",
+   "instruments; one with blood"
+  ],
+  "labswitch": [
+   "keep",
+   "dial, lamps, red lever"
+  ],
+  "microscope": [
+   "keep",
+   "on its table"
+  ],
+  "centrifuge": [
+   "keep",
+   "lid up on a ring of tubes"
+  ],
+  "terminal": [
+   "keep",
+   "green text, keys, a unit beside it"
+  ],
+  "console": [
+   "keep",
+   "two scopes over keys"
+  ],
+  "console_fn": [
+   "keep",
+   "vents and cables behind"
+  ],
+  "fridge_lab": [
+   "keep",
+   "racks of lit vials"
+  ],
+  "vatsmall": [
+   "fix",
+   "the broken glass still reads as a rim more than as shards"
+  ]
+ },
+ "17": {
+  "gurney": [
+   "keep",
+   "askew, stained sheet"
+  ],
+  "ivstand": [
+   "keep",
+   "bag and drip"
+  ],
+  "wheelchair": [
+   "fix",
+   "wheels too thin, reads slowly"
+  ],
+  "bodybag": [
+   "fix",
+   "a soft dark shape: the zip hardly shows"
+  ],
+  "medcabinet": [
+   "keep",
+   "white steel, bottles, a red cross"
+  ],
+  "standmirror": [
+   "keep",
+   "cracked glass"
+  ],
+  "fittingbooth": [
+   "keep",
+   "curtain on a brass rail"
+  ],
+  "_note": "`fittingbooth` has no placement today but the code knows it"
+ },
+ "18": {
+  "pew_l": [
+   "keep",
+   "joins"
+  ],
+  "pew_m": [
+   "keep",
+   "joins"
+  ],
+  "pew_r": [
+   "keep",
+   "joins"
+  ],
+  "altar": [
+   "keep",
+   "cloth, cross, candles"
+  ],
+  "candelabra": [
+   "keep",
+   "five arms"
+  ],
+  "font": [
+   "keep",
+   "eight-sided foot, water"
+  ],
+  "confessional": [
+   "keep",
+   "lattice, half-drawn curtain"
+  ],
+  "tomb": [
+   "fix",
+   "the cross on the lid hardly shows"
+  ],
+  "column": [
+   "keep",
+   "fluted shaft, base and capital"
+  ],
+  "pillar": [
+   "keep",
+   "redone: round and square, stumps and leaning ones as today; not Taken's builder"
+  ]
+ },
+ "19": {
+  "irongate": [
+   "keep",
+   "bars, brass lock"
+  ],
+  "irongate_on": [
+   "fix",
+   "the open leaf is seen almost edge on"
+  ],
+  "portcullis_a": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_b": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_c": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_a_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "portcullis_b_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "portcullis_c_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "lever_a": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_b": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_c": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_a_on": [
+   "keep",
+   "thrown right"
+  ],
+  "lever_b_on": [
+   "keep",
+   "thrown right"
+  ],
+  "lever_c_on": [
+   "keep",
+   "thrown right"
+  ],
+  "sealslab": [
+   "keep",
+   "locking ring in a stone frame"
+  ],
+  "sealslab_on": [
+   "keep",
+   "slid aside, green lamp"
+  ],
+  "hatch": [
+   "keep",
+   "five ways down: leaves, manhole, planks, grate, wheel"
+  ],
+  "culvert": [
+   "keep",
+   "five mouths, as today"
+  ],
+  "liftdoors": [
+   "keep",
+   "shut, call button"
+  ],
+  "liftshaft": [
+   "keep",
+   "forced doors, cables in the dark"
+  ],
+  "_note": "open and shut states keep the same foot and size"
+ },
+ "20": {
+  "odesk": [
+   "keep",
+   "mahogany, two stacks of drawers"
+  ],
+  "odesk_fn": [
+   "keep",
+   "panelled back"
+  ],
+  "ochair": [
+   "fix",
+   "dark on dark, a little too tall"
+  ],
+  "ochair_fn": [
+   "fix",
+   "the back is one dark shape"
+  ],
+  "ofile": [
+   "keep",
+   "four drawers"
+  ],
+  "ofile_fn": [
+   "fix",
+   "plain back"
+  ],
+  "opc": [
+   "keep",
+   "screen, keys, paper, mug"
+  ],
+  "opc_fn": [
+   "keep",
+   "vents and a cable"
+  ],
+  "oshelf": [
+   "keep",
+   "five rows of books"
+  ],
+  "oshelf_fn": [
+   "fix",
+   "plain back"
+  ],
+  "osofa": [
+   "keep",
+   "the approved leather sofa; taller than today's low one"
+  ],
+  "osofa_fn": [
+   "keep",
+   "from behind"
+  ],
+  "ocooler": [
+   "keep",
+   "bottle, two taps"
+  ],
+  "ocooler_fn": [
+   "keep",
+   "from behind"
+  ],
+  "oplant": [
+   "keep",
+   "clay pot, long leaves"
+  ],
+  "oplant_fn": [
+   "keep",
+   "the other way round"
+  ],
+  "_note": "`_fn` pictures are real backs here; today's `_fn` drawings mostly show the front again"
+ },
+ "21": {
+  "watchtower": [
+   "fix",
+   "good solid timber, but the roof covers more of the hut than today's and it is shorter"
+  ],
+  "tower_conc": [
+   "keep",
+   "legs, stair, slit"
+  ],
+  "tower_conc_open": [
+   "keep",
+   "shutters down, the gun showing; no model of anything"
+  ],
+  "tower_ruin": [
+   "keep",
+   "a stump of the room over slabs and bars"
+  ],
+  "outhouse": [
+   "fix",
+   "the moon in the door hardly shows"
+  ],
+  "forge": [
+   "keep",
+   "fire, hood, anvil, tools, tub"
+  ],
+  "scrapthrone": [
+   "keep",
+   "tyre, wheel, headlamps, red seat"
+  ],
+  "carlift": [
+   "keep",
+   "a wreck up on two posts"
+  ],
+  "lamp": [
+   "keep",
+   "three lamps, dead as today"
+  ],
+  "stairs": [
+   "keep",
+   "steps between two walls"
+  ],
+  "escalator": [
+   "keep",
+   "treads and black handrails"
+  ],
+  "escalatorlong": [
+   "fix",
+   "does not narrow with distance as today's does: right for our camera, plainer"
+  ],
+  "escalatorseg": [
+   "keep",
+   "the same, short"
+  ],
+  "_note": "towers, outhouse and silo may be buildings (see QUESTIONS); escalators and stairs run away from you"
  }
 }
