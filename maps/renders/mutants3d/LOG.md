@@ -45,13 +45,24 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 - To rebuild: `body.py`, `FLAT=1 paint.py`, `export_game.py`. `show_game.py` draws `attacks_in_game_light.gif` from the exported files, lit by their normals offline.
 - Code: `Assets/Scripts/GameCore/LiveMutants.cs`.
 
-**Feet, camera and edges, 2026-12-29.** Yan: "Fix how the little Gaunt and the Pallid Prowler move and sit in the scene first." `cameras_and_edges.png`: 14, 30 and 42 degrees, smooth edges above, hard edges at the player's pixel size below, on the scrapyard's floor with its Blender crate. Waiting for his pick; the game has 30 degrees, smooth, meanwhile.
+**Feet, camera and edges, 2026-12-29.** Yan: "Fix how the little Gaunt and the Pallid Prowler move and sit in the scene first." `cameras_and_edges.png`: 14, 30 and 42 degrees, smooth edges above, hard edges at the player's pixel size below, on the scrapyard's floor with its Blender crate. He picked 30 degrees, smooth.
 
 - `gaits.py`: a walk (0.66 tiles a cycle for the Prowler, 0.91 for the Gaunt) and a gallop (1.61 and 2.32), sixteen pictures each; the gallop has all four off the ground 40 % of the time.
 - The floor is drawn from straight above, a body from `EL` degrees up, so a step away from you is shortened by sin(EL). `render.heading` turns the body until its feet travel along its path on the map and says how many tiles that cycle covers; going up or down the legs therefore step faster (twice at 30 degrees, 1.5 times at 42, 4 times at 14).
 - `feet.py <camera> 16 <prowler body.npz> <gaunt body.npz>` measures the drift. Every planted foot, 32 directions, all three cameras, real speed: 0.032 tile at most.
 - `compare.py` makes the picture and the GIFs (real speed only). `show.py` and the old walk GIFs, whose feet slid, are gone.
 - Known: seen from behind the Gaunt's long body stands up in the picture and looks a bit like a man, more so the higher the camera. In the gallop's most stretched pictures the Prowler's front legs thin by up to 18 % at a joint (the rule was 15 %).
+
+**The chase, second version, 2026-12-29.** Yan: "Camera: 30 degrees, smooth edges. The runs are not right: both are a dog's gallop. Replace them." The walks are approved.
+
+- **Gaunt, the crawl:** the walk's order, one limb after another, one or two always on the ground; trunk 8.5 units lower and level, elbows and knees out to the sides, the skull still while the shoulders roll. Two tiles a cycle sideways (0.67 s), 1.6 up and down (0.53 s). Within 6.5 tiles of its prey the third arm opens (`open`, half a cycle) and stays out (`near`).
+- **Prowler, the stalking trot:** diagonal legs together, head low and still, the spine bending a little from side to side. 1.0 tile a cycle sideways (0.42 s), 0.97 up and down (0.41 s). The gallop is version B: Testing Ground > Mutants.
+- **`start`**, one cycle, takes them from the walk to the chase: the standing feet keep their place while the body speeds up.
+- Going up or down the screen a step shows at half its length, so there they take longer steps with less time on the ground (`Gait.far`).
+- Longest steps the legs can take without stretching: Gaunt 54 units (1.7 tiles; it uses 28 to 32), Prowler 20 (0.6 tile; it uses 14 to 19.5).
+- Known: skin girth in the most bent pictures: the Prowler's thigh 16 %, the Gaunt's third upper arm 17 % when it reaches out (the rule is 15 %).
+- The two wolves Yan sent were only looked at and measured (in the trot diagonal feet land together, each is down 40 to 45 % of the cycle, the head stays within 2 % of the body's length); nothing of them is in the models or the repo.
+- `compare.py ... runs` makes the GIF: before beside now, and the moment they spot you.
 
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 

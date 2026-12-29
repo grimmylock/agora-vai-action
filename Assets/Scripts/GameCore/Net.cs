@@ -414,7 +414,7 @@ namespace GameCore
         {
             if (Mode != Role.Client || Player.Current == null) return;
             var s = DecodeSnapshot(data);
-            bool skin = s.Blender != WorldArt.Blender; WorldArt.Blender = s.Blender; LiveMutants.On = s.Live;   // the host's look: a friend sees the same version
+            bool skin = s.Blender != WorldArt.Blender; WorldArt.Blender = s.Blender; LiveMutants.On = s.Live; LiveMutants.Gallop = s.Gallop;   // the host's look: a friend sees the same version
             if (!string.IsNullOrEmpty(s.Map) && (s.Map != TerrainMap.ZoneId || skin)) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
             HostCharacter = s.Host;
             if (GuestId != null && Mark(GuestId) == s.Host) { GuestId = null; GameLog.Write("Co-op: that character is the host's own, so nothing is saved here."); }
@@ -483,12 +483,12 @@ namespace GameCore
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
             public byte Act, ActT, ActDeg; public bool Sneak;   // Rt.ActOf: what the hands do, how far (/255), which way (0 = where he aims, else 1.4 degree steps); crouched
             public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, RollLeft, DiveX, DiveY; public Own Own; }   // RT 7z: where they aim, the dive's moment
-        public class Snapshot { public string Map; public float Hour; public byte Weather; public bool Blender, Live; public uint Host; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
+        public class Snapshot { public string Map; public float Hour; public byte Weather; public bool Blender, Live, Gallop; public uint Host; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
 
         public static byte[] EncodeSnapshot()
         {
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
-            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast)); w.Write((byte)((WorldArt.Blender ? 1 : 0) | (LiveMutants.On ? 2 : 0)));   // the host's looks, a bit each
+            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast)); w.Write((byte)((WorldArt.Blender ? 1 : 0) | (LiveMutants.On ? 2 : 0) | (LiveMutants.Gallop ? 4 : 0)));   // the host's looks, a bit each
             w.Write(Mark(SaveSystem.CharacterId)); w.Write((byte)Player.All.Count);
             foreach (var p in Player.All)
             {
@@ -512,7 +512,7 @@ namespace GameCore
         {
             using var r = new BinaryReader(new MemoryStream(data));
             var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte() };
-            { byte looks = r.ReadByte(); s.Blender = (looks & 1) != 0; s.Live = (looks & 2) != 0; } s.Host = r.ReadUInt32();
+            { byte looks = r.ReadByte(); s.Blender = (looks & 1) != 0; s.Live = (looks & 2) != 0; s.Gallop = (looks & 4) != 0; } s.Host = r.ReadUInt32();
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
             {

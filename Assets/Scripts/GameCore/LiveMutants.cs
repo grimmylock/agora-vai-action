@@ -18,10 +18,25 @@ namespace GameCore
         public const float Ground = 0.44f;
         /// <summary>One line of the table export_game.py writes: a picture's place on its sheet, and where the ground under the body is, in pixels from its lower left corner.</summary>
         public struct Pic { public string Clip; public int Dir, Index, Sheet, X, Y, W, H; public float Gx, Gy; }
-        sealed class Art { public readonly Dictionary<string, Sprite[]> Clips = new Dictionary<string, Sprite[]>(); public Gait Walk, Run; }   // one direction after another, each with all its pictures
-        /// <summary>A gait: how many pictures, and the tiles one cycle covers in each of the sixteen directions (the camera shortens a step that goes up or down the screen), and in which pictures no foot is on the ground.</summary>
-        public sealed class Gait { public int Pictures; public float[] Tiles; public bool[] Air; public bool Flies; }
-        static Gait GaitOf(string name, bool runs) => Ready.TryGetValue(name, out var a) ? runs ? a.Run : a.Walk : null;
+        sealed class Art { public readonly Dictionary<string, Sprite[]> Clips = new Dictionary<string, Sprite[]>(); public Gait Walk, Start, Run, Open, Near, B; }   // one direction after another, each with all its pictures
+        /// <summary>A gait: how many pictures, and the tiles one cycle covers in each of the sixteen directions (the camera shortens a step that goes up or down the screen), and in which pictures it may turn.</summary>
+        public sealed class Gait { public int Pictures; public float[] Tiles; public bool[] Turn; public bool Holds; }
+        /// <summary>How it goes now. A calm one walks. When it spots you it goes over to its chase in one cycle (Start), then keeps it up; a Gaunt that has come close opens its third arm (Open, half a cycle) and keeps it out (Near).</summary>
+        enum Way : byte { Walk, Start, Run, Open, Near }
+        static readonly string[] ClipOf = { "walk", "start", "run", "open", "near" };
+        /// <summary>Version B of the Prowler's chase: the gallop. The host's choice, off in every new game.</summary>
+        public static bool Gallop;
+        /// <summary>How close its prey must be, in tiles, for the Gaunt to open its third arm.</summary>
+        public const float ArmAt = 6.5f;
+        static Gait GaitOf(string name, Way w) { if (!Ready.TryGetValue(name, out var a)) return null; switch (w) { case Way.Walk: return a.Walk; case Way.Start: return a.Start; case Way.Run: return Gallop && a.B != null ? a.B : a.Run; case Way.Open: return a.Open; default: return a.Near; } }
+        /// <summary>How it goes on when a cycle is over (every way starts on the same foot, so nothing jumps).</summary>
+        static Way Next(Way w, Mutant m, string name, float x, float y)
+        {
+            if (!m.IsAggroed) return Way.Walk;
+            if (w == Way.Walk) return Gallop && GaitOf(name, Way.Run) != null && Ready[name].B != null ? Way.Run : Way.Start;
+            if (w == Way.Start) w = Way.Run;
+            return w == Way.Run && GaitOf(name, Way.Open) != null && Prey(m, x, y, out float px, out float py) && (px - x) * (px - x) + (py - y) * (py - y) < ArmAt * ArmAt ? Way.Open : w;
+        }
         static readonly string[] Names = { "Pallid Prowler", Gaunt.Name };
         static readonly Dictionary<string, Art> Ready = new Dictionary<string, Art>();
         static IEnumerator<int> _load; static bool _tried;
@@ -38,7 +53,7 @@ namespace GameCore
             {
                 var p = raw.Trim().Split(' '); if (p.Length < 3) continue;
                 if (p[0] == "tile") { tile = int.Parse(p[1], c); sheets = int.Parse(p[2], c); continue; }
-                if (p[0] == "cycle") { if (gaits != null) { var g = new Gait { Pictures = int.Parse(p[2], c), Tiles = new float[Directions] }; for (int i = 0; i < Directions; i++) g.Tiles[i] = float.Parse(p[3 + i], c); g.Air = new bool[g.Pictures]; for (int i = 0; i < g.Pictures; i++) if (p[3 + Directions][i] == '1') g.Air[i] = g.Flies = true; gaits[p[1]] = g; } continue; }
+                if (p[0] == "cycle") { if (gaits != null) { var g = new Gait { Pictures = int.Parse(p[2], c), Tiles = new float[Directions] }; for (int i = 0; i < Directions; i++) g.Tiles[i] = float.Parse(p[3 + i], c); g.Turn = new bool[g.Pictures]; for (int i = 0; i < g.Pictures; i++) if (p[3 + Directions][i] == '1') g.Turn[i] = g.Holds = true; gaits[p[1]] = g; } continue; }
                 list.Add(new Pic { Clip = p[0], Dir = int.Parse(p[1], c), Index = int.Parse(p[2], c), Sheet = int.Parse(p[3], c), X = int.Parse(p[4], c), Y = int.Parse(p[5], c), W = int.Parse(p[6], c), H = int.Parse(p[7], c), Gx = float.Parse(p[8], c), Gy = float.Parse(p[9], c) });
             }
             return list;
@@ -69,7 +84,7 @@ namespace GameCore
                 foreach (var q in pics)
                     art.Clips[q.Clip][q.Dir * count[q.Clip] + q.Index] = Sprite.Create(col[q.Sheet], new Rect(q.X, q.Y, q.W, q.H), new Vector2(q.Gx / q.W, (q.Gy + Ground * tile) / q.H), tile * scale, 0, SpriteMeshType.FullRect, Vector4.zero, false,
                         new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = nrm[q.Sheet] } });
-                gaits.TryGetValue("walk", out art.Walk); gaits.TryGetValue("run", out art.Run); Ready[name] = art; yield return 0;
+                gaits.TryGetValue("walk", out art.Walk); gaits.TryGetValue("start", out art.Start); gaits.TryGetValue("run", out art.Run); gaits.TryGetValue("open", out art.Open); gaits.TryGetValue("near", out art.Near); gaits.TryGetValue("gallop", out art.B); Ready[name] = art; yield return 0;
             }
         }
         static bool Read(string file, bool linear, out Texture2D tex)
@@ -81,11 +96,11 @@ namespace GameCore
 
         // ---- how it goes: worked out from where its body is drawn, frame by frame ----
         public const int Directions = 16;
-        /// <summary>How many directions a clip has: sixteen to walk, run and stand in, eight to strike in.</summary>
-        public static int Turns(string clip) => clip == "walk" || clip == "run" || clip == "stand" ? Directions : 8;
+        /// <summary>How many directions a clip has: sixteen to stand and go in, eight to strike in.</summary>
+        public static int Turns(string clip) => clip == "bite" || clip == "bite2" || clip == "spit" || clip == "stab" || clip == "swipe" ? 8 : Directions;
         /// <summary>The most a planted foot may slip while one picture is up, in tiles. A picture that covers more ground holds the body back to it for the rest (Shift), so the foot stays and the body goes in small steps.</summary>
         public const float Slip = 0.032f;
-        struct Face { public float X, Y, Vx, Vy, Cycle, Shift, Tilt, Lean, MovedAt; public int Dir; public bool Set, Drawn; }
+        struct Face { public float X, Y, Vx, Vy, Cycle, Shift, Tilt, Lean, MovedAt; public int Dir; public Way Way; public bool Set, Drawn; }
         static readonly Dictionary<Mutant, Face> Facing = new Dictionary<Mutant, Face>();
         /// <summary>The nearest of `turns` directions to one on the map (y down): 0 right, then counter-clockwise, a quarter of them is up (away). It keeps `was` until the direction is well past the border, so it does not flicker between two.</summary>
         public static int DirOf(float dx, float dy, int was, int turns = Directions)
@@ -101,13 +116,25 @@ namespace GameCore
             if (d > 0.8f) { f.Vx = f.Vy = 0f; f.MovedAt = -1f; }                                   // a teleport is no step
             else if (d > 1e-5f)
             {
+                if ((f.MovedAt < 0f || now - f.MovedAt >= 0.12f) && m.IsAggroed && Prey(m, x, y, out float hx, out float hy))          // a hunter sets off at its prey: a steadier first line than one step (a friend's first positions are rounded)
+                {
+                    hx -= x; hy -= y; float h = Mathf.Sqrt(hx * hx + hy * hy); f.Vx = f.Vy = 0f; if (h > 0.1f && (hx * dx + hy * dy) / (h * d) > 0.9f) { f.Vx = hx / h; f.Vy = hy / h; }
+                }
                 float v = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy); bool straight = v > 0.5f && (f.Vx * dx + f.Vy * dy) / (v * d) > 0.95f;          // a friend gets rounded positions: going straight they are evened out over more ground, or the feet tremble
                 float keep = Mathf.Exp(-d / (straight ? 0.5f : 0.10f)); f.Vx = f.Vx * keep + dx / d * (1f - keep); f.Vy = f.Vy * keep + dy / d * (1f - keep); bool going = f.MovedAt >= 0f && now - f.MovedAt < 0.12f; f.MovedAt = now;
-                float a = Mathf.Atan2(-f.Vy, f.Vx) * Mathf.Rad2Deg; var g = GaitOf(name, m.IsAggroed);
-                // running it turns in the air, as an animal does: with a foot down it keeps its line (unless it must go somewhere else altogether), or that foot would be swept over the ground
-                bool planted = going && g != null && g.Flies && !g.Air[Mathf.Min((int)(f.Cycle * g.Pictures), g.Pictures - 1)] && Mathf.Abs(Mathf.DeltaAngle(f.Dir * 360f / Directions + f.Lean, a)) < 45f;
+                float a = Mathf.Atan2(-f.Vy, f.Vx) * Mathf.Rad2Deg;
+                if (!going) { f.Cycle = 0f; f.Way = f.Way <= Way.Start || !m.IsAggroed ? Next(Way.Walk, m, name, x, y) : f.Way == Way.Open ? Way.Near : f.Way; }          // it sets off
+                var g = GaitOf(name, f.Way); bool turn = !going || g == null || !g.Holds;
+                if (g != null && going)
+                {
+                    int was = (int)(f.Cycle * g.Pictures); f.Cycle += d / g.Tiles[f.Dir]; int at = (int)(f.Cycle * g.Pictures);
+                    for (int i = was + 1; i <= at && !turn; i++) turn = g.Turn[i % g.Pictures];                       // (the picture that has just come up)
+                    if (f.Way == Way.Open && f.Cycle >= 0.5f) f.Way = Way.Near;
+                    if (f.Cycle >= 1f) { float over = (f.Cycle - 1f) * g.Tiles[f.Dir]; f.Way = Next(f.Way, m, name, x, y); g = GaitOf(name, f.Way); f.Cycle = g == null ? 0f : Mathf.Repeat(over / g.Tiles[f.Dir], 1f); }
+                }
+                // hunting it turns between its steps, when the fewest feet stand: otherwise it keeps its line (unless it must go somewhere else altogether), or those feet would be swept over the ground
+                bool planted = !turn && Mathf.Abs(Mathf.DeltaAngle(f.Dir * 360f / Directions + f.Lean, a)) < 45f;
                 if (!strike && !planted) { f.Dir = DirOf(f.Vx, f.Vy, f.Dir); f.Lean = Mathf.Clamp(Mathf.DeltaAngle(f.Dir * 360f / Directions, a), -15f, 15f); }   // Lean: the few degrees between this picture's direction and its own
-                if (g != null) f.Cycle = Mathf.Repeat(f.Cycle + d / g.Tiles[f.Dir], 1f);
             }
             moving = !strike && f.MovedAt >= 0f && now - f.MovedAt < 0.12f;
             if (!moving && (strike || m.IsAggroed) && Prey(m, x, y, out float px, out float py)) f.Dir = DirOf(px - x, py - y, f.Dir);
@@ -145,11 +172,12 @@ namespace GameCore
                 float ms = (now - start) * 1000f; clip = kind; Facing[m] = Go(m, name, true, now, out _); dir = ((Facing[m].Dir + 1) / 2) % 8;
                 index = a is ElderClips.ComboAnim ca ? ElderClips.CellAt(ca.Clip, ms) : MutantAttack.FrameIndexAt(a.Ms, ms); return true;
             }
-            var f = Go(m, name, false, now, out bool moving); dir = f.Dir; clip = "stand"; string gait = m.IsAggroed ? "run" : "walk";
-            if (moving && GaitOf(name, m.IsAggroed) is Gait g)
+            var f = Go(m, name, false, now, out bool moving); dir = f.Dir; clip = "stand";
+            if (moving && GaitOf(name, f.Way) is Gait g)
             {
-                clip = gait; float at = f.Cycle * g.Pictures, step = g.Tiles[dir] / g.Pictures; index = Mathf.Min((int)at, g.Pictures - 1);
-                f.Shift = Mathf.Max(0f, 1f - Slip / step) * (at - index - 0.5f) * step; f.Tilt = f.Lean;
+                clip = f.Way == Way.Run && Gallop && Ready[name].B == g ? "gallop" : ClipOf[(int)f.Way]; float at = f.Cycle * g.Pictures, step = g.Tiles[dir] / g.Pictures; index = Mathf.Min((int)at, g.Pictures - 1);
+                f.Shift = (at - index) * step - Mathf.Min(Slip, step) * (at - index - 0.5f);   // never more than half of Slip from where the foot belongs, whatever the length of a step
+                f.Tilt = f.Lean;
             }
             Facing[m] = f; return true;
         }

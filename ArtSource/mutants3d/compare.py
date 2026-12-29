@@ -1,5 +1,5 @@
 """Cameras and edges side by side, and the walk and run at real game speed, on a real map's floor at real size (1080p, 77 px a tile).
-python3 compare.py <floor.png, 32 px a tile> <prowler flat.npz> <gaunt flat.npz> <out dir> [still|gif <camera> <smooth|hard>]      pictures are picked and placed as LiveMutants.cs does it"""
+python3 compare.py <floor.png, 32 px a tile> <prowler flat.npz> <gaunt flat.npz> <out dir> [still | gif <camera> <smooth|hard> | runs]      pictures are picked and placed as LiveMutants.cs does it"""
 import sys, math, os
 import numpy as np
 from functools import lru_cache
@@ -10,6 +10,7 @@ from feet import HOLD
 import dog_walk, gaunt_walk
 FLOOR, DOG, GAUNT, OUT, MODE, *REST = sys.argv[1:]; F = ImageFont.load_default(17); MOD = dict(dog=(dog_walk, DOG), gaunt=(gaunt_walk, GAUNT)); DIRS = 16
 B = {}
+def gait_of(who, clip): m = MOD[who][0]; return m.OLD if clip == 'old' and who == 'gaunt' else m.GAITS['gallop' if clip == 'old' else clip]
 def body(who):
     if who not in B: m, p = MOD[who]; B[who] = m.Body(p); B[who].canvas = (190, 170, 60) if who == 'dog' else (330, 360, 130)
     return B[who]
@@ -20,7 +21,7 @@ def shade(b, i, still, yaw, el, tile):
     return pts
 @lru_cache(None)
 def pic(who, clip, i, d, el, edge):
-    b = body(who); b.gait = MOD[who][0].GAITS[clip if clip != 'stand' else 'walk']; still = clip == 'stand'; (yaw, _), _ = heading(d * 360 / DIRS, el); tile = U if edge == 'smooth' else 32; im, _ = shot(*frame(b, i, still), (yaw, el), None, tile)
+    b = body(who); (yaw, _), share = heading(d * 360 / DIRS, el); b.gait = gait_of(who, clip if clip != 'stand' else 'walk').along(share); still = clip == 'stand'; tile = U if edge == 'smooth' else 32; im, _ = shot(*frame(b, i, still), (yaw, el), None, tile)
     if edge == 'hard': im[..., 3] = np.where(im[..., 3] >= 128, 255, 0)          # the player's own pixels: 32 a tile, on or off
     s = Image.fromarray(im.round().astype(np.uint8), 'RGBA'); foot = int(b.canvas[2] * tile / 77 * 4) / 4 * U / tile
     if edge == 'hard': s = s.resize((round(s.width * U / 32), round(s.height * U / 32)), 0)
@@ -46,9 +47,37 @@ def moving(a):
     n, el, edge, clip = a; W, H = 14, 8.4; im = ground(8.6, 4.2, W, H); t = n / 50; draw = [('man', 0, 0, 0, 6.6, 4.6)]
     LINES = [('dog', 0, .4, 1.5, 6.2), ('dog', -90, 9.0, .8, 6.6), ('dog', 90, 10.4, 7.6, 6.0), ('dog', -30, .6, 3.0, 5.0), ('gaunt', 0, .6, 7.6, 7.4), ('gaunt', -90, 12.3, 1.9, 5.4)] if clip == 'run' else [('dog', 0, 1., 1.6, 2.6), ('dog', -90, 9.0, 1.2, 2.6), ('dog', 90, 10.4, 7.2, 2.6), ('dog', -30, 1.4, 3.4, 2.6), ('gaunt', 0, 2., 7.4, 2.6), ('gaunt', -90, 12.3, 3.2, 2.6)]
     for who, deg, x, y, far in LINES:
-        g = MOD[who][0].GAITS[clip]; go = t * (RUN[who] if clip == 'run' else CALM); go = go % far; d = round(deg / (360 / DIRS)) % DIRS * 360 / DIRS; cyc = g.tiles * heading(d, el)[1]; f = go / cyc * g.n; i = int(f) % g.n; step = cyc / g.n; back = max(0., 1 - HOLD / step) * (f - int(f) - .5) * step; r = math.radians(deg); draw.append((who, clip, i, deg, x + math.cos(r) * (go - back), y - math.sin(r) * (go - back)))
+        g = gait_of(who, clip); go = t * (RUN[who] if clip == 'run' else CALM); go = go % far; d = round(deg / (360 / DIRS)) % DIRS * 360 / DIRS; share = heading(d, el)[1]; cyc = g.along(share).tiles * share; f = go / cyc * g.n; i = int(f) % g.n; step = cyc / g.n; back = max(0., 1 - HOLD / step) * (f - int(f) - .5) * step; r = math.radians(deg); draw.append((who, clip, i, deg, x + math.cos(r) * (go - back), y - math.sin(r) * (go - back)))
     for q in sorted(draw, key=lambda q: q[5]): man(im, q[4] * U, q[5] * U) if q[0] == 'man' else put(im, *q[:4], el, edge, q[4] * U, q[5] * U)
     return im
+# ---- `runs`: the old chase beside the new one, and below them the moment it spots you (the state machine of LiveMutants.Go)
+def line(who, clip, deg, x, y, go):
+    g = gait_of(who, clip); d = round(deg / (360 / DIRS)) % DIRS * 360 / DIRS; share = heading(d, 30)[1]; cyc = g.along(share).tiles * share; f = go / cyc * g.n; i = int(f) % g.n; return place(who, clip, i, deg, x, y, go, cyc / g.n, f - int(f))
+def place(who, clip, i, deg, x, y, go, step, part): back = part * step - min(HOLD, step) * (part - .5); r = math.radians(deg); return who, clip, i, deg, x + math.cos(r) * (go - back), y - math.sin(r) * (go - back)
+SPOT, YOU = 1.6, 15.6
+@lru_cache(None)
+def hunt(who):
+    """It strolls, spots the player after SPOT seconds and goes for him: (clip, picture, tiles gone, tiles a picture, how far into it) for each frame."""
+    out = []; go = c = 0.; way = 'walk'; x0 = 1.3 if who == 'gaunt' else 1.6
+    for n in range(300):
+        g = gait_of(who, way); step = g.tiles / g.n; out.append((way if go < YOU - 1.4 - x0 else 'stand', int(c * g.n), go, step, c * g.n - int(c * g.n)))
+        if go >= YOU - 1.4 - x0: continue
+        d = (CALM if n < SPOT * 50 else RUN[who]) / 50; go += d; c += d / g.tiles
+        if way == 'open' and c >= .5: way = 'near'
+        if c >= 1: c -= 1; way = 'walk' if n < SPOT * 50 else 'start' if way == 'walk' else 'run' if way == 'start' else 'open' if way == 'run' and who == 'gaunt' and YOU - x0 - go < 6.5 else way
+    return out
+def runs(n):
+    W, H = 9, 8; o = Image.new('RGB', (round(W * 2 * U) + 6, round((H + 4.6) * U) + 56), (30, 30, 34)); D = ImageDraw.Draw(o); t = n / 50
+    for a, (clip, name) in enumerate((('old', 'BEFORE: the gallop'), ('run', 'NOW: the crawl (Gaunt, 3 tiles a second) and the stalking trot (Prowler, 2.4)'))):
+        im = ground(8.6, 4.2, W, H).copy(); im.paste(ground(20.6, 6.2, W, H), (0, 0)); draw = []
+        for who, deg, x, y, far in (('gaunt', 0, 1., 2.0, 4.6), ('dog', 0, .8, 3.0, 4.8), ('gaunt', -45, 1.1, 4.0, 4.2), ('dog', -45, 3.5, 4.0, 4.2), ('gaunt', -90, 7.0, 1.9, 5.6), ('dog', -90, 8.3, 1.2, 6.2)): draw.append(line(who, clip, deg, x, y, t * RUN[who] % far))
+        for q in sorted(draw, key=lambda q: q[5]): put(im, *q[:4], 30, 'smooth', q[4] * U, q[5] * U)
+        o.paste(im, (a * (round(W * U) + 6), 28)); D.text((a * (W * U + 6) + 8, 4), name, fill=(240, 220, 150), font=F)
+    im = ground(8.6, 7.6, 18.1, 4.6); man(im, YOU * U, 2.9 * U); d = ImageDraw.Draw(im); y0 = 28 + round(H * U)
+    for who, x0, y in (('dog', 1.6, 1.05), ('gaunt', 1.3, 4.0)):
+        clip, i, go, step, part = hunt(who)[n]; q = place(who, clip, i, 0, x0, y, go, step, part) if clip != 'stand' else (who, clip, 0, 0, x0 + go, y); put(im, *q[:4], 30, 'smooth', q[4] * U, q[5] * U)
+        if 0 <= t - SPOT < .8: d.text(((x0 + go) * U, (y - (2.15 if who == 'gaunt' else .85)) * U), '!', fill=(235, 40, 30), font=ImageFont.load_default(38), anchor='mm', stroke_width=3, stroke_fill=(20, 0, 0))
+    o.paste(im, (0, y0 + 28)); D.text((8, y0 + 4), 'IT SPOTS YOU: the walk turns into the chase in one cycle; close to you the Gaunt opens its third arm', fill=(240, 220, 150), font=F); return o
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     if MODE == 'still':
@@ -57,6 +86,9 @@ if __name__ == '__main__':
         w, h = S[0].size; o = Image.new('RGB', (w * 3 + 12, (h + 28) * 2), (30, 30, 34)); D = ImageDraw.Draw(o)
         for q, ((e, k), s) in enumerate(zip(jobs, S)): x, y = q % 3 * (w + 6), q // 3 * (h + 28); o.paste(s, (x, y + 28)); D.text((x + 8, y + 4), f'CAMERA {e} DEGREES, ' + ('smooth edges' if k == 'smooth' else "hard edges, the player's pixel size"), fill=(240, 220, 150), font=F)
         o.save(f'{OUT}/cameras.png'); print(o.size)
+    elif MODE == 'runs':
+        with Pool(4) as P: S = P.map(runs, range(300), 25)
+        S[100].save(f'{OUT}/runs.png'); pal = S[170].quantize(256, method=0, kmeans=1); q = [s.quantize(palette=pal, dither=0) for s in S]; q[0].save(f'{OUT}/runs.gif', save_all=True, append_images=q[1:], duration=20, loop=0); print(S[0].size, os.path.getsize(f'{OUT}/runs.gif') // 1000, 'kB')
     else:
         el, edge = float(REST[0]), REST[1]
         for clip, sec in (('run', 6), ('walk', 6)):

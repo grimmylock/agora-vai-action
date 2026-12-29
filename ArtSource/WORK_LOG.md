@@ -10063,3 +10063,15 @@ Yan: "At game speed the feet slide about 5x ... Make two clips each: a slow walk
 - The pictures are at 30 degrees with smooth edges until Yan picks (`maps/renders/mutants3d/cameras_and_edges.png`). Memory when on: 18 MB the Prowler, 61 MB the Gaunt (at 64 px a tile); hard edges at the player's pixels would take far less.
 - Study models from Yan were looked at only; nothing of them is in the repo.
 - Not run in Unity.
+
+### A crawl for the Gaunt, a trot for the Prowler, and the moment they spot you, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "The walks are good, keep them. Camera: 30 degrees, smooth edges. The runs are not right: both are a dog's gallop. Replace them." Gaunt: "no gallop and no leap. The chase is its own crawl made faster". Prowler: "a fast, low stalking trot ... Keep today's gallop as version B." "Get the speed from longer steps, not faster legs".
+
+- What they do and how far they step: `maps/renders/mutants3d/LOG.md`. Speeds, hit times and hit shapes are untouched.
+- `LiveMutants`: walk > start (one cycle) > run; the Gaunt then > open > near within 6.5 tiles of its prey (`ArmAt`). A way changes only when a cycle is over, so after spotting you it first finishes its step (at most 0.3 s). Worked out on each screen from the body's movement and `IsAggroed`, so nothing new is sent, except the host's choice of version B (one more bit in the looks byte).
+- They turn between steps: the Prowler when a pair is about to land, the Gaunt when only one hind foot stands.
+- **Measured with the game's code, worst planted foot, straight, 32 directions:** Prowler 0.031 tile, Gaunt 0.031; on a friend's screen 0.031 and 0.037; through the change from walk to chase 0.031 and 0.032. **On a curve of 6 tiles radius:** Prowler 0.056; Gaunt 0.35, one hind foot swept each time the picture changes direction (sixteen pictures round, 30 degree camera).
+- The skull faces where the Gaunt is going, which in a chase is at the player; the pictures cannot turn it apart from the body.
+- Memory with the switch on: 29 MB the Prowler (with version B), 113 MB the Gaunt.
+- Not run in Unity.

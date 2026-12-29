@@ -3,8 +3,11 @@ He stalks: chest low, front legs bent, head reaching forward, blades standing up
 python3 dog_walk.py <body.npz>      checks that the legs keep length and thickness"""
 import sys, math
 import numpy as np
-from gaits import Gait, GALLOP, smooth
-GAITS = dict(walk=Gait(16, .62, 13.0, dict(HL=0, FL=.75, HR=.5, FR=.25), (3.2, 2.8), 0.), run=Gait(16, .21, 10.8, GALLOP, (5.6, 2.2), 4.4, bob=1.5, pitch=.13, flex=.36))
+from gaits import Gait, Start, GALLOP, smooth
+GAITS = dict(walk=Gait(16, .62, 13.0, dict(HL=0, FL=.75, HR=.5, FR=.25), (3.2, 2.8), mid=(.6, 0)),
+             run=Gait(16, .4375, 14.0, dict(HL=0, FR=0, HR=.5, FL=.5), (2.6, 2.2), mid=(1.0, .8), chase=1, far=(19.5, .3125)),          # the chase: a low trot, diagonal legs together
+             gallop=Gait(16, .21, 10.8, GALLOP, (5.6, 2.2), 4.4, mid=(2.6, 3.4), bob=1.5, pitch=.13, flex=.36))                          # version B
+GAITS['start'] = Start(GAITS['walk'], GAITS['run'])
 LEGS = ('FR', 'FL', 'HR', 'HL')
 LOW, PITCH, HIP = -1.3, math.radians(-8), np.array((-9.0, 0, 15.0))          # how far he crouches, and how far the chest hangs below the hips
 angle = lambda q: math.atan2(q[2], q[0]); near0 = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
@@ -14,14 +17,19 @@ class Dog:
     gait = GAITS['walk']; act = None          # which way it goes; what the body does on top of standing (ATTACKS): forward, low, pitch, step (forefeet), head: hx, hz, hp (pitch), hr (roll), jaw (closes)
     neck = np.array((9.0, 0, 14.5)); yaw = math.radians(9); aside = -1.0
     def __init__(s, path): z = dict(np.load(path)); s.z = z; s.v, s.f, s.part, s.hinge = z['v'], z['f'], z['part'], z['hinge']; s.J = {k: z['J_' + k] for k in LEGS}; s.L = {k: [np.linalg.norm((j[i + 1] - j[i])[[0, 2]]) for i in range(3)] for k, j in s.J.items()}
-    def wave(s, k, i, a): return math.sin(math.tau * (k * i / s.gait.n - a)) * (.35 if s.gait.air else 1)
-    def trunk(s, p, i, still):
-        a = s.act or {}; g = s.gait; t = i / g.n; run = g.air and not still
+    def wave(s, k, i, a): return math.sin(math.tau * (k * s.gait.t(i) - a)) * (.35 if s.gait.air else 1)
+    def hunts(s, i, still): return 0. if still else s.gait.chase(s.gait.t(i))
+    def bend(s, x, i, still): return s.hunts(i, still) * 1.3 * s.wave(1, i, .0) * (((x + 1) / 9) ** 2 - .6)          # the trot bends the spine a little from side to side
+    def trunk(s, p, i, still, quiet=False):
+        a = s.act or {}; g = s.gait; t = g.t(i); run = g.air and not still; w = s.hunts(i, still); sway = 0 if still else 1 - w if quiet else 1
         if run: o = np.array((-1., 0, 17.5)); p = turn(p - o, g.flex(t) * smooth((-1 - p[..., 0]) / 9)) + o          # the spine bends behind the ribs
-        return turn(p - HIP, PITCH * (.45 if run else 1) + a.get('pitch', 0) + (g.pitch(t) if run else 0 if still else .012 * s.wave(2, i, .1))) + HIP + (a.get('fwd', 0), 0, LOW + a.get('low', 0) + (g.bob(t) if run else 0 if still else .30 * s.wave(2, i, .62)))
+        side = 0. if quiet or not w else np.clip(np.asarray(p)[..., 0], -10, 9)
+        q = turn(p - HIP, PITCH * (.45 if run else 1 - .55 * w) + a.get('pitch', 0) + (g.pitch(t) if run else .012 * sway * s.wave(2, i, .1))) + HIP + (a.get('fwd', 0), 0, LOW + a.get('low', 0) + (g.bob(t) if run else -1.4 * w + .30 * sway * s.wave(2, i, .62)))
+        if w and not quiet: q[..., 1] += s.bend(side, i, still)
+        return q
     def bones(s, k, i, still=False):
         """Where the joints of leg k are in frame i, and how far each bone has turned from rest: upper, lower, foot bone, paw."""
-        j = s.J[k]; fore = k[0] == 'F'; g = s.gait; run = g.air and not still; ahead, lift, st, u = (0., 0., True, .5) if still else g.foot(k, i / g.n); L1, L2, L3 = s.L[k]; mid = j[3][0] + ((2.6 if run else .6) if fore else 3.4 if run else 0); gx = mid + ahead; toe = np.array((1.9, 0, -j[3][2]))
+        j = s.J[k]; fore = k[0] == 'F'; g = s.gait; run = g.air and not still; w = s.hunts(i, still); m = .6 * fore if still else (g.A if w and w < 1 else g).mid[not fore] * (1 - w) + g.mid[not fore] * w; x, lift, st, u = (m, 0., True, .5) if still else g.foot(k, g.t(i)); ahead = x - m; L1, L2, L3 = s.L[k]; gx = j[3][0] + x; toe = np.array((1.9, 0, -j[3][2]))
         if st: load = math.sin(math.pi * u); phi = .30 - .75 * u if fore else .30 - .78 * u; paw = -.9 * max(0, (u - .72) / .28) ** 1.3
         else: b = math.sin(math.pi * u); load = 0; phi = (-.45 * (1 - u) + .30 * u - (.6 if fore else .35) * b) if fore else (-.48 * (1 - u) + .30 * u - .25 * b); paw = -.9 * (1 - u) ** 1.5 - .35 * b
         if fore and s.act: gx += s.act.get('step', 0)
@@ -30,26 +38,26 @@ class Dog:
         for g in np.linspace(0, 1.2, 49):                                 # lean the foot bone until the two upper bones reach it at their own length, the thigh or upper arm within a dog's range
             for q in (phi - g, phi + g):
                 c = d + np.array((-math.sin(q), 0, math.cos(q))) * L3; r = (c - a) * (1, 0, 1); M = np.linalg.norm(r)
-                if abs(L1 - L2) + .1 < M < (L1 + L2) * .985 and abs(near0(knee(c, r, M, a)[1] - angle(j[1] - j[0]))) < (.75 if fore else .72 if run else .55): best = (c, r, M); break
+                if abs(L1 - L2) + .1 < M < (L1 + L2) * .985 and abs(near0(knee(c, r, M, a)[1] - angle(j[1] - j[0]))) < (.75 if fore else .72 if run or w else .55): best = (c, r, M); break
             if best: break
-        if best is None and run and not st and not fore:
+        if best is None and (run or w) and not st and not fore:
             for q in np.linspace(phi, phi - 1.5, 60):          # hind leg gathered: the hock tips back until the knee stays under the hip
                 c = d + np.array((-math.sin(q), 0, math.cos(q))) * L3; r = (c - a) * (1, 0, 1); M = np.linalg.norm(r)
                 if abs(L1 - L2) + .1 < M < (L1 + L2) * .985 and near0(knee(c, r, M, a)[1] - angle(j[1] - j[0])) < .9: best = (c, r, M); break
-        if best is None and (s.act or run and not st): c = d + np.array((-math.sin(phi), 0, math.cos(phi))) * L3; r = (c - a) * (1, 0, 1); r *= min(1, (L1 + L2) * .985 / np.linalg.norm(r)); best = (a + r, r, np.linalg.norm(r)); d = a + r - np.array((-math.sin(phi), 0, math.cos(phi))) * L3; d[1] = j[3][1]          # in a lunge a foot may leave the ground
+        if best is None and (s.act or (run or w) and not st): c = d + np.array((-math.sin(phi), 0, math.cos(phi))) * L3; r = (c - a) * (1, 0, 1); r *= min(1, (L1 + L2) * .985 / np.linalg.norm(r)); best = (a + r, r, np.linalg.norm(r)); d = a + r - np.array((-math.sin(phi), 0, math.cos(phi))) * L3; d[1] = j[3][1]          # in a lunge a foot may leave the ground
         assert best, f'{k} cannot reach in frame {i}'
-        c, r, M = best; b = knee(c, r, M, a)[0]; new = np.array([a, b, c, d]); new[:, 1] = j[:, 1]; return new, [near0(angle(new[n + 1] - new[n]) - angle(j[n + 1] - j[n])) for n in range(3)] + [paw], np.array((go, 0, ride))
+        c, r, M = best; b = knee(c, r, M, a)[0]; new = np.array([a, b, c, d]); new[:, 1] = j[:, 1] + np.array((1, .55, .15, 0)) * s.bend(j[0][0], i, still); return new, [near0(angle(new[n + 1] - new[n]) - angle(j[n + 1] - j[n])) for n in range(3)] + [paw], np.array((go, 0, ride))
     def pose(s, i, still=False, v=None, part=None, hinge=None):
         """Corners in frame i of the walk (still: standing). Points of the skin can be given instead of corners."""
         v, part, hinge = (s.v, s.part, s.hinge) if v is None else (v, part, hinge); out = s.trunk(v, i, still); W = lambda k, a: 0 if still else s.wave(k, i, a)
         for n in np.unique(part):
             m = part == n
             if n in ('neck', 'head', 'jaw'):
-                w = .4 if n == 'neck' else 1; A = s.act or {}; c, sn = math.cos(s.yaw * w * (1 - A.get('aim', 0))), math.sin(s.yaw * w * (1 - A.get('aim', 0))); q_ = v[m]
+                w = .4 if n == 'neck' else 1; H_ = s.hunts(i, still); A = s.act or {}; c, sn = math.cos(s.yaw * w * (1 - A.get('aim', 0)) * (1 - H_)), math.sin(s.yaw * w * (1 - A.get('aim', 0)) * (1 - H_)); q_ = v[m]
                 if n == 'jaw' and A.get('jaw'): H = s.z['head']; o = H[:3] + (H[4] * math.cos(H[3]) - H[5] * math.sin(H[3]), 0, H[4] * math.sin(H[3]) + H[5] * math.cos(H[3])); q_ = turn(q_ - o, A['jaw']) + o
-                e = turn(q_ - s.neck, PITCH * (1 - w) + w * (.05 + A.get('hp', 0) + .035 * W(2, .25))); hr = w * A.get('hr', 0); e = np.stack([e[:, 0], e[:, 1] * math.cos(hr) - e[:, 2] * math.sin(hr), e[:, 1] * math.sin(hr) + e[:, 2] * math.cos(hr)], 1); out[m] = np.stack([e[:, 0] * c + e[:, 1] * sn, -e[:, 0] * sn + e[:, 1] * c, e[:, 2]], 1) + s.trunk(s.neck, i, still) + (w * (.6 + A.get('hx', 0)), s.aside * w, w * (.9 + A.get('hz', 0) + .55 * W(2, .15)))
+                e = turn(q_ - s.neck, PITCH * (1 - w) + w * (.05 + A.get('hp', 0) + .035 * W(2, .25) * (1 - H_))); hr = w * A.get('hr', 0); e = np.stack([e[:, 0], e[:, 1] * math.cos(hr) - e[:, 2] * math.sin(hr), e[:, 1] * math.sin(hr) + e[:, 2] * math.cos(hr)], 1); out[m] = np.stack([e[:, 0] * c + e[:, 1] * sn, -e[:, 0] * sn + e[:, 1] * c, e[:, 2]], 1) + s.trunk(s.neck, i, still, True) + (w * (.6 + A.get('hx', 0)), s.aside * w * (1 - H_), w * (.9 - 1.6 * H_ + A.get('hz', 0) + .55 * W(2, .15) * (1 - H_)))
             elif n in ('bL', 'bR'): out[m] += s.bones('F' + n[1], i, still)[2]
-            elif n[:4] == 'tail': e = np.clip((-13.6 - v[m][:, 0]) / 5, 0, 1); out[m] += np.stack([-2.2 * e, e * (1.3 + 1.4 * W(1, 0)), (4.5 + 2.5 * s.gait.pitch(i / s.gait.n) / .13 if s.gait.air and not still else 1.2) * e * e], 1)
+            elif n[:4] == 'tail': e = np.clip((-13.6 - v[m][:, 0]) / 5, 0, 1); out[m] += np.stack([-2.2 * e, e * (1.3 + 1.4 * W(1, 0)), (4.5 + 2.5 * s.gait.pitch(s.gait.t(i)) / .13 if s.gait.air and not still else 1.2) * e * e], 1)
             elif n[:2] in LEGS: k = n[:2]; b = int(n[2]); new, th, _ = s.bones(k, i, still); h = hinge[m]; a = np.where(h, (th[b - 1] + th[b]) / 2 if b else 0, th[b] if b else th[0]); out[m] = turn(v[m] - s.J[k][b], a) + new[b]
         return out
 # today's attacks, picture by picture (MutantAttackData: the same number of pictures, the same times; the hit falls on the picture named). Between the ones given the body moves evenly.
@@ -82,4 +90,5 @@ def check(d):
     print('LEGS HOLD' if not bad else f'{bad} BONES DO NOT HOLD'); return P
 if __name__ == '__main__':
     d = Dog(sys.argv[1])
-    for k, g in GAITS.items(): d.gait = g; print(k.upper()); P = check(d)
+    for k, g in GAITS.items():
+        for share in (1., .5) if g.along(.5) is not g else (1.,): d.gait = g.along(share); print(k.upper(), share); P = check(d)
