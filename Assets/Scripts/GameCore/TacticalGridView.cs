@@ -683,7 +683,8 @@ namespace GameCore
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
             foreach (var t in _bandNormal) Destroy(t); _bandNormal.Clear();
-            var normals = _world ? WorldArt.ComposeGroundNormals() : null;   // the Blender skin's floors answer the lamp too
+            Color32[] normals = null;   // the Blender skin's floors answer the lamp too; painted off the main thread like the ground
+            if (_world && WorldArt.SkinOn) { var np = WorldArt.PaintAsync(WorldArt.ComposeGroundNormals); while (!np.IsCompleted) yield return null; normals = np.Result; }
             _bandTex = new Texture2D[MapBands]; _bandSprite = new Sprite[MapBands]; _bandDirty = new bool[MapBands]; _bandNext = 0;
             var mapGo = new GameObject("Map");
             mapGo.transform.SetParent(_root.transform, false);
@@ -696,7 +697,7 @@ namespace GameCore
                 float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
                 var bsr = bandGo.AddComponent<SpriteRenderer>(); var rect = new Rect(0, 0, _mapW, _bandH); var corner = new Vector2(0f, 1f);
                 if (normals == null) _bandSprite[i] = Sprite.Create(_bandTex[i], rect, corner, ppu, 0, SpriteMeshType.FullRect);
-                else { var nt = new Texture2D(_mapW, _bandH, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; nt.SetPixelData(normals, 0, i * _bandH * _mapW); nt.Apply(false, false); _bandNormal.Add(nt);
+                else { var nt = new Texture2D(_mapW, _bandH, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; nt.SetPixelData(normals, 0, i * _bandH * _mapW); nt.Apply(false, true); _bandNormal.Add(nt);
                     _bandSprite[i] = Sprite.Create(_bandTex[i], rect, corner, ppu, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = nt } }); }
                 bsr.sprite = _bandSprite[i]; bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
             }

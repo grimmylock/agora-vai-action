@@ -15,6 +15,7 @@ atlas = Image.open(f'{SRC}/world_atlas.png').convert('RGBA')
 META = {l.split()[0]: [int(v) for v in l.split()[1:]] for l in open(f'{SRC}/world_atlas.txt') if l.strip()}
 SUN = np.array((-.5, -.25, .82)); SUN /= np.linalg.norm(SUN)
 PSUN = np.array((-.5, .25, .83)); PSUN /= np.linalg.norm(PSUN)                  # props and the door: the first test's light (the one Yan approved): bright tops and left faces, fronts and right sides dark
+BAKE = (.62, .55)                                                 # props' baked light: ambient, sun
 PROP = False
 
 def today(n):
@@ -60,7 +61,7 @@ def emit(bm, col, shade=True):
     for p in me.polygons:
         n = np.array(p.normal); c = col(p) if callable(col) else col
         if isinstance(c, list): c = rnd.choice(c)
-        k = (.62 + .55 * max(0.0, float(n @ PSUN)) if PROP else max(.46, .66 + .45 * float(n @ SUN))) if shade else 1.0      # rock and floors: from the front left
+        k = (BAKE[0] + BAKE[1] * max(0.0, float(n @ PSUN)) if PROP else max(.46, .66 + .45 * float(n @ SUN))) if shade else 1.0      # rock and floors: from the front left
         if SINK is not None:
             base = len(SINK['v']); face = []
             for li in p.loop_indices:
@@ -135,7 +136,10 @@ def render(w, h, s):
 def noise(h, w, cell, seed):
     g = np.random.default_rng(seed).random((h // cell + 2, w // cell + 2))
     return np.kron(g, np.ones((cell, cell)))[:h, :w]
-def normals_png(n, a):
+def normals_png(n, a, strong=False):
+    if strong:                                                        # nearly the true normal: the torch picks out the lit side
+        n = n * .92 + np.array((0, 0, .08)); n[..., 2] = np.maximum(n[..., 2], .18); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
+        n[~a] = (0, 0, 1); return np.dstack([n * .5 + .5, a.astype(float)])
     n = n * .6 + np.array((0, 0, .4)); n[..., 2] = np.maximum(n[..., 2], .55); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6   # softened: a face turned from the lamp dims, it must not go black
     n[~a] = (0, 0, 1)
     return np.dstack([n * .5 + .5, a.astype(float)])
@@ -172,15 +176,18 @@ def sprite(name, build, s, seed=None):
     t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t)
     mw, mh = w / sc, h / sc; ox, oy = (pvx + .5) / sc, (h - pvy - 1) / sc
     bb = (xs.min() / sc - ox, (xs.max() + 1) / sc - ox, (h - ys.max() - 1) / sc - oy, (h - ys.min()) / sc - oy)   # left, right, bottom, top
-    global PROP
+    global PROP, BAKE
     clear(); rnd.seed(seed if seed is not None else zlib.crc32(name.encode()))
     PROP = True
+    lit = build in (b_pillar, b_crate, b_barrel)                      # trial (2026-12-29, Unity: columns looked flat under the torch): less light painted in, more left to the game
+    BAKE = (.80, .28) if lit else (.62, .55)
     build(mw, mh, ox, oy, bb)
     col, nr, z, a = render(mw, mh, s)
     PROP = False
     if build is b_block: col = paint_block(col, nr, a, z)
     if build is b_rock: col, nr, a = trace(name, col, nr, a)
     c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.4 if build in (b_block, b_rock, b_pillar) else .55, ao=False, grain=s, grime=.3 if build is b_pillar else 1.0)
+    if lit: n = normals_png(nr, a, strong=True)
     W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
     else: meta = (W, H, pvx * s + 1, pvy * s + 1, shw, shh, shdx, shdy, tall, s)
@@ -764,8 +771,7 @@ for i in order:
     h, w = PACK[i][1].shape[:2]
     if x + w > AW: x = 0; y += rowh + 1; rowh = 0
     pos[i] = (x, y); x += w + 1; rowh = max(rowh, h)
-AH = 1
-while AH < y + rowh: AH *= 2
+AH = (y + rowh + 3) // 4 * 4                                       # as tall as it needs: a power of two wasted 8 MB a texture
 assert AH <= 4096, AH
 col = np.zeros((AH, AW, 4), np.float32); nrm = np.zeros((AH, AW, 4), np.float32); nrm[..., :] = (.5, .5, 1, 0)
 lines = []

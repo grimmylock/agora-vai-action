@@ -9788,3 +9788,10 @@ Yan: "the walls are nice, but the door, brick wall and lights are not, we need e
 **2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
 ## 2026-12-28 - Live 3D weapons on by default, finer gloves (side branch)
 Yan: "3d on by default, im unsure on the hands, add version 2 like you said for now but we'll revisit it later". `LiveGun.On` starts true (Testing Ground switch and the co-op bit unchanged). Gloves: version 2 (twice as fine, a quarter smaller, edge a darker shade instead of black) for every hand, colours unchanged; the pump hand sits 2.5/32 tile lower (RangerP8, BayouPump, Hound13; side view only). The bare-hand version of the fine glove is new, Yan has only seen the holding one. To go back: `HeldWeaponView.FineGloves = false`. Full harness: only the known chance failure (density probe). Not run in Unity.
+
+## 2026-12-29: Blender "Taken" after the Unity check (memory, hitch, flat columns)
+
+Unity (7e42cfd5): first entry 430 ms (original 190), graphics memory +~700 MB on the first walk; columns barely change with the torch side. Changes, harness only:
+- Atlas 2048x4096 -> 2048x3116 (8 MB a texture); Unity's CPU copies of the skin atlas and floor normal bands dropped (`Apply(false, true)`); floor normals painted off the main thread.
+- Trial on column, crate, barrel: baked light .62+.55 -> .80+.28, normals no longer softened. Offline torch model: column swing .94 -> 1.11, barrel .80 -> .98; a crate seen head-on has no side faces, so nothing.
+- By code the Blender textures are ~85 MB on the card, so most of the 700 MB is NOT explained; waiting for the PC's breakdown.
