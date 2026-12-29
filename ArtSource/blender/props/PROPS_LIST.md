@@ -266,15 +266,15 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | watchtower | 73 / 19 | 1 | watchtower |  |
-| [ ] | tower | 6 / 3 | 3 | tower_conc, tower_conc_open, tower_ruin |  |
-| [ ] | outhouse | 8 / 4 | 1 | outhouse |  |
-| [ ] | forge | 6 / 3 | 1 | forge |  |
-| [ ] | scrapthrone | 6 / 3 | 1 | scrapthrone |  |
-| [ ] | carlift | 4 / 4 | 1 | carlift |  |
-| [ ] | lamp | 555 / 10 | 3 | lamp |  |
-| [ ] | stairs | 20 / 11 | 1 | stairs |  |
-| [ ] | escalator | 0 / 0 | 3 | escalator, escalatorlong, escalatorseg |  |
+| [x] | watchtower | 73 / 19 | 1 | watchtower |  |
+| [x] | tower | 6 / 3 | 3 | tower_conc, tower_conc_open, tower_ruin |  |
+| [x] | outhouse | 8 / 4 | 1 | outhouse |  |
+| [x] | forge | 6 / 3 | 1 | forge |  |
+| [x] | scrapthrone | 6 / 3 | 1 | scrapthrone |  |
+| [x] | carlift | 4 / 4 | 1 | carlift |  |
+| [x] | lamp | 555 / 10 | 3 | lamp |  |
+| [x] | stairs | 20 / 11 | 1 | stairs |  |
+| [x] | escalator | 0 / 0 | 3 | escalator, escalatorlong, escalatorseg |  |
 
 ## Drawn outside the atlas (not in the counts above)
 

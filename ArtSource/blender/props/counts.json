@@ -145,5 +145,12 @@
   "keep": 12,
   "fix": 4,
   "redo": 0
+ },
+ "21": {
+  "title": "Big structures",
+  "pictures": 15,
+  "keep": 12,
+  "fix": 3,
+  "redo": 0
  }
 }
