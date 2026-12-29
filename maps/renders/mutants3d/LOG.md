@@ -35,6 +35,8 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 - To rebuild: `body.py` -> `paint.py` -> `walk.py dog` -> `scene.py`. The drool is an effect, not part of the skin. The first, sculpted body is gone (git history has it).
 - `pallid_body_grey.png`, `pallid_legs_grey.png`, `pallid_painted.png`, `pallid_frames_lamp.png`, `pallid_frames_day.png`, `pallid_walk.gif`.
 
+**No filter, no outline** (Yan: "I prefer the unfiltered model over the hard outline. Drop the pixel filter and the black outline"): `render.py` draws the painted model straight at 77 px a tile with smooth edges and cast shadows; near an edge his own skin gets up to 45% darker, no black. 724 triangles. Toed paws with claws, torn slits for wounds, dark mouth with a glowing throat, brighter eyes, a stalking pose with bent front legs. Legs: lengths exact, girth within 14%. `show.py` makes `pallid_walk_flashlight.gif`, `pallid_walk_daylight.gif`, `pallid_four.png`, `pallid_frames_<light>.png` (drawn at four times the size). `mix.py` removed. The Ward Wretch still uses the older pixel way.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).

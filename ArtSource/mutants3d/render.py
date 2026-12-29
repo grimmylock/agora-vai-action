@@ -1,0 +1,43 @@
+"""The painted model drawn straight at the size the game shows it: no pixel filter, no outline. Edges are smooth; at the edge his own skin is a little darker, so legs and tail stand off a grey floor.
+python3 render.py <painted.npz> <out dir>      writes <view>_<day|lamp>.png, strips of 8 frames, 77 screen pixels a tile (1080p)"""
+import sys, math, os
+import numpy as np
+from PIL import Image
+TILE = 77; SS = 4; VIEWS = dict(side=(0, 14), tq=(-45, 14), front=(-90, 8), tqa=(45, 14), back=(90, 14)); W, H, FOOT = 136, 92, 20                    # one frame, and how far his ground line sits above its lower edge
+# light: direction it comes from (right, up, toward us), its colour, what is left in the shade, and how much shade a cast shadow takes
+LIGHT = dict(day=((-.45, .78, .44), (1.02, .99, .92), (.30, .31, .33), .55), lamp=((.84, .34, .30), (1.50, 1.36, 1.10), (.030, .034, .045), .92))
+lin = lambda c: (np.asarray(c, float) / 255) ** 2.2; srgb = lambda c: np.clip(c, 0, 1) ** (1 / 2.2) * 255
+unit = lambda q: q / (np.linalg.norm(q, axis=-1, keepdims=True) + 1e-9)
+def raster(p, f, w, h):
+    """Nearest triangle and place in it for every pixel. p: x, y down, depth (smaller is nearer)."""
+    z = np.full((h, w), 1e9); T = np.full((h, w), -1); B = np.zeros((h, w, 3)); t = p[f]; ar = (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 2, 0] - t[:, 0, 0]) * (t[:, 1, 1] - t[:, 0, 1]); lo = np.maximum(np.floor(t[..., :2].min(1)).astype(int), 0); hi = np.minimum(np.ceil(t[..., :2].max(1)).astype(int) + 1, (w, h))
+    for i in np.flatnonzero((np.abs(ar) > 1e-6) & (hi > lo).all(1)):
+        (x0, y0), (x1, y1) = lo[i], hi[i]; a, b, c = t[i]; yy, xx = np.ogrid[y0:y1, x0:x1]; xx = xx + .5; yy = yy + .5; u = ((b[0] - xx) * (c[1] - yy) - (c[0] - xx) * (b[1] - yy)) / ar[i]; v = ((c[0] - xx) * (a[1] - yy) - (a[0] - xx) * (c[1] - yy)) / ar[i]; q = 1 - u - v; d = u * a[2] + v * b[2] + q * c[2]; ok = (u >= 0) & (v >= 0) & (q >= 0) & (d < z[y0:y1, x0:x1]); z[y0:y1, x0:x1][ok] = d[ok]; T[y0:y1, x0:x1][ok] = i; B[y0:y1, x0:x1][ok] = np.stack([u, v, q], -1)[ok]
+    return T, B, z
+def shot(m, v, view, light, tile=TILE):
+    yaw, el = map(math.radians, VIEWS[view]); c, s = math.cos(yaw), math.sin(yaw); k = tile / 32 * SS; w, h = (int(q * tile / TILE) * SS for q in (W, H)); X = v[:, 0] * c - v[:, 1] * s; Y = v[:, 0] * s + v[:, 1] * c; e = np.stack([X, v[:, 2] * math.cos(el) + Y * math.sin(el), v[:, 2] * math.sin(el) - Y * math.cos(el)], 1)                                            # right, up, toward us
+    f = m['f']; T, B, z = raster(np.stack([w / 2 + e[:, 0] * k, h - FOOT * tile / TILE * SS - e[:, 1] * k, -e[:, 2]], 1), f, w, h); on = T >= 0; t, b = T[on], B[on]; tri = e[f]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(e); [np.add.at(vn, f[:, i], fn) for i in range(3)]; vn = unit(vn); n = unit(unit((vn[f[t]] * b[..., None]).sum(1)) * .8 + unit(fn)[t] * .2)
+    N = len(m['tex']); uv = (m['uv'][t] * b[..., None]).sum(1); ix, iy = (np.clip((uv[:, i] * N).astype(int), 0, N - 1) for i in (0, 1)); skin = lin(m['tex'][iy, ix]); glow = m['glow'][iy, ix]
+    # cast shadow: look at him from the lamp
+    d, col, amb, dark = LIGHT[light]; d = unit(np.array(d)); r = unit(np.cross((0, 1, .01), d)); u = np.cross(d, r); q = 5.; at = lambda P: np.stack([170 + (P @ r) * q, 170 - (P @ u) * q, -(P @ d)], 1); L = raster(at(e), f, 340, 340)[2]; pos = (e[f[t]] * b[..., None]).sum(1); a = at(pos + n * .35); sh = np.mean([L[np.clip((a[:, 1] + j).astype(int), 0, 339), np.clip((a[:, 0] + i).astype(int), 0, 339)] < a[:, 2] - .7 for i in (-1.5, 0, 1.5) for j in (-1.5, 0, 1.5)], 0)
+    ln = np.clip((n @ d + .15) / 1.15, 0, 1) * (1 - dark * sh); up = .7 + .3 * n[:, 1]; out = skin * (ln[:, None] * col + up[:, None] * amb)
+    # his own skin, darker by up to 45% within about a pixel of an edge, the outer one or a limb in front of a body
+    zz = np.where(on, z, 99.); near = np.zeros((h, w))
+    for rad, g in ((1.0, 1.), (2.6, .75), (4.4, .4)):
+        for an in np.arange(8) * math.pi / 4: dy, dx = int(round(rad * math.sin(an))), int(round(rad * math.cos(an))); near = np.maximum(near, g * (np.roll(zz, (dy, dx), (0, 1)) - zz > 1.6))
+    out *= (1 - .45 * near[on])[:, None]; out = out * (1 - .85 * glow[:, None]) + lin(m['tex'][iy, ix]) * glow[:, None] * 1.15; im = np.zeros((h, w, 4)); im[on] = np.c_[out, np.ones(len(out))]; im = im.reshape(h // SS, SS, w // SS, SS, 4).mean((1, 3))
+    yy, xx = np.mgrid[0:h // SS, 0:w // SS]
+    ey, look = m['eye_at'], m['eye_look']                                 # a little light spills from each eye that looks our way
+    for p, l in zip(ey, look):
+        if (l[0] * s + l[1] * c) * math.cos(el) - l[2] * math.sin(el) > -.1: continue
+        px, py = w / SS / 2 + (p[0] * c - p[1] * s) * k / SS, h / SS - FOOT * tile / TILE - (p[2] * math.cos(el) + (p[0] * s + p[1] * c) * math.sin(el)) * k / SS; g = np.exp(-((xx + .5 - px) ** 2 + (yy + .5 - py) ** 2) / (2 * (.75 * tile / TILE) ** 2)); im[..., :3] += (g * im[..., 3])[..., None] * lin((190, 255, 80)) * .55
+    a = im[..., 3:]; return Image.fromarray(np.concatenate([srgb(im[..., :3] / np.maximum(a, 1e-6)), a * 255], -1).round().astype(np.uint8), 'RGBA')
+def frame(dog, i, still=False):
+    m = dict(dog.z); v = dog.pose(i, still); j = lambda q: dog.pose(i, still, q, np.full(len(q), 'jaw'), np.zeros(len(q), bool)); m['eye_at'] = j(m['eyes']); c, s = math.cos(dog.yaw), math.sin(dog.yaw); m['eye_look'] = [np.array((.75 * c + y * s, -.75 * s + y * c, .1)) for y in (1, -1)]; return m, v
+def strip(a):
+    from dog_walk import Dog, FR
+    path, out, view, light = a; dog = Dog(path); s = Image.new('RGBA', (W * FR, H)); [s.paste(shot(*frame(dog, i), view, light), (i * W, 0)) for i in range(FR)]; s.save(f'{out}/{view}_{light}.png'); return view + ' ' + light
+if __name__ == '__main__':
+    from multiprocessing import Pool
+    os.makedirs(sys.argv[2], exist_ok=True)
+    with Pool(4) as P: print(P.map(strip, [(sys.argv[1], sys.argv[2], v, l) for v in VIEWS for l in LIGHT]))

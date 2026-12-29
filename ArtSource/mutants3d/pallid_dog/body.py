@@ -24,8 +24,10 @@ def bridge(a, b):
 def ring6(c, a, b, tilt, part, s=1, roll=0):
     """Round a leg: a fore and aft, b sideways, tilt in degrees off level, roll lifts its outer edge."""
     t = math.radians(tilt); u = np.array((math.cos(t), 0, math.sin(t))); return [put(np.array((c[0], s * c[1], c[2])) + u * a * math.cos(q) + np.array((0, s * math.cos(math.radians(roll)), math.sin(math.radians(roll)))) * b * math.sin(q), part) for q in np.radians((0, 60, 125, 180, 235, 300))]
-def leg(rings, hole, name, s):
-    R = [ring6(c, a, b, t, f'{name}{k}', s, *roll) for c, a, b, t, k, *roll in rings]; JOINT[name] = [(c[0], c[1] * s, c[2]) for c in ((rings[0][0][0] + .4, rings[0][0][1], rings[0][0][2] + 1.2), rings[1][0], rings[3][0], rings[5][0])]; HINGE.update(R[1] + R[3] + R[5]); bridge(hole, R[0]); [loft(p, q) for p, q in zip(R, R[1:])]; e = R[-1]; face(e[0], e[1], e[5]); face(e[1], e[2], e[4], e[5]); face(e[2], e[3], e[4])
+def leg(rings, foot, hole, name, s):
+    R = [ring6(c, a, b, t, f'{name}{k}', s, *roll) for c, a, b, t, k, *roll in rings]; JOINT[name] = [(c[0], c[1] * s, c[2]) for c in ((rings[0][0][0] + .4, rings[0][0][1], rings[0][0][2] + 1.2), rings[1][0], rings[3][0], foot)]; HINGE.update(R[1] + R[3]); bridge(hole, R[0]); [loft(p, q) for p, q in zip(R, R[1:])]
+    # a paw: heel, then four toes with a cleft between each two; a row along the top, a row on the ground
+    x0, y0, z0 = foot; toes = ((-1.0, .62), (.85, 1.22), (.75, .70), (1.95, .60), (1.15, 0), (1.95, -.60), (.75, -.70), (.85, -1.22), (-1.0, -.62)); top = [put((x0 + fx - (.45 if i in (1, 3, 5, 7) else .30 if 0 < i < 8 else -.1), y0 * s + fy * .86, (1.25 if i in (0, 8) else .72 if i in (1, 3, 5, 7) else .60)), name + '3') for i, (fx, fy) in enumerate(toes)]; sole = [put((x0 + fx, y0 * s + fy, 0), name + '3') for fx, fy in toes]; bridge(R[-1], top); loft(top, sole); face(*sole)
 # ---- trunk, tail end to neck: x, spine, upper edge, widest, lower edge, belly
 T = [ring8(-12.6, 17.0, (1.4, 16.7), (2.2, 15.4), (1.4, 14.0), 13.6, 'trunk'),
      ring8(-10.6, 18.5, (2.2, 18.2), (3.1, 16.2), (2.0, 14.0), 13.7, 'trunk'),                  # croup
@@ -45,8 +47,8 @@ for k, (a, b) in enumerate(zip(T, T[1:])): loft(a, b, (1, 2, 5, 6) if k in FORE 
 def hole(k, l): i = (1, 2, 3) if l else (7, 6, 5); a, b, c = T[k], T[k + 1], T[k + 2]; return [a[i[0]], b[i[0]], c[i[0]], c[i[1]], c[i[2]], b[i[2]], a[i[2]], a[i[1]]]
 for s in (1, -1):
     n = 'L' if s > 0 else 'R'
-    leg([((5.7, 3.6, 14.4), 2.2, 1.25, -12, 0, 44), ((5.0, 4.15, 11.3), 1.7, 1.2, 14, 1, 12), ((4.9, 4.4, 8.0), 1.1, .9, 4, 1), ((5.2, 4.6, 4.4), .85, .8, 0, 2), ((5.8, 4.7, 2.0), .75, .78, -8, 2), ((6.6, 4.75, 1.0), 1.4, 1.2, -14, 3), ((6.8, 4.75, 0), 1.7, 1.25, 0, 3)], hole(9, s > 0), 'F' + n, s)
-    leg([((-9.3, 3.05, 14.9), 2.5, 1.3, 14, 0, 50), ((-7.6, 3.65, 10.9), 1.85, 1.2, -6, 1, 12), ((-9.9, 3.85, 8.3), 1.2, .9, -38, 1), ((-12.3, 3.95, 5.7), .95, .75, -22, 2), ((-12.0, 4.05, 2.4), .75, .72, 2, 2), ((-11.2, 4.1, 1.0), 1.4, 1.1, -14, 3), ((-11.0, 4.1, 0), 1.7, 1.15, 0, 3)], hole(0, s > 0), 'H' + n, s)
+    leg([((6.0, 3.6, 14.3), 2.2, 1.25, 4, 0, 44), ((3.7, 4.15, 11.2), 1.45, 1.15, 0, 1, 12), ((4.4, 4.4, 7.9), 1.1, .9, 10, 1), ((5.2, 4.6, 4.4), .85, .8, 0, 2), ((5.8, 4.7, 2.0), .72, .72, -8, 2)], (6.2, 4.75, 1.3), hole(9, s > 0), 'F' + n, s)
+    leg([((-9.3, 3.05, 14.9), 2.5, 1.3, 14, 0, 50), ((-7.6, 3.65, 10.9), 1.85, 1.2, -6, 1, 12), ((-9.9, 3.85, 8.3), 1.2, .9, -38, 1), ((-12.3, 3.95, 5.7), .95, .75, -22, 2), ((-12.0, 4.05, 2.2), .72, .68, 2, 2)], (-11.6, 4.1, 1.3), hole(0, s > 0), 'H' + n, s)
 # ---- tail: thin, let down
 def ring4(c, r, tilt, part): t = math.radians(tilt); u = np.array((math.cos(t), 0, math.sin(t))); c = np.array(c, float); return [put(c + u * r, part), put(c + (0, r, 0), part), put(c - u * r, part), put(c - (0, r, 0), part)]
 tail = [ring4((-13.6, 0, 16.6), .85, 60, 'tail0'), ring4((-15.5, 0, 14.8), .6, 45, 'tail0'), ring4((-16.9, 0, 12.2), .48, 25, 'tail1'), ring4((-17.7, 0, 9.6), .36, 10, 'tail2')]; bridge(T[0], tail[0]); [loft(a, b) for a, b in zip(tail, tail[1:])]; tip = put((-18.7, 0, 7.8), 'tail2'); [face(tail[-1][i], tail[-1][(i + 1) % 4], tip) for i in range(4)]
@@ -79,4 +81,4 @@ print('TRIANGLES', len(bm.faces), 'CORNERS', len(bm.verts), 'volume', round(bm.c
 assert not open_, f'the skin has {len(open_)} open edges'
 assert len(seen) == len(bm.verts), 'more than one piece'
 assert 400 <= len(bm.faces) <= 800 and bm.calc_volume(signed=True) > 0
-np.savez(sys.argv[1], v=np.array([v.co[:] for v in bm.verts]), f=np.array([[v.index for v in f.verts] for f in bm.faces]), part=np.array([PART[v] for v in bm.verts]), hinge=np.array([v in HINGE for v in bm.verts]), inner=np.array([v in INNER for v in bm.verts]), tips=np.array([v in (nose, chin) for v in bm.verts]), head=np.array([*HO, HA, *JO, OPEN]), **{'J_' + k: np.array(j) for k, j in JOINT.items()})
+np.savez(sys.argv[1], v=np.array([v.co[:] for v in bm.verts]), f=np.array([[v.index for v in f.verts] for f in bm.faces]), part=np.array([PART[v] for v in bm.verts]), hinge=np.array([v in HINGE for v in bm.verts]), inner=np.array([v in INNER for v in bm.verts]), tips=np.array([v in (nose, chin) for v in bm.verts]), head=np.array([*HO, HA, *JO, OPEN]), throat=np.array(gape.co[:]), **{'J_' + k: np.array(j) for k, j in JOINT.items()})
