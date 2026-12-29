@@ -29,7 +29,8 @@ namespace GameCore
         /// <summary>Batch 24: an event whose actor is still walking waits until it arrives.</summary>
         public System.Func<ICombatant, bool> IsMoving;
         /// <summary>Batch 26: a physical hit landed on this unit (leaves a stain on its body).</summary>
-        public System.Action<ICombatant> OnWound;
+        public System.Action<ICombatant, float> OnWound;
+        public System.Func<ICombatant, Blood.BodyStain, Vector3, Vector3?> BodySpot;   // where on the drawn body a splat sits now (null: not to be seen)
         private readonly HashSet<ICombatant> _dying = new HashSet<ICombatant>();
         private readonly Queue<SpriteRenderer> _decals = new Queue<SpriteRenderer>();
         private const int MaxDecals = 120;
@@ -588,7 +589,7 @@ namespace GameCore
             else if (kind == 1) Puff("fx_hit_spark", at, 0.14f);
             else Puff(psi ? "fx_hit_psi" : "fx_hit_blood", at, 0.2f);
             if (kind == 0 && !psi && GameConstants.Gore) Splat(at, dx, dy);
-            if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target);
+            if (!psi && GameConstants.Gore && e.Target != null && kind != 1) OnWound?.Invoke(e.Target, dy);
             if (e.Killed && e.Target != null && _dying.Remove(e.Target)) OnKill?.Invoke(e.Target, dx, dy, e.HeadOff ? 3 : e.Overkill >= GibOverkill * 3 ? 2 : e.Overkill >= GibOverkill ? 1 : 0);
         }
         public const int GibOverkill = 150;
@@ -1413,7 +1414,8 @@ namespace GameCore
                     }
                     if (!here) { if (sr != null) sr.gameObject.SetActive(false); continue; }
                     sr.gameObject.SetActive(true); float sc = Mathf.Clamp(bs.Size * 1.6f, 0.08f, 0.3f); sr.transform.localScale = new Vector3(sc, sc, 1f);
-                    sr.transform.position = W(ux + bs.Lat, uy, bs.Z); sr.sortingOrder = TacticalGridView.SortAt(-uy) + 2;
+                    var at = W(ux + bs.Lat, uy, bs.Z); if (BodySpot != null) { var spot = BodySpot(u, bs, at); if (spot == null) { sr.gameObject.SetActive(false); continue; } at = spot.Value; }
+                    sr.transform.position = at; sr.sortingOrder = TacticalGridView.SortAt(-uy) + 2;
                 }
             }
             if (_bodyStains.Count > 600) foreach (var k in _bodyStains.Keys.Where(k => !Blood.OnBody.Values.Any(v => v.Contains(k))).ToList()) { if (_bodyStains[k] != null) Object.Destroy(_bodyStains[k].gameObject); _bodyStains.Remove(k); }

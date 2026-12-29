@@ -768,6 +768,7 @@ namespace GameCore
             _motion = new UnitMotionView(_root.transform, _fx);
             _fx.IsMoving = _motion.IsMoving;
             _fx.OnWound = _motion.Bleed;
+            _fx.BodySpot = BodySpot;
             _fx.OnKill = (u, dx, dy, gib) =>
             {
                 var m = MarkerOf(u);
@@ -998,9 +999,8 @@ namespace GameCore
                 _motion.Kill(u, UnitSprites.For(u), known && _held.TryGetValue(marker, out var h) ? h : null, logical, hx, hy, 0, !known);
             }
             bool down = _motion.Ragdolled(u);
-            _motion.SyncStains(u, marker, !down);
             UnitShadow(marker, !down, u);
-            if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
+            if (down) { _motion.SyncStains(u, marker, false); marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
             string bodyPose = _held.TryGetValue(marker, out var hv) ? hv.BodyPose : null; if (hv != null) hv.WalkLeg = wf + 1;
@@ -1048,7 +1048,25 @@ namespace GameCore
             { _rippleAt = Time.time; CombatFx.PxAt("ripples", u.X, u.Y); }   // RT fx 4: wading sets the water moving
             _lastFoot[marker] = wf;
             if (FrameDebug.On && up) FrameDebug.Apply(u, marker);   // 2026-12-06: which clip and frame this is; holds a pinned frame
+            _motion.SyncStains(u, marker, true, away, bodyPose == "lying");   // last: the stains go on the picture he ended up with
             return up;
+        }
+
+        /// <summary>A splat of someone else's blood on a body (Blood.OnBody): on a person it keeps its place on the drawing like his own wounds; on a mutant it changes sides when he turns. `at` = where the world puts it.</summary>
+        private Vector3? BodySpot(ICombatant u, Blood.BodyStain bs, Vector3 at)
+        {
+            var m = u == Player.Current ? _playerMarker : MarkerOf(u);
+            if (m == null || !m.gameObject.activeSelf || m.color.a <= 0f) return null;
+            if (!(u is Player || u is HumanEnemy) || BossArt.Drawn(u))
+            {
+                if (bs.Flip == null) bs.Flip = m.flipX;
+                if (m.flipX != bs.Flip) at.x -= 2f * bs.Lat * TileWorldSize;
+                return at;
+            }
+            if (bs.Side == 0) bs.Side = (bs.South ? Away(m) : !Away(m)) ? 2 : 1;
+            int x = Mathf.Clamp(8 + Mathf.RoundToInt(bs.Lat * 16f), 5, 10), y = Mathf.Clamp(15 - Mathf.RoundToInt(bs.Z * 16f), 2, 14);
+            if (!_motion.Spot(u, x, y, bs.Side == 2, out int sx, out int sy)) return null;
+            return m.transform.TransformPoint(new Vector3((sx - 7.5f) / 16f, (7.5f - sy) / 16f, 0f));
         }
 
 
