@@ -9851,3 +9851,9 @@ Yan: "Use your picks": dining table 1, box stack 2, weapon rack 1, office desk 1
 - Also made, because the maps use them: side views of the cabinet, wardrobe, sofa, cooker, kitchen sink, fridge, toilet and basin; the cabinet's back and an olive one; single beds three ways (the cot under a plum blanket); a bathtub two ways; the second families of kitchen and bathroom pieces.
 - Still today's art: display counter, staff table, pool table, stalls, cleaning table, stairs, and all hospital, lab and church pieces.
 - Checked: `NetWorldChecks` with the new names. No game code changed, so the full harness was not run again. Not run in Unity. Picture: `maps/renders/furniture/in_game_2.png`.
+
+## Blender skills installed (2026-12-29)
+Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blender skills, NEVER use its default method, and always sculpt the 3D models rather than use code".
+- All 95 from https://github.com/arjun988/blender-skills (7738b6a) in `.claude/skills/`, read through first: text only, MIT. `meshy-3d` needs a paid service and stays unused without his yes.
+- CLAUDE.md rule 11 added. `claude/dreamy-faraday-3zxky1` installed the same pack this morning, then cut it to nine with a creatures-only rule: the two will conflict in `CLAUDE.md` and `.claude/skills/README.md` on a merge. He has been asked which stands.
+- The Medic's House and the furniture were built from shapes in code, before this rule.

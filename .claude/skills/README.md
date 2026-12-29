@@ -11,6 +11,7 @@ Yan, 2026-12-05: "add all skills to the project", so a fresh cloud container or 
 | `ponytail`, `ponytail-audit`, `-debt`, `-gain`, `-help`, `-review` | https://github.com/dietrichgebert/ponytail | MIT (ponytail's frontmatter) | text only |
 | `codixel` | https://github.com/mankidev/codixel | MIT (LICENSE kept) | `core/pixel.js` only; the demo `images/` (23 MB) were left out. Tested on 2026-12-04: its `pixel_look` made our Pixel Lab sprites worse; useful for its effects section |
 | `handoff` | source not recorded (it was in the account-level skills folder) | not stated | text only |
+| the 95 Blender skills (start at `blender-director`; the list is https://github.com/arjun988/blender-skills/blob/main/SKILLS_GUIDE.md) + the shared `references/` folder, which is not a skill | https://github.com/arjun988/blender-skills (commit 7738b6a) | MIT (`references/LICENSE-blender-skills`) | text only. All installed 2026-12-29 (Yan). `meshy-3d` sends work to a paid outside service: never without Yan's yes and the cost said first (CLAUDE.md rule 10) |
 | `session-start-hook` | the Claude Code environment's own skill | not stated | text only |
 
 **Left out on purpose:** `sprite-gen` (178 MB), the `agent-sprite-forge` plugin (113 MB, synced from claude.ai, needs a provider key and nothing in it is useful for us now), and `spritecook`/`watch` (plugins, not skills). Skills run instructions and sometimes code: skim a skill before adding a new one here, and never give one Pixel Lab / SpriteCook tools (CLAUDE.md rule 10).
