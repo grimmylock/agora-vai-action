@@ -58,6 +58,9 @@ namespace GameCore
             return b.Alpha > 0.5f && b.Cell[(y - b.Y0) * b.W + x - b.X0] && !b.Open[(y - b.Y0) * b.W + x - b.X0];
         }
 
+        /// <summary>Is (x, y) inside a building (its rooms and inner walls, not its outer ones), whether or not the roof is drawn just now?</summary>
+        public static bool Roofed(int x, int y) => IdMap != null && x >= 0 && y >= 0 && x < _w && y < _h && IdMap[y * _w + x] >= 0;
+
         static bool Floored(int x, int y) { var g = TerrainMap.GetTile(x, y).Ground; return GroundKinds.Indoor(g); }
 
         static bool WallAt(int x, int y)

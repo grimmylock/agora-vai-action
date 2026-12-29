@@ -9815,3 +9815,8 @@ Yan: keep the walls, teal band, cabinets, shelf, sink and fridge; seven fixes. P
 7. `Tools/render/Render.cs`: `LAYER=file.raw,x0,y0` lays units, blood and loot over the map before night falls; `TORCH=x,y,deg` = you with the flashlight; the `GAME=1 LIGHTS` night works at `RENDER_X2=1`.
 - The pictures are not Unity: the map is the game's own drawing; player, mutant, loot, blood and the red disc are the game's sprites and colours pasted at game size; night is worked out from the High settings in `Light2DRig.cs`, without cast shadows.
 - Checked: the co-op and house checks of the harness (`NetWorldChecks`), today's Tier 1 map and Taken pixel for pixel unchanged. The full harness was not run this time. Not run in Unity.
+
+## No sun shadows from under a roof (2026-12-29)
+Yan: "Fix the roof shadows for today's furniture too". On Medium and High the sun's shadow mesh (`WorldArt.BuildSunMesh`) sheared every standing sprite, furniture and inner walls inside buildings included. It now leaves out anything `RoofView.Roofed` (the building map the roofs are drawn from, so dirt-floored barns count too); outer walls and everything outdoors still cast. The mesh is rebuilt once the roofs are known on a map load.
+- Not changed: an outer wall's own shadow can still fall into the room beside it on Medium and High; Low (the baked shadows) already kept tiled and boarded rooms clear.
+- Checked: `SunMeshChecks` (new: furniture in the Medic's House casts nothing, a crate outside and the outer wall do) and `NetWorldChecks`. Full harness not run. Not run in Unity.

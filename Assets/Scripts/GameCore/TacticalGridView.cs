@@ -721,6 +721,7 @@ namespace GameCore
                     if (!more) break;
                     if (Time.realtimeSinceStartup - tr > 0.03f) { yield return null; tr = Time.realtimeSinceStartup; }
                 }
+                StandingStamp++;   // the sun shadows leave out what is under a roof: built again now that the roofs are known
                 _roofs = new RoofView(_root.transform, false);
                 var rb = _roofs.Build();
                 while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }

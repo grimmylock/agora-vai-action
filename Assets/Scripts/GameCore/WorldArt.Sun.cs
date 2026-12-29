@@ -36,7 +36,8 @@ namespace GameCore
             foreach (var st in all)
             {
                 if (st.X < px0 - Margin || st.X > px1 + Margin || st.Y < py0 - 24 || st.Y > py1 + 70) continue;
-                var s = st.Spr; if (s != null && s.Src != null) s = !s.Name.StartsWith("w_") && GroundKinds.Indoor(_ground[st.CellY * _w + st.CellX]) ? null : s.Like;   // a Blender picture is in another texture: the atlas sprite it stands in for throws the shadow (none from furniture under a roof: it has its own)
+                if (RoofView.Roofed(st.CellX, st.CellY)) continue;                 // no sun under a roof
+                var s = st.Spr; if (s != null && s.Src != null) s = s.Like;   // a Blender picture is in another texture: the atlas sprite it stands in for throws the shadow
                 if (s == null || s.ShW < 0) continue;
                 int S = s.S; float W = s.W, H = s.H;
                 float left = -(s.PvX + 0.5f) / S, right = left + W / S;   // sprite-local, map px, y up from the foot

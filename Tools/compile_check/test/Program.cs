@@ -698,6 +698,12 @@ static class Program {
     }
     WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = wall, X = 5000, Y = 5000 } }, 1f, 0.5f, 0, 0, 400, 400, pos, uv, fall, tri);
     Check(pos.Count == 0, "sun mesh: sprites far outside the window are skipped");
+    // 2026-12-29 (Yan: "fix the roof shadows for today's furniture too"): on the village's map, furniture in the Medic's House casts nothing, a crate outside it does
+    const string Z = "perimeter"; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); RoofView.Find();
+    int Cast(int x, int y) { var prop = new WorldArt.Spr { Name = "p_crate_0", W = 16, H = 16, PvX = 8, PvY = 15, S = 1 };
+      WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = prop, X = x * 16 + 8, Y = y * 16 + 13, CellX = x, CellY = y } }, 1f, 0.5f, 0, 0, 4800, 4800, pos, uv, fall, tri); return pos.Count; }
+    Check(RoofView.Roofed(139, 251) && Cast(139, 251) == 0 && Cast(139, 254) == 0, "sun mesh: furniture under a roof throws no sun shadow");
+    Check(!RoofView.Roofed(148, 251) && Cast(148, 251) > 0 && Cast(138, 252) > 0, "sun mesh: a crate outside and the house's outer wall still do");
   }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();
