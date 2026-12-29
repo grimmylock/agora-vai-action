@@ -139,10 +139,10 @@ def normals_png(n, a):
     n = n * .6 + np.array((0, 0, .4)); n[..., 2] = np.maximum(n[..., 2], .55); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6   # softened: a face turned from the lamp dims, it must not go black
     n[~a] = (0, 0, 1)
     return np.dstack([n * .5 + .5, a.astype(float)])
-def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5, grain=1):
+def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5, grain=1, blots=True):
     """grain: picture px per grain cell. Props use one MAP px (2): finer grain reads as speckle and blurs the plank edges."""
     h, w = a.shape
-    col = col * np.where(noise(h, w, 3 * grain, seed) > .74, 1 - .15 * grime, 1.0)[..., None] * np.where(noise(h, w, grain, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
+    col = col * np.where(noise(h, w, 3 * grain, seed) > .74, 1 - .15 * grime * blots, 1.0)[..., None] * np.where(noise(h, w, grain, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
     col = col * np.where(noise(h, w, grain, seed + 2) > .965, 1 + .2 * grime, 1.0)[..., None]
     if ao: col = col * (.72 + .28 * np.clip(z / 7, 0, 1))[..., None]                    # darker at the foot
     if outline:                                                                       # a darker shade of its own colour round the shape (Yan's pick for the 3D guns)
@@ -180,7 +180,7 @@ def sprite(name, build, s, seed=None):
     PROP = False
     if build is b_block: col = paint_block(col, nr, a, z)
     if build is b_rock: col, nr, a = trace(name, col, nr, a)
-    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.32 if build in (b_block, b_rock, b_pillar) else .55, ao=False, grain=s)
+    c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.4 if build in (b_block, b_rock, b_pillar) else .55, ao=False, grain=s, grime=.3 if build is b_pillar else 1.0)
     W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
     else: meta = (W, H, pvx * s + 1, pvy * s + 1, shw, shh, shdx, shdy, tall, s)
@@ -475,18 +475,70 @@ def paint_block(col, n, a, z):
     return np.where(on[..., None], tone * (col.mean(-1, keepdims=True) / .5), col)
 
 def b_pillar(mw, mh, ox, oy, bb):
-    """A roof support ('+' in the plan: a timber prop): a mine set - sill, two round posts, a cap beam, corner braces. The open middle is what tells it from a stack of crates."""
-    base = oy + 1; cx = ox; lean = (VAR % 3 - 1) * .35
-    box(cx - 7.8, base, 0, cx + 7.8, base + 5.4, 2.4, WOOD[1], jit=.1, bev=.5)                                    # the sill: as wide as the tile it blocks
-    for x, dx in ((cx - 5.4, lean), (cx + 5.4, -lean)):
-        rod((x, base + 2.6, 2.2), (x + dx, base + 2.6, 20.4), 1.8, rnd.choice([WOOD[2], WOOD[3]]), 9)
-        rod((x - .5, base + .9, 3), (x - .5 + dx, base + .9, 19.6), .35, WOOD[4], 5)                               # the grain catching the light
-        for z in (3.2, 18.6): box(x + dx * z / 20 - 2.2, base + .5, z, x + dx * z / 20 + 2.2, base + 4.7, z + 1, STEEL[2], bev=.2)     # steel collars
-    box(cx - 7.9, base - .2, 20.2, cx + 7.9, base + 5.4, 23.6, WOOD[3], jit=.1, bev=.7)                           # the cap holding the roof
-    for x, d in ((cx - 3.8, 1), (cx + 3.8, -1)): rod((x, base + 1.4, 15), (x + d * 3.2, base + 1.4, 20.4), .8, WOOD[2], 6)       # braces
-    for x in (cx - 5.4, cx + 5.4): box(x - .5, base - .6, 21.4, x + .5, base - .2, 22.4, STEEL[4], shade=False)     # bolt heads
-    for x in (cx - 4, cx + 2.6): box(x, base + .6, 23.4, x + 1.8, base + 5, 24.6, WOOD[0], tilt=rnd.uniform(-.15, .15), bev=.2)     # wedges
-    for _ in range(4): rock(cx + rnd.uniform(-7, 7), base - rnd.uniform(.5, 1.6), .4, rnd.uniform(.7, 1.4), .9, rnd.uniform(.5, 1), ROCK[2:4], sub=0)
+    """A roof support ('+' in the plan): a broken concrete column on its footing - fractured top, chunks knocked out of the shaft, bent rebar, its own debris. 16 variants differ."""
+    base = oy + 1; cx, cy = ox, base + 4.4
+    top = max(9.0, min(mh - oy - 13, 17 + rnd.uniform(0, 7)))                       # short variants have short canvases
+    R = 5.6; N = 12; turn = rnd.uniform(0, 1); slant = rnd.uniform(3.0, 5.0); high = rnd.uniform(2.0, 4.4)   # the break slopes down toward the front
+    bites = [(rnd.uniform(3.6, 5.8), rnd.uniform(.3, .75) * top, rnd.uniform(.9, 1.3), rnd.uniform(3.0, 4.6)) for _ in range(1)]   # angle, height, width, depth: on the faces you see
+    CORE = [hx('625f53'), hx('737062'), hx('36342d')]; SKINC = [CAST[1], CAST[1], CAST[0], CAST[2]]
+    def sided(c, n): k = 1 + .22 * max(0.0, -n.x) - .34 * max(0.0, n.x); return tuple(min(1, v * k) for v in c)   # lit from the left, dark on the right
+    def off(a, b): return abs((a - b + math.pi) % math.tau - math.pi)
+    bm = bmesh.new(); levels = [2.4] + [2.4 + (top - 2.4) * k / 6 for k in range(1, 6)]; rings = []
+    hurt = set()
+    for li, z in enumerate(levels + [None]):
+        ring = []
+        for i in range(N):
+            an = (i + turn) / N * math.tau
+            zz = z if z is not None else top + math.cos(an - high) * slant * .5 + rnd.uniform(-1.6, 1.6)
+            r = R * rnd.uniform(.98, 1.02)
+            for ba, bz, bw, bd in bites:
+                if off(an, ba) < bw and abs(zz - bz) < bd: r *= rnd.uniform(.4, .5)
+            v = bm.verts.new((cx + math.cos(an) * r, cy + math.sin(an) * r * .8, zz)); ring.append(v)
+            if r < R * .75: hurt.add(v.index if v.index >= 0 else len(bm.verts) - 1)
+        rings.append(ring)
+    bm.verts.index_update()
+    for lo, hi in zip(rings, rings[1:]):
+        for i in range(N):
+            j = (i + 1) % N; bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+    mid = bm.verts.new((cx + rnd.uniform(-1, 1), cy, top - rnd.uniform(.5, 2)))
+    for i in range(N): bm.faces.new((rings[-1][i], rings[-1][(i + 1) % N], mid))
+    bm.verts.index_update(); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    def paint(f):
+        m = f.calc_center_median() if hasattr(f, 'calc_center_median') else f.center
+        d = math.hypot(m.x - cx, (m.y - cy) / .8)
+        if m.z > top - 3 and f.normal.z > .45: return sided(rnd.choice([CAST[2], CORE[1], CORE[0], CAST[0]]), f.normal)   # the broken surface: lumps of stone in the mix
+        if d < R * .8: return sided(rnd.choice(CORE), f.normal)                                                      # where a chunk came out
+        return sided(rnd.choice(SKINC) if rnd.random() < .06 else CAST[1], f.normal)
+    emit(bm, paint)
+    for _ in range(6):                                                              # stones standing proud of the break
+        an = rnd.uniform(0, math.tau); r = rnd.uniform(0, R * .7)
+        rock(cx + math.cos(an) * r, cy + math.sin(an) * r * .8, top - 1.2 + math.cos(an - high) * slant * r / R * .5, rnd.uniform(.9, 1.7), 1.1, rnd.uniform(.8, 1.6), [CAST[2], CAST[0], CORE[1]], sub=0)
+    for k in range(3):                                                              # bent rebar out of the break
+        an = high + (k - 1) * 1.5 + rnd.uniform(-.4, .4); r = R * .6
+        p0 = (cx + math.cos(an) * r, cy + math.sin(an) * r * .8, top - 1); h = rnd.uniform(3.4, 6)
+        dx = math.cos(an) * rnd.uniform(.8, 1.3); dz = min(mh - oy - 7.5 - p0[2], h)
+        pts = [p0, (p0[0] + dx * .25, p0[1], p0[2] + dz * .55), (p0[0] + dx, p0[1] - .4, p0[2] + dz * .9), (p0[0] + dx * 2.3, p0[1] - rnd.uniform(.6, 1.4), p0[2] + dz * rnd.uniform(.65, 1.0))]
+        for q0, q1 in zip(pts, pts[1:]): rod(q0, q1, .5, RUST[1], 6)
+    ba, bz, bw, bd = bites[0]                                                       # a bar laid bare in the first wound, bowed out
+    x, y = cx + math.cos(ba) * R * .7, cy + math.sin(ba) * R * .7 * .8 - .2
+    bow = [(x, y, bz - bd - .6), (x + .2, y - .9, bz - bd * .4), (x + .5, y - 1.2, bz + bd * .2), (x, y - .2, bz + bd + .4)]
+    for q0, q1 in zip(bow, bow[1:]): rod(q0, q1, .5, RUST[2], 5)
+    a_ = rnd.uniform(-2.3, -.9); z = top - rnd.uniform(3, 5)                        # a crack running down from the break
+    for k in range(7):
+        a2 = a_ + rnd.uniform(-.16, .16); z2 = z - rnd.uniform(.9, 1.5)
+        if z2 < 3: break
+        rod((cx + math.cos(a_) * (R + .02), cy + math.sin(a_) * (R + .02) * .8, z), (cx + math.cos(a2) * (R + .02), cy + math.sin(a2) * (R + .02) * .8, z2), .17, CORE[2], 4)
+        a_, z = a2, z2
+    # ---- the footing, a corner broken off, and what fell from above
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(13, 8, 2.8), verts=bm.verts)
+    n = Vector((rnd.choice((-1, 1)), -1, .6)).normalized()
+    g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=n * 4.6, plane_no=n, clear_outer=True)
+    edges = [e for e in g['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+    if edges: bmesh.ops.contextual_create(bm, geom=edges)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(cx, cy, 1.4)); emit(bm, lambda f: sided(CAST[0], f.normal))
+    side = rnd.choice((-1, 1))
+    chunk(cx + side * rnd.uniform(4.5, 6), base - .6, 0, rnd.uniform(3.6, 5.4), 3.4, rnd.uniform(2.6, 4.4), [CAST[1], CORE[1]])
+    for _ in range(5): rock(cx + rnd.uniform(-7, 7), base - rnd.uniform(-.4, 1.4), .4, rnd.uniform(.6, 1.3), .9, rnd.uniform(.5, 1), CAST[:2] + CORE[:1], sub=0)
 
 def trace(name, col, n, a):
     """Cracks and crevices put where today's picture has them (same canvas, same pivot)."""
@@ -651,7 +703,7 @@ def ground(name, build):
     for o in [o for o in scene.collection.objects if o.type == 'MESH']:  # floors are seen flat: undo the shear (their few px of height would break the wrap)
         for v in o.data.vertices: v.co.y -= v.co.z
     col, n, z, a = render(G, G, 1)
-    c, nn = finish(col, n, z, a, seed=zlib.crc32(name.encode()) % 999, outline=False, grime=.8, ao=False)
+    c, nn = finish(col, n, z, a, seed=zlib.crc32(name.encode()) % 999, outline=False, grime=.8, ao=False, blots=False)     # no 3 px blots on a floor: flat ground shows them as squares
     PACK.append((name, c, nn, (G, G, 0, 0, 0, 0, 0, 0, 0, 1)))
 DIRT = rgb('2a2622', '302b26', '37312a', '3f382f')
 def g_cave():
