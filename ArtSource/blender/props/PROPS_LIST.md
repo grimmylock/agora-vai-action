@@ -150,14 +150,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | engine | 339 / 16 | 8 | engine |  |
-| [ ] | machine | 646 / 36 | 34 | machine, machine1, machine_fn |  |
-| [ ] | pipes | 211 / 7 | 16 | pipes |  |
-| [ ] | valve | 43 / 11 | 1 | valve |  |
-| [ ] | floorpipe | 109 / 13 | 16 | floorpipe |  |
-| [ ] | cables | 43 / 4 | 8 | cables |  |
-| [ ] | tank | 133 / 27 | 4 | tank |  |
-| [ ] | silo | 6 / 3 | 1 | silo |  |
+| [x] | engine | 339 / 16 | 8 | engine |  |
+| [x] | machine | 646 / 36 | 34 | machine, machine1, machine_fn |  |
+| [x] | pipes | 211 / 7 | 16 | pipes |  |
+| [x] | valve | 43 / 11 | 1 | valve |  |
+| [x] | floorpipe | 109 / 13 | 16 | floorpipe |  |
+| [x] | cables | 43 / 4 | 8 | cables |  |
+| [x] | tank | 133 / 27 | 4 | tank |  |
+| [x] | silo | 6 / 3 | 1 | silo |  |
 
 ## Batch 13. Yard, camp and water
 

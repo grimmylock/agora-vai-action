@@ -82,5 +82,12 @@
   "keep": 10,
   "fix": 0,
   "redo": 0
+ },
+ "12": {
+  "title": "Industrial",
+  "pictures": 88,
+  "keep": 56,
+  "fix": 32,
+  "redo": 0
  }
 }

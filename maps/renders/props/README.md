@@ -2,7 +2,7 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
 
-**12 of 22 batches done: 558 pictures, 452 keep, 106 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**13 of 22 batches done: 646 pictures, 508 keep, 138 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
@@ -18,3 +18,4 @@ Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only
 | [9](batch_09.png) | Work and home | 20 | 18 | 2 | 0 |  |
 | [10](batch_10.png) | Shop, bar and market | 12 | 7 | 5 | 0 | `hangbag` skipped: nothing in the code or the maps places it |
 | [11](batch_11.png) | Shop and bar extras | 10 | 10 | 0 | 0 |  |
+| [12](batch_12.png) | Industrial | 88 | 56 | 32 | 0 | the silo may be a building (see QUESTIONS) |
