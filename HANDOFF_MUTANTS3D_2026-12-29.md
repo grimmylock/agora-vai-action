@@ -33,7 +33,7 @@ First finish the Gaunt's body. Then, by how often players meet them. `refs/<name
 
 | # | Mutant (tier) | Canvas | Speed | What makes it that creature | Attacks today | Lives in | Study |
 |-|-|-|-|-|-|-|-|
-| 1 | Blind Maw (1) | 60x37 | 3 | Deep blood red, no eyes, huge heavy open jaws, big shoulder hump, 4 legs, pale claws | bite, second bite, charge in a straight line (its times play 1.4x slower: 775/355, 935/495) | packs on Tier 1-2 ground, story waves, dungeon niches | hyena shoulders; hippo gape; naked mole-rat head |
+| 1 | Blind Maw (1) | 60x37 | 3 | Deep blood red, no eyes, huge heavy open jaws, big shoulder hump, 4 legs, pale claws | bite, second bite, charge in a straight line (the game plays its clips 1.4x slower: bites 1085/497 and 1309/693) | packs on Tier 1-2 ground, story waves, dungeon niches | hyena shoulders; hippo gape; naked mole-rat head |
 | 2 | Pallid Prowler (1) | 47x23 | 2.4 | Hairless bone white, very low and thin, glowing green mouth, 4 legs | bite 775/355, 935/495; spits acid 695/380 | with the Maw | starved coyote; sphynx cat skin |
 | 3 | Swarm (1) | 16x16 | 3.6 | A brown rat with a red eye and pink tail; comes 4 to 8 at once | plain bite, no strip | Tier 1-2, story waves | brown rat. Keep it cheap: it is tiny. (`refs/concepts` "Rot Crawler" is an unapproved idea, not the game) |
 | 4 | Veil Prowler (2) | 64x37 | 3 | Blue-black, one red eye, lean, long tail; cloaks | bite, second bite 935/495, leap from cloak 1065/650 | Tier 2-3, dungeons, waves | stalking black panther |
