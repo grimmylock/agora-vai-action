@@ -15,8 +15,9 @@ def film(path):
     def text(): nonlocal at; n = b[at]; q = b[at + 1:at + 1 + n].decode(); at += 1 + n; return q
     while at < len(b):
         px, py, x, y = get('4f'); clip = text(); d, i = get('ii'); sx, sy, tilt = get('3f'); hunts, = get('?'); hit = text(); n, = get('i'); m = np.frombuffer(b, '<f4', n * 7, at).reshape(-1, 7); at += n * 28; bits = []
-        if not path.endswith('_old.bin'): bits = [get('ii5f') for _ in range(get('i')[0])]
-        out.append(dict(bits=bits, p=(px, py), g=(x, y), clip=(clip, d, i, sx, sy, tilt), hunts=hunts, hit=hit, mesh=m))
+        if not path.endswith('_old.bin'): bits = [get('ii5f') for _ in range(get('i')[0])]; behind, top = get('if')
+        else: behind, top = 0, 0.
+        out.append(dict(bits=bits, behind=behind, top=top, p=(px, py), g=(x, y), clip=(clip, d, i, sx, sy, tilt), hunts=hunts, hit=hit, mesh=m))
     return out
 def sample(uv, scale):
     lv = min(len(MIPS) - 1, max(0, int(round(math.log2(max(scale, 1e-3)))))); t = MIPS[lv]; h, w = t.shape[:2]; x, y = uv[:, 0] * w - .5, (1 - uv[:, 1]) * h - .5; x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - x0)[:, None], (y - y0)[:, None]; g = lambda i, j: t[np.clip(j, 0, h - 1), np.clip(i, 0, w - 1)]

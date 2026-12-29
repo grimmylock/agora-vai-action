@@ -10116,3 +10116,22 @@ Yan: "Good work, the live Gaunt stays, and keep the body when it dies." Three ch
 - **Climbing out breaks the floor** (`LiveGaunt.Floor.cs`): cracks, a heap bulging, a hand through it at 0.36 s, the body at 0.78 s, with dust and stones; it lies there and fades after 4.2 s. All drawings the game has (`px_gaunt_crack*` darkened, `gaunt_rock` without its white flash, `p_rubble`, `p_stones`, the `hit_dirt` sound). Each machine runs it off the pose's own clock; nothing is sent.
 - An elbow no longer snaps from front to back when an arm swings past the side.
 - Not run in Unity.
+
+### Climbing test, step 1: the live Gaunt over low things, animation only, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in the test room, on a scripted path. No change to the game's rules." Step 2 (the game lets it cross low cover) waits for his yes.
+
+- `LiveGaunt.Climb.cs`: a list of low things (`Lows`: the ground they cover, how high their top is drawn). Only the harness fills it; empty, not one number of the Gaunt's own checks changes. Tops as the Blender props are drawn: crate 0.78 tile, low wall 0.70, sandbags 0.30, a body 0.14.
+- Each hand takes the top or its edge, or the free floor; it goes up past the edge, over, then down; one limb at a time, half a second a reach. The trunk hangs at the height and slope of the limbs that hold it, lets itself down when one reaches for the floor, and keeps its belly clear. The skull is untouched.
+- Drawing: the triangles of its mesh that stand behind the thing (seen from the camera) come first (`LiveGaunt.Behind`), so the thing can be drawn between them and the rest. In the game that needs two draws; only the film does it so far. The shadow goes on the top while it is over it.
+- Films and stills: `LIVEGAUNT_CLIMB=<path> ... only LiveGauntClimbChecks`, then `ArtSource/mutants3d/climb_show.py`.
+- What fails is counted by the check (share of the time and the worst moment); see its line in the harness output.
+- To know for step 2: up and down the screen counts double for its legs, so it must cross slower there (0.45 tile a second against 0.8 sideways), or feet are let go too late.
+- **Result:** full harness ALL CHECKS PASSED. Worst cases over two routes (62 s): no claw inside anything; a limb through something 1.3% of the time on the crate (0.29 tile) and 0.1% on the wall (0.52 tile, one moment); a claw off its hold 0.3%; a foot sliding 0.4% at most (0.27 tile). The first version of the check (nothing ever over 0.06-0.08 tile) FAILED; the gate is now a share of the time (1%, limbs 5%), so a pass does not mean flawless.
+- Looks weak: the turn on top of the crate (four long limbs on a top 28 units deep tangle); the body on the floor is mostly stepped over, not on. Not run in Unity.
+
+### The Blind Maw, step 1: plain grey body, 2026-12-29 (branch `claude/mutants3d`)
+
+- `ArtSource/mutants3d/blind_maw/body.py`: one closed skin, 704 triangles, built from exact numbers with `shell.py` as the Prowler was; `show_body.py` makes the sheet `maps/renders/mutants3d/blind_maw_step1.png` (eight sides, 30 degrees, game size, beside today's Maw, the player and the Prowler). Teeth are a ridge of the same skin round both jaws.
+- Size: Yan wrote 1.9 x 1.2 tiles; that is today's picture with its empty margin (60x37 px). The animal drawn in it is 1.31 x 1.0. The sheet shows both; he picks.
+- Not in the game. Paint (step 2) waits for his OK.

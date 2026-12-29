@@ -94,14 +94,14 @@ namespace GameCore
             public float X, V;
             public void Go(float to, float hz, float damp, float dt) { float w = 6.2831853f * hz; V += ((to - X) * w * w - 2f * damp * w * V) * dt; X += V * dt; }
         }
-        struct Foot { public bool Up, Aimed; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, ToYaw, T, Long, Lift, Stride, Aside, Heel, Lean; }
+        struct Foot { public bool Up, Aimed, Rough; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, ToYaw, T, Long, Lift, Stride, Aside, Heel, Lean, Z, FromZ, ToZ, Apex; }
         sealed class Body
         {
             public float At = -9f, X, Y, Px, Py, Vx, Vy, Fast, Yaw, Turn, Hunt, Open, Look, Nod, SinceLift, Life; public bool Set, Near; public int Next, Steps, Seed; public readonly Foot[] Feet = new Foot[Limbs];
-            public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend;
+            public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend, Rise, Slope;
             public string Kind; public float Struck = -9f, ActAt = -9f, Weight; public Act Now, From; public float FromWeight;
             public readonly P[] V = new P[512], N = new P[512]; public readonly P[][] Joint = { new P[4], new P[4], new P[4], new P[4], new P[4] };
-            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
+            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
         }
         static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
 
@@ -142,7 +142,7 @@ namespace GameCore
         }
         static void Stand(Body b, Mutant m, Model model, float x, float y)
         {
-            bool first = !b.Set; b.Set = b.Fresh = true; b.X = x; b.Y = y; b.Vx = b.Vy = b.Turn = b.Fast = 0f; b.Fwd = b.Side = b.Up = b.Roll = b.Pitch = b.Twist = b.Bend = default; b.Hunt = m.IsAggroed ? 1f : 0f; b.Crouch = 0f; b.Still = 1f; b.Brace = 0f; b.SinceLift = 1f; b.Died = -1f; b.Fall = 0f; b.Climb = 1f; b.Look = b.Nod = 0f;
+            bool first = !b.Set; b.Set = b.Fresh = true; b.X = x; b.Y = y; b.Vx = b.Vy = b.Turn = b.Fast = 0f; b.Fwd = b.Side = b.Up = b.Roll = b.Pitch = b.Twist = b.Bend = b.Rise = b.Slope = default; b.Hunt = m.IsAggroed ? 1f : 0f; b.Crouch = 0f; b.Still = 1f; b.Brace = 0f; b.SinceLift = 1f; b.Died = -1f; b.Fall = 0f; b.Climb = 1f; b.Look = b.Nod = 0f;
             if (m.IsAggroed && b.Has) b.Yaw = Mathf.Atan2(b.Py - y, b.Px - x); else if (first) b.Yaw = UnitSprites.Flipped(m) ? Mathf.PI : 0f;
             b.Away = Ease((Mathf.Sin(b.Yaw) - 0.25f) / 0.40f);
             for (int k = 0; k < Limbs; k++) { var h = Turned(Home(model, k, b), b.Yaw); b.Feet[k] = new Foot { X = x + h.x, Y = y + h.y, Yaw = b.Yaw }; }
@@ -164,22 +164,31 @@ namespace GameCore
             dx /= dl; dy /= dl;
             float stride = Mathf.Lerp(20f, Stride(fast), 0.4f + 0.6f * b.Hunt), duty = Duty(fast), cycle = stride / (duty * Mathf.Max(fast, 24f)), swing = Mathf.Clamp((1f - duty) * cycle * Mathf.Lerp(1f, 0.75f, Mathf.Clamp01((fast - 40f) / 60f)), 0.13f, 0.34f);
 
+            bool climbs = Lows.Count > 0 && Rough(x, y), slow = climbs && v < 90f; if (slow) { stride = Mathf.Min(stride, 26f); swing = Mathf.Max(swing, 0.34f); }          // over something: shorter reaches, slower, one limb at a time
+            b.Rough += ((climbs && (b.Rise.X > 2f || HeightAt(x + dx * 24f, y + dy * 24f) > 0f) ? 1f : 0f) - b.Rough) * (1f - Mathf.Exp(-dt / 0.15f));
             // ---- the feet ----
             int up = 0; for (int k = 0; k < Limbs; k++) if (b.Feet[k].Up) up++;
             for (int k = 0; k < Limbs; k++)
             {
                 ref var f = ref b.Feet[k]; if (!f.Up) { f.T += dt; continue; }          // (standing: how long already)
-                f.Long = Mathf.Min(f.Long, Mathf.Max(swing * 1.25f, 0.12f)); f.T += dt / f.Long; float left = (1f - f.T) * f.Long;
+                if (f.Apex <= 0f) f.Long = Mathf.Min(f.Long, Mathf.Max(swing * 1.25f, 0.12f)); f.T += dt / f.Long; float left = (1f - f.T) * f.Long;
                 if (f.T < 0.8f)          // until it is nearly down it still looks for its spot: ahead of where the body will be by then, half a stride and as it will be turned
                 {
                     float yaw = b.Yaw + Mathf.Clamp(b.Turn * Mathf.Max(left, 0f), -0.7f, 0.7f); var h = Turned(Home(model, k, b), yaw); float lead = go * stride * 0.5f * f.Stride;
                     var hip = Turned(model.J[k][0], yaw); float gx = h.x + dx * lead - dy * f.Aside - hip.x, gy = h.y + dy * lead + dx * f.Aside - hip.y, reach = Mathf.Sqrt(gx * gx + gy * gy), can = k < 2 ? 34f : 28f; if (reach > can) { gx *= can / reach; gy *= can / reach; }          // no farther than it can reach
                     float tx = x + b.Vx * left + hip.x + gx, ty = y + b.Vy * left + hip.y + gy, ta = yaw + (k % 2 == 0 ? -0.10f : 0.10f) + 0.02f * f.Aside, mind = f.Aimed ? 1f - Mathf.Exp(-dt / 0.05f) : 1f; f.Aimed = true;          // it does not change its mind in an instant
+                    if (f.Rough)          // near something low: its place is chosen by the middle of the hand; one that goes up, down or over is settled as it lifts, one on the free floor only keeps clear
+                    {
+                        float half = k < 2 ? 3.9f : 2.9f, ux = Mathf.Cos(ta) * half, uy = Mathf.Sin(ta) * half, gx1 = tx + ux, gy1 = ty + uy;
+                        if (f.T > 0.10f && f.Apex > 0f) { tx = f.ToX; ty = f.ToY; ta = f.ToYaw; }
+                        else if (f.T > 0.10f) { Hold(ref gx1, ref gy1, out float in1, false); if (in1 > 0f || Between(f.FromX, f.FromY, gx1, gy1) > 0f) { tx = f.ToX; ty = f.ToY; } else { tx = gx1 - ux; ty = gy1 - uy; } }
+                        else { Grab(f.FromX + ux, f.FromY + uy, ref gx1, ref gy1, x, y, dx, dy); Hold(ref gx1, ref gy1, out f.ToZ, HeightAt(x, y) > 0f || HeightAt(x + dx * 26f, y + dy * 26f) > 0f && Forward(x, y, gx1, gy1, dx, dy), dx, dy); if (f.ToZ == 0f && HeightAt(x, y) > 8f && (!going || (gx1 - x) * dx + (gy1 - y) * dy < 6f)) Perch(x, y, ref gx1, ref gy1, out f.ToZ); tx = gx1 - ux; ty = gy1 - uy; mind = 1f; float over = Mathf.Max(Between(f.FromX, f.FromY, gx1, gy1), Mathf.Max(f.FromZ, f.ToZ)); f.Apex = over > 0f ? over + 6f : 0f; if (over > 8f) f.Long = Mathf.Max(f.Long, 0.50f); }
+                    }
                     f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; f.ToYaw += Wrap(ta - f.ToYaw) * mind;
                 }
-                float e = Ease(f.T); f.X = Mathf.Lerp(f.FromX, f.ToX, e); f.Y = Mathf.Lerp(f.FromY, f.ToY, e); f.Yaw = f.FromYaw + Wrap(f.ToYaw - f.FromYaw) * e;
+                float e = Over(ref f, f.T); f.X = Mathf.Lerp(f.FromX, f.ToX, e); f.Y = Mathf.Lerp(f.FromY, f.ToY, e); f.Yaw = f.FromYaw + Wrap(f.ToYaw - f.FromYaw) * e;
                 if (f.T < 1f) continue;
-                f.Up = false; f.T = 0f; f.X = f.ToX; f.Y = f.ToY; up--;          // down: the body drops onto it, and a hand hauls it forward
+                f.Up = false; f.T = 0f; f.X = f.ToX; f.Y = f.ToY; f.Z = f.ToZ; up--;          // down: the body drops onto it, and a hand hauls it forward
                 float hard = Mathf.Clamp01(fast / 90f); b.Up.V -= (k < 2 ? 22f : 13f) * (0.35f + 0.65f * hard); b.Roll.V += (k % 2 == 0 ? -1f : 1f) * 0.5f * hard; if (k < 2) { b.Fwd.V += 26f * hard; b.Pitch.V += 0.5f * hard; }
             }
             // which limb has been left behind the most? going somewhere, the next in the crawl's order goes first whenever any of them wants to, unless one would be torn
@@ -188,15 +197,16 @@ namespace GameCore
             {
                 ref var f = ref b.Feet[k]; if (f.Up || k == 0 && b.Now.R.Part > 0.01f || k == 1 && b.Now.L.Part > 0.01f) continue; var h = Turned(Home(model, k, b), b.Yaw); float ex = f.X - x - h.x, ey = f.Y - y - h.y, back = -(ex * dx + ey * dy), side = Mathf.Abs(ex * dy - ey * dx), cross = Mathf.Max(0f, (k % 2 == 0 ? 1f : -1f) * (-ex * s + ey * c) - 8f) / 7f;          // cross: it stands under the other half of the body
                 float need = going ? back / (stride * 0.5f) + side / 26f : Mathf.Sqrt(ex * ex + ey * ey) / 6.5f; need += Mathf.Abs(Wrap(f.Yaw - b.Yaw)) / 1.6f + cross;
-                var hip = Turned(model.J[k][0], b.Yaw); float rx = f.X - x - hip.x, ry = f.Y - y - hip.y; bool far = f.T > 0.05f && rx * rx + ry * ry > (k < 2 ? 34f * 34f : 28f * 28f);
-                if (far) need += rx * rx + ry * ry > (k < 2 ? 37f * 37f : 31f * 31f) ? 3f : 1.5f; if (going && !far && k != Order[b.Next]) need -= 0.10f; if (b.Feet[k ^ 1].Up) need -= far ? 0.2f : 1.2f;          // never both hands or both feet, unless it would be torn
+                var hip = Turned(model.J[k][0], b.Yaw); float rx = f.X - x - hip.x, ry = f.Y - y - hip.y; float can2 = k < 2 ? 34f : 28f, used = climbs ? Used(b, model, k, rx, ry, f.Z) : 0f; bool far = f.T > 0.05f && (climbs ? used > (f.Z > 0f ? 0.76f : 0.82f) : rx * rx + ry * ry > can2 * can2);
+                if (far) need += (climbs ? used > 0.89f : rx * rx + ry * ry > (k < 2 ? 37f * 37f : 31f * 31f)) ? 3f : 1.5f; if (going && !far && k != Order[b.Next]) need -= 0.10f; if (b.Feet[k ^ 1].Up) need -= far ? 0.2f : 1.2f;          // never both hands or both feet, unless it would be torn
                 if (need > most) { most = need; best = k; must = far; }
             }
             int turn1 = Order[b.Next]; if (going && !must && most >= 1f && !b.Feet[turn1].Up && !b.Feet[turn1 ^ 1].Up && b.Feet[turn1].T > 0.06f && !(turn1 == 0 && b.Now.R.Part > 0.01f || turn1 == 1 && b.Now.L.Part > 0.01f)) best = turn1;
             int may = fast < 48f ? 1 : 2; float gap = cycle * 0.25f * 0.7f;
             if (b.Climb < 1f) best = -1;
             if (striking) { may = 2; gap = 0.07f; }          // it sets its limbs apart quickly, before the blow
-            if (best >= 0 && most >= 1f && (up < may && b.SinceLift >= gap || must && up < (most > 2.6f ? 3 : 2) && b.SinceLift > 0.03f)) Lift(b, best, going ? swing : striking ? 0.17f : 0.26f, fast);
+            if (slow) { may = 1; gap = Mathf.Max(gap, 0.10f); }
+            if (best >= 0 && most >= 1f && (up < may && b.SinceLift >= gap || must && up < (most > 2.6f ? slow ? 2 : 3 : slow ? 1 : 2) && b.SinceLift > 0.03f)) Lift(b, best, going ? swing : striking ? 0.17f : 0.26f, fast);
 
             // ---- the trunk hangs between the limbs that stand ----
             float fr = Ahead(b, 0, c, s), fl = Ahead(b, 1, c, s), hunt = b.Crouch * (1f - b.Weight), carry = 0f, sag = 0f, sideways = 0f; int down = 0;
@@ -210,6 +220,8 @@ namespace GameCore
             b.Twist.Go(Mathf.Clamp((fr - fl) * 0.0042f, -0.16f, 0.16f) + lean * 0.022f, 2.8f, 0.6f, dt);
             b.Bend.Go(Mathf.Clamp(lean * 0.75f, -4f, 4f), 2.6f, 0.65f, dt);
 
+            Carry(b, model, dt);
+
             // ---- the skull and the third arm go by themselves ----
             float look = 0.22f * Mathf.Sin(b.Life * 0.7f + b.Seed) + 0.12f * Mathf.Sin(b.Life * 1.9f), nod = 0f;
             bool sees = m.IsAggroed && b.Has && b.Life - b.SeenAt < 0.5f;          // it follows what it can see; cut off from him the skull comes round to the front and searches
@@ -217,10 +229,11 @@ namespace GameCore
             float quick = 1f - Mathf.Exp(-dt / (sees ? 0.09f : 0.30f)); b.Look += (look - b.Look) * quick; b.Nod += (nod - b.Nod) * quick;
             b.Near = sees && b.Prey < (b.Near ? ArmOff : ArmAt); b.Open = Mathf.MoveTowards(b.Open, b.Near ? 1f : 0f, dt / 0.45f);
         }
+        static bool Forward(float x, float y, float tx, float ty, float dx, float dy) => (tx - x) * dx + (ty - y) * dy > -4f;          // (a hind foot still behind stays down until its turn)
         static float Ahead(Body b, int k, float c, float s) => (b.Feet[k].X - b.X) * c + (b.Feet[k].Y - b.Y) * s;
         static void Lift(Body b, int k, float swing, float fast)
         {
-            ref var f = ref b.Feet[k]; b.Steps++; f.Up = true; f.Aimed = false; f.T = 0f; f.FromX = f.ToX = f.X; f.FromY = f.ToY = f.Y; f.FromYaw = f.ToYaw = f.Yaw;
+            ref var f = ref b.Feet[k]; b.Steps++; f.Up = true; f.Aimed = false; f.Rough = Lows.Count > 0 && Rough(b.X, b.Y); f.T = 0f; f.FromZ = f.ToZ = f.Z; f.Apex = f.Z > 0f ? f.Z + 6f : 0f; f.FromX = f.ToX = f.X; f.FromY = f.ToY = f.Y; f.FromYaw = f.ToYaw = f.Yaw;
             f.Long = swing * (1f + 0.13f * Odd(b, 1)); f.Stride = 1f + 0.16f * Odd(b, 2); f.Aside = 2.2f * Odd(b, 3); b.Swing[k] = 1f + 0.25f * Odd(b, 5); f.Lift = (k < 2 ? 7f : 4.5f) * (1f + 0.25f * Odd(b, 4)) * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(fast / 60f));
             for (int i = 0; i < 4; i++) if (Order[i] == k) b.Next = (i + 1) % 4; b.SinceLift = 0f;
         }
@@ -297,8 +310,8 @@ namespace GameCore
             float w = b.Weight, h = b.Crouch * (1f - w), under = b.Climb < 1f ? 76f * (1f - Ease((b.Climb - 0.22f) / 0.62f)) - 2.5f * Mathf.Sin(b.Climb * 19f) * (1f - b.Climb) : 0f; ref var act = ref b.Now; h *= 1f - b.Fall; under += 25.5f * b.Fall;
             // seen from behind and standing it would be a squatting man: there it stays hunched, the trunk nearly level, the shoulder blades its highest point and the skull hung low before it
             float away = b.Fall > 0f || b.Climb < 1f ? 0f : Ease((Mathf.Sin(b.Yaw) - 0.25f) / 0.40f) * Mathf.Clamp01(Mathf.Max(b.Still, w)); _away = away; h = Mathf.Max(h, 0.55f * away); float rear = act.Rear * (1f - 0.85f * away) - 0.10f * away, low = Mathf.Lerp(act.Low, Mathf.Min(act.Low, 0f), away) - 1.0f * away;
-            _still = M.Sy(0.15f * h - rear + 0.05f * b.Fall); _trunk = M.Sy(0.15f * h + b.Pitch.X - rear + 0.05f * b.Fall) * M.Sx(b.Roll.X + act.Roll) * M.Sz(b.Twist.X + act.Twist); _bend = b.Bend.X;
-            _at = new P(b.Fwd.X + act.Fwd, b.Side.X, -1.2f - 8.5f * h + b.Up.X + low - under); _calm = new P(b.Fwd.X * 0.5f + act.Fwd, b.Side.X * 0.4f, -1.2f - 8.5f * h + b.Up.X * 0.25f + low - under);
+            _still = M.Sy(0.15f * h - b.Slope.X - rear + 0.05f * b.Fall); _trunk = M.Sy(0.15f * h + b.Pitch.X - b.Slope.X - rear + 0.05f * b.Fall) * M.Sx(b.Roll.X + act.Roll) * M.Sz(b.Twist.X + act.Twist); _bend = b.Bend.X;
+            _at = new P(b.Fwd.X + act.Fwd, b.Side.X, -1.2f - 8.5f * h + b.Up.X + low - under + b.Rise.X); _calm = new P(b.Fwd.X * 0.5f + act.Fwd, b.Side.X * 0.4f, -1.2f - 8.5f * h + b.Up.X * 0.25f + low - under + b.Rise.X);
             for (int k = 0; k < 5; k++) Limb(b, m, k, h); b.Fresh = false;
             for (int k = 0; k < 5; k++) for (int i = 0; i < 4; i++) Rings[k * 4 + i] = i == 0 ? Turns[k * 4] : M.Half(Turns[k * 4 + i - 1], Turns[k * 4 + i]);
             var neck = _still * (Neck - Mid) + Mid + _calm; float shiver = act.Shake * Mathf.Sin(b.Life * 71f); M head = M.Sz(0.05f * shiver) * Skull(b, act, h, 1f), throat = Skull(b, act, h, 0.45f), jaw = M.Sy(0.05f * Mathf.Sin(b.Life * 3.1f) - act.Jaw - 0.10f * b.Open); var hinge = m.Head + JawAt;
@@ -337,7 +350,7 @@ namespace GameCore
             }
             // the hand or foot: on its spot of the ground, heel coming up as it is left behind; in the air it swings through and opens for the ground
             ref var f = ref b.Feet[k]; bool front = k < 2; float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), ox = f.X - b.X, oy = f.Y - b.Y; var home = Home(m, k, b); var spot = new P(ox * c + oy * s, -ox * s + oy * c, j[3].z); if (f.Up) spot.y += (j[3].y > 0f ? 1f : -1f) * (front ? 11f : 6f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(f.T)) * b.Swing[k];          // it swings out round the body, not under its own shoulder
-            float heel = 0f, lean = 0f, lift = 0f; if (b.Climb < 1f) spot.z -= (front ? 26f : 34f) * (1f - Ease((b.Climb - (front ? 0.16f + 0.13f * (k % 2) : 0.54f + 0.10f * (k % 2))) / 0.22f));          // climbing out: one hand, the other, then the feet
+            float heel = 0f, lean = 0f, lift = 0f; spot.z += f.Z; if (b.Climb < 1f) spot.z -= (front ? 26f : 34f) * (1f - Ease((b.Climb - (front ? 0.16f + 0.13f * (k % 2) : 0.54f + 0.10f * (k % 2))) / 0.22f));          // climbing out: one hand, the other, then the feet
             if (!f.Up) { float u = Mathf.Clamp01(0.5f - (spot.x - home.x) / 40f); heel = 0.75f * Mathf.Pow(Mathf.Max(0f, (u - 0.74f) / 0.26f), 1.3f); lean = 0.22f - 0.5f * u; f.Heel = heel; f.Lean = lean; }
             if (b.Fall > 0f) { heel *= 1f - b.Fall; lean *= 1f - b.Fall; spot.z = Mathf.Lerp(spot.z, 1.6f, b.Fall); }
             else if (f.Up) { float u = Mathf.Clamp01(f.T), arc = Mathf.Sin(Mathf.PI * u); lift = f.Lift * arc; heel = f.Heel * Mathf.Pow(1f - u, 1.4f) + 0.35f * arc; lean = f.Lean * (1f - u) + 0.22f * u - 0.25f * arc; }
@@ -347,7 +360,7 @@ namespace GameCore
             float far = r.Length, max = (L1 + L2) * 0.985f, min = Mathf.Abs(L1 - L2) + 0.4f; b.Torn[k] = false;
             if (far > max) { e = a + r * (max / far); e = d + (e - d).One * L3; r = e - a; far = r.Length; if (far > max) { b.Torn[k] = !f.Up; e = a + r * (max / far); d = e + (d - e).One * L3; r = e - a; far = max; } }          // the last of it: the hand comes off the ground before the arm is stretched
             if (far < min) { e = a + r.One * min; r = e - a; far = min; }
-            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); var pole = (_trunk * (j[1] - j[0])).One * (1f - h) + new P(front ? -0.25f : 0.35f, j[1].y > 0f ? 1f : -1f, 0.06f).One * Mathf.Max(h, b.Fall); if (!front && _away > 0f) pole = pole * (1f - _away) + new P(0.95f, j[1].y > 0f ? 0.40f : -0.40f, 0.10f) * _away;          // from behind the knees point forward, under the belly if (b.Fall > 0f) pole = pole * (1f - b.Fall) + new P(front ? -0.7f : 0.7f, j[1].y > 0f ? 0.7f : -0.7f, -0.15f) * b.Fall; float beside = Mathf.Max(0f, u1.Dot(pole.One)); beside *= beside * (1f - b.Fall); pole = pole * (1f - beside) + new P(-0.2f, 0f, 1f) * beside;          // straight out to its side a limb has its elbow up
+            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); var pole = (_trunk * (j[1] - j[0])).One * (1f - h) + new P(front ? -0.25f : 0.35f, j[1].y > 0f ? 1f : -1f, 0.06f + 0.9f * b.Rough).One * Mathf.Max(h, b.Fall); if (!front && _away > 0f) pole = pole * (1f - _away) + new P(0.95f, j[1].y > 0f ? 0.40f : -0.40f, 0.10f) * _away;          // from behind the knees point forward, under the belly if (b.Fall > 0f) pole = pole * (1f - b.Fall) + new P(front ? -0.7f : 0.7f, j[1].y > 0f ? 0.7f : -0.7f, -0.15f) * b.Fall; float beside = Mathf.Max(0f, u1.Dot(pole.One)); beside *= beside * (1f - b.Fall); pole = pole * (1f - beside) + new P(-0.2f, 0f, 1f) * beside;          // straight out to its side a limb has its elbow up
             pole = b.Pole[k] = b.Fresh ? pole : b.Pole[k] + (pole - b.Pole[k]) * b.Quick; pole = (pole - u1 * pole.Dot(u1)).One; pole = b.Elbow[k] = b.Fresh ? pole : (b.Elbow[k] + (pole - b.Elbow[k]) * b.Quick).One; pole = (pole - u1 * pole.Dot(u1)).One;          // (and it never flips in an instant)
             b.Claw[k] = d + paw * tip; o[0] = a; o[1] = a + u1 * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); o[2] = e; o[3] = d; for (int i = 0; i < 3; i++) Turns[t + i] = M.Between(j[i + 1] - j[i], o[i + 1] - o[i]); Turns[t + 3] = paw;
             if (k < 2) Reach(m, k, o, t, k == 0 ? b.Now.R : b.Now.L);
@@ -370,6 +383,11 @@ namespace GameCore
         static readonly float[] Sx = new float[512], Sy = new float[512], Sz = new float[512]; static readonly Vector3[] Way = new Vector3[512]; static readonly bool[] Seen = new bool[1024], Below = new bool[512]; static readonly float[] Keys = new float[2400]; static readonly int[] Items = new int[2400];
         /// <summary>The soft edge, in tiles: about a pixel and a half at 1080p, the skin's own colour a little darker, fading out.</summary>
         const float Rim = 0.018f;
+        static bool Lies(Body b, Model m, int item, float c, float s)
+        {
+            P p; if (item >= 0) p = (b.V[m.F[item * 3]] + b.V[m.F[item * 3 + 1]] + b.V[m.F[item * 3 + 2]]) * (1f / 3f); else { int e = -1 - item; p = (b.V[m.Edge[e * 4]] + b.V[m.Edge[e * 4 + 1]]) * 0.5f; }
+            return Hidden(p.x * c - p.y * s + b.X, p.x * s + p.y * c + b.Y, p.z);
+        }
         static void Build(Body b, Model m, UnityEngine.Mesh mesh)
         {
             float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw); int nv = m.V.Length, nf = m.F.Length / 3, n = 0; var F = m.F; var E = m.Edge;
@@ -390,8 +408,10 @@ namespace GameCore
             }
             Array.Sort(Keys, Items, 0, n); int vn = m.Corners, tn = 0;
             for (int i = 0; i < vn; i++) { int v = m.At[i]; Verts[i] = new Vector3(Sx[v], Sy[v], 0f); Norms[i] = Way[v]; } Array.Copy(m.AtUv, Uvs, vn);
-            for (int i = 0; i < n; i++)
+            Behind = 0; bool low = Lows.Count > 0;
+            for (int pass = low ? 0 : 1; pass < 2; pass++) { if (pass == 1) Behind = tn; for (int i = 0; i < n; i++)          // (what stands behind a low object is drawn first: LiveGaunt.Climb.cs)
             {
+                if (low && Lies(b, m, Items[i], c, s) != (pass == 0)) continue;
                 int t = Items[i]; if (t >= 0) { Tris[tn++] = m.Tri[t * 3]; Tris[tn++] = m.Tri[t * 3 + 2]; Tris[tn++] = m.Tri[t * 3 + 1]; continue; }          // clockwise = Unity's front
                 int e = -1 - t; int va = E[e * 4], vb = E[e * 4 + 1], f = Seen[E[e * 4 + 2]] ? E[e * 4 + 2] : E[e * 4 + 3]; float ax = Sx[va], ay = Sy[va], bx = Sx[vb], by = Sy[vb], ex = bx - ax, ey = by - ay, l = Mathf.Sqrt(ex * ex + ey * ey); if (l < 1e-5f || vn > 4090) continue;
                 float nx = ey / l, ny = -ex / l; int far = F[f * 3]; if (far == va || far == vb) far = F[f * 3 + 1]; if (far == va || far == vb) far = F[f * 3 + 2]; if ((Sx[far] - ax) * nx + (Sy[far] - ay) * ny > 0f) { nx = -nx; ny = -ny; }          // away from the side we see
@@ -399,7 +419,7 @@ namespace GameCore
                 Verts[vn] = new Vector3(ax - ix, ay - iy, 0f); Verts[vn + 1] = new Vector3(bx - ix, by - iy, 0f); Verts[vn + 2] = new Vector3(ax + ox, ay + oy, 0f); Verts[vn + 3] = new Vector3(bx + ox, by + oy, 0f); Norms[vn] = Norms[vn + 2] = Way[va]; Norms[vn + 1] = Norms[vn + 3] = Way[vb];
                 Uvs[vn] = Uvs[vn + 1] = new Vector2(u0, vv); Uvs[vn + 2] = Uvs[vn + 3] = new Vector2(u1, vv); int p1 = 1, p2 = 2; if (ex * oy - ox * ey > 0f) { p1 = 2; p2 = 1; }
                 Tris[tn++] = vn; Tris[tn++] = vn + p1; Tris[tn++] = vn + p2; Tris[tn++] = vn + 3; Tris[tn++] = vn + p2; Tris[tn++] = vn + p1; vn += 4;
-            }
+            } }
             mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, Uvs, 0, vn); mesh.SetTriangles(Tris, 0, tn, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
         }
 
