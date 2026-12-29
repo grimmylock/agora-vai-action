@@ -221,7 +221,7 @@ namespace GameCore
             for (int i = 0; i < props.Count; i++)
             {
                 var st = props[i];
-                float wpx = Mathf.Clamp(st.Spr.MW, 6, Px16), pw = wpx / 16f * u;   // the footprint: the sprite's width (a tree's trunk is not its crown), a third of a tile deep
+                float wpx = Mathf.Clamp((st.Spr.Like ?? st.Spr).MW, 6, Px16), pw = wpx / 16f * u;   // the footprint: the sprite's width (a tree's trunk is not its crown; a Blender picture has its shadow in it, so today's drawing says how wide), a third of a tile deep
                 _specs.Add((new Vector3((st.X + 0.5f) / 16f * u, -(st.Y + 1f) / 16f * u + 0.17f * u, 0f), new Vector3(pw, 0.34f * u, 1f), RoundProp(st.Spr.Name)));
             }
             _job = new Job { ch = ch, root = root, key = CKey(cx, cy) };

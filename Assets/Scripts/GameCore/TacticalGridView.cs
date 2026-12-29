@@ -599,9 +599,13 @@ namespace GameCore
             foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
             var bf = BonfireFrames();
             if (bf == null) return;
+            bool blender = WorldArt.Skinned && WorldArt.Get(BlenderFire[0]) != null;
             foreach (int k in _fires)
                 if (_standing.TryGetValue(k, out var f) && f.sr != null)
-                    f.sr.sprite = bf[(int)(Time.time / 0.11f + (k % TerrainMap.Width) * 7 + (k / TerrainMap.Width) * 3) % bf.Length];
+                {
+                    int n = (int)(Time.time / 0.11f + (k % TerrainMap.Width) * 7 + (k / TerrainMap.Width) * 3) % bf.Length;
+                    f.sr.sprite = blender ? WorldArt.SpriteOf(WorldArt.Get(BlenderFire[n])) : bf[n];
+                }
         }
 
         /// <summary>Batch 123: behind the main menu, Bonfire Village by its fire with the menu's fast clock (MenuBackdrop):
@@ -1485,6 +1489,7 @@ namespace GameCore
         }
 
         // 16x24 frames, foot at pixel (7.5, 22) like the static p_campfire's pivot
+        private static readonly string[] BlenderFire = { "p_bonfire_0", "p_bonfire_1", "p_bonfire_2", "p_bonfire_3", "p_bonfire_4", "p_bonfire_5" };   // the same six moments, Blender version
         private static Sprite[] BonfireFrames() => CombatFxView.Strip("Sprites/bonfire_strip", 6, TerrainArt.Px, new Vector2(7.5f / 16f, 1f / 24f));
 
         public static string AnomalyArtKey(string type) => type?.ToLowerInvariant().Replace(' ', '_');

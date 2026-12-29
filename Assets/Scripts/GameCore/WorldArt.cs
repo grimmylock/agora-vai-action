@@ -96,10 +96,11 @@ namespace GameCore
         public static int TilesWide(int spriteWidth) => System.Math.Max(1, (spriteWidth + 16) / 32);   // of a double-density prop: a tile more than half covered counts
         private static Spr WreckOfWidth(int tiles, float roll)
         {
+            // Like: a Blender wreck counts as wide as today's drawing of it; its own picture is wider by its shadow
             if (!_variants.TryGetValue("p_wreck", out int n)) return null;
-            int count = 0; for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide(c.W) == tiles) count++;
+            int count = 0; for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide((c.Like ?? c).W) == tiles) count++;
             int pick = (int)(roll * count);
-            for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide(c.W) == tiles && pick-- == 0) return c;
+            for (int i = 0; i < n; i++) if (Get("p_wreck_" + i) is Spr c && TilesWide((c.Like ?? c).W) == tiles && pick-- == 0) return c;
             return null;
         }
         public static int SpreadIndex(int x, int y, int n) => ((x + 5 * y) % n + n) % n;

@@ -8,7 +8,7 @@ static class Program {
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
     if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-      foreach (var nm in args.Skip(1)) typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+      foreach (var nm in args.Skip(1)) { var mi = typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); mi.Invoke(null, mi.GetParameters().Length == 1 ? new object[] { new FakeLink() } : null); }   // the co-op ones take a link
       return 0; }
     if (args.Length > 2 && args[0] == "containerframes") {   // dev: open pictures and strips of the furniture table. in.json = { "<family>": { "w":..,"h":..,"rgba":"hex" } }, out.json = { "<family>": [ hex frames..., hex open ] } (Tools/render/container_preview.py)
       var inp = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(args[1])); var outp = new Dictionary<string, List<string>>();
@@ -5927,10 +5927,14 @@ static class Program {
     var today = new HashSet<string>(System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')[0]));
     var skin = System.IO.File.ReadLines(res + "skin_clinic_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
     foreach (var line in System.IO.File.ReadLines(res + "skin_furniture_meta.txt")) if (line.Split(' ') is { Length: > 12 } f) skin.Add(f);   // and the furniture every map wears
-    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0].Split("_at_")[0])).Select(f => f[0]).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !f[0].StartsWith("p_bonfire_") && !today.Contains(f[0].Split("_at_")[0])).Select(f => f[0]).ToList();   // the bonfire is a strip outside the atlas
     var foot = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
-    var moved = skin.Where(f => f[0].StartsWith("p_") && (int.Parse(f[5]) - int.Parse(foot[f[0].Split("_at_")[0]][5])) % 2 != 0).Select(f => f[0]).ToList();
-    Check(skin.Count(f => f[0].StartsWith("p_")) >= 93 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
+    var moved = skin.Where(f => f[0].StartsWith("p_") && foot.TryGetValue(f[0].Split("_at_")[0], out var t0) && (int.Parse(f[5]) - (t0[12] == "2" ? int.Parse(t0[5]) : 0)) % 2 != 0).Select(f => f[0]).ToList();
+    var untouched = new[] { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "brush", "reeds", "rock", "stones", "rockfall", "roots", "statue", "mannequin" };
+    var bare = today.Where(n => n.StartsWith("p_") && !skin.Any(f => f[0] == n)).Select(n => System.Text.RegularExpressions.Regex.Replace(n.Substring(2), "_\\d+$", "")).Distinct().Where(n => !untouched.Contains(n)).ToList();
+    Console.WriteLine("  Blender props: families still in today's art: " + string.Join(", ", bare));
+    for (int k = 0; k < 6; k++) Check(skin.Any(f => f[0] == "p_bonfire_" + k), "Blender props: bonfire frame " + k + " is there");
+    Check(skin.Count(f => f[0].StartsWith("p_")) >= 805 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
     foreach (var must in new[] { "p_lockers_fe_1", "p_lockers_fn_0", "p_desk_fw_1", "p_bunkbed_w_0", "p_goodsshelf_e_0", "p_stash_footlocker_open_0", "p_armchair_2", "p_cot_w_0", "p_diningset_0", "p_weaponrack_0", "p_cabinet_fw_0", "p_cabinet_fn_1", "p_wardrobe2_w_0", "p_sofa_e_0", "p_bed2_s_0", "p_kstove_w_0", "p_wc_w_0", "p_basin_s_0", "p_bathtub2_s_0" }) Check(skin.Any(f => f[0] == must), "Blender furniture: " + must + " is there");
     Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
     Check(skin.Where(f => f[0].StartsWith("p_")).All(f => f[7] == "1" && f[8] == "1"), "Medic's House in Blender: the furniture brings its own soft shadow, so the game's patch under it is shrunk to a pixel (no double shadow, and the flashlight still casts from it)");

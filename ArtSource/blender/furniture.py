@@ -383,4 +383,4 @@ SET.update(MORE)
 for f in SET.values(): ROOM.setdefault(f, 6)
 ROOM.update({stove_pot: 11, bunk_iron: 9, work_steel: 7})
 for name, f in SET.items(): piece(name, f)
-write('skin_furniture')
+# its sheet is written by props/pack_game.py now: every prop, these redone among them (2026-12-29). Writing it here would put back the 92 old pictures

@@ -9949,3 +9949,13 @@ Yan: "Fix more first". The kinds not yet enlarged beside today's (wrecks, litter
 - **Drums:** two thin ribs instead of thick hoops, whole diagonal stripes, a bigger warning sign. **Fence wire** as quiet as today's. Rowboat's oars, ice-cream box.
 - `maps/renders/props/redone_4.png`, `on_map_scrapyard.png`, `on_map_truckstop.png` (today beside new).
 - Not checked: Unity, harness (no game code changed). New question: the cathedral's altar is six small ones in a row, as today.
+
+### Blender props in the game, behind the switch, 2026-12-29 (branch `claude/blender-props`)
+
+Yan: "Put props in game". Testing Ground > "BLENDER PROPS ON EVERY MAP" (was "FURNITURE") now loads every remade prop: 798 pictures under today's names and the bonfire's six frames, one sheet of 2048 x 1100. Today's art is untouched and is what you get with the switch off, on a new game and after a load.
+
+- `ArtSource/blender/props/pack_game.py` writes the sheet, under the furniture's old file name (`skin_furniture`), so loading, co-op and Taken's own sheet work as before. `furniture.py` no longer writes it. The 92 earlier furniture pictures are replaced by their redone versions; the Medic's House keeps its own walls, floor and chest.
+- **Code:** a wreck is picked by the width of today's drawing (`WreckOfWidth`; a Blender one is wider by its shadow and would have been taken for a longer car); the flashlight's shadow of a prop takes that width too (`Light2DRig`); the fire uses the new frames (`TacticalGridView.AnimateFires`). Pictures are cut on whole map pixels (`style.py`).
+- **Checks:** `HouseSkinChecks` knows the whole set; `SAMEPROPS=1 Tools/render/render.sh` compares every map with the switch on and off: the same pieces on the same tiles (Taken left out: it has its own rules).
+- **Known:** searched containers (locker, crate, cabinet, fridge...) do not show their open picture in the Blender version, as before with the furniture (`WorldArt.OpenOf` only cuts today's small pictures); growth does not creep over them; no answer yet on `QUESTIONS.md` (plaza fountain, long altar, square blots, shadow direction).
+- Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.

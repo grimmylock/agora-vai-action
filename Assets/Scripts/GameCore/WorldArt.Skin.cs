@@ -12,7 +12,7 @@ namespace GameCore
         /// <summary>The choice: the Testing Ground's Blender entry (or, on a joined friend's machine, the host's snapshot).</summary>
         public static bool Blender;
         public const string SkinZone = "taken_tunnels";
-        /// <summary>While Blender is on, every map wears the furniture (ArtSource/blender/furniture.py); these have an atlas of their own on top: Taken, a whole dungeon, and the village's map with the Medic's House (clinic.py).</summary>
+        /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the village's map with the Medic's House (clinic.py).</summary>
         const string Furniture = "skin_furniture";
         static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic") };
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>

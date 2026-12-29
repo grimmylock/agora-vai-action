@@ -103,6 +103,17 @@ static class RenderMain {
       }
       return 0;
     }
+    if (Environment.GetEnvironmentVariable("SAMEPROPS") == "1") {   // 2026-12-29: the Blender switch changes pictures only: on every map the same piece must stand on every tile with it on and off
+      int bad = 0; long all = 0;
+      foreach (var z in MacroMapDatabase.Zones) { if (z.MapId != null && z.MapId != z.Id || z.Id == WorldArt.SkinZone) continue;   // a region of a map already looked at; Taken has rules of its own
+        MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); var seen = new[] { new System.Collections.Generic.List<string>(), new System.Collections.Generic.List<string>() };
+        for (int b = 0; b < 2; b++) { WorldArt.Blender = b == 1; WorldArt.Begin(TerrainMap.ZoneId); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && (st.Spr.Name.StartsWith("p_") || st.Spr.Name.StartsWith("g:p"))) { seen[b].Add($"{x},{y} {System.Text.RegularExpressions.Regex.Replace(st.Spr.Name, "_at_\\d+_\\d+$|^g:p[^:]*:", "")}"); /* g:p = the same piece overgrown, which only today's small pictures get */ if (b == 1 && !st.Spr.Name.Contains("_at_") && WorldArt.SpriteOf(st.Spr) == null) bad++; } }
+        var a = new System.Collections.Generic.HashSet<string>(seen[0]); int d = 0; foreach (var q in seen[1]) if (!a.Contains(q)) { d++; if (d < 13) Console.WriteLine($"  {z.Id}: on {q}"); }
+        var o2 = new System.Collections.Generic.HashSet<string>(seen[1]); foreach (var q in seen[0]) if (!o2.Contains(q)) Console.WriteLine($"  {z.Id}: off {q}");
+        d += System.Math.Abs(seen[0].Count - seen[1].Count); if (d > 0) Console.WriteLine($"{z.Id}: {d} differ"); bad += d; all += seen[0].Count;
+      }
+      Console.WriteLine($"SAMEPROPS {all} pieces, {bad} differ"); return bad;
+    }
     if (Environment.GetEnvironmentVariable("PROP_USE") == "1") {   // 2026-12-25: every prop drawing each zone really draws: family, zone, count, copies side by side -> prop_use.tsv
       var sb = new System.Text.StringBuilder();
       foreach (var z in MacroMapDatabase.Zones) {

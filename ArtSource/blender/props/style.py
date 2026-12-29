@@ -69,7 +69,8 @@ def prop(name, f, v=0):
     if cut: q0, q1 = round((SIDEW + xs.min() / sc) * 2), round((SIDEW + (xs.max() + 1) / sc) * 2); c[:, :q0 if CUT.get(form) != 'r' else 0] = 0; c[:, q1 if CUT.get(form) != 'l' else c.shape[1]:] = 0
     else: c, n = shadow(c, n, np.isin(ids, list(THIN)), getattr(f, 'reach', 10))
     px, py = round((pvx + .5) * 2 / sc - .5) + SIDEW * 2, round((pvy + .5) * 2 / sc - .5) + UP * 2
-    ys, xs = np.nonzero(c[..., 3] > 0); a0, a1, b0, b1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; return name, c[a0:a1, b0:b1], n[a0:a1, b0:b1], (b1 - b0, a1 - a0, int(px - b0), int(py - a0), 1, 1, 0, 0, tall, 2)
+    ys, xs = np.nonzero(c[..., 3] > 0); a0, b0 = ys.min() // 2 * 2, xs.min() // 2 * 2; a1, b1 = a0 + (ys.max() - a0) // 2 * 2 + 2, b0 + (xs.max() - b0) // 2 * 2 + 2      # cut on whole map pixels, so the offline maps (which place by map pixel) agree with Unity
+    return name, c[a0:a1, b0:b1], n[a0:a1, b0:b1], (b1 - b0, a1 - a0, int(px - b0), int(py - a0), 1, 1, 0, 0, tall, 2)
 def angled(f, w, d, deg):
     """The same solid really turned where it stands (no squashing): deg > 0 its front looks east, < 0 west, 180 away from you. w = its length, d = its depth."""
     def g(x0, x1, y, hi, v):

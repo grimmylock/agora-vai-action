@@ -1,6 +1,6 @@
 # Every prop in Blender: where it stands
 
-Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
+Style of the first preview (`ArtSource/blender/props/style.py`). **In the game behind the Blender switch (Testing Ground > "BLENDER PROPS ON EVERY MAP"), packed by `pack_game.py`; not run in Unity yet.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
 
 **23 of 23 batches done: 804 pictures, 804 keep, 0 fix, 0 redo.** Open questions: 10, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
