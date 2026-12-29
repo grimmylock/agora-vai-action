@@ -9766,3 +9766,7 @@ In ca9c2e90 the line stretching a gun to the flat picture's muzzle ended up insi
 
 ## 2026-12-28 - Live 3D: Trinta e Doze and torch up and down (side branch)
 In Unity both broke into thin loose bits aimed up or down. They have no painted from-above picture, so the flat version keeps their side view; the model was still rolled onto its edge. Those two no longer roll. Harness topchecks only, not run in Unity.
+
+## 2026-12-29 - The little Gaunt in 3D, trial: the model as still pictures (side branch)
+From HANDOFF_GAUNT3D_2026-12-29.md. `ArtSource/gaunt3d/gaunt.py` grows the animal from joints (`POSE`), nothing taken from the drawing but its colours; `sheet.py` lays the pictures next to today's sprite. 8 directions in two cameras: `maps/renders/gaunt3d/A_low_camera.png` (28 degrees up) and `B_environment_view.png` (the environment's shear). Three arms: two on its right (shoulder, and a lower one from the ribs), a slightly bigger one on its left.
+Not decided: Yan picks the camera and the look before anything is animated. Pictures only: no game code or game art changed, no harness, no Unity.
