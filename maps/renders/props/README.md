@@ -2,14 +2,14 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
 
-**23 of 23 batches done: 804 pictures, 651 keep, 153 fix, 0 redo.** Open questions: 9, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**23 of 23 batches done: 804 pictures, 655 keep, 149 fix, 0 redo.** Open questions: 9, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
 | [0](batch_00.png) | Style test | 138 | 104 | 34 | 0 | two sheets: with and without the 3 px blots |
 | [1](batch_01.png) | Street litter | 92 | 80 | 12 | 0 |  |
 | [2](batch_02.png) | Fences and barriers | 146 | 114 | 32 | 0 |  |
-| [3](batch_03.png) | Wrecks | 36 | 26 | 10 | 0 | the water under the sunk truck is part of the picture, as today |
+| [3](batch_03.png) | Wrecks | 36 | 30 | 6 | 0 | the water under the sunk truck is part of the picture, as today |
 | [4](batch_04.png) | Stashes, closed and open | 17 | 17 | 0 | 0 |  |
 | [5](batch_05.png) | Seats and tables | 13 | 13 | 0 | 0 |  |
 | [6](batch_06.png) | Beds | 19 | 16 | 3 | 0 | `bedframe` skipped: nothing in the code or the maps places it |
