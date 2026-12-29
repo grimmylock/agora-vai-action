@@ -27,9 +27,12 @@ def table(pal):
             T[m, k] = last if d.min() >= 1e6 else d.argmin(); last = T[m, k]
         if m == DARK: T[m] = 0
     return T
+def outward(v, f, part):
+    """Face normals that point out of their own piece, whichever way round its corners run."""
+    n = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); c = v[f].mean(1); part = part.astype(int); k = np.bincount(part) + 1e-9; mid = np.stack([np.bincount(part, c[:, i]) / k for i in range(3)], 1); vol = np.bincount(part, (n * (c - mid[part])).sum(1)); return n * np.where(vol < 0, -1, 1)[part][:, None]
 def bake(rest_n, f, a, yaw):
     """The level of every face, from the resting body: shadow, middle, light, highlight; strong tones painted on the model move it one step."""
-    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); n = rest_n[f].mean(1); n = n @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); n = rest_n @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
     L = n @ (LIGHT / np.linalg.norm(LIGHT)); lv = np.select([L < .05, L < .57, L < .93], [1, 2, 3], 4); tone = a[:, 2]; mt = a[:, 0].astype(int)
     lv = lv + np.where((tone < -1.8) & (mt == HIDE), -1, 0) + np.where((tone > 1.6) & (mt == HIDE), 1, 0); lv = np.where(np.isin(mt, (FLESH, GORE)), np.where(tone < -1.0, 0, np.minimum(lv - 1, 2)), lv); lv = np.where((mt == BONE) | (mt == HORN), np.maximum(lv, 2 if True else 1), lv); lv = np.where((mt == HORN), lv - 1, lv)
     return np.clip(lv, 0, 4)
@@ -57,7 +60,7 @@ def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0
     for d in nb:
         qf, qp, qz, qt, qm = S(full, d, False), S(piece, d, -1), S(zz, d, -1e9), S(pt, d, -1), S(mat, d, -1); jump = qz - zz; other = qf & full & (qp != piece); lo, hi = np.minimum(qp, piece), np.maximum(qp, piece); so = np.zeros((h, w), bool)
         for x, y in soft_: so |= (lo == x) & (hi == y)
-        cut |= other & ~so & (jump > .8 * line); shade |= other & so & (jump > .3 * line) & ~np.isin(mat, (BONE, HORN, EYE)); cut |= qf & full & (qp == piece) & (qt != pt) & (jump > 3.2 * line); cut |= qf & full & (qp == piece) & (qt == pt) & (jump > 7 * line)
+        cut |= other & ~so & (jump > .8 * line); shade |= other & so & (jump > .3 * line) & ~np.isin(mat, (BONE, HORN, EYE)); cut |= qf & full & (qp == piece) & (qt != pt) & (jump > 3.2 * line); cut |= qf & full & (qp == piece) & (qt == pt) & (jump > 13 * line)
     cut &= mat != EYE; idx[shade] = T[np.clip(mat, 0, 6), 0][shade]; idx[cut] = 0
     # patches of one or two pixels go to the colour round them
     for _ in range(3):

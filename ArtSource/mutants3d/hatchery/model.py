@@ -1,0 +1,11 @@
+"""Hatchery: a mantis egg case grown to knee height: a ridged amber mound with glowing sacs swelling out on every side."""
+SPRITE = 'mutant_hd_hatchery.png'; CANVAS = (90, 90, 24); SIZE = 0.97; SCALE = .75; LINES = 1.1; TORN = False; WALK = None; LIMBS = []
+RAMPS = ('2a1a08 3a240c 4c2e0e 6c4814 8c6420 a87a28 c08c30 d49c28', 'c08c30 d49c28 e0ac3c e8b84c f0c45c f4d07c f8dca0 fce8c0', '2a1a08 3a240c 4c2e0e 6c4814 8c6420 a87a28 c08c30 d49c28', '1a0f04 1c1105 1e1206 201307 221508 241609 26170a 28190b', 'd49c28 f0a820 ffc028 ffe028 fff030 fff030 fff030 fff890', '2a1a08 3a240c 4c2e0e 6c4814 8c6420 a87a28 c08c30 d49c28', '6c4814 8c6420 a87a28 c08c30 d49c28 e0ac3c e8b84c f0c45c')
+POSE = dict(mid=(0, 0, 0)); PICK = {4: 'd49c28 ffc028 ffc028 fff030 fff030'}; SOFT = (('sac', 'mound'),)
+STROKES = [('mound', 'crease', [(20 * math.cos(a), 20 * math.sin(a), 5), (15 * math.cos(a + .1), 15 * math.sin(a + .1), 15), (10 * math.cos(a), 10 * math.sin(a), 25)], 2, .8, (math.cos(a), math.sin(a), .3)) for a in np.arange(9) * math.tau / 9]
+def body(m, P):
+    m.tag = 'skirt'; loft(m, [(0, 0, .4, 1, 1), (0, 0, .6, 25.6, 23.6), (0, 0, 2.5, 26, 24), (0, 0, 6, 22, 20), (0, 0, 8, 18, 17)], lambda q, a: (0, -.8 if q < .5 else 0), seg=30, smooth=4, up=(1, 0, 0))
+    m.tag = 'mound'; loft(m, [(0, 0, 4, 20, 19), (0, 0, 12, 18.5, 17.5), (0, 0, 20, 15.5, 14.5), (0, 0, 28, 12, 11), (0, 0, 33, 7, 6.5)], lambda q, a: (0, -2.4 if abs(((a / math.tau * 14 + .22 * math.sin(q * 9)) % 1) - .5) < .085 else 1.2 if q > .3 and math.sin(a * 5 + q * 6) > .7 else 0), seg=56, smooth=5, up=(1, 0, 0))
+    for i, (a, z, d, r) in enumerate(((0, 36, 0, 9.5), (.3, 24, 11, 6.6), (1.5, 26, 11, 7.2), (2.7, 23, 12, 6.4), (3.9, 26, 10.5, 7.0), (5.1, 24, 11.5, 6.8), (.95, 14, 16, 4.0), (3.3, 13, 17, 4.2), (4.6, 12, 17, 3.6), (5.8, 13, 17, 4.0))):                                                  # sacs all round: a rim of hide, the light inside
+        c = V(math.cos(a) * d, math.sin(a) * d, z); o = unit(V(math.cos(a) * d, math.sin(a) * d, 5 if d else 1)) if d else unit(V(.3, -.55, .75)); m.tag = f'rim{i}'; ball(m, c, r, (0, .8), seg=16); m.tag = 'sac'
+        for v in ((o,) if d else (o, unit(V(-.4, .6, .7)), unit(V(.8, .45, .5)), unit(V(-.7, -.4, .6)))): ball(m, c + v * r * .52, (r * .56, r * .70, r * .70), (4, 0), ax=v, seg=14)

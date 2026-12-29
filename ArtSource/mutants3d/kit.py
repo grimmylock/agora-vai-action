@@ -31,6 +31,15 @@ def row(m, a, b, n, L, r, d, mat=1, jit=.25, seed=0):
     """A row of teeth from a to b, pointing d."""
     g = np.random.default_rng(seed)
     for i in range(n): spike(m, lerp(a, b, (i + .5) / n), d, L * (1 + g.uniform(-jit, jit)), r, (mat, .4), new=i == 0, seg=5)
+def legs(m, P, R, mat, paws, balls):
+    """Four legs from P['FR' 'FL' 'HR' 'HL']. R, paws, balls: one entry for the front pair, one for the hind pair: thickness (7), paw (radius, toes, toe length, claw), shoulder or haunch (3 radii)."""
+    for k, s in (('FR', -1), ('FL', 1), ('HR', -1), ('HL', 1)):
+        i = k[0] != 'F'; m.tag = k; J = P[k]; ball(m, V(*J[0]) - V(0, s * balls[i][1] * .25, 0), balls[i], mat); leg(m, J, R[i], mat); r, n, L, c = paws[i]; paw(m, J[3], r, s, n, L, c)
+def eyes(m, p, r, socket=1.5):
+    """An eye each side of p = (x, y, z), sunk in a dark socket."""
+    for s in (-1, 1):
+        if socket: ball(m, (p[0], s * p[1], p[2]), (r * socket, r * .7, r * socket), (3, 0), seg=8)
+        ball(m, (p[0] + r * .2, s * (p[1] + r * .35), p[2]), r, (4, 0), seg=8)
 def reach(J, root, foot, tilt=0.0):
     """The limb J moved to a new root and foot, bones keeping their length; bends the way it bends at rest. tilt turns the last bone about the sideways axis."""
     J = [V(*q) for q in J]; l = [np.linalg.norm(b - a) for a, b in zip(J, J[1:])]; last = turn(0, tilt) @ unit(J[3] - J[2]); root, foot = V(*root), V(*foot); c = foot - last * l[2]; d = c - root; D = np.linalg.norm(d); M = min(max(D, abs(l[0] - l[1]) + .2), l[0] + l[1] - .1); d /= D + 1e-9; c = root + d * M
@@ -49,7 +58,10 @@ def gait(C, i, N):
         J = C.POSE[k]; ph = (q + ph) % 1; duty = W.get('duty', .5); st = W['step'] * W.get('scale', {}).get(k, 1); foot = V(*J[3])
         if ph < duty: x = st / 2 - st * ph / duty; z = 0; tilt = W.get('roll', .5) * (-x / st)
         else: u = (ph - duty) / (1 - duty); x = -st / 2 + st * u * u * (3 - 2 * u); z = W['lift'] * math.sin(math.pi * u); tilt = W.get('roll', .5) * (.5 + .9 * math.sin(math.pi * u) - u)
-        P[k], e = reach(J, ride(J[0]), foot + V(x, 0, z), tilt); miss = max(miss, e if ph < duty else 0)
+        P[k], e = reach(J, ride(J[0]), foot + V(x, 0, z), tilt)
+        if e > .2 and ph < duty: P[k], e = min((reach(J, ride(J[0]), foot + V(x, 0, z), t) for t in np.linspace(tilt - 1.3, tilt + 1.3, 27)), key=lambda r: r[1] + 0 * len(r))      # out of reach: the ankle gives, the foot stays on its mark
+        miss = max(miss, e if ph < duty else 0)
+    for k, (ph, amp) in W.get('swing', {}).items(): d = amp * s(ph); J = C.POSE[k]; P[k] = [tuple(ride(J[0]))] + [tuple(ride(p) + V(d * f, 0, abs(d) * f * .15)) for p, f in zip(J[1:], (.45, .85, 1.0))]      # arms that hang and swing
     P['q'] = q; return P, miss
 def load(name): sp = importlib.util.spec_from_file_location(name, f'{HERE}/{name}/model.py'); C = importlib.util.module_from_spec(sp); C.__dict__.update({k: v for k, v in globals().items() if not k.startswith('__')}); sp.loader.exec_module(C); ramps(*C.RAMPS); k = getattr(C, 'SCALE', 1.0); G.FAR[:] = [28 * k, 30 * k]; G.LINE[0] = getattr(C, 'LINES', 1.0); G.MATS['ao'].node_tree.nodes['Ambient Occlusion'].inputs['Distance'].default_value = 14 * k; return C
 def refined(C, P, level=1):
@@ -69,7 +81,7 @@ def sprite(C): p = SPR + C.SPRITE; return p if os.path.exists(p) else f'{HERE}/{
 class Dressed:
     """The body of C, wearing what the brushes did to it (sculpt.py), in any pose."""
     def __init__(s, C, path):
-        s.C = C; s.v, s.f, s.a, s.tag = refined(C, C.POSE); s.d = None; s.flat = s.a.copy(); s.lv = {}; s.pal = K.palette(sprite(C)); s.T = K.table(s.pal); s.rest = frames(s.v, s.f)[:, 0]
+        s.C = C; s.v, s.f, s.a, s.tag = refined(C, C.POSE); s.d = None; s.flat = s.a.copy(); s.lv = {}; s.pal = K.palette(sprite(C)); s.T = K.table(s.pal); s.rest = K.outward(s.v, s.f, s.a[:, 1])
         for m, row in getattr(C, 'PICK', {}).items(): s.T[m] = [((s.pal - np.array(hx(c))) ** 2).sum(1).argmin() for c in row.split()]                 # a material's five levels named outright, still colours of the sprite
         if path != '-':
             z = np.load(path); assert z['base'].shape == s.v.shape and np.allclose(z['base'], s.v, atol=1e-2), 'sculpted on another body: run sculpt.py again'
@@ -85,9 +97,11 @@ class Dressed:
         """The Gaunt's sharp pixel step (gaunt3d/sharp.py): light decided once at rest, whole patches, dark lines where pieces cross, far limbs a step down."""
         yaw, C, k = DIRS[d][1], s.C, getattr(s.C, 'SCALE', 1.0)
         if d not in s.lv: s.lv[d] = K.bake(s.rest, s.f, s.flat, yaw)
-        return K.draw(m.v[0], s.f, s.flat[:, 0].astype(int), s.lv[d], s.tag, s.flat[:, 1], K.far_tags({t: C.POSE[j][0] for j, t, _, _ in C.LIMBS if j not in getattr(C, 'NEVER_FAR', ())}, yaw, k), yaw, w, h, pv, s.T, s.pal, line=getattr(C, 'LINES', 1.0), soft=getattr(C, 'SOFT', ()))
+        z = getattr(C, 'SIZE', 1.0); return K.draw(m.v[0] * z, s.f, s.flat[:, 0].astype(int), s.lv[d], s.tag, s.flat[:, 1], K.far_tags({t: C.POSE[j][0] for j, t, _, _ in C.LIMBS if j not in getattr(C, 'NEVER_FAR', ())}, yaw, k), yaw, w, h, pv, s.T, s.pal, line=getattr(C, 'LINES', 1.0) * z, soft=getattr(C, 'SOFT', ()))
 if __name__ == '__main__':
     kind, name = sys.argv[1:3]; C = load(name); W, H, PV = C.CANVAS
+    if kind == 'size':                                          # how much to shrink so the side view is as big as today's
+        a = Image.open(sprite(C)).convert('RGBA').getbbox(); b = Dressed(C, '-').sharp(refined and Dressed(C, '-').pose(C.POSE), 0, W, H, PV).getbbox(); print('SIZE', name, 'today', a[2] - a[0], a[3] - a[1], 'now', b[2] - b[0], b[3] - b[1], 'x %.2f' % ((((a[2] - a[0]) * (a[3] - a[1])) / ((b[2] - b[0]) * (b[3] - b[1]))) ** .5 * getattr(C, 'SIZE', 1))); sys.exit()
     if kind == 'base':
         v, f, a, t = refined(C, C.POSE); L = C.LIMBS; np.savez(sys.argv[3], v=v, f=f, tag=t, limbs=np.array([(k, tg, sd, *np.ravel(C.POSE[k])[:12], *th) for k, tg, sd, th in L], dtype=object), strokes=np.array(getattr(C, 'STROKES', []), dtype=object), raw=getattr(C, 'TORN', True)); print('corners', len(v)); sys.exit()
     src, out = sys.argv[3:5]; os.makedirs(out, exist_ok=True); D = Dressed(C, src); dirs = [int(x) for x in sys.argv[5:]] or (0, 1, 2, 5, 6); N = C.WALK.get('frames', 6) if C.WALK else 0

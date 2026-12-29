@@ -36,7 +36,7 @@ class Sharp:
     def __init__(s, D, sprite): import sharp; s.k, s.D, s.pal = sharp, D, sharp.palette(sprite); s.T = sharp.table(s.pal); s.tag = np.array(['ribs' if t.startswith('ribs') else t for t in D.tag]); s.lv = {}
     def __call__(s, P, rest, d, w, h, pv):
         yaw = DIRS[d][1]
-        if d not in s.lv: v, f, _, _ = refined(rest); s.lv[d] = s.k.bake(frames(v, f)[:, 0], f, s.D.flat, yaw)
+        if d not in s.lv: v, f, _, _ = refined(rest); s.lv[d] = s.k.bake(s.k.outward(v, f, s.D.flat[:, 1]), f, s.D.flat, yaw)
         m = s.D.pose(P); return s.k.draw(m.v[0], s.D.f, s.D.flat[:, 0].astype(int), s.lv[d], s.tag, s.D.flat[:, 1], s.k.far_tags(ROOTS, yaw), yaw, w, h, pv, s.T, s.pal, soft=(('ribs', 'trunk'), ('rags', 'trunk'), ('head', 'jaw'), ('pelvis', 'trunk'), ('pelvis', 'legR'), ('pelvis', 'legL'), ('spikes', 'trunk'), ('neck', 'trunk')))
 if __name__ == '__main__':
     if sys.argv[1] == 'base': v, f, a, t = refined(POSE); np.savez(sys.argv[2], v=v, f=f, tag=np.array([f'ribs{int(p)}' if k == 'ribs' else k for k, p in zip(t, a[:, 1])])); print('corners', len(v)); sys.exit()

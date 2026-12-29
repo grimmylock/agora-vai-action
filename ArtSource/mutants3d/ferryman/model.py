@@ -1,0 +1,22 @@
+"""Ferryman (the small one): a giant salamander's flat body on splayed legs, slack drowned skin, and an anglerfish's lure: a lantern on a stalk over its head."""
+SPRITE = 'mutant_hd_ferryman.png'; CANVAS = (128, 92, 26); SIZE = 0.84; SCALE = .75; LINES = 1.0; TORN = False
+RAMPS = ('0c0d0a 181a14 292c22 3e4233 555a45 6d735a 868e70 a0a888', '555a45 6d735a 868e70 98a27e a8b48c bac69e ccd6b2 dee6c8', '1c1a14 2a261c 3a3426 4c4432 5e5440 72664e 867a60 9c8e74', '040504 060706 080a08 0a0c0a 0c0e0c 0e100e 101210 121412', '3cb030 50cc40 66e050 7aee60 8ef874 a4ff8c baffa6 d2ffc4', '1c1a14 2a261c 3a3426 4c4432 5e5440 72664e 867a60 9c8e74', '1c1c16 2a2a20 3a3a2c 4c4c3a 5e5e4a 72725c 868670 9c9c86')
+POSE = dict(mid=(0, 0, 10), trunk=[(-26, 0, 7, 3.0, 3.0), (-20, 0, 10, 6.5, 6.5), (-11, 0, 13.5, 9.5, 9.5), (-1, 0, 15, 11, 11), (8, 0, 15.5, 10, 10), (15, 0, 14.5, 8.5, 8.5)], head=[(13, 0, 15), (24, 0, 13)], tail=[(-25, 0, 7), (-33, 1, 4.5), (-41, 3, 2.6), (-47, 2, 1.8)],
+    stalk=[(8, 0, 25), (6, 0, 33), (12, 0, 39.5), (22, 0, 40), (30, 0, 36), (31, 0, 31)], FR=[(8, -8, 12), (11, -18, 11), (17, -23, 4), (20, -24, 1.5)], FL=[(8, 8, 12), (13, 18, 11), (21, 22, 4), (24, 23, 1.5)], HR=[(-17, -6, 9), (-15, -16, 9), (-22, -20, 3.5), (-20, -22, 1.5)], HL=[(-17, 6, 9), (-19, 16, 9), (-27, 20, 3.5), (-25, 22, 1.5)])
+WALK = dict(legs=dict(FR=0, HL=.05, FL=.5, HR=.55), step=20, lift=3.5, bob=.8, roll=.3, nod=.5, sway=1.6, frames=8, ms=125)
+SOFT = (('trunk', 'head'), ('trunk', 'tail'), ('warts', 'trunk'), ('weed', 'trunk')); LIMBS = [(k, k, -1 if k[1] == 'R' else 1, (3.0, 2.0, 1.5)) for k in ('FR', 'FL', 'HR', 'HL')]
+STROKES = [r for s in (-1, 1) for r in (('trunk', 'crease', [(10, s * 9, 20), (0, s * 10.5, 17), (-10, s * 9, 14)], 2, .7, (0, s, .3)), ('trunk', 'crease', [(6, s * 9.5, 11), (-4, s * 10, 9), (-14, s * 8, 8)], 2, .7, (0, s, 0)))]
+def body(m, P):
+    n = ns(6, 1.4, 2); m.tag = 'trunk'; loft(m, P['trunk'], lambda q, a: (0, 1.8 if n(q, a) > 1.1 else -2.0 if n(q, a) < -1.3 or abs(math.sin(a) + .35 + .1 * math.sin(q * 20)) < .07 else 0), seg=28, smooth=6)
+    m.tag = 'tail'; tube(m, P['tail'], [(3.4, 3.6), (1.6, 3.4), (1.0, 2.6), (.4, 1.0)], (0, 0), seg=10, smooth=5)
+    legs(m, P, ((3.6, 3.2, 2.2, 2.1, 1.6, 1.5, 1.8), (3.6, 3.2, 2.2, 2.0, 1.5, 1.5, 1.8)), (0, 0), ((1.4, 4, 4.0, 0), (1.4, 4, 3.6, 0)), ((3.8, 3, 3.8), (4, 3, 3.8)))
+    h, u = (V(*q) for q in P['head']); m.tag = 'head'; loft(m, [(*h, 8.6, 8.6), (*lerp(h, u, .45), 8.6, 7.6), (*lerp(h, u, .85), 7.0, 5.4), (*u, 4.4, 3.0)], lambda q, a: (0, 1.8 if math.sin(a) > .62 and math.sin(q * 9 + a) > .2 else .3), seg=22, smooth=5)
+    m.tag = 'mouth'; tube(m, [lerp(h, u, .55) + V(0, y, -3.4 + abs(y) * .16) + V((8.0 - abs(y)) * .75, 0, 0) for y in (-8.0, -5, 0, 5, 8.0)], (.7, 1.0, 1.2, 1.0, .7), (3, 0), seg=6, smooth=3)                          # a wide slack slot of a mouth
+    for s in (-1, 1): ball(m, lerp(h, u, .52) + V(0, s * 6.6, 4.0), (1.6, 1.3, 1.6), (3, 0), seg=8)
+    m.tag = 'weed'; g = np.random.default_rng(2)                                                # skin and weed hanging in strings
+    for i in range(14): x = -20 + i * 3.1; s = -1 if i % 2 else 1; w = np.interp(x, (-20, -10, 0, 14, 24), (6, 9, 10.5, 8.6, 6.5)); z = np.interp(x, (-20, 0, 24), (8, 11, 10)); L = g.uniform(5, 9); tube(m, [(x, s * w, z), (x - .4, s * (w + .5), z - L * .5), (x, s * (w + .3), max(.6, z - L))], (1.1, .8, .5), (0, -2.0 if i % 3 else 1.8), seg=6)
+    m.tag = 'warts'
+    for i in range(16): x = g.uniform(-19, 12); a = g.uniform(.5, 2.6); w = np.interp(x, (-20, -10, 0, 14), (6.2, 9.3, 10.8, 8.4)); ball(m, (x, math.cos(a) * w, np.interp(x, (-20, 0, 14), (10, 15, 15)) + math.sin(a) * w), g.uniform(.9, 1.6), (0, 1.8 if i % 2 else -2.0), seg=7)
+    m.tag = 'stalk'; Q = [V(*q) for q in P['stalk']]; tube(m, Q, (2.0, 1.4, 1.1, 1.0, .9, .8), (0, 0), seg=8, smooth=5)
+    m.tag = 'lantern'; b = Q[-1]; tube(m, [b + V(0, 0, 1), b - V(0, 0, 1.5), b - V(0, 0, 3.0)], (.9, 2.6, 3.0), (HORN, 0), seg=10, smooth=2); tube(m, [b - V(0, 0, 9.6), b - V(0, 0, 11), b - V(0, 0, 12)], (3.0, 2.8, 1.2), (HORN, 0), seg=10); m.tag = 'light'; tube(m, [b - V(0, 0, 2.6), b - V(0, 0, 6), b - V(0, 0, 10)], (2.4, 2.9, 2.4), (4, 0), seg=10, smooth=2)
+    m.tag = 'lantern'; [tube(m, [b + V(math.cos(a) * 2.9, math.sin(a) * 2.9, -2.6), b + V(math.cos(a) * 3.2, math.sin(a) * 3.2, -6), b + V(math.cos(a) * 2.9, math.sin(a) * 2.9, -10)], .55, (HORN, 0), seg=5) for a in np.arange(4) * P2 + .78]
