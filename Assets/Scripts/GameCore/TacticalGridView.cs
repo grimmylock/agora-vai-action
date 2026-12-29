@@ -271,7 +271,8 @@ namespace GameCore
             using (Perf.Sec("RoofView.Tick")) _roofs?.Tick(player);
             using (Perf.Sec("Atmosphere view")) _atmo?.Tick(player, look);
             ColorGrade.Apply(look);
-            if (look.Rain > 0.75f) Sfx.Ambient("amb_storm"); else if (look.Rain > 0f) Sfx.Ambient("amb_rain"); else Sfx.Ambient(Sfx.AmbientFor(MacroState.Current.CurrentZoneId));   // the map overhaul: the region you stand in
+            float muffle = RoofView.Roofed(player.X, player.Y) ? 0.4f : 1f;   // rain on the roof, not on you
+            if (look.Rain > 0.75f) Sfx.Ambient("amb_storm", muffle); else if (look.Rain > 0f) Sfx.Ambient("amb_rain", muffle); else Sfx.Ambient(Sfx.AmbientFor(MacroState.Current.CurrentZoneId));   // the map overhaul: the region you stand in
             bool downNow = Body.Down(player);   // RT batch 2: down - lying on your side, gun dropped to the ground beside you
             PoseBody(_playerMarker, player, downNow);
             Held(_playerMarker).Unit = player; Held(_playerMarker).MeleeCharge = Melee.ChargeOf(player);                     // RT 7e: the player's wind-ups drive the pose

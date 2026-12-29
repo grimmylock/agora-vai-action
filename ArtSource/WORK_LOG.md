@@ -9985,3 +9985,12 @@ Yan: "Unity check of 900da06e passed. Fix these": lab cables, the kitchen tiles,
 - **Kitchen tiles:** `g_kitchentile_pl` repainted that ground on the whole Tier 1 map. It is now `g_kitchentile_at_138_250_9_8`: a floor with a place in its name is laid only inside those tiles (`WorldArt.Skin.cs PlaceFloor`). Drawn with the switch on and off: the station shop's floor is the same, the Medic's House keeps its own.
 - **Tyres** are a third thicker, round-shouldered, with a black hole; the tread stripes that made them cogs are gone. **Scrap heaps** 0 and 2 are a crushed saloon (roof pressed down, slit windows, rust) on what fell round it. `maps/renders/props/on_map_scrapyard_2.png`, `on_map_cables.png`.
 - New harness checks: flat things stay flat; the house's floor covers its own walls only. Fixes not run in Unity.
+
+## Rain falling inside buildings (2026-12-29)
+Yan, with a screenshot from the Central Plant: "im inside a building and it's raining on me", "there's buildings inside the building, and im unsure what that thing at the top is".
+- **Cause:** `AtmosphereView` drew rain, splashes and the lightning flash over the whole screen with no indoor test at all, so every roofed building on every map had it. Now a `SpriteMask` covers what `RoofView.Dry` says is the inside of a building (floor and back wall face, only while that roof is off or cut away). Local view only, so co-op needs no sync: each screen uses its own roofs.
+- Rain sound at 40 % while your own player is under a roof. A Surge counts any roof as shelter (it only counted wood/tile floors, so the Plant's concrete hall did not).
+- **Shed and drum patch inside the hall:** Tier 2's random vignettes could land in the Plant. The hall is pasted again after them, so nothing else on the map moves. All six tier maps checked: no other vignette inside a building.
+- **The blocks:** the four "#D#" pieces of the Central Plant room grid, stamped at scale 3 inside a real hall, become solid 9x3 masonry with windows. A layout change: proposed by picture (remove them), not applied.
+- Not changed: fog still drifts indoors; on Low lighting the baked sun shadow only skips wood/tile floors, so it can still reach a concrete hall on a clear day. Dark patches in the screenshot are line of sight behind the raised platform: normal.
+- Harness: all checks pass but the known chance one (close alone vs a fresh character). Not run in Unity.

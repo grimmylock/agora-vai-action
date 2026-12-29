@@ -61,6 +61,26 @@ namespace GameCore
         /// <summary>Is (x, y) inside a building (its rooms and inner walls, not its outer ones), whether or not the roof is drawn just now?</summary>
         public static bool Roofed(int x, int y) => IdMap != null && x >= 0 && y >= 0 && x < _w && y < _h && IdMap[y * _w + x] >= 0;
 
+        /// <summary>Does the map pixel (px, py, y down) show the inside of a building (its floor, or the face of its back wall)? No weather there. A roof still drawn, or an outer wall standing in front, is out in the open.</summary>
+        public static bool Dry(int px, int py)
+        {
+            const int P = TerrainArt.Px;
+            if (IdMap == null || px < 0 || py < 0 || px / P >= _w) return false;
+            int x = px / P;
+            for (int y = System.Math.Min(_h - 1, (py + LiftTall) / P); y >= py / P; y--)   // south to north: the first roofed cell or outer wall that reaches this pixel is what you see
+            {
+                int id = IdMap[y * _w + x];
+                if (id >= 0)
+                {
+                    var b = Buildings[id];
+                    if (py < y * P - b.Lift) continue;
+                    return !(b.Alpha > 0.05f && !b.Open[(y - b.Y0) * b.W + x - b.X0]);
+                }
+                if (WallAt(x, y) && py >= y * P - (TwoStorey.Contains(TerrainMap.GetTile(x, y).Look ?? "") ? LiftTall : Lift)) return false;
+            }
+            return false;
+        }
+
         static bool Floored(int x, int y) { var g = TerrainMap.GetTile(x, y).Ground; return GroundKinds.Indoor(g); }
 
         static bool WallAt(int x, int y)

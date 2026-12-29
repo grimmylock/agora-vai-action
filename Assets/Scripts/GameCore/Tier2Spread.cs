@@ -199,6 +199,7 @@ namespace GameCore
             }
 
             c.Scatter(ScatterCover, 0.008f);
+            c.Paste(o, 15, 103, 52, 24, 29, 152, false);   // the Central Plant's hall again, as authored: the vignettes had put a collapsed shed and a drum dump inside it (pasted last, so nothing else on the map moves)
             return Finish(c);
         }
     }

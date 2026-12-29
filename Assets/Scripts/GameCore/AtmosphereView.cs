@@ -39,6 +39,44 @@ namespace GameCore
             }
             for (int i = 0; i < 40; i++) { var s = Make("Splash", DropSprite(), WorldArt.SortTop - 21); s.gameObject.SetActive(false); _splash.Add(s); }
             _light = Make("Light", null, WorldArt.SortTop - 10);
+            _dry = new GameObject("DryIndoors").AddComponent<SpriteMask>();
+            _dry.transform.SetParent(_root, false);
+            _dry.isCustomRangeActive = true;                     // only the weather's own orders: the sun shadows' stencil further down is left alone
+            _dry.frontSortingLayerID = _dry.backSortingLayerID = _flash.sortingLayerID;
+            _dry.frontSortingOrder = WorldArt.SortTop - 4; _dry.backSortingOrder = WorldArt.SortTop - 22;
+            foreach (var w in new[] { _flash, _rain[0], _rain[1] }) w.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
+            foreach (var w in _splash) w.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
+        }
+
+        // 2026-12-29 (Yan: "im inside a building and it's raining on me"): rain, splashes and the lightning flash are drawn over the whole screen, so a mask holds them off what shows the inside of a building.
+        const int DryPx = 4;                                    // map px per mask texel
+        readonly SpriteMask _dry; Texture2D _dryTex; Color32[] _dryBuf, _dryShown;
+
+        void Shelter(Vector3 c, float vw, float vh)
+        {
+            int x0 = Mathf.FloorToInt(c.x - vw / 2f) - 1, y0 = Mathf.FloorToInt(-c.y - vh / 2f) - 1;   // view's top-left tile (y down)
+            int n = TerrainArt.Px / DryPx, w = (Mathf.CeilToInt(vw) + 3) * n, h = (Mathf.CeilToInt(vh) + 3) * n;
+            bool fresh = _dryTex == null || _dryTex.width != w || _dryTex.height != h;
+            if (fresh)
+            {
+                if (_dryTex != null) { Object.Destroy(_dry.sprite); Object.Destroy(_dryTex); }
+                _dryTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                _dry.sprite = Sprite.Create(_dryTex, new Rect(0, 0, w, h), new Vector2(0f, 1f), n, 0, SpriteMeshType.FullRect);
+                _dryBuf = new Color32[w * h]; _dryShown = new Color32[w * h];
+            }
+            bool changed = fresh;
+            for (int j = 0; j < h; j++)
+                for (int i = 0; i < w; i++)
+                {
+                    int k = (h - 1 - j) * w + i;
+                    byte v = RoofView.Dry(x0 * TerrainArt.Px + i * DryPx + DryPx / 2, y0 * TerrainArt.Px + j * DryPx + DryPx / 2) ? (byte)255 : (byte)0;
+                    _dryBuf[k] = new Color32(255, 255, 255, v);
+                    if (_dryShown[k].a != v) changed = true;
+                }
+            _dry.transform.position = new Vector3(x0, -y0, 0f);
+            if (!changed) return;
+            System.Array.Copy(_dryBuf, _dryShown, _dryBuf.Length);
+            _dryTex.SetPixels32(_dryShown); _dryTex.Apply();
         }
 
         SpriteRenderer Make(string name, Sprite sprite, int order)
@@ -87,6 +125,8 @@ namespace GameCore
                 f.transform.position = new Vector3(Mathf.Floor(c.x / period) * period + ox, Mathf.Floor(c.y / period) * period - oy, 0f);
                 f.color = new Color(0.72f, 0.74f, 0.7f, l.Fog * (i == 0 ? 0.42f : 0.28f));
             }
+
+            if (l.Rain > 0.01f || bolt > 0f) Shelter(c, vw, vh);
 
             // rain
             for (int i = 0; i < 2; i++)
