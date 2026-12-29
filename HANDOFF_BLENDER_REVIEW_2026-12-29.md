@@ -2,7 +2,7 @@
 
 For the account supervising the game. Covers the work done since `HANDOFF_BLENDER_2026-12-28.md` (b2a52898) on branch **`claude/eager-goldberg-wchiht`**. Nothing is in `realtime-proto` or `main`. No pull request.
 
-**Status in one line:** the Medic's House and twelve kinds of furniture are in the game as a second look you switch on from the Testing Ground; a normal game looks as before, except for one shadow fix (below). **None of it has been run in Unity.**
+**Status in one line:** the Medic's House and the household furniture (32 kinds, 92 pictures with their sides, backs and variants) are in the game as a second look you switch on from the Testing Ground; a normal game looks as before, except for one shadow fix (below). **None of it has been run in Unity.**
 
 ## Paste this into the supervising session
 
@@ -15,7 +15,7 @@ For the account supervising the game. Covers the work done since `HANDOFF_BLENDE
 | Changes a normal game | Yes, one thing, on Medium and High lighting: the sun's shadows no longer fall inside buildings (Yan asked for it). Everything else shows only with the Blender look on |
 | Uses paid credits | No |
 | Harness | One failure, "Density probe: close alone" (1235 of 1000). b2a52898 gives the same numbers, so it is older than this work |
-| Waiting on Yan | Picks for twenty more pieces: `maps/renders/furniture/pick_2a.png`, `pick_2b.png` |
+| Waiting on Yan | A Unity run. Pictures of the current state: `maps/renders/clinic/house_b_round2.png`, `maps/renders/furniture/in_game.png`, `in_game_2.png` |
 
 ## What was done
 
@@ -25,15 +25,15 @@ For the account supervising the game. Covers the work done since `HANDOFF_BLENDE
 | 7f676613 | Seven fixes: floor, cots, brick, doorway and sign, shadows, windows, new pictures | his list of seven |
 | 14bcfd53, 9a879dc6 | No sun shadows under roofs, for furniture and then for outer walls | "Fix the roof shadows for today's furniture too", "Fix wall shadows too" |
 | 95ce23d0, a746134e | Furniture: twelve pieces shown, then built in for every map | "Use your picks" |
-| the commit with this file | Twenty more pieces, pictures only | "Rest of the furniture" |
+| cca7c64b and the commit after it | Twenty more pieces shown, then built in | "Rest of the furniture", "Use your picks" |
 
-**Chosen by Claude, not by Yan:** which clinic furniture goes with house B (he named only the house; he later said to keep the cabinets, shelf, sink and fridge); the furniture picks (he accepted the proposed list as a whole).
+**Chosen by Claude, not by Yan:** which clinic furniture goes with house B (he named only the house; he later said to keep the cabinets, shelf, sink and fridge); the furniture picks (he accepted both proposed lists as a whole); which blanket, colour or model the second families got (single beds plum, second cabinet olive, the other toilet, basin, kitchen and wardrobe names wear the picked model of their kind).
 
 ## Where things are
 
 | What | Where |
 |-|-|
-| Models | `ArtSource/blender/clinic.py` (house, clinic pieces), `furniture.py` (the set every map wears), `furniture2.py` (choice stage, not in the game). They build on `skin.py`, which was not edited |
+| Models | `ArtSource/blender/clinic.py` (house, clinic pieces), `furniture.py` (the set every map wears). They build on `skin.py`, which was not edited |
 | Atlases | `Assets/Resources/Sprites/skin_clinic*`, `skin_furniture*` |
 | Which map wears what | `WorldArt.Skin.cs`: every map wears `skin_furniture`; Taken and `perimeter` have their own atlas on top. `Skinned` = any Blender map, `SkinOn` = Taken only |
 | Pictures for one place | `w_at_<x>_<y>` (house walls; `_open` for the door), `p_footlocker_0_at_142_251` (the medic's chest) |
@@ -45,7 +45,7 @@ For the account supervising the game. Covers the work done since `HANDOFF_BLENDE
 ## What was checked, and how far that goes
 
 - **Unchanged look, pixel for pixel, in offline daylight renders:** today's Tier 1 map (roofs on), today's Taken, Blender Taken. Not compared: other maps, night lighting.
-- **Full harness** on the code of a746134e: the one old failure. The side-view pictures were re-rendered after that run; the co-op, sun and translation checks were run again on them.
+- **Full harness** on the code of a746134e: the one old failure. No game code changed after it, only pictures and one check's list. The side-view pictures were re-rendered after that run; the co-op, sun and translation checks were run again on them.
 - **Co-op:** the snapshot carries the host's choice, checked on the village map, both ways, in the harness only.
 - **Weak spots of my checks:** "stands on today's spot" only compares pivots to the pixel's parity; the stencil that keeps shadows out of rooms runs only on a graphics card, so the harness checks the cells it covers and not the picture; the night pictures sent to Yan were computed from the numbers in `Light2DRig.cs`, not drawn by it.
 
@@ -91,6 +91,6 @@ The first is today's look, the second the Blender one with roofs off (the clinic
 
 ## What comes next
 
-1. Yan picks from `pick_2a.png` and `pick_2b.png`.
-2. Build those in: move the picked models from `furniture2.py` to `furniture.py`, with the sides and backs the maps use (count them with `PROP_USE=1`): filing cabinet, wardrobe, sofa, bottle shelf, kitchen counter, cooker, and the second families of bathroom and kitchen pieces (`wc_*`, `basin_*`, `ksink_*`, `kfridge_*`, `bed2_*`, `wardrobe2_*`).
+1. Yan's Unity run and this review; then fixes.
+2. Furniture still in today's art, by use: display counter, staff table, pool table, market stalls, fish-cleaning table, stairs; hospital, lab and church pieces belong to the dungeon dressing set.
 3. Then the building walls, the third set of the first handoff's table.

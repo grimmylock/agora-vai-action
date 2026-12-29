@@ -5930,8 +5930,8 @@ static class Program {
     var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0].Split("_at_")[0])).Select(f => f[0]).ToList();
     var foot = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
     var moved = skin.Where(f => f[0].StartsWith("p_") && (int.Parse(f[5]) - int.Parse(foot[f[0].Split("_at_")[0]][5])) % 2 != 0).Select(f => f[0]).ToList();
-    Check(skin.Count(f => f[0].StartsWith("p_")) >= 42 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
-    foreach (var must in new[] { "p_lockers_fe_1", "p_lockers_fn_0", "p_desk_fw_1", "p_bunkbed_w_0", "p_goodsshelf_e_0", "p_stash_footlocker_open_0", "p_armchair_2", "p_cot_w_0" }) Check(skin.Any(f => f[0] == must), "Blender furniture: " + must + " is there");
+    Check(skin.Count(f => f[0].StartsWith("p_")) >= 93 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
+    foreach (var must in new[] { "p_lockers_fe_1", "p_lockers_fn_0", "p_desk_fw_1", "p_bunkbed_w_0", "p_goodsshelf_e_0", "p_stash_footlocker_open_0", "p_armchair_2", "p_cot_w_0", "p_diningset_0", "p_weaponrack_0", "p_cabinet_fw_0", "p_cabinet_fn_1", "p_wardrobe2_w_0", "p_sofa_e_0", "p_bed2_s_0", "p_kstove_w_0", "p_wc_w_0", "p_basin_s_0", "p_bathtub2_s_0" }) Check(skin.Any(f => f[0] == must), "Blender furniture: " + must + " is there");
     Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
     Check(skin.Where(f => f[0].StartsWith("p_")).All(f => f[7] == "1" && f[8] == "1"), "Medic's House in Blender: the furniture brings its own soft shadow, so the game's patch under it is shrunk to a pixel (no double shadow, and the flashlight still casts from it)");
     try {

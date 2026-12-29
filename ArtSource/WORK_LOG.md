@@ -9844,3 +9844,10 @@ Yan: "Use your picks": footlocker 1, armchair both, lockers both, bunk 1, goods 
 Yan: "Rest of the furniture", then "after that make a handoff of what you did so the other account supervisioning the game can check".
 - `ArtSource/blender/furniture2.py`: twenty more pieces by use in the maps, two models of each. Pictures `maps/renders/furniture/pick_2a.png`, `pick_2b.png`. **Not in the game.**
 - `HANDOFF_BLENDER_REVIEW_2026-12-29.md`: what was done since the first handoff, what was and was not checked, the risky spots, and how it merges with `claude/project-thread-sy0ubv` (one text conflict in this log).
+
+## Rest of the furniture, built in (2026-12-29)
+Yan: "Use your picks": dining table 1, box stack 2, weapon rack 1, office desk 1, floor lamp 1, notice board 2, plant 1, nightstand 2, wardrobe 2, double bed 2, radio table 1, toilet 1, washbasin 1, shop counter 2, kitchen counter 1, cooker 2, bottle shelf 1, sofa 1, filing cabinet 1, card table 2.
+- All in `furniture.py` / `skin_furniture` (92 pictures now, still 1024 x 512); `furniture2.py` is gone (its other models are in git, "Rest of the furniture in Blender: twenty pieces"). Same switch as before.
+- Also made, because the maps use them: side views of the cabinet, wardrobe, sofa, cooker, kitchen sink, fridge, toilet and basin; the cabinet's back and an olive one; single beds three ways (the cot under a plum blanket); a bathtub two ways; the second families of kitchen and bathroom pieces.
+- Still today's art: display counter, staff table, pool table, stalls, cleaning table, stairs, and all hospital, lab and church pieces.
+- Checked: `NetWorldChecks` with the new names. No game code changed, so the full harness was not run again. Not run in Unity. Picture: `maps/renders/furniture/in_game_2.png`.
