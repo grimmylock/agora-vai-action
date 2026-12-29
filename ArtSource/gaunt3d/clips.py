@@ -1,6 +1,6 @@
 """The 3D Gaunt's clips: joints over time, bones of fixed length (IK), one strip a direction.
 Run: python3.11 ArtSource/gaunt3d/clips.py <out dir> <walk|stab|pounce> [direction numbers]
-DRAFT: runs, but the timing and poses are not polished; waits for Yan on the model."""
+STALE: made for the body before 2026-12-29's crouch; its poses must be redone on the new POSE once Yan approves the model."""
 import sys, os, math, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
