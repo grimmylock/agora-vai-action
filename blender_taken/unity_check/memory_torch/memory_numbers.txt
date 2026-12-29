@@ -1,0 +1,203 @@
+== torch x 31c7d7d0 Tools/autocheck/_out/20261229_031417
+== mem original 31c7d7d0 Tools/autocheck/_out/20261229_031510
+BL mem start: graphics 631 MB, textures+meshes 342 MB, allocated 2498 MB
+BL mem entered: graphics 943 MB, textures+meshes 374 MB, allocated 3082 MB
+BL enter original (first entry this run): worst frames 125, 93, 93, 91 ms, skin on False
+BL mem walk 1: graphics 1032 MB, textures+meshes 444 MB, allocated 3134 MB
+BL mem walk 2: graphics 1041 MB, textures+meshes 456 MB, allocated 3167 MB
+BL mem walk 3: graphics 1039 MB, textures+meshes 445 MB, allocated 3188 MB
+BL mem counters: Profiler gfx used 1039 MB, system used 0 MB, screen 640x480
+BL mem new 23 MB x0 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem new 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem new 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x1 RenderTexture '_ShadowDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem new 3 MB x1198 Mesh (all)
+BL mem new 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem new 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem new 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 1 MB x1 Texture2D 'weapon_VK74_tilt' 249x679 RGBA32
+BL mem new 1 MB x1 Texture2D 'weapon_VKM_tilt' 248x560 RGBA32
+BL mem new 1 MB x1 Texture2D '' 251x533 ARGB32 readable
+BL mem new 1 MB x1 Texture2D '_LightLookup' 256x256 RGBAHalf readable
+BL mem all 128 MB x1 Texture2D '' 2048x8192 ARGB32 readable
+BL mem all 42 MB x1 Texture2D 'px_small_explosion' 14924x364 RGBA32
+BL mem all 23 MB x1 Texture2D 'px_smoke_bomb' 12444x244 RGBA32
+BL mem all 23 MB x1 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem all 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem all 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem all 13 MB x1 Texture2D 'GizmoIconAtlas_pix32' 2048x1024 RGBA32
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 5 MB x1 RenderTexture 'GUIViewHDRRT' 600x578 R16G16B16A16_SFloat depth 32
+BL mem all 4 MB x1529 Mesh (all)
+BL mem all 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x1 RenderTexture '_ShadowDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem all 2 MB x23 Texture2D 'Font Texture' 256x256 Alpha8
+BL mem all 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem all 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem all 2 MB x1 Texture2D 'Silkscreen - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Pixelify Sans - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Semi Bold Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'LiberationSans SDF Atlas' 1024x1024 Alpha8
+BL mem all 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 1 MB x1 Texture2D 'armor_pose_lean_h_r_x2' 512x384 RGBA32
+BL mem all 1 MB x1 Texture2D 'armor_pose_lunge_h_r_x2' 512x384 RGBA32
+BL mem all 1 MB x1 Texture2D 'armor_pose_stagger_r_x2' 512x384 RGBA32
+BL mem after unload: graphics 1034 MB, textures+meshes 439 MB, allocated 3160 MB
+== mem blender 31c7d7d0 Tools/autocheck/_out/20261229_031826
+BL mem start: graphics 556 MB, textures+meshes 342 MB, allocated 2512 MB
+BL mem entered: graphics 933 MB, textures+meshes 493 MB, allocated 3237 MB
+BL enter blender (first entry this run): worst frames 389, 132, 92, 60 ms, skin on True
+BL mem walk 1: graphics 1225 MB, textures+meshes 567 MB, allocated 3336 MB
+BL mem walk 2: graphics 1426 MB, textures+meshes 579 MB, allocated 3361 MB
+BL mem walk 3: graphics 1647 MB, textures+meshes 568 MB, allocated 3380 MB
+BL mem counters: Profiler gfx used 1647 MB, system used 0 MB, screen 640x480
+BL mem new 98 MB x2 Texture2D '' 2048x3116 ARGB32
+BL mem new 23 MB x0 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem new 21 MB x8 Texture2D '' 2400x136 RGBA32
+BL mem new 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem new 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x2 RenderTexture '_NormalMap_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x1 RenderTexture '_NormalDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem new 3 MB x1155 Mesh (all)
+BL mem new 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem new 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem new 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 1 MB x1 Texture2D 'weapon_VKM_tilt' 248x560 RGBA32
+BL mem new 1 MB x1 Texture2D '_LightLookup' 256x256 RGBAHalf readable
+BL mem all 128 MB x1 Texture2D '' 2048x8192 ARGB32 readable
+BL mem all 98 MB x2 Texture2D '' 2048x3116 ARGB32
+BL mem all 42 MB x1 Texture2D 'px_small_explosion' 14924x364 RGBA32
+BL mem all 23 MB x1 Texture2D 'px_smoke_bomb' 12444x244 RGBA32
+BL mem all 23 MB x1 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem all 21 MB x8 Texture2D '' 2400x136 RGBA32
+BL mem all 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem all 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem all 13 MB x1 Texture2D 'GizmoIconAtlas_pix32' 2048x1024 RGBA32
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 5 MB x1 RenderTexture 'GUIViewHDRRT' 600x578 R16G16B16A16_SFloat depth 32
+BL mem all 4 MB x1486 Mesh (all)
+BL mem all 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x2 RenderTexture '_NormalMap_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x1 RenderTexture '_NormalDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem all 2 MB x23 Texture2D 'Font Texture' 256x256 Alpha8
+BL mem all 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem all 2 MB x1 Texture2D 'Pixelify Sans - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem all 2 MB x1 Texture2D 'Silkscreen - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Semi Bold Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'LiberationSans SDF Atlas' 1024x1024 Alpha8
+BL mem all 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem after unload: graphics 1644 MB, textures+meshes 562 MB, allocated 3328 MB
+== torch x 31c7d7d0_nm25 Tools/autocheck/_out/20261229_032154
+== torch x 7e42cfd5 Tools/autocheck/_out/20261229_032301
+== mem original 7e42cfd5 Tools/autocheck/_out/20261229_032353
+BL mem start: graphics 557 MB, textures+meshes 342 MB, allocated 2568 MB
+BL mem entered: graphics 873 MB, textures+meshes 376 MB, allocated 3361 MB
+BL enter original (first entry this run): worst frames 127, 108, 91, 62 ms, skin on False
+BL mem walk 1: graphics 968 MB, textures+meshes 446 MB, allocated 3445 MB
+BL mem walk 2: graphics 978 MB, textures+meshes 458 MB, allocated 3466 MB
+BL mem walk 3: graphics 1072 MB, textures+meshes 447 MB, allocated 3475 MB
+BL mem counters: Profiler gfx used 1072 MB, system used 0 MB, screen 640x480
+BL mem new 23 MB x0 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem new 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem new 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x1 RenderTexture '_ShadowDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem new 3 MB x1163 Mesh (all)
+BL mem new 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem new 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem new 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 1 MB x1 Texture2D 'weapon_VK74_tilt' 249x679 RGBA32
+BL mem new 1 MB x1 Texture2D 'weapon_VKS74U_tilt' 241x630 RGBA32
+BL mem new 1 MB x1 Texture2D '' 251x533 ARGB32 readable
+BL mem new 1 MB x1 Texture2D '_LightLookup' 256x256 RGBAHalf readable
+BL mem all 128 MB x1 Texture2D '' 2048x8192 ARGB32 readable
+BL mem all 42 MB x1 Texture2D 'px_small_explosion' 14924x364 RGBA32
+BL mem all 23 MB x1 Texture2D 'px_smoke_bomb' 12444x244 RGBA32
+BL mem all 23 MB x1 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem all 21 MB x8 Texture2D '' 2400x136 RGBA32 readable
+BL mem all 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem all 13 MB x1 Texture2D 'GizmoIconAtlas_pix32' 2048x1024 RGBA32
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 5 MB x1 RenderTexture 'GUIViewHDRRT' 600x578 R16G16B16A16_SFloat depth 32
+BL mem all 4 MB x1494 Mesh (all)
+BL mem all 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x1 RenderTexture '_ShadowDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem all 2 MB x23 Texture2D 'Font Texture' 256x256 Alpha8
+BL mem all 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem all 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem all 2 MB x1 Texture2D 'Silkscreen - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Pixelify Sans - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Semi Bold Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'LiberationSans SDF Atlas' 1024x1024 Alpha8
+BL mem all 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 1 MB x1 Texture2D 'armor_pose_lean_h_r_x2' 512x384 RGBA32
+BL mem all 1 MB x1 Texture2D 'armor_pose_lunge_h_r_x2' 512x384 RGBA32
+BL mem all 1 MB x1 Texture2D 'armor_pose_stagger_r_x2' 512x384 RGBA32
+BL mem after unload: graphics 1067 MB, textures+meshes 441 MB, allocated 3446 MB
+== mem blender 7e42cfd5 Tools/autocheck/_out/20261229_032708
+BL mem start: graphics 617 MB, textures+meshes 342 MB, allocated 2469 MB
+BL mem entered: graphics 1023 MB, textures+meshes 528 MB, allocated 3449 MB
+BL enter blender (first entry this run): worst frames 432, 139, 130, 103 ms, skin on True
+BL mem walk 1: graphics 1304 MB, textures+meshes 602 MB, allocated 3561 MB
+BL mem walk 2: graphics 1507 MB, textures+meshes 614 MB, allocated 3579 MB
+BL mem walk 3: graphics 1696 MB, textures+meshes 603 MB, allocated 3594 MB
+BL mem counters: Profiler gfx used 1696 MB, system used 0 MB, screen 640x480
+BL mem new 128 MB x2 Texture2D '' 2048x4096 ARGB32 readable
+BL mem new 43 MB x16 Texture2D '' 2400x136 RGBA32 readable
+BL mem new 23 MB x0 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem new 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem new 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x2 RenderTexture '_NormalMap_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 3 MB x1 RenderTexture '_NormalDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem new 3 MB x1138 Mesh (all)
+BL mem new 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem new 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem new 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem new 1 MB x1 Texture2D 'weapon_VKS74U_tilt' 241x630 RGBA32
+BL mem new 1 MB x1 Texture2D 'weapon_VosaVz62_tilt' 222x665 RGBA32
+BL mem new 1 MB x1 Texture2D 'weapon_TR30_tilt' 248x560 RGBA32
+BL mem new 1 MB x1 Texture2D 'weapon_VKM_tilt' 248x560 RGBA32
+BL mem new 1 MB x1 Texture2D '_LightLookup' 256x256 RGBAHalf readable
+BL mem all 128 MB x1 Texture2D '' 2048x8192 ARGB32 readable
+BL mem all 128 MB x2 Texture2D '' 2048x4096 ARGB32 readable
+BL mem all 43 MB x16 Texture2D '' 2400x136 RGBA32 readable
+BL mem all 42 MB x1 Texture2D 'px_small_explosion' 14924x364 RGBA32
+BL mem all 23 MB x1 Texture2D 'px_smoke_bomb' 12444x244 RGBA32
+BL mem all 23 MB x1 RenderTexture 'TEST walk target' 1920x1080 R8G8B8A8_SRGB depth 32
+BL mem all 15 MB x1 RenderTexture '_CameraDepthAttachment_1920x1080_D32_SFloat_S8_UInt_Tex2D' 1920x1080 None depth 32
+BL mem all 13 MB x1 Texture2D 'GizmoIconAtlas_pix32' 2048x1024 RGBA32
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentB_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 7 MB x1 RenderTexture '_CameraTargetAttachmentA_1920x1080_R8G8B8A8_SRGB_Tex2D' 1920x1080 R8G8B8A8_SRGB depth 0
+BL mem all 5 MB x1 RenderTexture 'GUIViewHDRRT' 600x578 R16G16B16A16_SFloat depth 32
+BL mem all 4 MB x1469 Mesh (all)
+BL mem all 3 MB x2 RenderTexture '_ShapeLightTexture0_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x2 RenderTexture '_NormalMap_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 3 MB x1 RenderTexture '_NormalDepth_960x540_D32_SFloat_S8_UInt_Tex2D' 960x540 None depth 32
+BL mem all 2 MB x23 Texture2D 'Font Texture' 256x256 Alpha8
+BL mem all 2 MB x1 Texture2D '' 864x416 RGBA32 readable
+BL mem all 2 MB x1 Texture2D '_FalloffLookup' 2048x128 RGBA32 readable
+BL mem all 2 MB x1 Texture2D 'Silkscreen - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Pixelify Sans - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Semi Bold Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'Inter - Regular Atlas' 1024x1024 Alpha8 readable
+BL mem all 2 MB x1 Texture2D 'LiberationSans SDF Atlas' 1024x1024 Alpha8
+BL mem all 1 MB x1 RenderTexture '_ShadowTex_960x540_B10G11R11_UFloatPack32_Tex2D' 960x540 B10G11R11_UFloatPack32 depth 0
+BL mem all 1 MB x1 Texture2D 'armor_pose_lean_h_r_x2' 512x384 RGBA32
+BL mem after unload: graphics 1693 MB, textures+meshes 597 MB, allocated 3529 MB
