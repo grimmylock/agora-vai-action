@@ -118,12 +118,13 @@ def vanlab(x0, x1, y, hi, v):
 def apc(x0, x1, y, hi, v):
     """An eight-wheeled armoured carrier: a sloped hull of plates, a small turret, hatches, louvres over the engine."""
     global XF
-    c = (rgb('565c60', '4e5458'), PAINTS['tan'], PAINTS['rust'], rgb('8a5550', '80504a'))[v]; p = (.12, .3, .4, .25)[v]; L, W = 47., 18.; XF = stand(x0, x1, y + .6, 9, 'e', L, W); wh = (7, 17, 27.5, 37.5); r = 3.4 if v < 2 else 2.6; rusting(p); H = 10.2
+    c = (rgb('565c60', '4e5458'), PAINTS['tan'], PAINTS['rust'], rgb('8a5550', '80504a'))[v]; p = (.12, .3, .4, .25)[v]; L, W = 47., 18.; XF = stand(x0, x1, y + .6, 9, 'e', L, W); wh = (7, 17, 27.5, 37.5); r = 3.4 if v < 2 else 3.1; rusting(p); H = 10.2
     [tyre_(u, W - 2.6, r, r, 2.2, hub=c, bare=v >= 2) for u in wh]; part(); prism([(2, 3), (41, 3), (46.6, 6.2), (37, H - .3), (33, H), (2.4, H), (.2, 6.6)], 3.2, W - 3.2, rusted(c, p), 1.8)
     for q in (0, 1):                                                       # the sides slope in over the wheels
         bm = bmesh.new(); s_ = lambda a: a if q else W - a; f = [(1.4, s_(W - .6), 6.2), (45, s_(W - 2), 6.2), (36.6, s_(W - 3.8), H), (2.6, s_(W - 3.8), H)]; P = [bm.verts.new(t) for t in f]; bm.faces.new(P if q else P[::-1]); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True); emit(bm, rusted(c, p))
     s = W - .7; part(); cells((2, s - .3, 4.6), (.5, 0, 0), (0, 0, .5), 80, 4, c, p=p, seed=v); [tyre_(u, W - 1.9, r, r, 1.8, hub=c, bare=v >= 2) for u in wh]
-    part(); lathe(28.5, W / 2, H, [(4.6, 0), (3.6, 2.4), (0, 2.6)], rusted(c, p), 12); part(); rod((31, W / 2 + .6, H + 1.4), (39.5, W / 2 + .6, H + 2.2), .5, STEEL[1], 7) if v != 3 else None
+    part(True); G_ = lambda t: (W - .45 - 3.2 * t, 6.3 + 3.95 * t); L_ = lambda u, a, w_, b, C: rod((u, *G_(a)), (w_, *G_(b)), .26, C, 4); dk = tuple(q * .45 for q in c[0]); [L_(u, .02, u - .6, .96, dk) for u in (4, 11.5, 31, 38)]; [L_(*q, dk) for q in ((19.4, .08, 26, .08), (19.4, .9, 26, .9), (19.4, .08, 19.4, .9), (26, .08, 26, .9))]; L_(24.6, .4, 24.6, .7, STEEL[4]); rod((5, W - 3.2, H + .5), (18, W - 3.2, H + .5), .35, STEEL[1], 5)
+    part(); lathe(28.5, W / 2, H, [(5.3, 0), (5.3, .4)], dk, 14); lathe(28.5, W / 2, H, [(4.6, 0), (3.6, 2.4), (0, 2.6)], rusted(c, p), 12); part(); rod((31, W / 2 + .6, H + 1.4), (39.5, W / 2 + .6, H + 2.2), .5, STEEL[1], 7) if v != 3 else None
     for u, w_ in ((35, 3), (20, 4)): part(); box(u, 5, H, u + w_, 9, H + .7, c, bev=.25)
     part(); [box(5 + k * 1.5, 4.6, H, 5.8 + k * 1.5, W - 4.6, H + .5, DARK if k % 2 else c[0]) for k in range(8)]
     if v in (0, 2): part(); box(15, 9.6, H, 19, 13.4, H + 3.4, c, bev=.4)

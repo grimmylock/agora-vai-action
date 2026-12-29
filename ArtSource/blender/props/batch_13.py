@@ -29,7 +29,7 @@ def drying(x0, x1, y, hi, v):                                           # split 
     for z, yy, o in ((H - 1, y + 2.2, 0), (H * .53, y + 1.2, .6)):
         part(); rod((x0 + .4, yy, z), (x1 - .4, yy, z), .6, WOODP[2:], 7)
         for k, a in enumerate(np.linspace(x0 + 4.6, x1 - 4.6, 5)):
-            part(True); f = yy - .8; L = 6.4; rod((a, f, z + .2), (a, f, z - 1), .28, ROPE, 4); O = ((0, .16), (.5, .02), (.17, .2), (.27, .42), (.4, .62), (.3, .86), (0, 1)); C = hx(('b8bfb4', 'a8b2ac', 'c0b8a4')[(k + int(o * 5)) % 3]); prism([(a + u * L * .55, z - .8 - w * (L - .8)) for u, w in O] + [(a - u * L * .55, z - .8 - w * (L - .8)) for u, w in O[::-1][1:-1]], f - .3, f + .2, C); flat(a - .25, f - .3, z - .8 - .8 * (L - .8), a + .25, z - .8 - .34 * (L - .8), hx('8a5a50'), .08); flat(a + .3, f - .3, z - .8 - .9 * (L - .8), a + .8, z - .3 - .9 * (L - .8), hx('22282a'), .1)
+            part(True); f = yy - .8; L = 6.4; rod((a, f, z + .2), (a, f, z - 1), .28, ROPE, 4); L = 7; O = ((0, .12), (.36, 0), (.12, .2), (.34, .4), (.42, .6), (.28, .86), (0, 1)); C = hx(('b8c4c0', 'a4b2b0', 'c2b89e')[(k + int(o * 5)) % 3]); prism([(a + u * L * .55, z - .8 - w * (L - .8)) for u, w in O] + [(a - u * L * .55, z - .8 - w * (L - .8)) for u, w in O[::-1][1:-1]], f - .3, f + .2, C); flat(a - .25, f - .3, z - .8 - .8 * (L - .8), a + .25, z - .8 - .34 * (L - .8), hx('8a5a50'), .08); flat(a + .3, f - .3, z - .8 - .9 * (L - .8), a + .8, z - .3 - .9 * (L - .8), hx('22282a'), .1)
 def nets(x0, x1, y, hi, v):                                             # a net hung to dry between two posts, cork floats along its edge
     H = hi - 5; part(); [rod((a, y + 2.6, 0), (a, y + 2.6, H), 1, WOODP[1:3], 8) for a in (x0 + 1.6, x1 - 1.6)]; nx, nz = 26, 20; P = np.zeros((nz + 1, nx + 1, 3))
     for j in range(nz + 1):
@@ -38,7 +38,7 @@ def nets(x0, x1, y, hi, v):                                             # a net 
     for j in range(0, nz + 1):
         for i in range(0, nx + 1):
             for di, dj in ((2, 2), (-2, 2)):
-                if (i + j) % 2 == 0 and i % 2 == 0 and 0 <= i + di <= nx and j + dj <= nz and g.random() > .05: rod(P[j, i], P[j + dj, i + di], .27, hx('c4bb9a') if di > 0 else hx('aaa284'), 4)
+                if (i + j) % 4 == 0 and i % 2 == 0 and 0 <= i + di <= nx and j + dj <= nz and g.random() > .05: rod(P[j, i], P[j + dj, i + di], .27, hx('c4bb9a') if di > 0 else hx('aaa284'), 4)
     part(); [rod(P[0, i], P[0, i + 1], .4, ROPE, 5) for i in range(nx)]; [lump(*(P[nz, i] + np.array((0, -.3, 0))), 1.1, .9, 1, rgb('a8643a', 'b8743f'), .05, 1) for i in range(1, nx, 5)]
 def pots(x0, x1, y, hi, v):
     """Three kinds of pot in one stack, as they come off the boat: a big square one in netting, a slatted one across it, a round hooped one on top; two painted buoys on their line, a coil of rope."""

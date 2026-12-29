@@ -33,12 +33,17 @@ def stretch(way, D):
     return f
 def bunk_end(head):
     def f(x0, x1, y, hi, v):
-        """A bunk seen from its end: head = the pillows are at this end."""
-        m = (x0 + x1) / 2; w = 6.4; d = 9.5; fr = IRONW; top = rgb('565d60', '5d6467')
-        for q in (d - .9, 0):
-            part(); [box(m + s * w - .5, y + q, 0, m + s * w + .5, y + q + .9, 20, fr) for s in (-1, 1)]; [box(m - w, y + q, z, m + w, y + q + .9, z + .9, top) for z in (7.6, 19.1)]; [box(m - w, y + q + .2, z, m + w, y + q + .7, z + .7, fr) for z in (2, 13.4)]
+        """A bunk from its end: two mattresses you see the end of, blanket falling over each, pillows if this is the head, and the ladder that says it is a bunk."""
+        m = (x0 + x1) / 2; w = 6.2; d = 10; fr = IRONW; top = rgb('5f676b', '666e72')
+        for q in (d - 1, 0):
+            part(); [box(m + s * w - .5, y + q, 0, m + s * w + .5, y + q + 1, 18.4 if q else 17, fr) for s in (-1, 1)]
+            if q: box(m - w, y + q, 17.4, m + w, y + q + 1, 18.4, top)
+            else: [box(m - w, y, z, m + w, y + .8, z + .9, top) for z in (2, 11.8)]
             if q:
-                for b, z in ((0, 2), (1, 13.4)): k_ = .74 if not b else 1; dm = lambda c: [tuple(e * k_ for e in t) for t in c]; part(); soft(m - w + .7, y + 1.1, z + .5, m + w - .7, y + d - 1, z + 2.7, dm(rgb('bdb69e', 'b6ae96')), .6, 2); part(); soft(m - w + .8, y + 1.2, z + 2.2, m + w - .8, y + d - 1.1, z + 3.4, dm(GREY_WOOL), .5, 2); part(); soft(m - w + 1.6, (y + 1.6) if head else (y + d - 4.4), z + 3, m + w - 1.6, (y + 4.6) if head else (y + d - 1.4), z + 4.6, dm(rgb('d8d4c3', 'cdc9b8')), .7, 3)
+                for b, z in ((0, 2.4), (1, 12.2)):
+                    k_ = .8 if not b else 1; dm = lambda c: [tuple(e * k_ for e in t) for t in c]; part(); soft(m - w + .6, y + .9, z, m + w - .6, y + d - .9, z + 2.6, dm(rgb('cfc8b0', 'c6bfa6')), .7, 2); [box(m - w + 2 + j * 2.6, y + .8, z + .5, m - w + 2.5 + j * 2.6, y + .95, z + 2.1, dm([hx('6f7f90')])[0], shade=False) for j in range(4)]
+                    part(); ya, yb = (y + 4.6, y + d - 1) if head else (y + .7, y + d - 4.4); box(m - w + .3, ya, z + 2, m + w - .3, yb, z + 3.3, dm(GREY_WOOL), bev=.4); [box(m + s * (w - .3) - .3, ya, z - .6, m + s * (w - .3) + .3, yb, z + 3, dm(GREY_WOOL)) for s in (-1, 1)]; part(); py = y + 1.2 if head else y + d - 4; soft(m - w + 1.4, py, z + 2.4, m + w - 1.4, py + 3, z + 4.4, dm(rgb('e0dccb', 'd6d2c1')), .8, 3)
+        part(); [box(m + a, y - 1.4, 0, m + a + .8, y - .6, 14.4, WOODP[3]) for a in (.6, 4)]; [box(m + 1, y - 1.3, z, m + 4.4, y - .7, z + .9, WOODP[2]) for z in (2.4, 5.2, 8, 10.8)]
     return f
 bi = was(bunk_iron); ce = was(cot_a)
 SPEC = dict(bed=was(bed_iron), bed2_e=plum(ce), bed2_w=flipped(plum(ce)), bed2_s=plum(was(cot_a_n)), bed2_n=bed_from_head, cot=was(cot_a_n), cot_e=ce, cot_w=flipped(ce), bunkbed=bi, bunkbed_e=bunk_end(True), bunkbed_w=bunk_end(False), hospbed_e=hosp('e', 8), hospbed_w=hosp('w', 8), hospbed_s=hosp('s', 14), hospbed_n=hosp('n', 13), stretcher_e=stretch('s', 13), stretcher_w=stretch('n', 13), stretcher_n=stretch('w', 6.4), stretcher_s=stretch('e', 6.4))

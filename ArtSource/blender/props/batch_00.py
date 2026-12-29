@@ -7,17 +7,18 @@ def crate(x0, x1, y, hi, v):                                            # first_
     for k in range(3): z = k * hz / 3; plank(m - w + 1.4, y + .1, z + .5, m + w - 1.4, y + .6, z + hz / 3 - .5, WOODP[2 + (k + v) % 2])
     for a in (m - w, m + w - 2): box(a, y - .4, 0, a + 2, y + d + .2, hz + .5, WOODP[2], bev=.3)
     for k in range(4): a = m - w + k * w / 2; plank(a + .1, y - .2, hz, a + w / 2 - .4, y + d, hz + 1)
-    if v: box(m - 2.6, y - .2, hz * .42, m + 2.6, y + .2, hz * .42 + 2.6, hx('b8b094')); flat(m - 1.8, y - .2, hz * .42 + 1, m + 1.8, hz * .42 + 1.5, hx('4a4234'), .15)
+    part(); a0, a1, z0, z1 = m - w + 2.2, m + w - 2.2, 1, hz - 1; bm = bmesh.new(); V_ = [(a0, z0), (a0 + 2, z0), (a1, z1), (a1 - 2, z1)]; A = [bm.verts.new((p, y - .25, q)) for p, q in V_]; B = [bm.verts.new((p, y + .3, q)) for p, q in V_]; [bm.faces.new(f_) for f_ in (A, B[::-1])]; [bm.faces.new((A[i], A[(i + 1) % 4], B[(i + 1) % 4], B[i])) for i in range(4)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, WOODP[3])      # the brace across its front
+    if v: part(); box(m - 2.6, y - .6, hz * .42, m + 2.6, y + .2, hz * .42 + 2.6, hx('b8b094')); flat(m - 1.8, y - .6, hz * .42 + 1, m + 1.8, hz * .42 + 1.5, hx('4a4234'), .15)
 def barrel(x0, x1, y, hi, v):                                           # its paint is today's drum's, worn through to rust
     m = (x0 + x1) / 2; R = (x1 - x0) / 2 - .7; ry = .55; hz = hi - 2 * R * ry - 1; cy = y + R * ry + .5; paint = hx(('8a4430', '5f7046', '47606c', '4c4f4e', '', '7a4a2e', '85543a', '', '55717c', '8f5230', '', '45494a', '667a4e', '9a6c34', '7a4a2e', '4f6470')[v] or 'b8922e')
-    r = random.Random(v); worn = {4: .1, 7: .14, 10: .12, 5: .6, 14: .6, 6: .35, 9: .35, 15: .4}.get(v, .2)
+    r = random.Random(v); worn = {4: .04, 7: .14, 10: .12, 5: .6, 14: .6, 6: .35, 9: .35, 15: .4}.get(v, .2)
     def skin(i, k):
         zz = i
         if r.random() < worn: return RUSTP[r.randrange(4)]
-        if v == 4: return hx('b8922e') if (k + zz * .75) % 5 < 2.6 else hx('2f2c28')
+        if v == 4: return hx('b8922e') if (k + zz * 1.5) % 10 < 5 else hx('2f2c28')
         if v in (7, 10): return hx('b8ae98') if (zz // 5) % 2 == (v == 10) else hx('8a3a30')
         return tuple(q * r.uniform(.93, 1.05) for q in paint)
-    n = 15; lathe(m, cy, 0, [(R, k * hz / n) for k in range(n + 1)], skin, 20, ry)
+    n = 15; lathe(m, cy, 0, [(R, k * hz / n) for k in range(n + 1)], skin, 40 if v == 4 else 20, ry)
     band = tuple(q * .62 for q in (paint if v not in (4, 7, 10) else hx('6a5a48')))
     for t in (.03, .33, .64, .92): lathe(m, cy, t * hz, [(R - .2, 0), (R + .55, .1), (R + .55, 1), (R - .2, 1.1)], band, 20, ry)
     if v in (5, 14): lathe(m, cy, hz - .1, [(R, 0), (R, .4), (R - 1, .4), (R - 1.2, -3)], RUSTP[1], 20, ry); lathe(m, cy, hz - 2, [(R - 1, 0), (0, .02)], hx('1c1714'), 20, ry)      # no lid

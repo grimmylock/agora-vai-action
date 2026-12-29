@@ -9929,3 +9929,13 @@ Yan: "theres some clipping in some of them, others i found you just copied the s
 ### Props in Blender, the weak ones, 2026-12-29 (branch `claude/blender-props`, pictures only)
 
 Yan: "fix the weak ones too". The 24 kinds (79 pictures) still marked "fix" were redone, each after working out from today's sprite what the thing is: overhead pipes, tractor, crab pots, watchtower, canopy, cables, seven machines built for one tile instead of squeezed, office chairs, the steel desk's sides, escalators, the open iron gate, and real backs (`steelback`, `woodback` in `style.py`) for lockers, cabinets, wardrobe, shelf, stove, counter, sink, toilet. `f.calm` keeps big plain surfaces quiet. `maps/renders/props/redone_2.png` shows them. By Claude's own marking all 804 are now "keep"; Yan has not judged them. Nothing in the game or in Unity; harness not run (no game code changed).
+
+### Props in Blender, "Fix more first", 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Asked whether to put the props in the game or fix more, Yan said "Fix more first". Most kinds were enlarged beside today's sprite, and the whole set was tried on real maps in the offline renderer (perimeter, scavengers hub, city, hospital morgue, Secret Lab Alpha, ferry) through a scratch copy of the furniture sheet; the game's own files are untouched.
+
+- **Only the maps showed this one:** pieces turned sideways (lockers, cabinets, wardrobe, shelves, stove, counter, sink, fridge, desk, jukebox) stood askew at about 50 degrees along a straight wall. `turn_()` in `style.py` now keeps them square to it, side toward you, with a sliver of the front.
+- **Redone or repaired:** crate (brace), striped barrel, bunk from its end (ladder), basins, toilets, bath feet, plants, two-wheel grinder, stash cache closed and open, safe dial, card table, coat rack, net, drying and boxed fish, cleaning table, jerrycan, armoured cars (panels, doors, bigger wheels), containers (ribs), tank roofs (rust was in pie slices), silo roof, console screens. `maps/renders/props/redone_3.png` = today beside new.
+- `maps/renders/props/on_map_*.png` = the same spot today and with the new props.
+- All 798 pictures fit one 2048 x 2048 sheet, about half full.
+- Not checked: nothing in Unity, harness not run (no game code changed), and not every map was looked at. Known: the plaza fountain is 16 small ones, as today (see `QUESTIONS.md`); the striped barrel's stripes are still rougher than today's.

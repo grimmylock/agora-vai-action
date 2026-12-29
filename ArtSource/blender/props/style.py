@@ -166,9 +166,12 @@ def was(f):
     return lambda x0, x1, y, hi, v: f(x0, x1, y, hi)
 def turn_(f, w, d, deg, k=.6, deep=1.5):
     """The same solid turned where it stands. A front view shows a thing's depth foreshortened (first_preview.py's squash, .6): `deep` gives the depth back before the turn, k foreshortens
-    whatever then runs away from you. deg 90 = its front looks east, -90 west, 180 away from you; 40-65 keeps a part of the front in sight."""
+    whatever then runs away from you. deg 90 = its front looks east, -90 west, 180 away from you. 40-65 = it stands square to the wall all the same, its side toward you, and a sliver of the front (the cosine of deg, .24 of it at most) runs back beside it."""
     def g(x0, x1, y, hi, v):
         global XF
+        if 0 < abs(deg) < 90:
+            e = math.copysign(1, deg); sl = min(.24, math.cos(math.radians(deg))); D = d * deep; mx = (x0 + x1) / 2 - e * sl * w / 2
+            XF = lambda q: (mx - e * (q.y - y - d / 2) * deep + e * sl * (w / 2 + e * (q.x - mx)), y + (w / 2 + e * (q.x - mx)) * k, q.z); f(mx - w / 2, mx + w / 2, y, hi, v); XF = None; return
         a = math.radians(deg); c, s = math.cos(a), math.sin(a); D = d * deep; P = [(px * c - py * s, px * s + py * c) for px in (-w / 2, w / 2) for py in (-D / 2, D / 2)]; low = min(q[1] for q in P); mx = (x0 + x1) / 2
         XF = lambda q: (mx + (q.x - mx) * c - (q.y - y - d / 2) * deep * s, y + ((q.x - mx) * s + (q.y - y - d / 2) * deep * c - low) * k, q.z); f(mx - w / 2, mx + w / 2, y, hi, v); XF = None
     return g
@@ -281,3 +284,9 @@ def woodback(x0, x1, yb, z0, z1, c, frame_=None, tag=True, seed=0):
 def netting(o, du, dv, nu, nv, c, step=3):
     """Netting over a dark inside: threads one picture px wide, every third one, so it stays a net at game size."""
     paint(o, du, dv, nu, nv, lambda U, V: (np.where((((np.arange(nu)[None, :] % step == 0) | (np.arange(nv)[:, None] % step == 0)))[..., None], np.array(c), np.array(hx('2b251e'))), np.ones(U.shape, bool)))
+def oplant(x0, x1, y, hi, v, broad=1.):
+    m = (x0 + x1) / 2; cy = y + 3.4; part(); lathe(m, cy, 0, [(2.4, 0), (3.2, 4.4), (3.6, 4.5), (3.6, 5.6), (2.8, 5.6), (0, 5.2)], lambda i, k: hx('4a3828') if i == 4 else hx('9a5a3e') if i < 2 else hx('a86648'), 16, .72); g = random.Random(v + 1); G = rgb('6d8c4a', '5d7a40', '7f9f56', '4f6c38')
+    for k in range(19):
+        a = k * 2.4 + g.uniform(-.3, .3); L = g.uniform(5, 7.4); r = g.uniform(.5, 1); hgt = g.uniform(5.5, max(7, hi - 6.5)); part(); P = []
+        for t in np.linspace(0, 1, 7): P.append((m + math.cos(a) * L * r * t, cy + math.sin(a) * L * r * t * .5, 5.4 + hgt * math.sin(t * 2.1) ** .9 if t else 5.2, .15 + 1.15 * broad * math.sin(math.pi * min(1, t * .9 + .08))))
+        nrm = (-math.sin(a), math.cos(a) * .5); Q = np.array([[(p[0] - nrm[0] * p[3], p[1] - nrm[1] * p[3], p[2] - .2) for p in P], [(p[0], p[1], p[2] + .25) for p in P], [(p[0] + nrm[0] * p[3], p[1] + nrm[1] * p[3], p[2] - .2) for p in P]]); T = np.array([[G[(k + j // 3) % 4] for j in range(6)], [tuple(q * .84 for q in G[(k + j // 3) % 4]) for j in range(6)]]); sheet(Q, T, np.ones((2, 6), bool)); sheet(Q[::-1], T * .8, np.ones((2, 6), bool))
