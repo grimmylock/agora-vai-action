@@ -15,6 +15,8 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 
 **PS1 preview** (Yan: "try one preview with the ps1 filter stuff"): `ps1_preview.gif`, both walks, clean pixels above, the old console look below, same flashlight. The dog has the look of the first console preview again (hard dirt, dark between the ribs, the lamp in front of him, the head stretched forward), after Yan: "pallid prowler doesn't look like it did in that one preview". About 1,300 triangles for the dog and 1,320 for the Wretch, a 128 x 128 skin and a 64 x 64 gown texture, corners snapped to whole pixels, light per corner, 15-bit colour with an ordered dither, no outline. Flicker not measured there: the wobble is the point. (`export_low.py`, `ps1.py`, `ps1_sheet.py`.)
 
+**Side by side** (Yan: "im still unsure, do a side-by-side only the pallid prowler"): `pallid_compare.gif`, clean pixels left, PS1 right, the same walk and the same lamp (`dog_compare.py`): enlarged with the flashlight, the other four directions, daylight, and real size on the lab floor in both lights.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).

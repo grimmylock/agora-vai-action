@@ -28,7 +28,10 @@ def cells(P, view, T, W=56, H=32, foot=4, fine=8):
     K = int(fine / T); hh, ww = h // K, w // K; B = buf.reshape(hh, K, ww, K).swapaxes(1, 2).reshape(hh, ww, K * K); on = B >= 0; ids = np.where(on, P['id'][B], -1); G = dict(al=on.mean(-1), cov={nm: (ids == i).mean(-1) for i, nm in enumerate(IDS)}); G['Z'] = np.where(on, D[B], 0).sum(-1) / np.maximum(on.sum(-1), 1)
     sk = (ids == 0) | (ids == 8); k = np.maximum(sk.sum(-1), 1); mean = lambda q: np.where(sk, q[B], 0).sum(-1) / k
     for nm in ('trunk', 'tone', 'gap', 'even', 'sock', 'wound', 'green', 'cloth'): G[nm] = mean(P[nm])
-    nn = np.stack([mean(N[:, i]) for i in range(3)], -1); G['eyes'] = []
+    nn = np.stack([mean(N[:, i]) for i in range(3)], -1); 
+    # the hand lamp of ps1.py, for a fair comparison: held in front of the creature, a narrow beam aimed at its chest
+    src = np.array((c, -s, 0)) * 27 + np.array((-s * math.cos(EL), -c * math.cos(EL), math.sin(EL))) * 34 + (0, 0, 15); to = src - p; to /= np.linalg.norm(to, axis=1, keepdims=True); ax = src - np.array((9., 0, 11)); ax /= np.linalg.norm(ax); G['beam'] = mean(np.clip((n * to).sum(1), 0, 1) ** .8 * np.clip((to @ ax - math.cos(math.radians(19))) / (1 - math.cos(math.radians(19))), 0, 1) ** .7)
+    G['eyes'] = []
     for q, d in P.get('eyes', []):                                   # an eye sits at its own centre, and shows while it looks our way
         x, y, z = q[0] * c - q[1] * s, q[0] * s + q[1] * c, q[2]
         if (d[0] * s + d[1] * c) * math.cos(EL) - d[2] * math.sin(EL) < -.12: G['eyes'].append((int(math.floor((H - foot - z * math.cos(EL) - y * math.sin(EL)) * T + 1e-4)), int(math.floor((x + W / 2) * T + 1e-4))))
@@ -40,7 +43,7 @@ def light(N, L):
     return np.clip((k + .35) / 1.35, 0, 1) * .85 + .22 if kind == 'day' else np.clip((k + .08) / 1.08, 0, 1) ** .8 * .98
 def draw(G, T, view, L, cuts, ramps=None, eye=True):
     """One picture. cuts: the brightness at which each skin tone begins; fixed for the creature, never fitted to a frame."""
-    R = ramps or dict(skin=SKIN); cov, Z, al = G['cov'], G['Z'], G['al']; h, w = al.shape; fine = T >= 2; skin = cov['body'] + cov['cloth']; body = (skin >= .42) | ((skin > .22) & (al > .45)); I = light(G['N'], L) * np.clip(1 - FADE[view] * (Z + 14) / 28, .4, 1); tn = G['tone']; nt = [sh(tn, d) for d in nb4]; nb = [sh(body.astype(float), d) for d in nb4]; bl = (tn * 2 + sum(a * b for a, b in zip(nt, nb))) / (2 + sum(nb)); tn = np.clip(tn + (.6 if fine else .35) * (tn - bl), 0, 2); lev = np.searchsorted(cuts, tn * I)
+    R = ramps or dict(skin=SKIN); cov, Z, al = G['cov'], G['Z'], G['al']; h, w = al.shape; fine = T >= 2; skin = cov['body'] + cov['cloth']; body = (skin >= .42) | ((skin > .22) & (al > .45)); I = ((G['beam'] ** .85 * 1.12 + .05) if L[0] == 'beam' else light(G['N'], L)) * np.clip(1 - (0 if L[0] == 'beam' else FADE[view]) * (Z + 14) / 28, .4, 1); tn = G['tone']; nt = [sh(tn, d) for d in nb4]; nb = [sh(body.astype(float), d) for d in nb4]; bl = (tn * 2 + sum(a * b for a, b in zip(nt, nb))) / (2 + sum(nb)); tn = np.clip(tn + (.6 if fine else .35) * (tn - bl), 0, 2); lev = np.searchsorted(cuts, tn * I)
     if view in ('back',): cov = {**cov, 'acid': cov['acid'] * 0, 'eyes': cov['eyes'] * 0, 'teeth': cov['teeth'] * 0, 'gums': cov['gums'] * 0, 'tongue': cov['tongue'] * 0}           # from behind the mouth is hidden, and so is its green
     for _ in range(2):
         for k in range(len(cuts) + 1):
@@ -65,5 +68,5 @@ def draw(G, T, view, L, cuts, ramps=None, eye=True):
             if m[y + d[0], x + d[1]] and not E[y + d[0], x + d[1]]: o[y + d[0], x + d[1]] = R['skin'][0]
         o[y, x] = R.get('eye', ACID[2]); m[y, x] = E[y, x] = True
     e = ~m & np.any([sh((m & ~a).astype(int), d) > 0 for d in nb4], axis=0); br = np.max([sh(np.where(body & lit, 1, 0), d) for d in nb4], axis=0) > 0; out = np.zeros((h, w, 4), np.uint8); out[m] = np.c_[o[m], np.full(m.sum(), 255)]; out[e] = (*INK, 255)
-    if L[0] == 'lamp': out[e & ~br] = (*RIM, 255)                      # the dark side keeps a faint edge
+    if L[0] in ('lamp', 'beam'): out[e & ~br] = (*RIM, 255)                      # the dark side keeps a faint edge
     return Image.fromarray(out, 'RGBA'), dict(ribs=g, eye=E, wounds=W_)
