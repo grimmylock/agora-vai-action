@@ -9857,3 +9857,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - All 95 from https://github.com/arjun988/blender-skills (7738b6a) in `.claude/skills/`, read through first: text only, MIT. `meshy-3d` needs a paid service and stays unused without his yes.
 - CLAUDE.md rule 11 added. `claude/dreamy-faraday-3zxky1` installed the same pack this morning, then cut it to nine with a creatures-only rule: the two will conflict in `CLAUDE.md` and `.claude/skills/README.md` on a merge. He has been asked which stands.
 - The Medic's House and the furniture were built from shapes in code, before this rule.
+
+**Settled the same day.** Asked "Should I sculpt everything, or only creatures?", Yan answered "Sculpt everything", then at once "creatures only, sorry". So: mutants and mutant bosses are sculpted with the Blender skills; furniture, doors, walls, buildings, vehicles and guns are built from exact shapes in code. The Medic's House and the furniture stand as they are. `CLAUDE.md` rule 11, the skills index and the nine skills kept are now word for word those of `claude/dreamy-faraday-3zxky1`; the other 86 are taken out again.
