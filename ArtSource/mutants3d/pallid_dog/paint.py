@@ -1,28 +1,10 @@
 """Paints the plain body: one 128 x 128 texture that holds everything finer than the body's big shapes.
 /tmp/bl/bin/python paint.py <body.npz> <painted.npz> <texture.png>
 Colour, and glow (how much of a texel shines by itself: the eyes and the throat)."""
-import sys, os, math
-import numpy as np, bpy
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
-from PIL import Image
-hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float); TONES = hx('0b0a0c 1b1a20 2b292e 454039 675f56 8b8274 aea491 d0c7b1 f0e8d5'); DIRT = hx('454039 5b4537 7f6552'); GREEN = hx('78d01c d4ff5e')
-N = 128; z = dict(np.load(sys.argv[1])); v, f, part = z['v'], z['f'], z['part']
-def lumps(p, size):
-    q = p / size + 90; i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
-    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
-    return out * 1.3
-bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('b'); me.from_pydata(v.tolist(), [], f.tolist()); o = bpy.data.objects.new('b', me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); me.uv_layers.new(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.012); bpy.ops.object.mode_set(mode='OBJECT')
-uv = np.array([l.uv[:] for l in me.uv_layers[0].data]).reshape(-1, 3, 2); assert (np.array([list(p.vertices) for p in me.polygons]) == f).all()
-def bary(q, p): a, b, c = p; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); w1 = ((q[:, 0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (q[:, 1] - a[1])) / d; w2 = ((b[0] - a[0]) * (q[:, 1] - a[1]) - (q[:, 0] - a[0]) * (b[1] - a[1])) / d; return np.stack([1 - w1 - w2, w1, w2], 1)
-own = np.full(N * N, -1); W = np.zeros((N * N, 3)); far = np.full(N * N, 9.); g = (np.stack(np.meshgrid(np.arange(N), np.arange(N)), -1).reshape(-1, 2) + .5) / N          # each texel belongs to the triangle it lies on, or, at the rim, to the nearest one
-for i, t in enumerate(uv):
-    n = np.flatnonzero(((g > t.min(0) - 2.5 / N) & (g < t.max(0) + 2.5 / N)).all(1))
-    if abs(np.cross(t[1] - t[0], t[2] - t[0])) < 1e-9: continue
-    w = bary(g[n], t); c = np.clip(w, 0, None); c /= c.sum(1, keepdims=True); d = np.linalg.norm(c @ t - g[n], axis=1) * N; k = (d < far[n]) & (d < 1.6); own[n[k]], far[n[k]], W[n[k]] = i, d[k], c[k]
-on = np.flatnonzero(own >= 0); T = own[on]; w = W[on]; p = (v[f[T]] * w[..., None]).sum(1); tri = v[f]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(v); [np.add.at(vn, f[:, k], fn) for k in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True); nrm = (vn[f[T]] * w[..., None]).sum(1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
-tree = BVHTree.FromPolygons(v.tolist(), f.tolist()); r = np.random.default_rng(5).normal(size=(40, 3)); r /= np.linalg.norm(r, axis=1, keepdims=True); ao = np.zeros(len(p))
-for i, (q, n) in enumerate(zip(p, nrm)): s = np.where((r @ n)[:, None] < 0, -r, r); k = s @ n; b = Vector(q + n * .12); ao[i] = sum(c for d, c in zip(s, k) if tree.ray_cast(b, Vector(d), 7.)[0] is None) / k.sum()
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from texels import *
+TONES = hx('0b0a0c 1b1a20 2b292e 454039 675f56 8b8274 aea491 d0c7b1 f0e8d5'); DIRT = hx('454039 5b4537 7f6552'); GREEN = hx('78d01c d4ff5e')
 ao = np.where(p[:, 0] < -13.4, np.maximum(ao, .75), ao)                                      # the tail is too thin to shade itself
 # ---- what is where, by place on the resting body
 P = part[f[T]]; leg = np.array([a[0][:2] in ('FL', 'FR', 'HL', 'HR') for a in P]); head = np.isin(P, ('head', 'jaw')).all(1); trunk = np.isin(P, ('trunk', 'bL', 'bR')).all(1); x, y, h = p.T; n1, n2, n3 = lumps(p, 3.2), lumps(p + 40, 1.5), lumps(p + 9, .8)
@@ -59,5 +41,4 @@ deep = np.clip(1.15 - np.linalg.norm(p - z['throat'], axis=1) / 2.3, 0, 1)      
 for n, c in dict(mouth=(26, 13, 17), teeth=TONES[8], gums=(66, 24, 26), nose=TONES[0], claws=(38, 33, 32)).items(): C[idx == I[n]] = c
 q = idx == I['mouth']; C[q] = mixc(C[q], GREEN[0], deep[q] ** 1.2); glow[q] = deep[q] ** 1.2; q = np.isin(idx, (I['gums'], I['teeth'])); C[q] = mixc(C[q], GREEN[0], .45 * deep[q])
 for c in eyes: q = np.linalg.norm(p - c, axis=1) < .46; C[q] = GREEN[1]; glow[q] = 1
-col = np.zeros((N * N, 3)); col[on] = C; gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1)
-Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **z, uv=uv, eyes=np.array(eyes), tex=shape(col), glow=shape(gl)[..., 0]); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')
+save(C, glow, eyes)

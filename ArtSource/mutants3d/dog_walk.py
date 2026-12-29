@@ -9,6 +9,7 @@ LOW, PITCH, HIP = -1.3, math.radians(-8), np.array((-9.0, 0, 15.0))          # h
 angle = lambda q: math.atan2(q[2], q[0]); near0 = lambda a: (a + math.pi) % (2 * math.pi) - math.pi; wave = lambda i, a: math.sin(math.tau * (i / FR - a))
 def turn(e, a): c, s = np.cos(a), np.sin(a); return np.stack([e[..., 0] * c - e[..., 2] * s, e[..., 1], e[..., 0] * s + e[..., 2] * c], -1)          # in the plane he walks in
 class Dog:
+    canvas = (136, 92, 20); spill = (np.array((190, 255, 80)) / 255.) ** 2.2 * .55          # his picture's size at 77 px a tile; the light that spills from an eye
     neck = np.array((9.0, 0, 14.5)); yaw = math.radians(9); aside = -1.0
     def __init__(s, path): z = dict(np.load(path)); s.z = z; s.v, s.f, s.part, s.hinge = z['v'], z['f'], z['part'], z['hinge']; s.J = {k: z['J_' + k] for k in LEGS}; s.L = {k: [np.linalg.norm((j[i + 1] - j[i])[[0, 2]]) for i in range(3)] for k, j in s.J.items()}
     def trunk(s, p, i, still): return turn(p - HIP, PITCH + (0 if still else .012 * wave(2 * i, .1))) + HIP + (0, 0, LOW + (0 if still else .30 * wave(2 * i, .62)))
@@ -36,6 +37,7 @@ class Dog:
             elif n[:4] == 'tail': e = np.clip((-13.6 - v[m][:, 0]) / 5, 0, 1); out[m] += np.stack([-2.2 * e, e * (1.3 + 1.4 * W(1, 0)), 1.2 * e * e], 1)
             elif n[:2] in LEGS: k = n[:2]; b = int(n[2]); new, th, _ = s.bones(k, i, still); h = hinge[m]; a = np.where(h, (th[b - 1] + th[b]) / 2 if b else 0, th[b] if b else th[0]); out[m] = turn(v[m] - s.J[k][b], a) + new[b]
         return out
+Body = Dog
 def check(d):
     """Against the resting body, every leg bone in every frame: its length, and how thick the leg is at two places along it."""
     names = {'F': ('upper arm', 'forearm', 'wrist'), 'H': ('thigh', 'shin', 'foot')}; bad = 0; W = {}; e = np.vstack([d.f[:, [0, 1]], d.f[:, [1, 2]], d.f[:, [2, 0]]])

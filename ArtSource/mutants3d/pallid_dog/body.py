@@ -1,26 +1,8 @@
 """The Pallid Prowler, a plain body: one closed skin of 400 to 800 triangles, made of rings, as a starved dog is built. Everything finer is paint.
 /tmp/bl/bin/python body.py <out.npz>      v corners, f triangles, part (the piece of body each corner was made for). x forward, y to his left, z up; 32 = one tile"""
-import sys, math
-import numpy as np, bpy, bmesh          # bpy first: bmesh lives inside it
-bm = bmesh.new(); PART = {}; JOINT = {}
-INNER = set()          # the roof of the mouth, the tongue and the throat
-def put(p, part): v = bm.verts.new(p); PART[v] = part; return v
-HINGE = set()          # corners in a ring round a joint: they turn half with the bone above, half with the bone below
-def face(*v): return bm.faces.new(v)
-def ring8(x, top, blade, wide, low, bottom, part, lean=0):
-    """Round the trunk: spine, then on each side the upper edge, the widest point and the lower edge (y, z), then the breastbone. lean: how far the bottom sits ahead of the top."""
-    at = lambda y, z: put((x + lean * (top - z) / max(top - bottom, .1), y, z), part); L = [at(*blade), at(*wide), at(*low)]; R = [at(-y, z) for y, z in (low, wide, blade)]; return [at(0, top)] + L + [at(0, bottom)] + R
-def loft(a, b, skip=()):
-    for i in range(len(a)):
-        if i not in skip: j = (i + 1) % len(a); face(a[i], a[j], b[j], b[i])
-def bridge(a, b):
-    """Close the gap between two loops of different counts, always taking the shorter diagonal."""
-    A, B = [v.co for v in a], [v.co for v in b]; n, m = len(a), len(b); ca, cb = sum(A, A[0] * 0) / n, sum(B, B[0] * 0) / m; s = min(range(m), key=lambda k: ((B[k] - cb).normalized() - (A[0] - ca).normalized()).length); i = j = 0
-    if sum(((B[(s + round(k * m / n)) % m] - cb).normalized() - (A[k] - ca).normalized()).length for k in range(n)) > sum(((B[(s - round(k * m / n)) % m] - cb).normalized() - (A[k] - ca).normalized()).length for k in range(n)): b = [b[(s - k) % m] for k in range(m)]
-    else: b = [b[(s + k) % m] for k in range(m)]
-    while i < n or j < m:
-        if j >= m or (i < n and (a[(i + 1) % n].co - b[j % m].co).length <= (b[(j + 1) % m].co - a[i % n].co).length): face(a[i % n], a[(i + 1) % n], b[j % m]); i += 1
-        else: face(a[i % n], b[(j + 1) % m], b[j % m]); j += 1
+import os, sys, math
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from shell import *
 def ring6(c, a, b, tilt, part, s=1, roll=0):
     """Round a leg: a fore and aft, b sideways, tilt in degrees off level, roll lifts its outer edge."""
     t = math.radians(tilt); u = np.array((math.cos(t), 0, math.sin(t))); return [put(np.array((c[0], s * c[1], c[2])) + u * a * math.cos(q) + np.array((0, s * math.cos(math.radians(roll)), math.sin(math.radians(roll)))) * b * math.sin(q), part) for q in np.radians((0, 60, 125, 180, 235, 300))]
@@ -72,13 +54,5 @@ for L in (up, dn): [loft(a, b) for a, b in zip(L, L[1:])]
 INNER.update([gape] + [r[3] for r in up[1:]] + [r[5] for r in dn[1:]])
 nose = put(H(8.7, 0, .8), 'head'); chin = put(J(8.2, 0, -.8), 'jaw')
 for e, c in ((up[-1], nose), (dn[-1], chin)): [face(e[i], e[(i + 1) % 6], c) for i in range(6)]
-[bm.verts.remove(v) for v in bm.verts[:] if not v.link_faces]                                   # the point in the middle of each leg's opening
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='SHORT_EDGE'); bm.verts.index_update()
 for v, n in ((T[10][1], 'bL'), (T[10][7], 'bR'), (T[9][1], 'bL'), (T[9][7], 'bR')): PART[v] = n                    # the tops of the shoulder blades ride with the front legs
-open_ = [e for e in bm.edges if len(e.link_faces) != 2]; seen, st = set(), [bm.verts[:][0]]
-while st: v = st.pop(); seen.add(v) or st.extend(w for e in v.link_edges for w in e.verts if w not in seen)
-print('TRIANGLES', len(bm.faces), 'CORNERS', len(bm.verts), 'volume', round(bm.calc_volume(signed=True)))
-assert not open_, f'the skin has {len(open_)} open edges'
-assert len(seen) == len(bm.verts), 'more than one piece'
-assert 400 <= len(bm.faces) <= 800 and bm.calc_volume(signed=True) > 0
-np.savez(sys.argv[1], v=np.array([v.co[:] for v in bm.verts]), f=np.array([[v.index for v in f.verts] for f in bm.faces]), part=np.array([PART[v] for v in bm.verts]), hinge=np.array([v in HINGE for v in bm.verts]), inner=np.array([v in INNER for v in bm.verts]), tips=np.array([v in (nose, chin) for v in bm.verts]), head=np.array([*HO, HA, *JO, OPEN]), throat=np.array(gape.co[:]), **{'J_' + k: np.array(j) for k, j in JOINT.items()})
+finish(sys.argv[1], 800, tips={nose, chin}, head=[*HO, HA, *JO, OPEN], throat=gape.co[:])

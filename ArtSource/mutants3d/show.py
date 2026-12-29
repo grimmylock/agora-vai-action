@@ -1,12 +1,12 @@
 """Him in the game's own setting at real size (1080p, 77 px a tile), flashlight and daylight, beside the player's sprite and today's Blind Maw.
-python3 show.py <strips dir> <painted.npz> <out dir> <name>      (from the repo root)      walk_<light>.gif, four.png, stills_<light>.png"""
+python3 show.py <dog_walk|gaunt_walk> <strips dir> <painted.npz> <out dir> <name>      (from the repo root)      walk_<light>.gif, four.png, stills_<light>.png"""
 import sys, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from render import W, H, FOOT, TILE as U, VIEWS
-from dog_walk import FR, MS, STRIDE
-S, NPZ, OUT, NAME = sys.argv[1:5]; R = 'Assets/Resources/Sprites/'; F = ImageFont.load_default(15); strips = {(v, l): Image.open(f'{S}/{v}_{l}.png') for v in VIEWS for l in ('day', 'lamp')}
+import importlib
+from render import TILE as U, VIEWS, shot, frame
+WHO, S, NPZ, OUT, NAME = sys.argv[1:6]; walk = importlib.import_module(WHO); FR, MS, STRIDE = walk.FR, walk.MS, walk.STRIDE; body = walk.Body(NPZ); W, H, FOOT = body.canvas; BIG = W > 160; R = 'Assets/Resources/Sprites/'; F = ImageFont.load_default(15); strips = {(v, l): Image.open(f'{S}/{v}_{l}.png') for v in VIEWS for l in ('day', 'lamp')}
 floor = Image.open('maps/renders/floors_1.png').convert('RGB').crop((900, 200, 1156, 328)); game = lambda im, w, h: im.resize((w, h), 0)
 def ground(w, h): a = np.array(game(floor, 8 * U, 4 * U)); a = np.hstack([a, a[:, ::-1]]); a = np.vstack([a, a[::-1]]); return np.tile(a, (h // len(a) + 1, w // a.shape[1] + 1, 1))[:h, :w].astype(float)
 # the game draws a 32 px armour cell one tile wide and the Blind Maw at 32 px a tile (UnitSprites.cs), both with hard pixels
@@ -22,7 +22,7 @@ def scene(w, h, light, px, py, mx, my, dogs):
     for y, what in sorted([(py + .42 * U, 'player'), (my, 'maw')] + [(d[3], d) for d in dogs], key=lambda t: t[0]):
         if what == 'player': shadow(im, px + 14, y, 22); p = dim(player.transpose(0), (.62, .60, .53) if lamp else (1, 1, 1)); im.paste(p, (int(px + 14 - U / 2), int(y - U * .97)), p)
         elif what == 'maw': k = .25 + .75 * float(beam(mx, my, px, py)); shadow(im, mx, y, 44); p = dim(maw, (k, k * .96, k * .86) if lamp else (1, 1, 1)); im.paste(p, (int(mx - p.width / 2), int(y - p.height + 3)), p)
-        else: v, i, x, y = what; shadow(im, x, y, dict(side=44, front=20, back=20).get(v, 34), 72); s = strips[v, light].crop((i % FR * W, 0, i % FR * W + W, H)); k = min(1, .22 + 1.0 * float(beam(x, y - 12, px, py))) if lamp else 1; s = s if k == 1 else dim(s, (k, k, k));  im.paste(s, (round(x - W / 2), round(y - H + FOOT)), s)
+        else: v, i, x, y = what; shadow(im, x, y, dict(side=60, front=46, back=46).get(v, 56) if BIG else dict(side=44, front=20, back=20).get(v, 34), 60 if BIG else 72); s = strips[v, light].crop((i % FR * W, 0, i % FR * W + W, H)); k = min(1, .22 + 1.0 * float(beam(x, y - 12, px, py))) if lamp else 1; s = s if k == 1 else dim(s, (k, k, k));  im.paste(s, (round(x - W / 2), round(y - H + FOOT)), s)
     return im
 PATH = dict(side=((1.7, 2.75), (1, 0), 'side'), tq=((1.9, 2.0), (.707, .5), 'three-quarter'), front=((3.1, 1.5), (0, 1), 'toward us'), tqa=((1.9, 3.5), (.707, -.5), 'three-quarter, away'), back=((3.1, 3.5), (0, -1), 'away')); PW, PH, LAPS = 6 * U, 4 * U, 3
 if __name__ == '__main__':
@@ -37,14 +37,13 @@ if __name__ == '__main__':
         # a GIF has 256 colours: half are kept for him, half for the rest of the scene
         him = np.concatenate([np.array(s)[np.array(s)[..., 3] > 200][:, :3] for (v, q), s in strips.items() if q == l]); far = np.abs(him.astype(int) - him.mean(1, keepdims=True)).max(1) > 28; him = np.concatenate([him] + [him[far]] * 3); him = him[:len(him) // 400 * 400].reshape(-1, 400, 3); cols = lambda im, n: np.array(im.quantize(n, method=0, kmeans=2).getpalette()[:n * 3], np.uint8); pal = Image.new('P', (1, 1)); pal.putpalette(np.concatenate([cols(Image.fromarray(him), 120), cols(frames[4], 136)]).tolist())
         q = [f.quantize(palette=pal, dither=0) for f in frames]; q[0].save(f'{OUT}/walk_{l}.gif', save_all=True, append_images=q[1:], duration=MS, loop=0)
-    w, h = 10 * U, 6 * U; pack = [('side', 1, 3.6, 4.0), ('tq', 5, 3.3, 2.2), ('tqa', 3, 4.6, 5.3), ('side', 6, 6.0, 2.8)]; o = Image.new('RGB', (w * 2 + 6, h), (30, 30, 34))
-    for k, l in enumerate(('lamp', 'day')): o.paste(scene(w, h, l, 9.0 * U, 3.5 * U, 1.3 * U, 3.2 * U, [(v, i, x * U, y * U) for v, i, x, y in pack]), (k * (w + 6), 0))
+    w, h = (12 if BIG else 10) * U, (8 if BIG else 6) * U; pack = [('side', 1, 4.0, 5.0), ('tq', 5, 4.2, 2.8), ('tqa', 3, 6.4, 7.4), ('side', 6, 7.4, 4.0)] if BIG else [('side', 1, 3.6, 4.0), ('tq', 5, 3.3, 2.2), ('tqa', 3, 4.6, 5.3), ('side', 6, 6.0, 2.8)]; o = Image.new('RGB', (w * 2 + 6, h), (30, 30, 34))
+    for k, l in enumerate(('lamp', 'day')): o.paste(scene(w, h, l, (11.0 if BIG else 9.0) * U, (4.6 if BIG else 3.5) * U, 1.3 * U, 3.2 * U, [(v, i, x * U, y * U) for v, i, x, y in pack]), (k * (w + 6), 0))
     o.save(f'{OUT}/four.png')
-    # the eight frames, side and three-quarter larger: the same drawing made at four times the size, not an enlarged picture
-    from render import shot, frame; from dog_walk import Dog
-    dog = Dog(NPZ)
+    # the eight frames, side and three-quarter larger: the same drawing made at a larger size, not an enlarged picture
+    dog = body; Z = 2 if BIG else 4
     for l, bg in (('day', (118, 120, 117)), ('lamp', (24, 24, 23))):
-        o = Image.new('RGB', (W * 4 * 4, H * 4 * 4), bg); d = ImageDraw.Draw(o); f = ImageFont.load_default(22)
+        o = Image.new('RGB', (W * Z * 4, H * Z * 4), bg); d = ImageDraw.Draw(o); f = ImageFont.load_default(22)
         for a, v in enumerate(('side', 'tq')):
-            for i in range(FR): s = shot(*frame(dog, i), v, l, U * 4); x, y = i % 4 * W * 4, (a * 2 + i // 4) * H * 4; o.paste(s, (x, y), s); d.text((x + 10, y + 8), f'{i + 1}', fill=(235, 220, 160), font=f)
+            for i in range(FR): s = shot(*frame(dog, i), v, l, U * Z); x, y = i % 4 * W * Z, (a * 2 + i // 4) * H * Z; o.paste(s, (x, y), s); d.text((x + 10, y + 8), f'{i + 1}', fill=(235, 220, 160), font=f)
         o.save(f'{OUT}/stills_{l}.png')
