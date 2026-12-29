@@ -10106,3 +10106,13 @@ Yan: "Yes to live for the Gaunt. Keep the clips as a fallback for now." (Its swi
 - **The skull lets go** of a player it has not seen for half a second (the game's own line of sight, checked 6 times a second on each machine), of one who is dead or down, and when it dies. The third arm folds with it.
 - Not run in Unity. From behind, standing tall, it looks a little more like a man than when it crawls.
 - Films: `LIVEGAUNT_HITS` / `LIVEGAUNT_MOVES` = file, `... only LiveGauntChecks`, then `live_show.py ... takes 0 3 1 4` / `solo`.
+
+### Live Gaunt: stab at the camera, the back view, the floor breaks, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "Good work, the live Gaunt stays, and keep the body when it dies." Three changes while he checks it in Unity; nothing else on it until his results are in.
+
+- **Stab toward the camera** (`LiveGaunt.Hack`, mixed in only as it faces us): the arm is hauled back high, held about 0.17 s, the shoulder drops and the claw is driven down past the skull. There is no perspective in the game, so the claw is drawn up to 38 % larger, from the elbow on, as it comes. The clip's own two moments, 460 and 1030 ms.
+- **From behind, standing or striking**, it stays hunched: trunk nearly level, hind feet under it with the knees forward, skull low; the back is the highest point on the screen (a check says so). From the front and the side it still stands up.
+- **Climbing out breaks the floor** (`LiveGaunt.Floor.cs`): cracks, a heap bulging, a hand through it at 0.36 s, the body at 0.78 s, with dust and stones; it lies there and fades after 4.2 s. All drawings the game has (`px_gaunt_crack*` darkened, `gaunt_rock` without its white flash, `p_rubble`, `p_stones`, the `hit_dirt` sound). Each machine runs it off the pose's own clock; nothing is sent.
+- An elbow no longer snaps from front to back when an arm swings past the side.
+- Not run in Unity.
