@@ -76,7 +76,7 @@ def angled(f, w, d, deg):
 
 # ------------------------------------------------------------ shapes most props use
 def grid(P, tone): sheet(P, np.minimum(tone, 1.6), np.ones(tone.shape[:2], bool))
-def lathe(x, y, z, prof, col, seg=18, ry=1.0, tilt=0., turn=0.):
+def lathe(x, y, z, prof, col, seg=18, ry=1.0, tilt=0., turn=0., shade=True):
     """A turned shape: prof = [(radius, height)] from the foot up. col(i, k) = colour of ring step i, segment k, or a colour. tilt = leaning (radians) toward `turn`."""
     bm = bmesh.new(); rings = [[bm.verts.new((r * math.cos(math.tau * k / seg), r * math.sin(math.tau * k / seg) * ry, h)) for k in range(seg)] if r > .01 else [bm.verts.new((0, 0, h))] for r, h in prof]; who = []
     for i, (A, B) in enumerate(zip(rings, rings[1:])):
@@ -84,7 +84,7 @@ def lathe(x, y, z, prof, col, seg=18, ry=1.0, tilt=0., turn=0.):
             q = [A[k % len(A)], A[(k + 1) % len(A)], B[(k + 1) % len(B)], B[k % len(B)]]; q = list(dict.fromkeys(q))
             if len(q) > 2: bm.faces.new(q); who.append((i, k))
     if tilt: bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(turn, 3, 'Z') @ Matrix.Rotation(tilt, 3, 'Y') @ Matrix.Rotation(-turn, 3, 'Z'))
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); bm.faces.index_update(); emit(bm, (lambda p: col(*who[p.index])) if callable(col) and col.__code__.co_argcount != 1 else col)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); bm.faces.index_update(); emit(bm, (lambda p: col(*who[p.index])) if callable(col) and col.__code__.co_argcount != 1 else col, shade)
 def paint(o, du, dv, nu, nv, f):
     """Paint, moss, rust or a crack on a flat face: from corner o, cells of du by dv (map px vectors). f(U, V) -> tone (nv, nu, 3), keep (nv, nu); U, V in map px from the corner."""
     o, du, dv = map(np.array, (o, du, dv)); I, J = np.meshgrid(np.arange(nu + 1), np.arange(nv + 1)); P = o + I[..., None] * du + J[..., None] * dv; U, V = np.meshgrid((np.arange(nu) + .5) * np.linalg.norm(du), (np.arange(nv) + .5) * np.linalg.norm(dv)); t, k = f(U, V)

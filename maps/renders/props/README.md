@@ -1,8 +1,8 @@
 # Every prop in Blender: where it stands
 
-Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
+Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
 
-**22 of 22 batches done: 798 pictures, 645 keep, 153 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**22 of 23 batches done: 798 pictures, 645 keep, 153 fix, 0 redo.** Open questions: 9, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|

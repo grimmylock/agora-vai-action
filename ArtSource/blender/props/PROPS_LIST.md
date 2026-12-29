@@ -276,13 +276,19 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 | [x] | stairs | 20 / 11 | 1 | stairs |  |
 | [x] | escalator | 0 / 0 | 3 | escalator, escalatorlong, escalatorseg |  |
 
+## Batch 22. Bonfire
+
+| Done | Prop | Placed / maps | Pictures | Forms | Exists |
+|-|-|-|-|-|-|
+| [ ] | bonfire | strip | 6 | six frames |  |
+
 ## Drawn outside the atlas (not in the counts above)
 
 | Done | What | Where |
 |-|-|-|
 | [ ] | Floodlight on its generator, off and on | `Resources/Sprites/Props/worklight_off.png` / `_on.png`, `WorkLightArt.cs`. Taken has two Blender versions already |
 | [ ] | Alarm beacons and the corridor wall lamps | painted by the view (`WorldArt.Lights.cs`, `Beacon.cs`). Taken has Blender versions |
-| [ ] | Bonfire, 6 frames | `Resources/Sprites/bonfire_strip.png`, `TacticalGridView.BonfireFrames` |
+| [x] | Bonfire, 6 frames (batch 22) | `Resources/Sprites/bonfire_strip.png`, `TacticalGridView.BonfireFrames` |
 
 ## Not props: do not touch
 

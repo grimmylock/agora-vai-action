@@ -30,7 +30,7 @@
   ],
   "sandbags_c": [
    "fix",
-   "joins, but the front row is a little lumpy and the corner bags crowd"
+   "joins, but the corner bags crowd"
   ],
   "tires": [
    "fix",
@@ -1216,5 +1216,12 @@
    "the same, short"
   ],
   "_note": "towers, outhouse and silo may be buildings (see QUESTIONS); escalators and stairs run away from you"
+ },
+ "22": {
+  "bonfire": [
+   "keep",
+   "redone once: the flames now burn in full colour, dark red to white; stones and logs hold still while the fire moves"
+  ],
+  "_note": "the floodlight and the alarm lamps were left alone (see QUESTIONS)"
  }
 }

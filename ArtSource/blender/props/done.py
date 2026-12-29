@@ -7,9 +7,9 @@ q = [l for l in open(f'{P}/QUESTIONS.md') if l.startswith('- ')] if os.path.exis
 rows = '\n'.join(f"| [{k}](batch_{int(k):02d}.png) | {C[k]['title']} | {C[k]['pictures']} | {C[k]['keep']} | {C[k]['fix']} | {C[k]['redo']} | {V[k].get('_note', '')} |" for k in sorted(C, key=int))
 open(f'{R}/maps/renders/props/README.md', 'w').write(f"""# Every prop in Blender: where it stands
 
-Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
+Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet. The whole set at a glance: [`overview.png`](overview.png).
 
-**{len(C)} of 22 batches done: {t[0]} pictures, {t[1]} keep, {t[2]} fix, {t[3]} redo.** Open questions: {len(q)}, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**{len(C)} of 23 batches done: {t[0]} pictures, {t[1]} keep, {t[2]} fix, {t[3]} redo.** Open questions: {len(q)}, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
