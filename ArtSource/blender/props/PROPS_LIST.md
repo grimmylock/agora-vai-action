@@ -253,14 +253,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | odesk | 0 / 0 | 2 | odesk, odesk_fn |  |
-| [ ] | ochair | 14 / 8 | 2 | ochair, ochair_fn |  |
-| [ ] | ofile | 39 / 8 | 2 | ofile, ofile_fn |  |
-| [ ] | opc | 7 / 5 | 2 | opc, opc_fn |  |
-| [ ] | oshelf | 14 / 7 | 2 | oshelf, oshelf_fn |  |
-| [ ] | osofa | 4 / 3 | 2 | osofa, osofa_fn |  |
-| [ ] | ocooler | 8 / 6 | 2 | ocooler, ocooler_fn |  |
-| [ ] | oplant | 3 / 3 | 2 | oplant, oplant_fn |  |
+| [x] | odesk | 0 / 0 | 2 | odesk, odesk_fn |  |
+| [x] | ochair | 14 / 8 | 2 | ochair, ochair_fn |  |
+| [x] | ofile | 39 / 8 | 2 | ofile, ofile_fn |  |
+| [x] | opc | 7 / 5 | 2 | opc, opc_fn |  |
+| [x] | oshelf | 14 / 7 | 2 | oshelf, oshelf_fn |  |
+| [x] | osofa | 4 / 3 | 2 | osofa, osofa_fn |  |
+| [x] | ocooler | 8 / 6 | 2 | ocooler, ocooler_fn |  |
+| [x] | oplant | 3 / 3 | 2 | oplant, oplant_fn |  |
 
 ## Batch 21. Big structures
 

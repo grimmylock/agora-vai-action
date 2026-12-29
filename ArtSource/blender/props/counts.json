@@ -138,5 +138,12 @@
   "keep": 30,
   "fix": 2,
   "redo": 0
+ },
+ "20": {
+  "title": "Offices",
+  "pictures": 16,
+  "keep": 12,
+  "fix": 4,
+  "redo": 0
  }
 }
