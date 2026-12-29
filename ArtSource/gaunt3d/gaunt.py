@@ -74,14 +74,14 @@ def ball(m, c, r, mat, ax=(1, 0, 0), new=True, seg=8):
     tube(m, V(*c) + np.outer(t * r[0], unit(V(*ax))), np.stack([k * r[1], k * r[2]], 1), mat, seg=seg, new=new)
 
 # ------------------------------------------------------------ the pose: a starved body in a low crouch, weight forward on two planted hands
-# Three arms: one planted on each side, and a third from behind ITS RIGHT shoulder, its elbow high over the back, so it shows from every side.
+# Three arms: one planted on each side, and a third from behind ITS RIGHT shoulder, folded over the back: elbow high, the hand hanging beside the head. It goes up only to strike.
 POSE = dict(
     wide=(6.0, 5.4, 5.6, 9.4, 12.4, 10.2, 4.0), deep=(4.4, 4.0, 4.0, 8.6, 11.8, 9.2, 3.8),           # half the trunk's width and depth, hips to neck
-    spine=[(-35, 0, 33), (-37, 0, 42), (-32, 0, 56), (-20, 0, 69), (-7, 0, 69), (3, 0, 58)], neck=[(2, 0, 56), (12, 0, 52), (22, .5, 63)], head=(22.5, .5, 66), look=(1, .10, -.08), jaw=1.0,
-    armR=[(-3, -12, 54), (-4, -31, 63), (17, -36, 36), (23, -33, 11)], reachR=(.55, -.15, -1),
-    armR2=[(-10, -12, 63), (-36, -23, 89), (-25, -32, 104), (-12, -31, 101)], reachR2=(1, .15, -.55),
-    armL=[(-3, 12, 54), (9, 31, 62), (32, 35, 36), (39, 32, 11)], reachL=(.55, .15, -1),
-    legR=[(-34, -7, 33), (-25, -23, 45), (-46, -22, 19), (-41, -21, 2.6)], legL=[(-34, 7, 33), (-14, 21, 43), (-35, 22, 18), (-28, 21, 2.6)])
+    spine=[(-35, 0, 45), (-37, 0, 53), (-31, 0, 64), (-18, 0, 71), (-6, 0, 67), (3, 0, 55)], neck=[(2, 0, 53), (12, 0, 50), (22, .5, 63)], head=(22.5, .5, 66.5), look=(1, .10, -.08), jaw=1.0,
+    armR=[(-2, -12, 51), (-3, -30, 56), (16, -34, 34), (20, -31, 11)], reachR=(.55, -.15, -1),
+    armR2=[(-13, -8, 66), (-31, -21, 92), (-2, -31, 92), (14, -31, 77)], reachR2=(.25, .1, -1),
+    armL=[(-2, 12, 51), (10, 30, 55), (32, 33, 34), (38, 30, 11)], reachL=(.55, .15, -1),
+    legR=[(-35, -7, 45), (-28, -20, 30), (-53, -19, 19), (-49, -19, 2.6)], legL=[(-35, 7, 45), (-15, 18, 36), (-34, 16, 16), (-27, 16, 2.6)])
 
 def torn(seed, near, far, k=1.0):
     """Hide that splits toward the joints: red flesh with a ragged dark rim, k = how badly. near / far = how far the tear runs from either end."""
@@ -147,18 +147,18 @@ def body(P):
     if under[N // 2] @ V(1, 0, -1) < 0: under = -under
     C = S + under * (deep - 1.2)[:, None]
     def trunk(u, a):
-        rag = math.sin(a) - .40 - .12 * math.sin(u * 37) - .08 * math.sin(u * 83)
+        rag = math.sin(a) - (.40 if u < .3 else .56) - .12 * math.sin(u * 37) - .08 * math.sin(u * 83)
         if rag > .1 or u < .12 or u > .94:                 # the back: hide drawn tight, creased down from the spine, split here and there
             rip = math.sin(a * 3 + u * 9) + math.sin(u * 19 + a * 2 + 1.3); crease = math.sin(u * 34 + abs(a - math.pi / 2) * 3.4)
             return (FLESH, .3) if rip > 1.72 else (HIDE, -2.6 if rip > 1.5 else -1.7 if crease < -.72 else .9 if crease > .7 else 0)
         if rag > 0: return HIDE, -2.4
-        return FLESH, .5 * math.sin(u * 70) + .6 * math.sin(a * 9 + u * 25) - (1.5 if u > .35 else 0)              # raw and stringy, darkest behind the ribs
-    tube(m, C, np.stack([wide, deep], 1), trunk, up=-under, seg=28)
+        return FLESH, .5 * math.sin(u * 70) + .6 * math.sin(a * 9 + u * 25) - (2.0 if u > .30 else 0)              # raw and stringy, darkest behind the ribs
+    tube(m, C, np.stack([wide - 1.0 * (t > .3), deep - 1.0 * (t > .3)], 1), trunk, up=-under, seg=28)
     for side in (-1, 1):                                    # ribs, both flanks: from the spine round to the breastbone
-        for i, u in enumerate((.35, .46, .57, .68, .79)):
-            k = int(u * (N - 1)); w, d = wide[k] + .7, deep[k] + .7; c = C[k]; low = (-.45, -.95, -1.2, -1.3, -1.3)[i]
-            a = np.linspace(.52, low, 10); lean = (np.sin(np.linspace(0, math.pi, 10)) * -1.6 + np.linspace(2.0, -1.0, 10))[:, None] * T[k]
-            tube(m, c + np.outer(np.cos(a) * w * side, across[k]) - np.outer(np.sin(a) * d, under[k]) + lean, np.linspace(.8, 1.15, 10) if i else np.linspace(.7, .6, 10), lambda q, _: (BONE, .5 - 2.0 * q), up=T[k], seg=8, grain=.5)
+        for i, u in enumerate((.34, .44, .54, .64, .74)):
+            k = int(u * (N - 1)); w, d = wide[k] + .8, deep[k] + .8; c = C[k]; low = (-.45, -.95, -1.2, -1.3, -1.3)[i]
+            a = np.linspace(.68, low, 10); lean = (np.sin(np.linspace(0, math.pi, 10)) * -1.6 + np.linspace(2.0, -1.0, 10))[:, None] * T[k]
+            tube(m, c + np.outer(np.cos(a) * w * side, across[k]) - np.outer(np.sin(a) * d, under[k]) + lean, np.linspace(.95, 1.2, 10) if i else np.linspace(.85, .7, 10), lambda q, _: (BONE, .9 - 1.6 * q), up=T[k], seg=8, grain=.5)
     for i, u in enumerate(np.linspace(.07, .96, 10)):        # spikes down the back, uneven, leaning either way: the back's own silhouette
         p, d = at(u); L = (7.0 + 5.5 * math.sin(math.pi * min(1, u * 1.05))) * (1, .75, 1.1, .85, 1.15, .8, 1.05, .7, .9, .6)[i]
         o = unit(-under[int(u * (N - 1))] * .35 + V(-.30, (.42, -.36, .16, -.46)[i % 4], 1)); side_ = (HIDE, .8)               # they stand up off the back, so they show from behind too
@@ -215,11 +215,11 @@ def head(m, o, f, gape):
     # antlers: up and back, spread wide so they frame the face head-on; not quite a pair
     tone = lambda k, _: (HORN, -1.2 + 2.4 * k)
     for s, q, tip, whole in ((1, .70, -.42, True), (-1, .63, .02, False)):      # its left one is broken off short
-        ct, st = math.cos(tip), math.sin(tip); A = lambda x, y, z: at(1 + (x * ct + z * st) * q, s * (2.6 + y * q * 1.45), 4.4 + (z * ct - x * st) * q)
-        beam = [A(0, 0, 0), A(-4.5, 4, 3.5), A(-9.5, 9, 8), A(-11.5, 13, 14.5)] + ([A(-8.5, 14.5, 21), A(-2, 12, 27)] if whole else [A(-10.8, 13.8, 17.5)])
-        tube(m, beam, (1.25, .85, .9, .7, .5, .12) if whole else (1.25, .9, 1.0, .85, .8), tone if whole else lambda k, _: (BONE, 1.0) if k > .93 else (HORN, -1.2 + 1.6 * k), seg=8, smooth=4, grain=1.0)
+        ct, st = math.cos(tip), math.sin(tip); A = lambda x, y, z: at(1 + (x * ct + z * st) * q, s * (2.6 + y * q * 1.75), 4.4 + (z * ct - x * st) * q)
+        beam = [A(0, 0, 0), A(-3, 5, 2.5), A(-6.5, 11.5, 5.5), A(-8, 17, 11)] + ([A(-6, 19.5, 18), A(-1, 18.5, 26)] if whole else [A(-7.6, 19, 16), A(-6.5, 19.8, 19.5)])
+        tube(m, beam, (1.25, .85, .9, .7, .5, .12) if whole else (1.25, .9, 1.0, .85, .8, .8), tone if whole else lambda k, _: (BONE, 1.0) if k > .93 else (HORN, -1.2 + 1.6 * k), seg=8, smooth=4, grain=1.0)
         if not whole: tube(m, [beam[-1], beam[-1] + V(.6, 0, 2.2)], (.55, .1), (BONE, .6), seg=4, new=False)                    # the splinter
-        for a, b, c in ((A(-6.5, 6, 5.4), A(-2, 7.5, 9), A(2, 6.5, 15)), (A(-10.6, 11, 11), A(-16, 14, 13), A(-19.5, 15.5, 19)), (A(-9.8, 14.2, 18.5), A(-14, 15, 22), A(-14, 13, 27)))[:3 if whole else 1]:
+        for a, b, c in ((A(-4.6, 8, 4), A(-1.5, 9, 9), A(1, 8.5, 15)), (A(-7.6, 15.5, 9), A(-11, 21, 10.5), A(-13, 25, 15.5)), (A(-6.8, 18.8, 16), A(-10, 17, 21), A(-10.5, 14.5, 26)))[:3 if whole else 1]:
             tube(m, [a, b, c], (.75, .6, .1), tone, seg=6, smooth=3, new=False, grain=.8)
 
 # ------------------------------------------------------------ Blender: three data pictures of the model, then pixels are chosen here
