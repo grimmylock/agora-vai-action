@@ -1,0 +1,12 @@
+BL walls: standing renderers 4411 (4334 rock wall), sprite renderers in the scene 4808
+BL walls: standing renderers 1489 (1412 rock wall), sprite renderers in the scene 1883
+BL first entry worst frames 496, 157, 141, 103 ms; standing renderers 1489 (1412 rock wall), sprite renderers in the scene 1886
+BL round 1: graphics 1310 MB, textures+meshes 610 MB, 7956 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1310 MB, textures+meshes 612 MB, 7729 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1310 MB, textures+meshes 614 MB, 7706 frames, player 40,17, zone taken_tunnels
+BL round 4: graphics 1310 MB, textures+meshes 615 MB, 7630 frames, player 40,17, zone taken_tunnels
+BL round 5: graphics 1374 MB, textures+meshes 617 MB, 7537 frames, player 40,17, zone taken_tunnels
+BL round 6: graphics 1374 MB, textures+meshes 618 MB, 7480 frames, player 40,17, zone taken_tunnels
+BL round 7: graphics 1374 MB, textures+meshes 620 MB, 7446 frames, player 40,17, zone taken_tunnels
+BL round 8: graphics 1374 MB, textures+meshes 621 MB, 7410 frames, player 40,17, zone taken_tunnels
+BL ROW blender  : start 630, entered 1019, r1 1310, r2 1310, r3 1310, r4 1310, r5 1374, r6 1374, r7 1374, r8 1374, idle10s 1382, idle20s 1391, idle30s 1399
