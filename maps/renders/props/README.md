@@ -2,7 +2,7 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
 
-**10 of 22 batches done: 536 pictures, 435 keep, 101 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**11 of 22 batches done: 548 pictures, 442 keep, 106 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
@@ -16,3 +16,4 @@ Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only
 | [7](batch_07.png) | Storage furniture | 20 | 17 | 3 | 0 | turned pieces are drawn a little wider than today's: check they clear their neighbours in the game |
 | [8](batch_08.png) | Kitchen and bathroom | 35 | 31 | 4 | 0 |  |
 | [9](batch_09.png) | Work and home | 20 | 18 | 2 | 0 |  |
+| [10](batch_10.png) | Shop, bar and market | 12 | 7 | 5 | 0 | `hangbag` skipped: nothing in the code or the maps places it |

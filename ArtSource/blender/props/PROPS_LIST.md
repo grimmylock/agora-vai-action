@@ -126,12 +126,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | shopcounter | 37 / 13 | 1 | shopcounter | Furniture |
-| [ ] | barcounter | 67 / 14 | 4 | barcounter, barcounter_e, barcounter_n, barcounter_w | Furniture |
-| [ ] | displaycounter | 51 / 3 | 1 | displaycounter |  |
-| [ ] | checkout | 29 / 10 | 1 | checkout |  |
-| [ ] | stall | 12 / 3 | 4 | stall_blue, stall_green, stall_ochre, stall_red |  |
-| [ ] | clothesrack | 18 / 3 | 1 | clothesrack |  |
+| [x] | shopcounter | 37 / 13 | 1 | shopcounter | Furniture |
+| [x] | barcounter | 67 / 14 | 4 | barcounter, barcounter_e, barcounter_n, barcounter_w | Furniture |
+| [x] | displaycounter | 51 / 3 | 1 | displaycounter |  |
+| [x] | checkout | 29 / 10 | 1 | checkout |  |
+| [x] | stall | 12 / 3 | 4 | stall_blue, stall_green, stall_ochre, stall_red |  |
+| [x] | clothesrack | 18 / 3 | 1 | clothesrack |  |
 | [ ] | hangbag | 0 / 0 | 1 | hangbag |  |
 
 ## Batch 11. Shop and bar extras
