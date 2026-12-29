@@ -26,6 +26,8 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 - Head nods, shoulder blades rise under load, drool and tail swing. Flicker: ribs 0-1% (three-quarter 11%), eye and wounds 0%.
 - `pallid_legs_grey.png`, `pallid_frames_lamp.png`, `pallid_frames_day.png`, `pallid_walk.gif` (real size). Waiting for Yan's approval of the legs before any other mutant.
 
+**A new, simple body** (Yan, 2026-12-29: "Stop repairing this model and build a new, simple body"): `pallid_dog/body.py`, one closed skin, 672 triangles, built from rings by dog anatomy; not sculpted, by his word for this creature. `pallid_body_grey.png` (made with `plain.py`): flat, smooth and silhouette, five sides. The script stops if the skin has an open edge, is more than one piece, or leaves 400 to 800 triangles. A 250-triangle model he sent was studied for simplicity only: its files and pictures stay out of the repo, nothing of it was imported. Waiting for his approval of the grey body. Then: skeleton with one bone a corner, 8 grey walk frames, a painted 128 x 128 texture, the mix pixel look (`mix.py`). The older bodies (`creature.py`, `sculpt.py`) go once this one is approved.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).
