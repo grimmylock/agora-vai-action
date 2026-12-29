@@ -160,6 +160,10 @@ static class RenderMain {
         foreach (var s in Beacon.Spots) Stamp(alarm ? "beacon_on" : "beacon_off", s.x + 0.5f + Beacon.SkinShift, s.y + 0.5f - 0.85f + 7f / 16f);
         if (alarm) foreach (var s in WorldArt.WallLamps) Stamp("walllamp_red", s.x, s.y + 1.3f / 16f);
       }
+      if (Environment.GetEnvironmentVariable("LAYER") is string layer) {   // LAYER=file.raw,x0,y0: a picture (units, blood, loot...) laid over the map at tile x0,y0 before the night falls, in the render's own pixels
+        var q = layer.Split(','); var b = System.IO.File.ReadAllBytes(q[0]); int lw = BitConverter.ToInt32(b, 4), lh = BitConverter.ToInt32(b, 8), lx = int.Parse(q[1]) * 16 * xs, ly = int.Parse(q[2]) * 16 * xs;
+        for (int j = 0; j < lh; j++) for (int i = 0; i < lw; i++) { int k = 12 + ((lh - 1 - j) * lw + i) * 4, p = (h - 1 - ly - j) * w + lx + i; float a = b[k + 3] / 255f; var c = px[p]; px[p] = new UnityEngine.Color32((byte)(c.r + (b[k] - c.r) * a), (byte)(c.g + (b[k + 1] - c.g) * a), (byte)(c.b + (b[k + 2] - c.b) * a), 255); }
+      }
       if (Environment.GetEnvironmentVariable("GRADE") == "1") {   // Batch 94: the in-game colour of the hour (AtmosphereView wash at half + ColorGrade: saturation, filter, haze); no vignette
         var g = Atmosphere.Look(); float wa = g.WashA * 0.5f;
         for (int i = 0; i < px.Length; i++) {
@@ -180,16 +184,19 @@ static class RenderMain {
         Console.WriteLine($"lights: {all.Count} (night {n:0.00})");
         float amb(float day, float night) => day + (night - day) * n;
         if (Environment.GetEnvironmentVariable("GAME") == "1") {   // what the game's night overlay (AtmosphereView.FineTexel) draws from the same light field: an alpha overlay, not a multiply
-          int gx0 = q[0] * 16, gy0 = q[1] * 16, lw = (q[2] - q[0] + 1) * 16, lh = (q[3] - q[1] + 1) * 16, W = TerrainMap.Width * 16, Hh = TerrainMap.Height * 16;
+          int gx0 = q[0] * 16, gy0 = q[1] * 16, lw = (q[2] - q[0] + 1) * 16, lh = (q[3] - q[1] + 1) * 16;
           Lighting.Reset(); Lighting.Enabled = true;
+          bool torch = Environment.GetEnvironmentVariable("TORCH") != null;   // TORCH=x,y,degrees: you stand there with the flashlight on, aimed that way (0 = east, 90 = north)
+          if (torch) { var tq = Array.ConvertAll(Environment.GetEnvironmentVariable("TORCH").Split(','), int.Parse); Vision.Reset(); Vision.Update(new Player { X = tq[0], Y = tq[1] }, 1, l.Vision, l.Cone, tq[2] * MathF.PI / 180f); }
+          float Seen(float x, float y) { int ax = (int)MathF.Floor(x), ay = (int)MathF.Floor(y); float fx = x - ax, fy = y - ay; float S(int i, int j) => Vision.InSight(i, j) ? 1f : 0f; return (S(ax, ay) * (1 - fx) + S(ax + 1, ay) * fx) * (1 - fy) + (S(ax, ay + 1) * (1 - fx) + S(ax + 1, ay + 1) * fx) * fy; }
           var nightCol = new UnityEngine.Color32(5, 7, 13, 255); int st = 2, fw = lw / st;
           for (int pass = 0; pass <= all.Count + 1; pass++) {               // a light bakes per call, as in game: call until every one has
             if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) break;
             if (pass < all.Count + 1) continue;
             for (int gy = gy0; gy < gy0 + lh; gy++) for (int gx = gx0; gx < gx0 + lw; gx++) {
-              int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; int pi = (Hh - 1 - gy) * W + gx; var c = px[pi];
-              var o = AtmosphereView.FineTexel(1f, 0f, true, lr[k], lg[k], lb[k], true, n, nightCol); float a = o.a / 255f;
-              px[pi] = new UnityEngine.Color32((byte)(c.r * (1 - a) + o.r * a), (byte)(c.g * (1 - a) + o.g * a), (byte)(c.b * (1 - a) + o.b * a), c.a);
+              int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; float mx = (gx + 0.5f) / 16f - 0.5f, my = (gy + 0.5f) / 16f - 0.5f, seen = torch ? Seen(mx, my) : 1f;
+              var o = AtmosphereView.FineTexel(seen, torch ? seen * Vision.Light(mx, my, false, true) : 0f, true, lr[k], lg[k], lb[k], !torch, n, nightCol); float a = o.a / 255f;
+              for (int sj = 0; sj < xs; sj++) for (int si = 0; si < xs; si++) { int pi = (h - 1 - gy * xs - sj) * w + gx * xs + si; var c = px[pi]; px[pi] = new UnityEngine.Color32((byte)(c.r * (1 - a) + o.r * a), (byte)(c.g * (1 - a) + o.g * a), (byte)(c.b * (1 - a) + o.b * a), c.a); }
             }
           }
         } else

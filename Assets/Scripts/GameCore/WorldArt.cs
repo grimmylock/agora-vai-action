@@ -448,6 +448,7 @@ namespace GameCore
             _look[y * _w + x] = TerrainArt.ObjectLook(x, y, _theme);
             if (relight) Lighting.Invalidate(x, y);   // a prop moved, a wall broke: the lights round it must look again (not for water rising: it blocks no light)
             _ground[y * _w + x] = SkinOn && x > 0 && (_look[y * _w + x] == "light" || _look[y * _w + x] == "redlight") ? TileAt(x - 1, y).Ground : TileAt(x, y).Ground;   // a lamp's mark is not a hole in the slab
+            if (PlaceSpr(x, y, true) != null && y > 0) _ground[y * _w + x] = TileAt(x, y - 1).Ground;   // a Blender house's open door is see-through: the room's floor runs on under it (the map has bare dirt there)
             if (SkinOn && _ground[y * _w + x] == GroundType.CaveFloor && DirtSpeck(x, y)) _ground[y * _w + x] = GroundType.Concrete;   // Blender map: a tile or three of dirt in a slab reads as a square patch
             if (_buried != null)
                 for (int dy = -1; dy <= 1; dy++)

@@ -5918,6 +5918,7 @@ static class Program {
     var skin = System.IO.File.ReadLines(res + "skin_clinic_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
     var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !today.Contains(f[0])).Select(f => f[0]).ToList();
     Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
+    Check(skin.Where(f => f[0].StartsWith("p_")).All(f => f[7] == "1" && f[8] == "1"), "Medic's House in Blender: the furniture brings its own soft shadow, so the game's patch under it is shrunk to a pixel (no double shadow, and the flashlight still casts from it)");
     try {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
       var at = new HashSet<string>(skin.Select(f => f[0]).Where(n => n.StartsWith("w_at_"))); var off = new List<string>(); int doors = 0, walls = 0;

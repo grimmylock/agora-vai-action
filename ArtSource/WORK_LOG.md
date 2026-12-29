@@ -9803,3 +9803,15 @@ Yan picked: "Build house B". He named no furniture numbers, so the ones proposed
 - Co-op: the same snapshot flag as Taken, checked for this map (`HouseSkinChecks`).
 - Checked: the full harness: one failure, "Density probe: close alone" (1235 of 1000), which the code before this work gives with the same numbers; its one other failure, a missing pt-BR line, is fixed and its check re-run. Offline renders of Taken (both versions) and of today's Tier 1 map are pixel for pixel what they were. **Not run in Unity.**
 - Limits: the furniture and the kitchen tile change on the whole Tier 1 map while it is on; the roof is still today's; the tile floor has no normal map in use there (a whole-map one would cost about 90 MB for a few rooms); the two side-wall windows do not show, as today.
+
+## Medic's House in Blender, round 2 (2026-12-29)
+Yan: keep the walls, teal band, cabinets, shelf, sink and fridge; seven fixes. Pictures: `maps/renders/clinic/house_b_round2.png`.
+1. Floor: a faded beige/clay check close in tone, with trodden-in dirt, so blood, loot and red warnings stand out ("the red and cream checks are too strong").
+2. Beds ("they look like ribbed metal"): dark iron frame on legs, striped mattress, plump pillow, a wool blanket hanging over the side with no straight folds; all three directions.
+3. Brick: a few large uneven patches with rows, bricks and pale mortar in place of the small red ones.
+4. Door: the open doorway shows the room's floor (the map has bare dirt under the door: `WorldArt.Refresh` runs the room's floor on under a Blender door); a framed sign with a big green cross.
+5. Shadows: they did double up (a baked 36 % one over the game's own 50 % patch). Now one soft one, 26 % fading out; the game's patch is shrunk to a pixel. On Medium and High the sun mesh would also have thrown shadows from furniture under the roof: not for Blender furniture any more. Today's furniture still gets those (seen in the code, not in Unity; left alone).
+6. Window glass: dull and dark with a faint reflection, no daylight in it, so the night darkens it like the wall.
+7. `Tools/render/Render.cs`: `LAYER=file.raw,x0,y0` lays units, blood and loot over the map before night falls; `TORCH=x,y,deg` = you with the flashlight; the `GAME=1 LIGHTS` night works at `RENDER_X2=1`.
+- The pictures are not Unity: the map is the game's own drawing; player, mutant, loot, blood and the red disc are the game's sprites and colours pasted at game size; night is worked out from the High settings in `Light2DRig.cs`, without cast shadows.
+- Checked: the co-op and house checks of the harness (`NetWorldChecks`), today's Tier 1 map and Taken pixel for pixel unchanged. The full harness was not run this time. Not run in Unity.
