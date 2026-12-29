@@ -1,0 +1,57 @@
+{
+ "0": {
+  "crate": [
+   "keep",
+   "the preview's crate to today's size; side by side it matches: lid boards, gapped front, corner posts"
+  ],
+  "rustbarrel": [
+   "keep",
+   "ribs, lid and bung as the preview; paint from today's sixteen, two open ones"
+  ],
+  "jersey": [
+   "keep",
+   "stepped block with the preview's three yellow marks; stripes, moss, rust, cracks follow today's variants"
+  ],
+  "jersey_v": [
+   "keep",
+   "same block seen from its end, both slopes show"
+  ],
+  "jersey_c": [
+   "keep",
+   "the two joined; checked laid out as a corner"
+  ],
+  "sandbags": [
+   "keep",
+   "separate stuffed bags, rows half a bag along, joins across tiles"
+  ],
+  "sandbags_v": [
+   "keep",
+   "joins the wall in front and behind"
+  ],
+  "sandbags_c": [
+   "fix",
+   "joins, but the front row is a little lumpy and the corner bags crowd"
+  ],
+  "tires": [
+   "fix",
+   "solid rubber with a hole, but in the heaps the lower tyres melt together and the tread hardly shows"
+  ],
+  "lockers": [
+   "keep",
+   "shut doors, slots, handles standing off; the paper and open door are gone"
+  ],
+  "lockers_fn": [
+   "fix",
+   "pressed back panels and a rail; honest, still a plain picture"
+  ],
+  "lockers_fe": [
+   "keep",
+   "really turned 40 degrees, not squashed: doors, slots and handles read"
+  ],
+  "lockers_fw": [
+   "keep",
+   "as the other side"
+  ],
+  "_note": "two sheets: with and without the 3 px blots"
+ }
+}

@@ -8,12 +8,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | crate | 4527 / 50 | 2 | crate | Taken |
-| [ ] | rustbarrel | 1531 / 45 | 16 | rustbarrel | Taken |
-| [ ] | jersey | 715 / 19 | 48 | jersey, jersey_c, jersey_v |  |
-| [ ] | sandbags | 3281 / 22 | 48 | sandbags, sandbags_c, sandbags_v |  |
-| [ ] | tires | 3135 / 19 | 16 | tires |  |
-| [ ] | lockers | 413 / 43 | 8 | lockers, lockers_fe, lockers_fn, lockers_fw | Furniture |
+| [x] | crate | 4527 / 50 | 2 | crate | Taken |
+| [x] | rustbarrel | 1531 / 45 | 16 | rustbarrel | Taken |
+| [x] | jersey | 715 / 19 | 48 | jersey, jersey_c, jersey_v |  |
+| [x] | sandbags | 3281 / 22 | 48 | sandbags, sandbags_c, sandbags_v |  |
+| [x] | tires | 3135 / 19 | 16 | tires |  |
+| [x] | lockers | 413 / 43 | 8 | lockers, lockers_fe, lockers_fn, lockers_fw | Furniture |
 
 ## Batch 1. Street litter
 

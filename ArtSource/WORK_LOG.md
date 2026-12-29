@@ -9860,3 +9860,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 
 **Settled the same day.** Asked "Should I sculpt everything, or only creatures?", Yan answered "Sculpt everything", then at once "creatures only, sorry". So: mutants and mutant bosses are sculpted with the Blender skills; furniture, doors, walls, buildings, vehicles and guns are built from exact shapes in code. The Medic's House and the furniture stand as they are. `CLAUDE.md` rule 11, the skills index and the nine skills kept are now word for word those of `claude/dreamy-faraday-3zxky1`; the other 86 are taken out again.
 **2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
+
+- **Props batch 0, style test** (pictures only): 138 pictures, 104 keep, 34 fix, 0 redo. `maps/renders/props/batch_00.png`.
