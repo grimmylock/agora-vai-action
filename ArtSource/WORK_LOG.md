@@ -9813,6 +9813,12 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 
 ## Pallid Prowler built as a creature (2026-12-29, branch `claude/mutants3d`)
 
-- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels: `maps/renders/mutants3d/pallid_dog_model.png`, notes in `LOG.md`.
+- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels: notes in `maps/renders/mutants3d/LOG.md`.
 - One creature only, as a test of the method before the other mutants. Not in the game, not run in Unity, harness not run (no game code changed).
-- Then two looks to choose from, both twice as fine as today's pixels: filter plus rules (`pallid_dog_rules.png`) and an old console look with a flashlight (`pallid_dog_console.png`), after Yan: "look into how the silent hill 1 enemies were made, i like their aesthetic". The model had been inside out; fixed, with a check in `flesh.py`. Stills only; harness and Unity not run.
+- Then two looks to choose from, both twice as fine as today's pixels: filter plus rules and an old console look with a flashlight (`pallid_dog_console.png`), after Yan: "look into how the silent hill 1 enemies were made, i like their aesthetic". The model had been inside out; fixed, with a check in `flesh.py`. Stills only; harness and Unity not run.
+
+## Pallid Prowler and Ward Wretch walk in 3D (2026-12-29, branch `claude/mutants3d`)
+
+- Yan decided: "filter plus rules" with the outline, and only the lighting of the console look: the flashlight lights the side facing it, the far side stays dark with a faint outline.
+- The dog is wider at shoulder and hip, legs apart, head lower and to one side, no green from behind. It walks in 5 directions at both pixel sizes; eye, ribs and wounds checked frame by frame. The walk held up, so the Ward Wretch was built the same way (creature, bones, walk). Pictures and numbers: `maps/renders/mutants3d/LOG.md`.
+- Open: which pixel size. In the game the light needs a direction picture per frame and a shader (not built). Not run in Unity, harness not run (no game code changed).

@@ -1,8 +1,27 @@
+# Pallid Prowler and Ward Wretch, walking (2026-12-29)
+
+Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting from the console version', wider front and back, the head lower and to one side, "no green visible from behind", a walk in 5 directions at real size, twice (this pixel size and today's), nothing flickering, and then the Ward Wretch "with the same rules".
+
+- `<name>_walk_fine.gif`, `<name>_walk_coarse.gif`: real size at 1080p (77 px a tile), dark floor, flashlight, the player, today's Blind Maw. Fine = twice today's pixels, coarse = today's pixels.
+- `<name>_close_fine.gif`, `<name>_close_coarse.gif`: enlarged, daylight above, flashlight below, today's sprite on the left.
+
+**How it holds still.** The skin hangs on bones; trunk and head move by whole pixels only; the dog keeps its head level while its back dips. The eye is one pixel at the eye's own centre. `walk.py` counts, frame against frame, how many of the marked pixels change where the trunk is on top: Pallid Prowler eye 0%, ribs 0-7%, wounds 0-6%; Ward Wretch eye and spine 0%, wounds 0-3%. Shading on the moving legs and the gown does change from frame to frame and was not counted.
+
+**Light.** Worked out for each pixel from the way the skin faces (`draw.py`), so it can come from any side. Lit side pale, far side black with a faint grey edge (`403d45`). In the game this needs a second picture per frame (which way each pixel faces) and a small shader; today's sprites are only made lighter or darker as a whole. Not built.
+
+**Speed.** The feet stay put on the floor at 2.2 tiles a second (dog, 8 frames of 50 ms; the brief says 2.4) and 2.4 (Wretch, 8 of 60 ms).
+
+**What the Ward Wretch is:** a patient, starved, shaved, the skull opened and stitched; the jaw has come out of its joint; arms too long; a gown open down the back so the spine shows, brown down the front from the mouth. 14 colours; the dog 15. As tall as today's sprite.
+
+**Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
+
+**Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).
+
 # Pallid Prowler, the creature (third try, 2026-12-29)
 
 Yan on the second version: "theres no detail, it looks worse than a ps1 game ... The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing".
 
-`pallid_dog_model.png`: the model itself, up close. `pallid_dog_rules.png`: as pixels twice as fine, plain filter against filter plus rules. `pallid_dog_console.png`: the old console look.
+(The pictures of this body are replaced by the walk above.) `pallid_dog_console.png`: the old console look.
 
 - **What it is:** a dog that has been starving for a long time. Built from the skeleton out: skull, spine, ribs, shoulder blades, hip bones, then wasted muscle, then one skin over all of it. The skin is too big for it and hangs in folds, with dirt in them. The acid comes from a swollen gland under the throat and has eaten its lips back to the gums and burnt its chin, chest and forelegs.
 - **How:** `ArtSource/mutants3d/pallid_dog/creature.py` (anatomy fused as soft volumes, `flesh.py`), `sculpt.py` (158 strokes of Blender's brushes), `portrait.py` (light and camera), `pixels.py` (pixels: 15 colours and black).
