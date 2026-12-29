@@ -15,6 +15,7 @@ atlas = Image.open(f'{SRC}/world_atlas.png').convert('RGBA')
 META = {l.split()[0]: [int(v) for v in l.split()[1:]] for l in open(f'{SRC}/world_atlas.txt') if l.strip()}
 SUN = np.array((-.5, -.25, .82)); SUN /= np.linalg.norm(SUN)
 PSUN = np.array((-.5, .25, .83)); PSUN /= np.linalg.norm(PSUN)                  # props and the door: the first test's light (the one Yan approved): bright tops and left faces, fronts and right sides dark
+BAKE = (.62, .55)                                                 # props' baked light: ambient, sun
 PROP = False
 
 def today(n):
@@ -60,7 +61,7 @@ def emit(bm, col, shade=True):
     for p in me.polygons:
         n = np.array(p.normal); c = col(p) if callable(col) else col
         if isinstance(c, list): c = rnd.choice(c)
-        k = (.62 + .55 * max(0.0, float(n @ PSUN)) if PROP else max(.46, .66 + .45 * float(n @ SUN))) if shade else 1.0      # rock and floors: from the front left
+        k = (BAKE[0] + BAKE[1] * max(0.0, float(n @ PSUN)) if PROP else max(.46, .66 + .45 * float(n @ SUN))) if shade else 1.0      # rock and floors: from the front left
         if SINK is not None:
             base = len(SINK['v']); face = []
             for li in p.loop_indices:
@@ -135,7 +136,10 @@ def render(w, h, s):
 def noise(h, w, cell, seed):
     g = np.random.default_rng(seed).random((h // cell + 2, w // cell + 2))
     return np.kron(g, np.ones((cell, cell)))[:h, :w]
-def normals_png(n, a):
+def normals_png(n, a, strong=False):
+    if strong:                                                        # nearly the true normal: the torch picks out the lit side
+        n = n * .92 + np.array((0, 0, .08)); n[..., 2] = np.maximum(n[..., 2], .18); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
+        n[~a] = (0, 0, 1); return np.dstack([n * .5 + .5, a.astype(float)])
     n = n * .6 + np.array((0, 0, .4)); n[..., 2] = np.maximum(n[..., 2], .55); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6   # softened: a face turned from the lamp dims, it must not go black
     n[~a] = (0, 0, 1)
     return np.dstack([n * .5 + .5, a.astype(float)])
@@ -172,21 +176,25 @@ def sprite(name, build, s, seed=None):
     t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t)
     mw, mh = w / sc, h / sc; ox, oy = (pvx + .5) / sc, (h - pvy - 1) / sc
     bb = (xs.min() / sc - ox, (xs.max() + 1) / sc - ox, (h - ys.max() - 1) / sc - oy, (h - ys.min()) / sc - oy)   # left, right, bottom, top
-    global PROP
+    global PROP, BAKE
     clear(); rnd.seed(seed if seed is not None else zlib.crc32(name.encode()))
     PROP = True
+    lit = build in (b_pillar, b_crate, b_barrel)                      # trial (2026-12-29, Unity: columns looked flat under the torch): less light painted in, more left to the game
+    BAKE = (.80, .28) if lit else (.62, .55)
     build(mw, mh, ox, oy, bb)
     col, nr, z, a = render(mw, mh, s)
     PROP = False
     if build is b_block: col = paint_block(col, nr, a, z)
     if build is b_rock: col, nr, a = trace(name, col, nr, a)
     c, n = finish(col, nr, z, a, seed=zlib.crc32(name.encode()) % 9999, rim=.4 if build in (b_block, b_rock, b_pillar) else .55, ao=False, grain=s, grime=.3 if build is b_pillar else 1.0)
+    if lit: n = normals_png(nr, a, strong=True)
     W, H = round(mw * s), round(mh * s)
     if s == sc: meta = (W, H, pvx, pvy, shw, shh, shdx, shdy, tall, s)
     else: meta = (W, H, pvx * s + 1, pvy * s + 1, shw, shh, shdx, shdy, tall, s)
     c, n, meta = cast_shadow(c, n, meta)
     PACK.append((name, c, n, meta))
 PACK = []
+ALIAS = {}                      # PACK index -> more names that are windows into that picture: (name, x inside it, meta)
 
 # ------------------------------------------------------------ cave walls: the whole map's rock as ONE curved mass, then cut into one picture a tile (w_rock_<x>_<y>)
 WH = 16
@@ -322,6 +330,7 @@ def fittings(H):
         box(ex - 9, y, 16, ex - 4, y + 4, 19, STEEL[1], bev=.5); rod((ex - 6, y + 2, 19), (ex - 6, y + 2, 23), .7, STEEL[2])
         rod((ex - 6, y + 2, 23), (ex + 2, y + 2, 23), .7, STEEL[2]); lamp_oval(ex + 2, y + 2, 18.4)
         for p, q in (((ex - 6, y + 2, 19), (ex - 14, y + 9, 16)), ((ex - 14, y + 9, 16), (ex - 15, y + 22, 16))): rod(p, q, .45, hx('141516'), 5)
+FRONT = 6                                                                           # map px of floor a south wall may cover
 def walls():
     global SINK
     from scipy import ndimage
@@ -353,8 +362,10 @@ def walls():
             f = fade(j, i); w = rnd.uniform(13, 19); z0 = WH - 7 + rnd.uniform(-1, 1)
             chunk(i + .5, H - j - .5, z0, w, rnd.uniform(11, 15), rnd.uniform(4.5, 7.5), [mix(tuple(v * .86 for v in c), f) for c in CLIFF], jit=.2)   # (x .86: the sun lights a top harder than a side)
     # ---- behind the stones: dark, so no gap shows the floor through the wall
+    dark = len(SINK['v'])
     for j, i in zip(*[a.tolist() for a in np.nonzero(solid & (deep > 6) & (deep < 9))]):
         box(i, H - 1 - j, 0, i + 1, H - j, WH - 7, hx('232327'), shade=False)
+    dark = range(dark, len(SINK['v']))
     # ---- the face and the ragged rim: broken stones of many sizes stood along the curve
     gy, gx = np.gradient(ndimage.gaussian_filter(solid.astype(float), 3))
     beacons = [(x * 16 + 40, row * 16) for k, x, row in lamp_spots() if k == 'north']          # a beacon hangs two tiles along from a wall lamp
@@ -372,6 +383,16 @@ def walls():
         chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, CLIFF, jit=.13, prof=((0, 1.0, 6), (rnd.uniform(.72, .85), .97, 6), (1.0, .72, 4)))
         chunk(x + nx * 5.5 + rnd.uniform(-2.5, 2.5), y + ny * 5.5, 9, w * rnd.uniform(1.1, 1.4), d, 14.8 - 9 - rnd.uniform(0, 1.5), CLIFF)      # the rolled-over edge
         if rnd.random() < .1 and not any(abs(i - bx) < 14 and abs(j - by) < 24 for bx, by in beacons): chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
+    # a wall south of a floor is cut down where it would stand over whoever is there (2026-12-29, Unity: it hid two barrels and the player):
+    # no stone rises more than FRONT px above the floor edge north of it. Its footprint, and so walking and bullets, stays.
+    north = np.zeros((H, W))                                                        # px of rock between a point and the floor north of it
+    for j in range(1, H): north[j] = np.where(solid[j], north[j - 1] + 1, 0)
+    north[np.logical_and.accumulate(solid, axis=0)] = 1e3                           # nothing but rock to the map's edge: no floor there to hide
+    for k in range(1, 9): north[k:] = np.where((north[k:] == 0) & ~solid[k:], north[:-k], north[k:])   # a stone leaning out over a floor keeps its wall's height
+    for k, (x, ys, z) in enumerate(SINK['v']):
+        gy = ys - z; d = north[min(H - 1, max(0, int(H - gy))), min(W - 1, max(0, int(x)))]
+        top = d + FRONT - (5 if k in dark else 0)                                     # (the dark backing stays under the stones it backs)
+        if z > top: SINK['v'][k] = (x, gy + top, top); SINK['pos'][k] = (top, 0, 0, 1)
     fittings(H)
     gathered(); SINK = None
 
@@ -391,6 +412,7 @@ def walls():
     ground_row = np.arange(H * S)[:, None] + np.where(a, z, 0) * S                   # the row of floor under each picture pixel: which tile it belongs to
     owner_y = ((ground_row + 1) // 32).astype(int); owner_x = ((np.arange(W * S)[None, :] + 1) // 32) + np.zeros((H * S, 1), int)
     have = c[..., 3] > 0
+    cut = []                                                                        # (tx, ty, picture, normals, lift) per tile, in reading order
     for ty in range(MH):
         r0, r1 = ty * 32 - 57, ty * 32 + 31
         if r1 <= 0: continue
@@ -398,7 +420,7 @@ def walls():
             c0, c1 = tx * 32 - 1, tx * 32 + 31
             a0, b0 = max(r0, 0), max(c0, 0); a1, b1 = min(r1, H * S), min(c1, W * S)
             mine = have[a0:a1, b0:b1] & (owner_y[a0:a1, b0:b1] == ty) & (owner_x[a0:a1, b0:b1] == tx)
-            if not mine.any() or ROCKMAP[ty][tx] == 'D' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
+            if not mine.any() or ROCKMAP[ty][tx] in 'DP' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
             pc = np.zeros((88, 32, 4)); pn = np.zeros((88, 32, 4)); pn[...] = (.5, .5, 1, 0)
             pc[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], c[a0:a1, b0:b1], 0)
             pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], nn[a0:a1, b0:b1], pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0])
@@ -406,8 +428,24 @@ def walls():
             rows = np.nonzero((mine & a[a0:a1, b0:b1]).any(1))[0]
             low = (int(ground_row[a0:a1, b0:b1][mine & a[a0:a1, b0:b1]].max()) - (ty * 32 - 1)) if len(rows) else 0      # sorted by its southmost rock: a unit south of it stands in front
             lift = -(15 - min(15, max(0, low // 2)))
-            full = np.nonzero(pc[..., 3].any(1))[0]; t0, t1 = int(full.min()), int(full.max()) + 1     # (empty rows are not stored, so the atlas stays 4096: most slices are flat top)
-            PACK.append((f'w_rock_{tx}_{ty}', pc[t0:t1], pn[t0:t1], (32, t1 - t0, 17, 87 - t0, 0, 0, 0, lift, 0, 2)))
+            cut.append((tx, ty, pc, pn, lift))
+    # one picture per RUN of tiles, not per tile: Unity keeps a GPU buffer for every sprite it draws, and 4,300 of them cost ~500 MB (measured 2026-12-29).
+    # A run shares one sort line (the lowest lift), so its tiles' lifts stay within 3 px. Each tile keeps its own entry, a window into the run.
+    runs = []
+    def top(u): return int(np.nonzero(u[2][..., 3].any(1))[0].min())          # first drawn row: a run stores all its rows from the highest tile's
+    def spread(v): return max(v) - min(v)
+    TOPS = 12                                                                 # (more joins, but the atlas passes 4096)
+    for t in cut:
+        r = runs[-1] if runs else None
+        if r and r[-1][1] == t[1] and r[-1][0] == t[0] - 1 and len(r) < 16 and spread([u[4] for u in r + [t]]) <= 3 and spread([top(u) for u in r + [t]]) <= TOPS: r.append(t)
+        else: runs.append([t])
+    for r in runs:
+        pc = np.concatenate([u[2] for u in r], 1); pn = np.concatenate([u[3] for u in r], 1)
+        full = np.nonzero(pc[..., 3].any(1))[0]; t0, t1 = int(full.min()), int(full.max()) + 1     # (empty rows are not stored: most slices are flat top)
+        def meta(w, lift): return (w, t1 - t0, 17, 87 - t0, 0, 0, 0, lift, 0, 2)
+        head = f'{r[0][0]}_{r[0][1]}'
+        if len(r) > 1: ALIAS[len(PACK)] = [(f'w_rock_{u[0]}_{u[1]}', 32 * k, meta(32, u[4])) for k, u in enumerate(r)]
+        PACK.append((f'r_rock_{head}' if len(r) > 1 else f'w_rock_{head}', pc[t0:t1], pn[t0:t1], meta(32 * len(r), min(u[4] for u in r))))
 
 # ------------------------------------------------------------ props
 def parts(mask, least):
@@ -764,16 +802,15 @@ for i in order:
     h, w = PACK[i][1].shape[:2]
     if x + w > AW: x = 0; y += rowh + 1; rowh = 0
     pos[i] = (x, y); x += w + 1; rowh = max(rowh, h)
-AH = 1
-while AH < y + rowh: AH *= 2
+AH = (y + rowh + 3) // 4 * 4                                       # as tall as it needs: a power of two wasted 8 MB a texture
 assert AH <= 4096, AH
 col = np.zeros((AH, AW, 4), np.float32); nrm = np.zeros((AH, AW, 4), np.float32); nrm[..., :] = (.5, .5, 1, 0)
 lines = []
 for i, (name, c, n, m) in enumerate(PACK):
     x, y = pos[i]; h, w = c.shape[:2]
     col[y:y + h, x:x + w] = c; nrm[y:y + h, x:x + w] = n
-    w_, h_, pvx, pvy, shw, shh, shdx, shdy, tall, s = m
-    lines.append(f'{name} {x} {y} {w_} {h_} {pvx} {pvy} {shw} {shh} {shdx} {shdy} {tall} {s}')
+    for nm, dx, meta_ in [(name, 0, m)] + ALIAS.get(i, []):
+        lines.append(' '.join(map(str, (nm, x + dx, y, *meta_))))
 nrm[..., 3] = 1
 Image.fromarray((col * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender.bytes', 'PNG')
 Image.fromarray((nrm * 255 + .5).astype(np.uint8)).save(f'{OUT}/skin_blender_n.bytes', 'PNG')

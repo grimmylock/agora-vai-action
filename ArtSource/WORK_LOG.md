@@ -9860,6 +9860,21 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 
 **Settled the same day.** Asked "Should I sculpt everything, or only creatures?", Yan answered "Sculpt everything", then at once "creatures only, sorry". So: mutants and mutant bosses are sculpted with the Blender skills; furniture, doors, walls, buildings, vehicles and guns are built from exact shapes in code. The Medic's House and the furniture stand as they are. `CLAUDE.md` rule 11, the skills index and the nine skills kept are now word for word those of `claude/dreamy-faraday-3zxky1`; the other 86 are taken out again.
 **2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
+## 2026-12-28 - Live 3D weapons on by default, finer gloves (side branch)
+Yan: "3d on by default, im unsure on the hands, add version 2 like you said for now but we'll revisit it later". `LiveGun.On` starts true (Testing Ground switch and the co-op bit unchanged). Gloves: version 2 (twice as fine, a quarter smaller, edge a darker shade instead of black) for every hand, colours unchanged; the pump hand sits 2.5/32 tile lower (RangerP8, BayouPump, Hound13; side view only). The bare-hand version of the fine glove is new, Yan has only seen the holding one. To go back: `HeldWeaponView.FineGloves = false`. Full harness: only the known chance failure (density probe). Not run in Unity.
+
+## 2026-12-29: Blender "Taken" after the Unity check (memory, hitch, flat columns)
+
+Unity (7e42cfd5): first entry 430 ms (original 190), graphics memory +~700 MB on the first walk; columns barely change with the torch side. Changes, harness only:
+- Atlas 2048x4096 -> 2048x3116 (8 MB a texture); Unity's CPU copies of the skin atlas and floor normal bands dropped (`Apply(false, true)`); floor normals painted off the main thread.
+- Trial on column, crate, barrel: baked light .62+.55 -> .80+.28, normals no longer softened. Offline torch model: column swing .94 -> 1.11, barrel .80 -> .98; a crate seen head-on has no side faces, so nothing.
+- By code the Blender textures are ~85 MB on the card, so most of the 700 MB is NOT explained; waiting for the PC's breakdown.
+
+**2026-12-29, Blender Taken, after the second Unity check.** The barrels at (34,7) and (46,7) were invisible: stones of the south wall leaned over their tiles and drew on top. Stones leaning onto a prop's tile are no longer drawn, and a wall south of a floor now rises at most 6 map px over it (so it covers less of a player standing there too). Footprint and collision unchanged. Graphics memory: Unity's loaded textures and meshes stay flat while the driver counter grows about 200 MB per walk (Blender only); no cause found in code. Added four test switches (`WorldArt.ProbeNo*`), never set by the game. Harness only, not run in Unity.
+
+**2026-12-29, Blender Taken memory.** Unity runs: with the rock wall sprites switched off, graphics memory matches the original (+510 MB with them). Likely cause (not proven): a GPU buffer per unique sprite, and every wall tile was its own sprite (4,334). The view now draws a run of up to 16 tiles as one picture (`r_rock_*`, `WorldArt.DrawnAs`), about 1,400 pictures; tile windows are unchanged, so shadows, lights and collision are too. A run shares one sort line (tiles' lifts within 3 px). Atlas 2048x3068 -> 2048x3892. Harness only, not run in Unity.
+
+**2026-12-29, Blender Taken first-entry hitch.** By code, the Blender-only work in the worst frame is `WorldArt.LoadSkin` (two PNG decodes, two 2048x3892 pixel copies, the sprite table), all inside `WorldArt.Begin`, behind the loading screen. It now runs a step a frame (`WorldArt.LoadSkinStep`). Not measured in Unity. Also added the wall rule to the Blender handoff.
 
 - **Props batch 0, style test** (pictures only): 138 pictures, 104 keep, 34 fix, 0 redo. `maps/renders/props/batch_00.png`.
 
@@ -9958,4 +9973,5 @@ Yan: "Put props in game". Testing Ground > "BLENDER PROPS ON EVERY MAP" (was "FU
 - **Code:** a wreck is picked by the width of today's drawing (`WreckOfWidth`; a Blender one is wider by its shadow and would have been taken for a longer car); the flashlight's shadow of a prop takes that width too (`Light2DRig`); the fire uses the new frames (`TacticalGridView.AnimateFires`). Pictures are cut on whole map pixels (`style.py`).
 - **Checks:** `HouseSkinChecks` knows the whole set; `SAMEPROPS=1 Tools/render/render.sh` compares every map with the switch on and off: the same pieces on the same tiles (Taken left out: it has its own rules).
 - **Known:** searched containers (locker, crate, cabinet, fridge...) do not show their open picture in the Blender version, as before with the furniture (`WorldArt.OpenOf` only cuts today's small pictures); growth does not creep over them; no answer yet on `QUESTIONS.md` (plaza fountain, long altar, square blots, shadow direction).
+- **Merged `realtime-proto` in** (newer Blender Taken, 3D weapons on by default). Both sides had changed how the sheets load: now every sheet, the props' too, is read a step a frame behind the loading screen (`WorldArt.LoadSkinStep(zone)`). Full harness on the merged code: 1 failure, "Density probe", which was there before this work.
 - Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.

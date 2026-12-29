@@ -1436,7 +1436,17 @@ namespace GameCore
         const float TopStack = 0.8f;         // px the second hand of a pistol sits ahead of the first, seen from above
         public void Show(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back = false, Weapon offhand = null)
         {
-            _duelPose = null; ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible, aimAt.HasValue ? aimAt.Value - unitPos : (Vector3?)null);
+            _duelPose = null; ShowMixed(weapon, armor, unitPos, aimAt, visible, back, offhand); ShowLive(weapon, visible, aimAt.HasValue ? aimAt.Value - unitPos : (Vector3?)null); LowerPumpHand(weapon, visible);
+        }
+        const float PumpDrop = 2.5f / 32f;      // tiles
+        /// <summary>2026-12-28 (Yan: the gloves hide the pump): the hand on a pump sits a little under it. Side view only.</summary>
+        void LowerPumpHand(Weapon weapon, bool visible)
+        {
+            if (!FineGloves || !visible || weapon?.Db == null || _suitDrawn || _topK > 0f || Act != Rt.Act.None || !_gun.gameObject.activeSelf || !_support.gameObject.activeSelf) return;
+            var key = WeaponArt.Identify(weapon.Db).Item2;
+            if (key == null || !WeaponArt.PartInfo.TryGetValue(key, out var pi) || pi.style != "pump") return;
+            float a = _gun.transform.localEulerAngles.z * Mathf.Deg2Rad, side = Mathf.Cos(a) < 0f ? -1f : 1f;
+            _support.transform.localPosition += new Vector3(Mathf.Sin(a), -Mathf.Cos(a), 0f) * (side * PumpDrop);
         }
         void ShowMixed(Weapon weapon, ArmorDef armor, Vector3 unitPos, Vector3? aimAt, bool visible, bool back, Weapon offhand)
         {
@@ -2037,29 +2047,35 @@ namespace GameCore
         private static Sprite HandSprite(ArmorDef armor, bool small)
         {
             string name = armor?.Name ?? "";
-            string id = (small ? "s:" : "b:") + name;
+            string id = (small ? "s:" : "b:") + (FineGloves ? "f:" : "") + name;
             if (HandCache.TryGetValue(id, out var s)) return s;
             int i = System.Array.IndexOf(SpriteAtlasIndex.Armor, name);
             bool unique = UnitSprites.UniqueGloves.TryGetValue(name, out var ug);   // Boss 1: one-of-a-kind suits
             Color cuff = Hex(unique ? ug.cuff : i >= 0 ? SpriteAtlasIndex.ArmorCuff[i] : "#5a4a36");
             Color glove = Hex(unique ? ug.glove : i >= 0 ? SpriteAtlasIndex.ArmorGlove[i] : "#3d4148");
             Color k = Hex("#141617"), lit = Scale(glove, 1.45f), dark = Scale(glove, 0.65f), none = new Color(0, 0, 0, 0);
-            string[] rows = small ? GloveSmall : GloveBig;
+            if (FineGloves) k = Scale(glove, 0.6f);      // no black line: the edge is a darker shade of what it edges
+            Color cuffEdge = FineGloves ? Scale(cuff, 0.6f) : k;
+            string[] rows = FineGloves ? small ? FineSmall : FineBig : small ? GloveSmall : GloveBig;
             int w = rows[0].Length, h = rows.Length;
-            const int D = 2;                                                       // 2026-11-09: the body is doubled (32 px cells), so the glove is drawn at 2x too: same size and place, same look
+            int D = FineGloves ? 1 : 2; float ppu = FineGloves ? 64f : 32f;         // fine: twice the body's detail. 2026-11-09: the body is doubled (32 px cells), so the glove is drawn at 2x too: same size and place, same look
             var tex = new Texture2D(w * D, h * D) { filterMode = FilterMode.Point };
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
                     char ch = rows[y][x];
-                    var c = ch == 'K' ? k : ch == 'c' ? cuff : ch == 'l' ? lit : ch == 'g' ? glove : ch == 'd' ? dark : none;
+                    var c = ch == 'K' ? k : ch == 'e' ? cuffEdge : ch == 'c' ? cuff : ch == 'l' ? lit : ch == 'g' ? glove : ch == 'd' ? dark : none;
                     for (int dy = 0; dy < D; dy++) for (int dx = 0; dx < D; dx++) tex.SetPixel(x * D + dx, (h - 1 - y) * D + dy, c);
                 }
             tex.Apply();
-            return HandCache[id] = Sprite.Create(tex, new Rect(0, 0, w * D, h * D), new Vector2(0.5f, 0.5f), 16f * D, 0, SpriteMeshType.FullRect);
+            return HandCache[id] = Sprite.Create(tex, new Rect(0, 0, w * D, h * D), new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect);
         }
         public static readonly string[] GloveBig = { ".KKK.", "KcllK", "KcgdK", ".KKK." };
         public static readonly string[] GloveSmall = { ".KK.", "KcgK", ".KK." };
+        /// <summary>2026-12-28 (Yan: "add version 2 for now, we'll revisit"): finer and a quarter smaller, no black line, so levers and pumps show. false = the gloves above.</summary>
+        public static bool FineGloves = true;
+        static readonly string[] FineSmall = { "..KKKKKKK...", "eecllllllKK.", "eccggggggggK", "eccgggKggKgK", "eecggggggggK", ".eecddddddK.", "...KKKKKK..." };
+        static readonly string[] FineBig = { "....KKKKKKK....", "..eellllllKK...", "eeclllllllllKK.", "eccggggggggggK.", "ecccgggggKggKgK", "ecccgggggKggKgK", "eccggggggggggK.", "eecgggggggggKK.", ".eecddddddddK..", "..eeddddddKK...", "....KKKKKK....." };
 
         private static Color Hex(string h)
         {

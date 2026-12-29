@@ -25,6 +25,8 @@ namespace GameCore
         public static bool SkinOn { get; private set; }
         /// <summary>Harness only: every sprite and the ground come out as their normals (flat for today's art).</summary>
         public static bool NormalsPass;
+        /// <summary>Test switches, never set by the game: the Unity check turns ONE on before the first entry, to find what makes graphics memory grow while walking.</summary>
+        public static bool ProbeNoNormalLights, ProbeNoSecondary, ProbeNoRockWalls, ProbeNoFloorNormals;
 
         private static Dictionary<string, Spr> _skin;
         private static readonly Dictionary<string, Dictionary<string, Spr>> _skins = new Dictionary<string, Dictionary<string, Spr>>();   // each atlas read so far. ponytail: they stay loaded (32 MB for Taken); drop a map's own on leaving if more maps get one
@@ -93,18 +95,56 @@ namespace GameCore
             return t != null && t.Type != TileType.Solid && t.Type != TileType.Door && t.Type != TileType.DoorOpen && t.Look != null && t.Look != "light" && t.Look != "redlight" && !IsDecal(t.Look);
         }
 
-        /// <summary>The pictures of one Blender atlas by name, read once; null when its files are missing.</summary>
-        private static Dictionary<string, Spr> LoadSkin(string atlas)
+        // Reading an atlas's two big pictures takes up to ~300 ms in one go (the first-entry hitch, 2026-12-29), so the loading screen does it a step a frame.
+        // Whoever needs it at once (LoadSkin) finishes the same steps in place.
+        private static System.Collections.IEnumerator _skinSteps; private static string _loading;
+        /// <summary>One step of loading what this map wears (the props, then its own atlas); false once there is nothing left to do.</summary>
+        public static bool LoadSkinStep(string zone)
         {
-            if (_skins.TryGetValue(atlas, out var had)) return had;
+            string want = Wanted(zone); if (want == null) return false;
+            string next = !_skins.ContainsKey(Furniture) ? Furniture : want != "" && !_skins.ContainsKey(want) ? want : null;
+            if (next == null) return false;
+            Step(next); return true;
+        }
+        private static void Step(string atlas)
+        {
+            if (_loading != atlas) { _loading = atlas; _skinSteps = SkinSteps(atlas); }
+            if (_skinSteps.MoveNext()) return;
+            _loading = null; _skinSteps = null; if (!_skins.ContainsKey(atlas)) _skins[atlas] = null;   // its files are missing: asked once
+        }
+        /// <summary>The pictures of one Blender atlas by name, read once; null when its files are missing.</summary>
+        private static Dictionary<string, Spr> LoadSkin(string atlas) { Dictionary<string, Spr> had; while (!_skins.TryGetValue(atlas, out had)) Step(atlas); return had; }
+
+        private static System.Collections.IEnumerator SkinSteps(string atlas)
+        {
+            Load();   // today's pictures first: each Blender one is tied to the one it stands in for
             var png = Resources.Load<TextAsset>("Sprites/" + atlas); var npng = Resources.Load<TextAsset>("Sprites/" + atlas + "_n"); var meta = Resources.Load<TextAsset>("Sprites/" + atlas + "_meta");
-            if (png == null || npng == null || meta == null) return null;
+            if (png == null || npng == null || meta == null) yield break;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(png.bytes); tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
+            yield return null;
             var nrm = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); nrm.LoadImage(npng.bytes); nrm.filterMode = FilterMode.Point; nrm.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
-            var px = tex.GetPixels32(); var npx = nrm.GetPixels32(); int w = tex.width, h = tex.height; var skin = new Dictionary<string, Spr>();
+            yield return null;
+            var px = tex.GetPixels32(); var npx = nrm.GetPixels32(); int w = tex.width, h = tex.height;
+            tex.Apply(false, true); nrm.Apply(false, true);   // px/npx are the copies we read: drop Unity's own
+            yield return null;
+            var skin = new Dictionary<string, Spr>();
             foreach (var raw in meta.text.Split('\n'))
                 if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; s.Tex = tex; s.Nrm = nrm; s.Like = _spr.TryGetValue(s.Name, out var like) ? like : null; skin[s.Name] = s; }
-            return _skins[atlas] = skin;
+            foreach (var s in skin.Values)   // Taken's rock only
+                if (s.Name.StartsWith("r_rock_"))
+                    for (int k = 1; k < s.W / 32; k++) { var p = s.Name.Split('_'); _rockTail.Add($"w_rock_{int.Parse(p[2]) + k}_{p[3]}"); }
+            _skins[atlas] = skin;   // last: a half-read skin is never worn
+        }
+
+        // The rock walls are DRAWN a run of tiles at a time (skin.py: one r_rock_ picture per run), so Unity holds ~1,000 wall sprites instead of 4,300.
+        private static readonly HashSet<string> _rockTail = new HashSet<string>();
+        /// <summary>What the view draws for a tile's standing picture: a run's head draws the whole run, the tiles after it draw nothing. Everything else is left alone.</summary>
+        public static bool DrawnAs(ref Standing st)
+        {
+            if (!SkinOn || !st.Spr.Name.StartsWith("w_rock_")) return true;
+            if (_rockTail.Contains(st.Spr.Name)) return false;
+            if (Get("r" + st.Spr.Name.Substring(1)) is Spr run) { st.Spr = run; st.SortOff = run.ShDy; }
+            return true;
         }
 
         /// <summary>Called by Begin: what this map wears. The sprites made so far are dropped when it changes (same names, other pictures).</summary>

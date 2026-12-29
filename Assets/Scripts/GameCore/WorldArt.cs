@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = null; SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -132,7 +132,7 @@ namespace GameCore
             if (s.Name.StartsWith("g:", StringComparison.Ordinal)) { var gs = GrownStrip(s); if (gs != null) return gs[Math.Min(_growthFrame, gs.Length - 1)]; }   // a grown wall: its pictures are made here, on the main thread
             var rect = new Rect(s.X, (s.Src == null ? _ah : s.SrcH) - s.Y - s.H, s.W, s.H);
             var pivot = new Vector2((s.PvX + 0.5f) / s.W, (s.H - s.PvY - 1f) / s.H);
-            sp = s.Src == null ? Sprite.Create(AtlasTexture, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect)
+            sp = s.Src == null || ProbeNoSecondary ? Sprite.Create(s.Src == null ? AtlasTexture : s.Tex, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect)
                 : Sprite.Create(s.Tex, rect, pivot, Px * s.S, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = s.Nrm } });
             _sprites[s.Name] = sp;
             return sp;

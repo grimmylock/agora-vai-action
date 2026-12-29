@@ -117,3 +117,11 @@ Counted from the 53 real maps (`PROP_USE=1` with the renderer). Counts are place
 ## What a Unity check has to cover
 
 No red in the Console, with every lighting level (F6 and Options); doors open and close; the alarm turns lamps red and floodlights on, and their light points the way they do; entering hitch and memory with the extra atlas; units sort correctly behind curved rock and props; a joined friend sees the same version; the original map looks unchanged after leaving.
+
+## Walls and other repeated pieces: never one sprite per tile (measured 2026-12-29)
+
+Unity keeps graphics memory for every **different** sprite it draws (likely a GPU buffer each; the cause is inferred, the numbers are measured). The first Taken walls cut one picture per tile: 4,334 sprites, about 510 MB more graphics memory than the original map. Drawn as runs of up to 16 tiles (about 1,400 sprites) the gap fell to 207 MB, with no visible difference.
+
+- Join neighbouring pieces into one picture when they share a sort line (`skin.py` walls: `r_rock_*`; the view: `WorldArt.DrawnAs`).
+- Or reuse the same few sprites many times. A unique picture for every tile is the costly case.
+- Aim for hundreds of different wall sprites on a map, not thousands, and measure `Profiler.GetAllocatedMemoryForGraphicsDriver` against the original.
