@@ -27,11 +27,30 @@ namespace GameCore
         }
 
         /// <summary>Shadow quads (world units, y up) for the standing sprites in a map-pixel window. uv from the atlas; fall = 1 at the foot, lower higher up (the CPU path's 35 % fade over 64 px), the view multiplies it by the sun's strength.</summary>
+        /// <summary>Keeps the sun out of buildings: an unseen quad over every run of cells under a roof, FIRST in the mesh. The shader's stencil lets each pixel be drawn once, so no shadow (an outer wall's, a tree's)
+        /// lands on it afterwards. (u, v) = a solid pixel of the atlas (the shader drops see-through ones); fall 0 = drawn at no strength.</summary>
+        internal static void RoofMask(int px0, int py0, int px1, int py1, float u, float v, List<Vector3> pos, List<Vector2> uv, List<float> fall, List<int> tri)
+        {
+            int x0 = Mathf.Max(0, px0 / Px), x1 = Mathf.Min(TerrainMap.Width - 1, px1 / Px), y0 = Mathf.Max(0, py0 / Px), y1 = Mathf.Min(TerrainMap.Height - 1, py1 / Px);
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (!RoofView.Roofed(x, y)) continue;
+                    int e = x; while (e < x1 && RoofView.Roofed(e + 1, y)) e++;
+                    int a = pos.Count;
+                    pos.Add(new Vector3(x, -y - 1, 0f)); pos.Add(new Vector3(e + 1, -y - 1, 0f)); pos.Add(new Vector3(x, -y, 0f)); pos.Add(new Vector3(e + 1, -y, 0f));
+                    for (int k = 0; k < 4; k++) { uv.Add(new Vector2(u, v)); fall.Add(0f); }
+                    tri.Add(a); tri.Add(a + 2); tri.Add(a + 1); tri.Add(a + 1); tri.Add(a + 2); tri.Add(a + 3);
+                    x = e;
+                }
+        }
+
         static readonly float[] _ys = new float[3];   // no allocation per sprite
         public static void BuildSunMesh(IEnumerable<Standing> all, float kx, float ky, int px0, int py0, int px1, int py1, List<Vector3> pos, List<Vector2> uv, List<float> fall, List<int> tri)
         {
             pos.Clear(); uv.Clear(); fall.Clear(); tri.Clear();
             float aw = _aw > 0 ? _aw : 1f, ah = _ah > 0 ? _ah : 1f;   // 0 only in the offline harness (no atlas)
+            if (_spr.TryGetValue("g_kitchentile", out var solid)) RoofMask(px0, py0, px1, py1, (solid.X + solid.W / 2 + 0.5f) / aw, (ah - solid.Y - solid.H / 2 - 0.5f) / ah, pos, uv, fall, tri);   // a floor tile: solid all over
             const int Margin = 80;   // a shadow is at most ~70 px sideways and ~22 down; casters north of the window throw into it
             foreach (var st in all)
             {

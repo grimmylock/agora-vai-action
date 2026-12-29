@@ -703,6 +703,10 @@ static class Program {
     int Cast(int x, int y) { var prop = new WorldArt.Spr { Name = "p_crate_0", W = 16, H = 16, PvX = 8, PvY = 15, S = 1 };
       WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = prop, X = x * 16 + 8, Y = y * 16 + 13, CellX = x, CellY = y } }, 1f, 0.5f, 0, 0, 4800, 4800, pos, uv, fall, tri); return pos.Count; }
     Check(RoofView.Roofed(139, 251) && Cast(139, 251) == 0 && Cast(139, 254) == 0, "sun mesh: furniture under a roof throws no sun shadow");
+    pos.Clear(); uv.Clear(); fall.Clear(); tri.Clear(); WorldArt.RoofMask(134 * 16, 246 * 16, 150 * 16, 262 * 16, 0f, 0f, pos, uv, fall, tri);
+    bool Masked(float x, float y) { for (int q = 0; q < pos.Count; q += 4) if (x > pos[q].x && x < pos[q + 1].x && -y > pos[q].y && -y < pos[q + 2].y) return true; return false; }
+    int wrong = 0; for (int y = 246; y < 262; y++) for (int x = 134; x < 150; x++) if (Masked(x + 0.5f, y + 0.5f) != RoofView.Roofed(x, y)) wrong++;
+    Check(wrong == 0 && Masked(139.5f, 252.5f) && !Masked(142.5f, 258.5f) && fall.All(v => v == 0f) && tri.Count == pos.Count / 4 * 6, $"sun mesh: the rooms are closed to every sun shadow, the ground outside is not ({pos.Count / 4} strips, {wrong} cells wrong)");
     Check(!RoofView.Roofed(148, 251) && Cast(148, 251) > 0 && Cast(138, 252) > 0, "sun mesh: a crate outside and the house's outer wall still do");
   }
   static void TierMapChecks() {

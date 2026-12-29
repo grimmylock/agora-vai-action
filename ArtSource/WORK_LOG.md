@@ -9818,5 +9818,9 @@ Yan: keep the walls, teal band, cabinets, shelf, sink and fridge; seven fixes. P
 
 ## No sun shadows from under a roof (2026-12-29)
 Yan: "Fix the roof shadows for today's furniture too". On Medium and High the sun's shadow mesh (`WorldArt.BuildSunMesh`) sheared every standing sprite, furniture and inner walls inside buildings included. It now leaves out anything `RoofView.Roofed` (the building map the roofs are drawn from, so dirt-floored barns count too); outer walls and everything outdoors still cast. The mesh is rebuilt once the roofs are known on a map load.
-- Not changed: an outer wall's own shadow can still fall into the room beside it on Medium and High; Low (the baked shadows) already kept tiled and boarded rooms clear.
+- Outer walls' shadows falling into rooms: fixed in the next batch. Low (the baked shadows) already kept tiled and boarded rooms clear.
 - Checked: `SunMeshChecks` (new: furniture in the Medic's House casts nothing, a crate outside and the outer wall do) and `NetWorldChecks`. Full harness not run. Not run in Unity.
+
+## Outer walls' sun shadows kept out of rooms (2026-12-29)
+Yan: "Fix wall shadows too". `WorldArt.RoofMask` puts an unseen quad over every cell under a roof first in the sun-shadow mesh; the shader's stencil draws each pixel once, so no shadow (wall, tree, pole) lands indoors after it. No shader change; it needs the 2D renderer's depth/stencil buffer, which is on (`Settings/Renderer2D.asset`).
+- Checked: `SunMeshChecks` (every roofed cell round the Medic's House is masked, none outside), `NetWorldChecks`. Full harness not run. The stencil itself only runs in Unity: not seen yet.
