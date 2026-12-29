@@ -9864,3 +9864,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 0, style test** (pictures only): 138 pictures, 104 keep, 34 fix, 0 redo. `maps/renders/props/batch_00.png`.
 
 - **Props batch 1, street litter** (pictures only): 92 pictures, 80 keep, 12 fix, 0 redo. `maps/renders/props/batch_01.png`.
+
+- **Props batch 2, fences and barriers** (pictures only): 146 pictures, 114 keep, 32 fix, 0 redo. `maps/renders/props/batch_02.png`.

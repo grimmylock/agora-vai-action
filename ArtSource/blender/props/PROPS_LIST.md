@@ -30,12 +30,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | fence | 4628 / 17 | 64 | fence, fence_end, fence_torn, fence_v |  |
-| [ ] | block | 397 / 19 | 48 | block, block_c, block_v | Taken |
-| [ ] | barrierpole | 44 / 10 | 1 | barrierpole |  |
-| [ ] | pole | 213 / 17 | 1 | pole |  |
-| [ ] | pipe | 348 / 10 | 16 | pipe |  |
-| [ ] | pipepost | 132 / 10 | 16 | pipepost |  |
+| [x] | fence | 4628 / 17 | 64 | fence, fence_end, fence_torn, fence_v |  |
+| [x] | block | 397 / 19 | 48 | block, block_c, block_v | Taken |
+| [x] | barrierpole | 44 / 10 | 1 | barrierpole |  |
+| [x] | pole | 213 / 17 | 1 | pole |  |
+| [x] | pipe | 348 / 10 | 16 | pipe |  |
+| [x] | pipepost | 132 / 10 | 16 | pipepost |  |
 
 ## Batch 3. Wrecks
 

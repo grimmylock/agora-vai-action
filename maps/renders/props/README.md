@@ -2,9 +2,10 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
 
-**2 of 22 batches done: 230 pictures, 184 keep, 46 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**3 of 22 batches done: 376 pictures, 298 keep, 78 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
 | [0](batch_00.png) | Style test | 138 | 104 | 34 | 0 | two sheets: with and without the 3 px blots |
 | [1](batch_01.png) | Street litter | 92 | 80 | 12 | 0 |  |
+| [2](batch_02.png) | Fences and barriers | 146 | 114 | 32 | 0 |  |
