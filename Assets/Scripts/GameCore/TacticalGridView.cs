@@ -984,6 +984,7 @@ namespace GameCore
             bool up = u.IsAlive() || _fx.DeathPending(u);
             if (!up && group != null) group.sortingOrder -= 24;   // 2026-12-08 (Yan's screenshot: a dead mutant drew over the player standing on it): a corpse lies under the living, whatever its row
             ApplyUnitArt(marker, u, up, fallback);
+            if (up && LiveMutants.Settle(u, out float lsx, out float lsy, out float lst)) { marker.transform.position += new Vector3(lsx * TileWorldSize, -lsy * TileWorldSize, 0f); marker.transform.localRotation = Quaternion.Euler(0f, 0f, lst); }   // the new models: the foot on the ground stays there
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him
             if (held) marker.transform.rotation = Quaternion.Euler(0f, 0f, 80f);   // lying in the jaws, held between the teeth (not standing up over the head)   // Boss 3: pulled under the water in the tail's grip
             var aim = AimPoint(u, marker);

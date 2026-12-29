@@ -145,6 +145,7 @@ namespace GameCore
                 float len = Mathf.Sqrt(sx * sx + sy * sy), fs = Hound.Is(e) ? Hound.PaceOf(e) : BossFrame.SpeedOf(e), spd = fs > 0f ? fs : RtAi.Speed(e), rush = BossFrame.Is(e) ? Mathf.Max(RushTimeBoss, len / 14f) : e is HumanEnemy && Boss.Of(e) != null ? RushTimeBoss : RushTime;   // (a walking frame boss glides at its own pace; its rail saw is a dash of up to 14 tiles a second, never a snap)
                 if (Hound.Is(e)) { float keep = Mathf.Exp(-HoundEase * spd * dt); if (len * keep < 0.005f || !e.IsAlive()) { sx = 0f; sy = 0f; } else { sx *= keep; sy *= keep; } Slide[e] = (sx, sy); continue; }   // Yan, 2026-12-19: the hound "following horizontal and vertical lines": an eased glide always heading for where it is now rounds off the zigzag of its tile steps
                 float step = Mathf.Max(spd * 1.15f, len > 1.2f ? len / rush : 0f) * dt;   // a lunge rushes (game time: bullet time slows it too)
+                if (LiveMutants.CalmPace(e, sx, sy) is float calm && calm > 0f) step = calm * dt;   // 2026-12-29: the new Prowler and Gaunt stroll at a walk when nothing is up
                 if (len <= step || !e.IsAlive()) { sx = 0f; sy = 0f; } else { sx *= (len - step) / len; sy *= (len - step) / len; }
                 Slide[e] = (sx, sy);
             }

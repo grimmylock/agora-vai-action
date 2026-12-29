@@ -10051,3 +10051,15 @@ Yan: "This look is approved for a test: no filter, no outline. Do these small fi
 - A friend's machine does not know when a strike is for a hound, so there it turns to the nearest player.
 - `realtime-proto` was merged in first (nothing pushed there). Full harness on the merged code: ALL CHECKS PASSED (the new `LiveMutantChecks` among them).
 - Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.
+
+### The new Prowler and Gaunt keep their feet on the ground, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "At game speed the feet slide about 5x ... Make two clips each: a slow walk, and a real run for the chase ... choose the frame by distance moved, not by time ... It must look the same for a co-op friend ... Aim for under 0.05 tile and tell me the numbers."
+
+- **Pictures by distance.** `LiveMutants.Go` adds up the ground the body covers on this screen; the exported table says how many tiles a cycle covers in each of sixteen directions. Walk when calm, run when it hunts. The body is held to its picture for part of each step (`Slip`), and the picture leans the few degrees between its direction and the real one.
+- **Turning.** A run changes direction only while no foot is on the ground. Before that a change of direction swept a planted foot 0.28 tile (Prowler) to 0.66 (Gaunt).
+- **Calm pace (movement, only with the switch on, only these two):** they stroll at 0.84 tiles a second (a tile every five ticks) instead of darting a tile every two. Hunting speed, damage, hit times and hit shapes are today's.
+- **Measured by the game's own code (`LiveFeet` in the harness), worst planted foot:** hunting in a straight line, 32 directions: Prowler 0.031, Gaunt 0.030; on a friend's screen from the snapshots alone 0.031 and 0.032; calm walk 0.031 both. On curves more, since the body turns over the foot: radius 6 tiles 0.04 / 0.07, 3 tiles 0.08 / 0.13, 1.5 tiles 0.14 / 0.21.
+- The pictures are at 30 degrees with smooth edges until Yan picks (`maps/renders/mutants3d/cameras_and_edges.png`). Memory when on: 18 MB the Prowler, 61 MB the Gaunt (at 64 px a tile); hard edges at the player's pixels would take far less.
+- Study models from Yan were looked at only; nothing of them is in the repo.
+- Not run in Unity.

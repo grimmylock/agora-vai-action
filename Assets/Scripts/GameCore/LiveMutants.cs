@@ -1,6 +1,8 @@
 // 2026-12-29 (Yan: "put both in the game behind a Testing Ground switch, off by default"): the Pallid Prowler and the little Gaunt as pictures of their new models (ArtSource/mutants3d), in eight
-// directions, with today's attacks at today's times. View only: moves, damage, hit times and hit shapes are untouched. The pictures carry no light of their own and bring normal maps, so the 2D lights
+// directions, with today's attacks at today's times: damage, hit times and hit shapes are untouched. The pictures carry no light of their own and bring normal maps, so the 2D lights
 // (Unity2D/Light2DRig.cs) shade them. Dead, screaming or climbing out of the ground they still wear today's art. The host's switch rides the snapshot (Net.cs).
+// 2026-12-29 (Yan: "at game speed the feet slide about 5x"): a slow walk and a real run in sixteen directions. The picture is chosen by the ground covered, never by the clock: every machine works it out from how
+// the body moves on its own screen, so a friend sees the same steps. Each clip says how many tiles one cycle covers in each direction. While the switch is on the two of them also stroll slower when calm (CalmTicks).
 using System.Collections.Generic;
 using System.Globalization;
 using GameData;
@@ -16,7 +18,10 @@ namespace GameCore
         public const float Ground = 0.44f;
         /// <summary>One line of the table export_game.py writes: a picture's place on its sheet, and where the ground under the body is, in pixels from its lower left corner.</summary>
         public struct Pic { public string Clip; public int Dir, Index, Sheet, X, Y, W, H; public float Gx, Gy; }
-        sealed class Art { public readonly Dictionary<string, Sprite[]> Clips = new Dictionary<string, Sprite[]>(); }   // eight directions one after another, each with all its pictures
+        sealed class Art { public readonly Dictionary<string, Sprite[]> Clips = new Dictionary<string, Sprite[]>(); public Gait Walk, Run; }   // one direction after another, each with all its pictures
+        /// <summary>A gait: how many pictures, and the tiles one cycle covers in each of the sixteen directions (the camera shortens a step that goes up or down the screen), and in which pictures no foot is on the ground.</summary>
+        public sealed class Gait { public int Pictures; public float[] Tiles; public bool[] Air; public bool Flies; }
+        static Gait GaitOf(string name, bool runs) => Ready.TryGetValue(name, out var a) ? runs ? a.Run : a.Walk : null;
         static readonly string[] Names = { "Pallid Prowler", Gaunt.Name };
         static readonly Dictionary<string, Art> Ready = new Dictionary<string, Art>();
         static IEnumerator<int> _load; static bool _tried;
@@ -26,13 +31,14 @@ namespace GameCore
 
         public static string Key(string name) => name.ToLowerInvariant().Replace(' ', '_');
         /// <summary>Reads the table; tile = pixels a tile, sheets = how many files.</summary>
-        public static List<Pic> Parse(string text, out int tile, out int sheets)
+        public static List<Pic> Parse(string text, out int tile, out int sheets, Dictionary<string, Gait> gaits = null)
         {
             var list = new List<Pic>(); tile = sheets = 0; var c = CultureInfo.InvariantCulture;
             foreach (var raw in text.Split('\n'))
             {
                 var p = raw.Trim().Split(' '); if (p.Length < 3) continue;
                 if (p[0] == "tile") { tile = int.Parse(p[1], c); sheets = int.Parse(p[2], c); continue; }
+                if (p[0] == "cycle") { if (gaits != null) { var g = new Gait { Pictures = int.Parse(p[2], c), Tiles = new float[Directions] }; for (int i = 0; i < Directions; i++) g.Tiles[i] = float.Parse(p[3 + i], c); g.Air = new bool[g.Pictures]; for (int i = 0; i < g.Pictures; i++) if (p[3 + Directions][i] == '1') g.Air[i] = g.Flies = true; gaits[p[1]] = g; } continue; }
                 list.Add(new Pic { Clip = p[0], Dir = int.Parse(p[1], c), Index = int.Parse(p[2], c), Sheet = int.Parse(p[3], c), X = int.Parse(p[4], c), Y = int.Parse(p[5], c), W = int.Parse(p[6], c), H = int.Parse(p[7], c), Gx = float.Parse(p[8], c), Gy = float.Parse(p[9], c) });
             }
             return list;
@@ -50,7 +56,7 @@ namespace GameCore
             foreach (var name in Names)
             {
                 string at = "Sprites/Mutants/live/" + Key(name); var table = Resources.Load<TextAsset>(at); if (table == null) continue;
-                var pics = Parse(table.text, out int tile, out int sheets); var col = new Texture2D[sheets]; var nrm = new Texture2D[sheets]; bool whole = true;
+                var gaits = new Dictionary<string, Gait>(); var pics = Parse(table.text, out int tile, out int sheets, gaits); var col = new Texture2D[sheets]; var nrm = new Texture2D[sheets]; bool whole = true;
                 for (int s = 0; s < sheets && whole; s++)
                 {
                     whole = Read(at + "_" + s, false, out col[s]); yield return 0;
@@ -59,11 +65,11 @@ namespace GameCore
                 if (!whole) continue;
                 float scale = name == Gaunt.Name ? Gaunt.ArtScale : 1f; var art = new Art(); var count = new Dictionary<string, int>();   // (the view draws a Gaunt at ArtScale: undone here, these pictures are already at their size)
                 foreach (var q in pics) count[q.Clip] = Mathf.Max(count.TryGetValue(q.Clip, out int had) ? had : 0, q.Index + 1);
-                foreach (var kv in count) art.Clips[kv.Key] = new Sprite[8 * kv.Value];
+                foreach (var kv in count) art.Clips[kv.Key] = new Sprite[Turns(kv.Key) * kv.Value];
                 foreach (var q in pics)
                     art.Clips[q.Clip][q.Dir * count[q.Clip] + q.Index] = Sprite.Create(col[q.Sheet], new Rect(q.X, q.Y, q.W, q.H), new Vector2(q.Gx / q.W, (q.Gy + Ground * tile) / q.H), tile * scale, 0, SpriteMeshType.FullRect, Vector4.zero, false,
                         new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = nrm[q.Sheet] } });
-                Ready[name] = art; yield return 0;
+                gaits.TryGetValue("walk", out art.Walk); gaits.TryGetValue("run", out art.Run); Ready[name] = art; yield return 0;
             }
         }
         static bool Read(string file, bool linear, out Texture2D tex)
@@ -73,26 +79,47 @@ namespace GameCore
             tex.LoadImage(a.bytes); tex.filterMode = FilterMode.Bilinear; tex.wrapMode = TextureWrapMode.Clamp; tex.Apply(false, true); return true;
         }
 
-        // ---- which way it faces: along its walk, and toward its target when it strikes or stands in a fight ----
-        struct Face { public float X, Y; public int Dir; public bool Set; }
+        // ---- how it goes: worked out from where its body is drawn, frame by frame ----
+        public const int Directions = 16;
+        /// <summary>How many directions a clip has: sixteen to walk, run and stand in, eight to strike in.</summary>
+        public static int Turns(string clip) => clip == "walk" || clip == "run" || clip == "stand" ? Directions : 8;
+        /// <summary>The most a planted foot may slip while one picture is up, in tiles. A picture that covers more ground holds the body back to it for the rest (Shift), so the foot stays and the body goes in small steps.</summary>
+        public const float Slip = 0.032f;
+        struct Face { public float X, Y, Vx, Vy, Cycle, Shift, Tilt, Lean, MovedAt; public int Dir; public bool Set, Drawn; }
         static readonly Dictionary<Mutant, Face> Facing = new Dictionary<Mutant, Face>();
-        /// <summary>0 right, 1 up and right, 2 up (away), 3, 4 left, 5, 6 down (toward you), 7: the nearest to a direction on the map (y down). It keeps `was` until the direction is well past the border, so it does not flicker between two.</summary>
-        public static int DirOf(float dx, float dy, int was)
+        /// <summary>The nearest of `turns` directions to one on the map (y down): 0 right, then counter-clockwise, a quarter of them is up (away). It keeps `was` until the direction is well past the border, so it does not flicker between two.</summary>
+        public static int DirOf(float dx, float dy, int was, int turns = Directions)
         {
-            float a = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg; if (was >= 0 && Mathf.Abs(Mathf.DeltaAngle(a, was * 45f)) < 30f) return was;
-            return ((Mathf.RoundToInt(a / 45f) % 8) + 8) % 8;
+            float a = Mathf.Atan2(-dy, dx) * Mathf.Rad2Deg, one = 360f / turns; if (was >= 0 && Mathf.Abs(Mathf.DeltaAngle(a, was * one)) < one * 0.62f) return was;
+            return ((Mathf.RoundToInt(a / one) % turns) + turns) % turns;
         }
-        static int DirNow(Mutant m, bool strike)
+        /// <summary>One frame of it: turns it, and moves its gait on by the ground its body has covered since the last. Called once a frame by the view; a second call the same frame changes nothing.</summary>
+        static Face Go(Mutant m, string name, bool strike, float now, out bool moving)
         {
-            var (x, y) = Rt.Centre(m); bool known = Facing.TryGetValue(m, out var f) && f.Set; float dx = x - f.X, dy = y - f.Y;
-            if (!known) { f = new Face { X = x, Y = y, Dir = UnitSprites.Flipped(m) ? 4 : 0, Set = true }; }
-            if (strike || m.IsAggroed && !Rt.Sliding(m))
+            var (x, y) = Rt.Centre(m); if (!Facing.TryGetValue(m, out var f) || !f.Set) f = new Face { X = x, Y = y, Dir = UnitSprites.Flipped(m) ? Directions / 2 : 0, Set = true, MovedAt = -1f };
+            float dx = x - f.X, dy = y - f.Y, d = Mathf.Sqrt(dx * dx + dy * dy); f.X = x; f.Y = y; f.Shift = 0f; f.Tilt = 0f;
+            if (d > 0.8f) { f.Vx = f.Vy = 0f; f.MovedAt = -1f; }                                   // a teleport is no step
+            else if (d > 1e-5f)
             {
-                if (Prey(m, x, y, out float px, out float py)) f.Dir = DirOf(px - x, py - y, f.Dir);
-                f.X = x; f.Y = y;
+                float v = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy); bool straight = v > 0.5f && (f.Vx * dx + f.Vy * dy) / (v * d) > 0.95f;          // a friend gets rounded positions: going straight they are evened out over more ground, or the feet tremble
+                float keep = Mathf.Exp(-d / (straight ? 0.5f : 0.10f)); f.Vx = f.Vx * keep + dx / d * (1f - keep); f.Vy = f.Vy * keep + dy / d * (1f - keep); bool going = f.MovedAt >= 0f && now - f.MovedAt < 0.12f; f.MovedAt = now;
+                float a = Mathf.Atan2(-f.Vy, f.Vx) * Mathf.Rad2Deg; var g = GaitOf(name, m.IsAggroed);
+                // running it turns in the air, as an animal does: with a foot down it keeps its line (unless it must go somewhere else altogether), or that foot would be swept over the ground
+                bool planted = going && g != null && g.Flies && !g.Air[Mathf.Min((int)(f.Cycle * g.Pictures), g.Pictures - 1)] && Mathf.Abs(Mathf.DeltaAngle(f.Dir * 360f / Directions + f.Lean, a)) < 45f;
+                if (!strike && !planted) { f.Dir = DirOf(f.Vx, f.Vy, f.Dir); f.Lean = Mathf.Clamp(Mathf.DeltaAngle(f.Dir * 360f / Directions, a), -15f, 15f); }   // Lean: the few degrees between this picture's direction and its own
+                if (g != null) f.Cycle = Mathf.Repeat(f.Cycle + d / g.Tiles[f.Dir], 1f);
             }
-            else if (known && dx * dx + dy * dy > 0.0036f) { f.Dir = DirOf(dx, dy, f.Dir); f.X = x; f.Y = y; }   // 0.06 of a tile walked: enough to tell the direction
-            Facing[m] = f; return f.Dir;
+            moving = !strike && f.MovedAt >= 0f && now - f.MovedAt < 0.12f;
+            if (!moving && (strike || m.IsAggroed) && Prey(m, x, y, out float px, out float py)) f.Dir = DirOf(px - x, py - y, f.Dir);
+            return f;
+        }
+        /// <summary>With the switch on, how many ticks of the clock (4.2 a second) a calm one takes to walk a tile: five make a slow walk (0.84 tiles a second; everybody else takes two).</summary>
+        public static int CalmTicks(Mutant m) => On && m != null && !(m is HumanEnemy) && !m.IsAggroed && (m.Db?.Name == Names[0] || m.Db?.Name == Names[1]) ? 5 : 2;
+        /// <summary>And how fast its body then goes over to the next tile (sx, sy still to go), so that it arrives just as the next step comes; 0 = as everybody.</summary>
+        public static float CalmPace(ICombatant u, float sx, float sy)
+        {
+            float far = Mathf.Max(Mathf.Abs(sx), Mathf.Abs(sy)); if (!On || far <= 0f || far > 1.6f || !(u is Mutant m) || CalmTicks(m) == 2) return 0f;
+            return 0.84f * (Net.Client ? 1.15f : 1.02f) * Mathf.Sqrt(sx * sx + sy * sy) / far;
         }
         /// <summary>Whom it faces: the one its strike is for, else the nearest player still standing (the same on a friend's machine).</summary>
         static bool Prey(Mutant m, float x, float y, out float px, out float py)
@@ -115,16 +142,28 @@ namespace GameCore
             if (Gaunt.Is(m) && Gaunt.Pose(m) != null) return false;
             if (MutantAttack.ClipOf(m, out string kind, out float start) && MutantAttack.Anim(name, kind) is AttackAnim a && kind != "claw")
             {
-                float ms = (now - start) * 1000f; clip = kind; dir = DirNow(m, true);
+                float ms = (now - start) * 1000f; clip = kind; Facing[m] = Go(m, name, true, now, out _); dir = ((Facing[m].Dir + 1) / 2) % 8;
                 index = a is ElderClips.ComboAnim ca ? ElderClips.CellAt(ca.Clip, ms) : MutantAttack.FrameIndexAt(a.Ms, ms); return true;
             }
-            dir = DirNow(m, false); index = MutantWalk.Picture(m, now, MutantWalk.PictureSeconds(m, true), UnitSprites.WalkFrames); clip = index < 0 ? "stand" : "walk"; index = Mathf.Max(0, index); return true;
+            var f = Go(m, name, false, now, out bool moving); dir = f.Dir; clip = "stand"; string gait = m.IsAggroed ? "run" : "walk";
+            if (moving && GaitOf(name, m.IsAggroed) is Gait g)
+            {
+                clip = gait; float at = f.Cycle * g.Pictures, step = g.Tiles[dir] / g.Pictures; index = Mathf.Min((int)at, g.Pictures - 1);
+                f.Shift = Mathf.Max(0f, 1f - Slip / step) * (at - index - 0.5f) * step; f.Tilt = f.Lean;
+            }
+            Facing[m] = f; return true;
+        }
+        /// <summary>How far to draw it from where it stands (tiles, y down) and how far to lean the picture (degrees, counter-clockwise), so that the foot on the ground stays there.</summary>
+        public static bool Settle(ICombatant u, out float x, out float y, out float tilt)
+        {
+            x = y = tilt = 0f; if (!On || !(u is Mutant m) || !Facing.TryGetValue(m, out var f) || f.Shift == 0f && f.Tilt == 0f) return false;
+            float v = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy); if (v < 1e-4f) return false; x = -f.Shift * f.Vx / v; y = -f.Shift * f.Vy / v; tilt = f.Tilt; return true;
         }
         /// <summary>The picture itself, or null (today's art).</summary>
         public static Sprite Frame(Mutant m, string name, float now)
         {
             if (!On || name == null || !Ready.TryGetValue(name, out var art) || !Pick(m, name, now, out string clip, out int dir, out int i) || !art.Clips.TryGetValue(clip, out var s)) return null;
-            return s[dir * (s.Length / 8) + i];
+            return s[dir * (s.Length / Turns(clip)) + i];
         }
 
         /// <summary>While it is drawn this way: how much wider than a man's its ground shadow is (long from the side, short from the front), measured before the view scales the marker; 0 = not drawn this way.</summary>
@@ -132,7 +171,7 @@ namespace GameCore
         {
             if (!On || !(u is Mutant m) || m is HumanEnemy || !m.IsAlive()) return 0f; string n = m.Db?.Name ?? m.Name;
             if (n == null || !Ready.ContainsKey(n) || !Facing.TryGetValue(m, out var f) || Gaunt.Is(m) && Gaunt.Pose(m) != null) return 0f;
-            bool end = f.Dir == 2 || f.Dir == 6; return n == Gaunt.Name ? (end ? 1.8f : 2.4f) / Gaunt.ArtScale : end ? 1f : 1.8f;
+            bool end = f.Dir % 8 >= 3 && f.Dir % 8 <= 5; return n == Gaunt.Name ? (end ? 1.8f : 2.4f) / Gaunt.ArtScale : end ? 1f : 1.8f;
         }
     }
 }

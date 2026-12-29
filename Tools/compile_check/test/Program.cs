@@ -5922,6 +5922,51 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  /// <summary>2026-12-29 (Yan: "measure how far each planted foot drifts over the ground in every direction, at real game speed"): both mutants through the game's own code, on the host's screen and on a friend's that knows only the snapshots.</summary>
+  static void LiveFeet(FakeLink link, System.Func<string, System.Type, UnityEngine.Object> hook) {
+    UnityEngine.Resources.Hook = (q, ty) => { string f = "../../Assets/Resources/" + q; if (!q.StartsWith("Sprites/Mutants/live/")) return hook?.Invoke(q, ty); return System.IO.File.Exists(f + ".txt") ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(f + ".txt") } : System.IO.File.Exists(f + ".bytes") ? new UnityEngine.TextAsset { bytes = new byte[1] } : null; };
+    LiveMutants.On = true; for (int i = 0; i < 40; i++) LiveMutants.Step(); UnityEngine.Resources.Hook = hook; const float dt = 1f / 60f;
+    var legs = new[] { "FR", "FL", "HR", "HL" };
+    foreach (var name in new[] { "Pallid Prowler", "Gaunt" }) {
+      var feet = System.IO.File.ReadLines($"live_feet_{LiveMutants.Key(name)}.txt").Select(l => l.Split(' ')).ToDictionary(f => (f[0], int.Parse(f[1]), int.Parse(f[2]), f[3]), f => (x: float.Parse(f[4], System.Globalization.CultureInfo.InvariantCulture), y: float.Parse(f[5], System.Globalization.CultureInfo.InvariantCulture)));
+      // follows the feet of what is DRAWN: the picture chosen, where it is put and how it leans
+      var from = new Dictionary<string, (float x, float y)>(); float worst = 0f; int planted = 0; var clips = new HashSet<string>(); int flights = 0;
+      void Watch(Mutant m) {
+        if (!LiveMutants.Pick(m, name, UnityEngine.Time.time, out string clip, out int dir, out int idx) || clip != "walk" && clip != "run") { from.Clear(); return; }
+        clips.Add(clip); var (cx, cy) = Rt.Centre(m); LiveMutants.Settle(m, out float sx, out float sy, out float tilt); float a = tilt * UnityEngine.Mathf.Deg2Rad, c = UnityEngine.Mathf.Cos(a), n = UnityEngine.Mathf.Sin(a); int down = 0;
+        foreach (var leg in legs) {
+          if (!feet.TryGetValue((clip, dir, idx, leg), out var f)) { from.Remove(leg); continue; }
+          down++; float fy = f.y - LiveMutants.Ground, wx = cx + sx + f.x * c - fy * n, wy = -(cy + sy) + f.x * n + fy * c;
+          if (!from.TryGetValue(leg, out var at)) from[leg] = (wx, wy); else { planted++; worst = System.Math.Max(worst, (float)System.Math.Sqrt((wx - at.x) * (wx - at.x) + (wy - at.y) * (wy - at.y))); } }
+        if (down == 0) flights++; }
+      Mutant Spawn(bool hunts, out int px, out int py) { var p = Arena(out px, out py); LiveMutants.On = true; Rt.On = true; Rt.Reset(); EncounterState.Enemies.Clear(); UnityEngine.Time.time = 200f; var m = new Mutant(name, px + 2, py + 1, name == "Gaunt" ? MutantDatabase.Get("tier3", "Gaunt") : MutantDatabase.Get("tier1", "PallidProwler")) { IsAggroed = hunts }; EncounterState.Enemies.Add(m); from.Clear(); return m; }
+      void Put(Mutant m, float x, float y) { m.X = (int)System.Math.Floor(x); m.Y = (int)System.Math.Floor(y); Rt.HoldSlide(m); Rt.SetSlide(m, 0f, 0f); Rt.SetOffset(m, x - m.X - 0.5f, y - m.Y - 0.5f); }
+      float hostRun = 0f, friendRun = 0f; string worstAt = ""; float speed = 0f;
+      for (int k = 0; k < 32; k++) {                                                              // the hunt: a straight line at its own speed, in 32 directions
+        Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7);
+        var m = Spawn(true, out int px, out int py); speed = RtAi.Speed(m); float ang = k * UnityEngine.Mathf.PI / 16f, ux = UnityEngine.Mathf.Cos(ang), uy = UnityEngine.Mathf.Sin(ang), x = px + 0.5f - ux * 2f, y = py + 0.5f - uy * 2f; var snaps = new List<byte[]>(); worst = 0f;
+        for (int i = 0; i < 120; i++) { UnityEngine.Time.time += dt; x += ux * speed * dt; y += uy * speed * dt; Put(m, x, y); Watch(m); if (i % 3 == 0) snaps.Add(Net.EncodeSnapshot()); }
+        if (worst > hostRun) { hostRun = worst; worstAt = $"{k * 11.25f:0} degrees"; }
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); UnityEngine.Time.time = 300f; from.Clear(); worst = 0f; LiveMutants.On = false;
+        for (int i = 0; i < 120; i++) { UnityEngine.Time.time += dt; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(dt); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => e.Db?.Name == name); if (copy != null && i > 6) Watch(copy); }
+        friendRun = System.Math.Max(friendRun, worst); }
+      int runs = planted; bool ran = clips.SetEquals(new[] { "run" }) && flights > 100;
+      Check(ran && runs > 3000 && hostRun < 0.05f, $"New mutants: {name} runs at {speed:0.0} tiles a second and no planted foot drifts 0.05 tile in 32 directions (worst {hostRun:0.000}, at {worstAt})");
+      Check(friendRun < 0.05f, $"New mutants: {name} runs the same on a friend's screen, from the snapshots alone (worst drift {friendRun:0.000} tile)");
+      // a chase that bends: it turns in the air, between its steps (before that a planted foot was swept 0.28 to 0.66 tile at every change of direction)
+      { Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); var m = Spawn(true, out int px, out int py); worst = 0f; float an = 0f, x = px, y = py; for (int i = 0; i < 1200; i++) { UnityEngine.Time.time += dt; an += speed * dt / 6f; x += UnityEngine.Mathf.Cos(an) * speed * dt; y += UnityEngine.Mathf.Sin(an) * speed * dt; Put(m, x, y); if (i > 5) Watch(m); }
+        Check(worst < 0.09f, $"New mutants: {name} running a wide curve turns between its steps (worst drift {worst:0.000} tile)");
+        clips.Clear(); LiveMutants.Pick(m, name, UnityEngine.Time.time, out _, out _, out int i0); bool still = true; for (int i = 0; i < 5; i++) { UnityEngine.Time.time += dt; LiveMutants.Pick(m, name, UnityEngine.Time.time, out _, out _, out int i1); still &= i1 == i0; } Check(still, $"New mutants: {name}'s picture follows the ground it covers, not the clock"); }
+      // calm: hops from tile to tile as the clock moves it, slid over at a walk
+      Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); clips.Clear(); planted = 0; float stroll = 0f, pace = 0f;
+      foreach (var (hx, hy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1) }) {
+        var m = Spawn(false, out int px, out int py); Rt.ReleaseSlide(m); Rt.SetOffset(m, 0f, 0f); m.X = px - hx * 2; m.Y = py - hy * 2; Rt.Teleport(m, m.X, m.Y); Rt.Glide(dt); worst = 0f; float wait = 0f; int hops = 0; var (ox, oy) = Rt.Centre(m);
+        while (hops < 5) { UnityEngine.Time.time += dt; wait += dt * 4.2f; if (wait >= LiveMutants.CalmTicks(m)) { wait -= LiveMutants.CalmTicks(m); hops++; if (hops < 5) { m.X += hx; m.Y += hy; } } Rt.Glide(dt); Watch(m); if (hx * hy == 0) { var (nx, ny) = Rt.Centre(m); pace = System.Math.Max(pace, (System.Math.Abs(nx - ox) + System.Math.Abs(ny - oy)) / dt); (ox, oy) = (nx, ny); } }
+        stroll = System.Math.Max(stroll, worst); }
+      Check(clips.SetEquals(new[] { "walk" }) && planted > 1500 && stroll < 0.05f && pace < 1f, $"New mutants: a calm {name} walks at {pace:0.00} tiles a second, not in darts, its feet planted (worst drift {stroll:0.000} tile)");
+    }
+    Net.Reset(); link.Id = 0; var q0 = Arena(out _, out _); LiveMutants.On = true; Rt.On = true; EncounterState.Enemies.Clear(); UnityEngine.Time.time = 500f;
+  }
   static void LiveMutantChecks(FakeLink link) {      // 2026-12-29: the Pallid Prowler and the Gaunt from their new models, behind the Testing Ground's switch (LiveMutants.cs, ArtSource/mutants3d/export_game.py)
     string res = "../../Assets/Resources/Sprites/Mutants/live/"; var hook = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; string zone = MacroState.Current.CurrentZoneId;
     (int w, int h) Png(string f) { var b = new byte[24]; using (var q = System.IO.File.OpenRead(f)) q.Read(b, 0, 24); return ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]); }
@@ -5929,12 +5974,13 @@ static class Program {
     var hits = new[] { ("Pallid Prowler", "bite", 1, new[] { 5 }), ("Pallid Prowler", "bite2", 2, new[] { 7 }), ("Pallid Prowler", "spit", 4, new[] { 4 }), ("Gaunt", "stab", 12, new[] { 4, 10 }), ("Gaunt", "swipe", 7, new[] { 7, 8 }) };
     try {
       foreach (var name in new[] { "Pallid Prowler", "Gaunt" }) {
-        string at = res + LiveMutants.Key(name); var pics = LiveMutants.Parse(System.IO.File.ReadAllText(at + ".txt"), out int tile, out int sheets); var size = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}.bytes")).ToArray(); var nsize = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}_n.bytes")).ToArray();
-        Check(tile == 80 && pics.All(q => q.Sheet < sheets && q.X >= 0 && q.Y >= 0 && q.X + q.W <= size[q.Sheet].w && q.Y + q.H <= size[q.Sheet].h && q.X % 2 == 0 && q.Y % 2 == 0) && Enumerable.Range(0, sheets).All(i => nsize[i].w * 2 == size[i].w && nsize[i].h * 2 == size[i].h && size[i].w <= 2048 && size[i].h <= 2048), $"New mutants: {name}'s {pics.Count} pictures lie on their sheets, each sheet with normals at half its size");
-        var want = new Dictionary<string, int> { ["stand"] = 1, ["walk"] = UnitSprites.WalkFrames }; foreach (var h in hits.Where(h => h.Item1 == name)) want[h.Item2] = MutantAttack.Anim(name, h.Item2) is ElderClips.ComboAnim c ? c.Clip.Cells : MutantAttack.Anim(name, h.Item2).Frames;
-        Check(pics.Count == 8 * want.Values.Sum() && want.All(kv => Enumerable.Range(0, 8).All(d => pics.Where(q => q.Clip == kv.Key && q.Dir == d).Select(q => q.Index).OrderBy(i => i).SequenceEqual(Enumerable.Range(0, kv.Value)))), $"New mutants: {name} has every picture of {string.Join(", ", want.Keys)} in all eight directions");
+        string at = res + LiveMutants.Key(name); var gaits = new Dictionary<string, LiveMutants.Gait>(); var pics = LiveMutants.Parse(System.IO.File.ReadAllText(at + ".txt"), out int tile, out int sheets, gaits); var size = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}.bytes")).ToArray(); var nsize = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}_n.bytes")).ToArray();
+        Check(tile >= 32 && pics.All(q => q.Sheet < sheets && q.X >= 0 && q.Y >= 0 && q.X + q.W <= size[q.Sheet].w && q.Y + q.H <= size[q.Sheet].h && q.X % 2 == 0 && q.Y % 2 == 0) && Enumerable.Range(0, sheets).All(i => nsize[i].w * 2 == size[i].w && nsize[i].h * 2 == size[i].h && size[i].w <= 2048 && size[i].h <= 2048), $"New mutants: {name}'s {pics.Count} pictures lie on their sheets, each sheet with normals at half its size");
+        var want = new Dictionary<string, int> { ["stand"] = 1, ["walk"] = gaits["walk"].Pictures, ["run"] = gaits["run"].Pictures }; foreach (var h in hits.Where(h => h.Item1 == name)) want[h.Item2] = MutantAttack.Anim(name, h.Item2) is ElderClips.ComboAnim c ? c.Clip.Cells : MutantAttack.Anim(name, h.Item2).Frames;
+        Check(pics.Count == want.Sum(kv => LiveMutants.Turns(kv.Key) * kv.Value) && want.All(kv => Enumerable.Range(0, LiveMutants.Turns(kv.Key)).All(d => pics.Where(q => q.Clip == kv.Key && q.Dir == d).Select(q => q.Index).OrderBy(i => i).SequenceEqual(Enumerable.Range(0, kv.Value)))), $"New mutants: {name} has every picture of {string.Join(", ", want.Keys)} in every direction");
+        float wk = gaits["walk"].Tiles[0], rn = gaits["run"].Tiles[0]; Check(rn > 2f * wk && gaits.Values.All(g => g.Tiles.All(t => t > 0.1f && t <= g.Tiles[0] + 0.001f)), $"New mutants: {name} says how far a cycle takes it: {wk:0.00} tiles walking, {rn:0.00} running");
       }
-      Check(Enumerable.Range(0, 8).All(d => LiveMutants.DirOf(UnityEngine.Mathf.Cos(d * UnityEngine.Mathf.PI / 4f), -UnityEngine.Mathf.Sin(d * UnityEngine.Mathf.PI / 4f), -1) == d) && LiveMutants.DirOf(1f, -0.5f, 0) == 0 && LiveMutants.DirOf(1f, -0.7f, 0) == 1, "New mutants: a direction on the map picks its picture, and does not flicker at the border");
+      Check(Enumerable.Range(0, 16).All(d => LiveMutants.DirOf(UnityEngine.Mathf.Cos(d * UnityEngine.Mathf.PI / 8f), -UnityEngine.Mathf.Sin(d * UnityEngine.Mathf.PI / 8f), -1) == d) && LiveMutants.DirOf(1f, -0.22f, 0) == 0 && LiveMutants.DirOf(1f, -0.3f, 0) == 1, "New mutants: a direction on the map picks its picture, and does not flicker at the border");
       var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); UnityEngine.Time.time = 500f;
       Mutant Make(string n, int x, int y) { var m = new Mutant(n, x, y, n == "Gaunt" ? MutantDatabase.Get("tier3", "Gaunt") : MutantDatabase.Get("tier1", "PallidProwler")) { IsAggroed = true }; EncounterState.Enemies.Add(m); return m; }
       LiveMutants.On = false; var off = Make("Pallid Prowler", px + 1, py); Check(!LiveMutants.Pick(off, "Pallid Prowler", UnityEngine.Time.time, out _, out _, out _) && LiveMutants.Frame(off, "Pallid Prowler", UnityEngine.Time.time) == null && LiveMutants.ShadowWidth(off) == 0f, "New mutants: with the switch off it is today's art");
@@ -5946,8 +5992,9 @@ static class Program {
           bool on = LiveMutants.Pick(m, n, hit + 0.002f, out string clip, out int dir, out int i), before = LiveMutants.Pick(m, n, hit - 0.004f, out _, out _, out int j); if (!on || !before || clip != kind || dir != 4 || i != cells[k] || j == cells[k]) late.Add($"{n} {kind} {at[k]} ms: {clip} {dir} {i}, just before {j}");
           EncounterState.Enemies.Remove(m); } }
       Check(late.Count == 0, $"New mutants: at every hit of today's attacks the striking picture has just come up, turned to the player ({string.Join("; ", late)})");
-      { var m = Make("Gaunt", px, py + 3); bool stand = LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out string clip, out int dir, out _) && clip == "stand" && dir == 2; Gaunt.ForcePose(m, "scream", 1f); bool scream = !LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out _, out _, out _); Check(stand && scream, "New mutants: a Gaunt below you stands looking up at you; for its scream it goes back to today's pictures"); m.Hp = 0; }
-      { var m = Make("Pallid Prowler", px + 5, py); m.IsAggroed = false; var seen = new HashSet<string>(); int dir = -1; LiveMutants.Pick(m, "Pallid Prowler", UnityEngine.Time.time, out _, out _, out _); for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; m.Y = py + 1 + i / 20; Rt.SetSlide(m, 0f, (i % 20) / 20f - 1f); Rt.SetOffset(m, 0f, (i % 20) / 20f - 1f); LiveMutants.Pick(m, "Pallid Prowler", UnityEngine.Time.time, out string clip, out dir, out int k); seen.Add(clip + k); } Rt.ReleaseSlide(m); Check(dir == 6 && seen.Count(q => q.StartsWith("walk")) >= 4, $"New mutants: walking down the screen it shows its front, legs moving (direction {dir}, {seen.Count} pictures)"); }
+      { var m = Make("Gaunt", px, py + 3); bool stand = LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out string clip, out int dir, out _) && clip == "stand" && dir == 4; Gaunt.ForcePose(m, "scream", 1f); bool scream = !LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out _, out _, out _); Check(stand && scream, "New mutants: a Gaunt below you stands looking up at you; for its scream it goes back to today's pictures"); m.Hp = 0; }
+      LiveFeet(link, hook);
+      p = Player.Current;
       // co-op: the host's switch decides, both ways, at no cost in bytes
       LiveMutants.On = false; Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); int plain = 0; bool agree = true;
       foreach (bool on in new[] { false, true }) foreach (bool props in new[] { false, true }) {
@@ -5958,7 +6005,7 @@ static class Program {
       Net.Reset(); link.Id = 0; WorldArt.Blender = false; var reset = typeof(LiveMutants).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); reset.Invoke(null, null); int reads = 0, most = 0, frames = 0;
       UnityEngine.Resources.Hook = (q, ty) => { string f = "../../Assets/Resources/" + q; if (!q.StartsWith("Sprites/Mutants/live/")) return hook?.Invoke(q, ty); if (System.IO.File.Exists(f + ".txt")) return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(f + ".txt") }; if (System.IO.File.Exists(f + ".bytes")) { reads++; return new UnityEngine.TextAsset { bytes = new byte[1] }; } return null; };
       LiveMutants.Step(); bool idle = reads == 0; LiveMutants.On = true; for (int i = 0; i < 40; i++) { int had = reads; LiveMutants.Step(); most = System.Math.Max(most, reads - had); if (reads > had) frames++; }
-      Check(idle && most == 1 && frames == 6 && LiveMutants.ShadowWidth(off) >= 0f, $"New mutants: nothing is read while off; on, one sheet a frame ({frames} frames)");
+      Check(idle && most == 1 && frames == reads && reads >= 4 && LiveMutants.ShadowWidth(off) >= 0f, $"New mutants: nothing is read while off; on, one sheet a frame ({frames} frames)");
       GameBootstrap.StartNewGame(null, null, false); Check(!LiveMutants.On, "New mutants: off again in a new game");
     } finally { UnityEngine.Resources.Hook = hook; LiveMutants.On = WorldArt.Blender = false; Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
   }

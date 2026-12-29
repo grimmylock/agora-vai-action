@@ -14,6 +14,10 @@ def raster(p, f, w, h):
     for i in np.flatnonzero((np.abs(ar) > 1e-6) & (hi > lo).all(1)):
         (x0, y0), (x1, y1) = lo[i], hi[i]; a, b, c = t[i]; yy, xx = np.ogrid[y0:y1, x0:x1]; xx = xx + .5; yy = yy + .5; u = ((b[0] - xx) * (c[1] - yy) - (c[0] - xx) * (b[1] - yy)) / ar[i]; v = ((c[0] - xx) * (a[1] - yy) - (a[0] - xx) * (c[1] - yy)) / ar[i]; q = 1 - u - v; d = u * a[2] + v * b[2] + q * c[2]; ok = (u >= 0) & (v >= 0) & (q >= 0) & (d < z[y0:y1, x0:x1]); z[y0:y1, x0:x1][ok] = d[ok]; T[y0:y1, x0:x1][ok] = i; B[y0:y1, x0:x1][ok] = np.stack([u, v, q], -1)[ok]
     return T, B, z
+def heading(deg, el):
+    """To walk toward `deg` on the screen (0 right, 90 up) over ground that is drawn from straight above: how far he must be turned, seen from a camera `el` degrees up, for his feet to travel along that line, and how
+    much of a step's length is left on the screen (the camera shortens what goes away from it). -> (yaw, el), share."""
+    d, e = math.radians(deg), math.sin(math.radians(el)); return (math.degrees(math.atan2(math.sin(d) / e, math.cos(d))), el), 1 / math.sqrt(math.cos(d) ** 2 + (math.sin(d) / e) ** 2)
 def shot(m, v, view, light, tile=TILE):
     """view: a name in VIEWS, or (yaw, camera height) in degrees. light None: for the game, his plain colours and, as a second picture, which way the skin faces (red right, green up, blue toward us)."""
     yaw, el = map(math.radians, VIEWS.get(view, view) if isinstance(view, str) else view); c, s = math.cos(yaw), math.sin(yaw); k = tile / 32 * SS; W, H, FOOT = m.get('canvas', (136, 92, 20)); w, h = (int(q * tile / TILE) * SS for q in (W, H)); X = v[:, 0] * c - v[:, 1] * s; Y = v[:, 0] * s + v[:, 1] * c; e = np.stack([X, v[:, 2] * math.cos(el) + Y * math.sin(el), v[:, 2] * math.sin(el) - Y * math.cos(el)], 1)                                            # right, up, toward us
@@ -40,9 +44,9 @@ def shot(m, v, view, light, tile=TILE):
     a = im[..., 3:]; return Image.fromarray(np.concatenate([srgb(im[..., :3] / np.maximum(a, 1e-6)), a * 255], -1).round().astype(np.uint8), 'RGBA')
 def frame(dog, i, still=False):
     m = dict(dog.z); v = dog.pose(i, still); j = lambda q: dog.pose(i, still, q, np.full(len(q), 'head'), np.zeros(len(q), bool)); m['eye_at'] = j(m['eyes']); c, s = math.cos(dog.yaw), math.sin(dog.yaw); m['eye_look'] = [np.array((.75 * c + y * s, -.75 * s + y * c, .1)) for y in (1, -1)]; m['canvas'] = dog.canvas; m['spill'] = dog.spill; return m, v
-def creature(who, path): import importlib; m = importlib.import_module(who); return m.Body(path), m.FR
+def creature(who, path): import importlib; return importlib.import_module(who).Body(path)
 def strip(a):
-    path, out, view, light, who = a; dog, FR = creature(who, path); W, H, _ = dog.canvas; s = Image.new('RGBA', (W * FR, H)); [s.paste(shot(*frame(dog, i), view, light), (i * W, 0)) for i in range(FR)]; s.save(f'{out}/{view}_{light}.png'); return view + ' ' + light
+    path, out, view, light, who = a; dog = creature(who, path); FR = dog.gait.n; W, H, _ = dog.canvas; s = Image.new('RGBA', (W * FR, H)); [s.paste(shot(*frame(dog, i), view, light), (i * W, 0)) for i in range(FR)]; s.save(f'{out}/{view}_{light}.png'); return view + ' ' + light
 if __name__ == '__main__':
     from multiprocessing import Pool
     os.makedirs(sys.argv[3], exist_ok=True)
