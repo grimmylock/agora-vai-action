@@ -201,15 +201,15 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | labbench | 27 / 4 | 2 | labbench |  |
-| [ ] | labtable | 79 / 7 | 2 | labtable |  |
-| [ ] | labswitch | 20 / 18 | 1 | labswitch |  |
-| [ ] | microscope | 15 / 4 | 2 | microscope |  |
-| [ ] | centrifuge | 6 / 4 | 2 | centrifuge |  |
-| [ ] | terminal | 32 / 5 | 3 | terminal |  |
-| [ ] | console | 90 / 16 | 4 | console, console_fn |  |
-| [ ] | fridge_lab | 74 / 7 | 2 | fridge_lab |  |
-| [ ] | vatsmall | 28 / 4 | 2 | vatsmall |  |
+| [x] | labbench | 27 / 4 | 2 | labbench |  |
+| [x] | labtable | 79 / 7 | 2 | labtable |  |
+| [x] | labswitch | 20 / 18 | 1 | labswitch |  |
+| [x] | microscope | 15 / 4 | 2 | microscope |  |
+| [x] | centrifuge | 6 / 4 | 2 | centrifuge |  |
+| [x] | terminal | 32 / 5 | 3 | terminal |  |
+| [x] | console | 90 / 16 | 4 | console, console_fn |  |
+| [x] | fridge_lab | 74 / 7 | 2 | fridge_lab |  |
+| [x] | vatsmall | 28 / 4 | 2 | vatsmall |  |
 
 ## Batch 17. Morgue and ward
 

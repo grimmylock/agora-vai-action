@@ -2,7 +2,7 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
 
-**16 of 22 batches done: 683 pictures, 544 keep, 139 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**17 of 22 batches done: 703 pictures, 562 keep, 141 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
@@ -22,3 +22,4 @@ Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only
 | [13](batch_13.png) | Yard, camp and water | 11 | 10 | 1 | 0 | the campfire is one frame, as today |
 | [14](batch_14.png) | Small outdoor | 10 | 10 | 0 | 0 |  |
 | [15](batch_15.png) | Road and rail | 16 | 15 | 1 | 0 | `container` and `storesign` have no placement today but the code knows them |
+| [16](batch_16.png) | Laboratory | 20 | 18 | 2 | 0 |  |
