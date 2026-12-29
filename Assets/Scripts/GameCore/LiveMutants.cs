@@ -149,7 +149,7 @@ namespace GameCore
             return 0.84f * (Net.Client ? 1.15f : 1.02f) * Mathf.Sqrt(sx * sx + sy * sy) / far;
         }
         /// <summary>Whom it faces: the one its strike is for, else the nearest player still standing (the same on a friend's machine).</summary>
-        static bool Prey(Mutant m, float x, float y, out float px, out float py)
+        internal static bool Prey(Mutant m, float x, float y, out float px, out float py)
         {
             px = py = 0f; if (MutantAttack.OtherTarget(m) is ICombatant o) { (px, py) = Rt.Centre(o); return true; }
             float best = float.MaxValue;
@@ -184,7 +184,7 @@ namespace GameCore
         /// <summary>How far to draw it from where it stands (tiles, y down) and how far to lean the picture (degrees, counter-clockwise), so that the foot on the ground stays there.</summary>
         public static bool Settle(ICombatant u, out float x, out float y, out float tilt)
         {
-            x = y = tilt = 0f; if (!On || !(u is Mutant m) || !Facing.TryGetValue(m, out var f) || f.Shift == 0f && f.Tilt == 0f) return false;
+            x = y = tilt = 0f; if (!On || LiveGaunt.Drawn(u) || !(u is Mutant m) || !Facing.TryGetValue(m, out var f) || f.Shift == 0f && f.Tilt == 0f) return false;
             float v = Mathf.Sqrt(f.Vx * f.Vx + f.Vy * f.Vy); if (v < 1e-4f) return false; x = -f.Shift * f.Vx / v; y = -f.Shift * f.Vy / v; tilt = f.Tilt; return true;
         }
         /// <summary>The picture itself, or null (today's art).</summary>

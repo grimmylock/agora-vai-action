@@ -10079,3 +10079,19 @@ Yan: "The walks are good, keep them. Camera: 30 degrees, smooth edges. The runs 
 ### The Prowler's run gets legs that open, 2026-12-29 (branch `claude/mutants3d`)
 
 Yan: "crawl and walk are okay, run is still bad", with two animated wolves as references (studied only, not in the repo). The Gaunt and both walks are untouched. The trot (A) and the gallop (B, Testing Ground) have a new leg action and longer steps: see `maps/renders/mutants3d/LOG.md`. Speed is still 2.4 tiles a second. Worst planted foot of the trot, by the game's code: 0.031 tile in a straight line, 0.032 on a friend's screen and while it goes over from the walk, 0.078 on a curve of 6 tiles radius. The gallop has no change of its own from the walk: it switches at the end of a step. Not run in Unity.
+
+### One Gaunt posed live, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "The Prowler stays on clips. For the Gaunt, stop there: no extra clips ... We're going to try moving it live in the game instead." The Gaunt's crawl and walk are approved and stay as they are; the Prowler's chase stays the trot (A), the gallop behind its button.
+
+- **`LiveGaunt.cs`**, Testing Ground > Mutants > "LIVE GAUNT", off by default, off again in every new or loaded game. It works with the clips' switch on or off, and the clips are untouched.
+- **How it goes:** each hand and foot has a spot on the map and keeps it until the body has left it behind (about 0.6 tile), then reaches for the place where the body will be when it lands. The next limb in the crawl's order goes first unless another would be torn. Strolling one limb moves at a time; hunting usually one, at times two. Step length +-16 %, timing +-13 %, height and width of the swing vary too, from a private number, never the game's dice.
+- **The body** hangs on springs: it drops when a hand lands, is hauled forward, rolls toward the arm that carries, twists after the hands, bends and leans into turns, pitches when it stops.
+- **Skull and third arm** follow the player by themselves (skull up to 70 degrees to either side; arm within 6.5 tiles, folds beyond 8.5).
+- **Attacks:** the clips' own 13 poses at today's times (`export_live.py` writes them from `gaunt_walk.py`), played on the model, eased in over 0.16 s and out over 0.28 s. Free limbs settle meanwhile.
+- **Drawing:** the 858 triangles flattened every frame, far ones first, like `LiveGun`, on Unity's own `Mesh2D-Lit-Default` with a normal at every corner, so lamps and flashlight shade it. (Read in URP's source: that shader takes the mesh's NORMAL; not seen running yet.) The outline is a soft strip along the silhouette. One 256 x 304 picture instead of 113 MB of them.
+- **View only.** It reads the drawn place, the prey and the strike. Nothing is sent but the host's switch (a bit in the looks byte).
+- **Checks (`LiveGauntChecks`):** no slip, no torn limb, no snap over a route of sharp turns, stops and speed changes; the crawl's order; skull and arm; the arm out in front at every hit; a fight in which posing it changes nothing, not even a die; a friend's screen from the snapshots alone; time and garbage.
+- **Not done:** screaming, climbing out of the ground and dying are still today's pictures, and it changes to them without a blend. On walls or over cover it knows nothing of heights.
+- Films: `ArtSource/mutants3d/live_show.py`. Not run in Unity.
+- Seen on the way, not changed: `LiveGun`'s meshes carry no normals. If the live guns look too dark under a lamp while the Blender props or the new mutants are on, that is why.

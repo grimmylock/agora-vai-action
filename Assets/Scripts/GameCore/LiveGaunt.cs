@@ -1,0 +1,377 @@
+// 2026-12-29 TEST (Yan: "one Gaunt, posed live"): the little Gaunt as a model that is posed every frame instead of playing pictures. Its hands and feet stay where they stand until the body has gone too far from them, then reach for a new
+// spot ahead, in the crawl's own order (hind left, front left, hind right, front right); the trunk hangs between them on springs; the skull and the third arm follow the player by themselves. The limbs are solved as in
+// ArtSource/mutants3d/gaunt_walk.py, the attacks are its same thirteen poses at today's times, and ArtSource/mutants3d/export_live.py writes the model. Off by default (Testing Ground).
+// View only: it reads where the Gaunt is drawn, whom it hunts and which strike it plays, and writes nothing back. Every machine works its limbs out for itself, so nothing is sent but the host's switch (Net.cs).
+// The ground is drawn from straight above and the body from 30 degrees up, which halves whatever goes away from the camera: so it is posed in a space where up-and-down is twice as long, and a planted hand stays on its spot of the map.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace GameCore
+{
+    public static class LiveGaunt
+    {
+        /// <summary>The live Gaunt, the host's choice (Testing Ground); off in every new or loaded game.</summary>
+        public static bool On;
+        const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f;          // model units a tile; the camera, 30 degrees up
+        const int Limbs = 4, X = 4;                                     // FR, FL, HR, HL; the third arm
+        static readonly int[] Order = { 3, 1, 2, 0 };                   // HL, FL, HR, FR
+
+        // ---- a little vector maths of its own (floats only, nothing on the heap) ----
+        struct P
+        {
+            public float x, y, z; public P(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+            public static P operator +(P a, P b) => new P(a.x + b.x, a.y + b.y, a.z + b.z); public static P operator -(P a, P b) => new P(a.x - b.x, a.y - b.y, a.z - b.z); public static P operator *(P a, float k) => new P(a.x * k, a.y * k, a.z * k);
+            public float Dot(P b) => x * b.x + y * b.y + z * b.z; public P Cross(P b) => new P(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+            public float Length => Mathf.Sqrt(x * x + y * y + z * z); public P One { get { float l = Length + 1e-9f; return new P(x / l, y / l, z / l); } }
+        }
+        struct M
+        {
+            public float a, b, c, d, e, f, g, h, i;
+            public static M I => new M { a = 1f, e = 1f, i = 1f };
+            public static P operator *(M m, P p) => new P(m.a * p.x + m.b * p.y + m.c * p.z, m.d * p.x + m.e * p.y + m.f * p.z, m.g * p.x + m.h * p.y + m.i * p.z);
+            public static M operator *(M m, M n) => new M { a = m.a * n.a + m.b * n.d + m.c * n.g, b = m.a * n.b + m.b * n.e + m.c * n.h, c = m.a * n.c + m.b * n.f + m.c * n.i, d = m.d * n.a + m.e * n.d + m.f * n.g, e = m.d * n.b + m.e * n.e + m.f * n.h, f = m.d * n.c + m.e * n.f + m.f * n.i, g = m.g * n.a + m.h * n.d + m.i * n.g, h = m.g * n.b + m.h * n.e + m.i * n.h, i = m.g * n.c + m.h * n.f + m.i * n.i };
+            public M Back => new M { a = a, b = d, c = g, d = b, e = e, f = h, g = c, h = f, i = i };
+            public static M Spin(P axis, float t)
+            {
+                var n = axis.One; float s = Mathf.Sin(t), k = 1f - Mathf.Cos(t), co = 1f - k;
+                return new M { a = co + n.x * n.x * k, b = n.x * n.y * k - n.z * s, c = n.x * n.z * k + n.y * s, d = n.y * n.x * k + n.z * s, e = co + n.y * n.y * k, f = n.y * n.z * k - n.x * s, g = n.z * n.x * k - n.y * s, h = n.z * n.y * k + n.x * s, i = co + n.z * n.z * k };
+            }
+            public static M Sx(float t) { float s = Mathf.Sin(t), k = Mathf.Cos(t); return new M { a = 1f, e = k, f = -s, h = s, i = k }; }
+            public static M Sy(float t) { float s = Mathf.Sin(t), k = Mathf.Cos(t); return new M { a = k, c = s, e = 1f, g = -s, i = k }; }
+            public static M Sz(float t) { float s = Mathf.Sin(t), k = Mathf.Cos(t); return new M { a = k, b = -s, d = s, e = k, i = 1f }; }
+            /// <summary>The shortest turn from direction p to direction q.</summary>
+            public static M Between(P p, P q) { p = p.One; q = q.One; var c = p.Cross(q); float s = c.Length; return s < 1e-6f ? I : Spin(c, Mathf.Atan2(s, p.Dot(q))); }
+            /// <summary>The turn halfway from A to B: the ring of skin round a joint.</summary>
+            public static M Half(M A, M B)
+            {
+                var D = B * A.Back; float t = Mathf.Acos(Mathf.Clamp((D.a + D.e + D.i - 1f) / 2f, -1f, 1f)); if (t < 1e-3f) return A;
+                return Spin(new P(D.h - D.f, D.c - D.g, D.d - D.b), t / 2f) * A;
+            }
+        }
+
+        // ---- the model ----
+        struct Throw { public float X, Y, Z, Part; public static Throw Mix(Throw a, Throw b, float t) { if (a.Part <= 0f) { a.X = b.X; a.Y = b.Y; a.Z = b.Z; } if (b.Part <= 0f) { b.X = a.X; b.Y = a.Y; b.Z = a.Z; } return new Throw { X = Mathf.Lerp(a.X, b.X, t), Y = Mathf.Lerp(a.Y, b.Y, t), Z = Mathf.Lerp(a.Z, b.Z, t), Part = Mathf.Lerp(a.Part, b.Part, t) }; } }
+        struct Act
+        {
+            public float Fwd, Low, Hx, Hz, Jaw; public Throw R, L, Arm;
+            public static Act Mix(Act a, Act b, float t) => new Act { Fwd = Mathf.Lerp(a.Fwd, b.Fwd, t), Low = Mathf.Lerp(a.Low, b.Low, t), Hx = Mathf.Lerp(a.Hx, b.Hx, t), Hz = Mathf.Lerp(a.Hz, b.Hz, t), Jaw = Mathf.Lerp(a.Jaw, b.Jaw, t), R = Throw.Mix(a.R, b.R, t), L = Throw.Mix(a.L, b.L, t), Arm = Throw.Mix(a.Arm, b.Arm, t) };
+        }
+        sealed class Model
+        {
+            public P[] V; public byte[] Bone, Ring; public int[] F; public Vector2[] Uv; public int[] Edge; public byte[] Shade; public P[][] J = new P[5][]; public float[][] L = new float[5][]; public P Head; public Act[] Stab, Swipe;
+            public Texture2D Skin; public P[] N; public int[] At; public Vector2[] AtUv; public int[] Tri; public int Corners;          // N: which way the skin faces at rest; At: the corner each drawn corner is (one more wherever the skin's picture is cut)
+        }
+        static Model _model; static bool _tried; static readonly P Neck = new P(13f, 0f, 35.5f), Mid = new P(-4f, 0f, 34f), JawAt = new P(6.4f, 0f, -2.4f);
+        public static bool Ready => Get() != null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset() { On = false; _model = null; _tried = false; Forget(); }
+        public static void Forget() { Bodies.Clear(); }
+
+        static Model Get()
+        {
+            if (_model != null || _tried) return _model; _tried = true;
+            var mesh = Resources.Load<TextAsset>("Models/live_gaunt_mesh"); var atlas = Resources.Load<TextAsset>("Models/live_gaunt_atlas"); if (mesh == null || atlas == null) return null;
+            using var r = new BinaryReader(new MemoryStream(mesh.bytes)); var m = new Model(); int nv = r.ReadInt32(), nf = r.ReadInt32(), ne = r.ReadInt32(); P At() => new P(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            m.V = new P[nv]; m.Bone = new byte[nv]; m.Ring = new byte[nv]; for (int i = 0; i < nv; i++) { m.V[i] = At(); m.Bone[i] = r.ReadByte(); m.Ring[i] = r.ReadByte(); }
+            m.F = new int[nf * 3]; m.Uv = new Vector2[nf * 3]; for (int i = 0; i < nf; i++) { for (int k = 0; k < 3; k++) m.F[i * 3 + k] = r.ReadUInt16(); for (int k = 0; k < 3; k++) m.Uv[i * 3 + k] = new Vector2(r.ReadSingle(), r.ReadSingle()); }
+            m.N = new P[nv]; for (int i = 0; i < nf; i++) { int a = m.F[i * 3], b = m.F[i * 3 + 1], c = m.F[i * 3 + 2]; var n = (m.V[b] - m.V[a]).Cross(m.V[c] - m.V[a]); m.N[a] += n; m.N[b] += n; m.N[c] += n; } for (int i = 0; i < nv; i++) m.N[i] = m.N[i].One;
+            var known = new Dictionary<(int, float, float), int>(); var at = new List<int>(); var atUv = new List<Vector2>(); m.Tri = new int[nf * 3]; for (int i = 0; i < nf * 3; i++) { var key = (m.F[i], m.Uv[i].x, m.Uv[i].y); if (!known.TryGetValue(key, out int id)) { known[key] = id = at.Count; at.Add(m.F[i]); atUv.Add(m.Uv[i]); } m.Tri[i] = id; } m.At = at.ToArray(); m.AtUv = atUv.ToArray(); m.Corners = at.Count;
+            m.Edge = new int[ne * 4]; m.Shade = new byte[ne]; for (int i = 0; i < ne; i++) { for (int k = 0; k < 4; k++) m.Edge[i * 4 + k] = r.ReadUInt16(); m.Shade[i] = r.ReadByte(); }
+            for (int k = 0; k < 5; k++) { m.J[k] = new[] { At(), At(), At(), At() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
+            m.Head = At(); Throw T() => new Throw { X = r.ReadSingle(), Y = r.ReadSingle(), Z = r.ReadSingle(), Part = r.ReadSingle() };
+            Act[] Cells() { var a = new Act[r.ReadInt32()]; for (int i = 0; i < a.Length; i++) a[i] = new Act { Fwd = r.ReadSingle(), Low = r.ReadSingle(), Hx = r.ReadSingle(), Hz = r.ReadSingle(), Jaw = r.ReadSingle(), R = T(), L = T(), Arm = T() }; return a; }
+            m.Stab = Cells(); m.Swipe = Cells();
+            m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, true); m.Skin.LoadImage(atlas.bytes); m.Skin.filterMode = FilterMode.Bilinear; m.Skin.wrapMode = TextureWrapMode.Clamp;
+            return _model = m;
+        }
+
+        // ---- one Gaunt: where its hands and feet stand and how its body hangs ----
+        struct Spring
+        {
+            public float X, V;
+            public void Go(float to, float hz, float damp, float dt) { float w = 6.2831853f * hz; V += ((to - X) * w * w - 2f * damp * w * V) * dt; X += V * dt; }
+        }
+        struct Foot { public bool Up, Aimed; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, ToYaw, T, Long, Lift, Stride, Aside, Heel, Lean; }
+        sealed class Body
+        {
+            public float At = -9f, X, Y, Px, Py, Vx, Vy, Fast, Yaw, Turn, Hunt, Open, Look, Nod, SinceLift, Life; public bool Set, Near; public int Next, Steps, Seed; public readonly Foot[] Feet = new Foot[Limbs];
+            public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend;
+            public string Kind; public float Struck = -9f, ActAt = -9f, Weight; public Act Now, From; public float FromWeight;
+            public readonly P[] V = new P[512], N = new P[512]; public readonly P[][] Joint = { new P[4], new P[4], new P[4], new P[4], new P[4] };
+            public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f; public bool Has;
+        }
+        static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
+
+        // how it goes (tiles are 32 units; speeds are in the stretched space, so up and down the screen count double)
+        /// <summary>How near its prey must be, in tiles, for the third arm to open, and how far away for it to fold again.</summary>
+        public const float ArmAt = 6.5f, ArmOff = 8.5f;
+        static float Stride(float v) => Mathf.Lerp(18f, 40f, Mathf.Clamp01((v - 30f) / 80f));                    // how far a foot slides back under it before it is moved
+        static float Duty(float v) => Mathf.Lerp(0.76f, 0.50f, Mathf.Clamp01((v - 30f) / 160f));                 // how much of the time it stands: strolling one limb moves at a time, at full speed the steps overlap
+        static float Wrap(float a) { a = Mathf.Repeat(a + Mathf.PI, 2f * Mathf.PI); return a - Mathf.PI; }
+        static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+        /// <summary>Chance of its own (the game's dice must not feel that it is drawn): -1..1.</summary>
+        static float Odd(Body b, int salt) { uint h = (uint)(b.Seed * 73856093 ^ b.Steps * 19349663 ^ salt * 83492791); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return (h & 0xffff) / 32767.5f - 1f; }
+        static P Home(Model m, int k, float hunt) { var j = m.J[k][3]; bool fore = k < 2; return new P(j.x + (fore ? 4f : 3f) * hunt, j.y * (1f + 0.08f * hunt), j.z); }
+
+        /// <summary>Its part of a frame: the limbs and the body move on by however long it has been. Called by the view; a second call at the same time changes nothing.</summary>
+        static Body Tick(Mutant m, Model model, float now)
+        {
+            if (!Bodies.TryGetValue(m, out var b)) { if (Bodies.Count > 40) Bodies.Clear(); Bodies[m] = b = new Body { Seed = CombatantUtil.StableId(m) & 0xffff }; }
+            if (b.Set && now == b.At) { b.Quick = 0f; return b; }
+            var (cx, cy) = Rt.Centre(m); float x = cx * Unit, y = -cy * Unit / Sin, dt = now - b.At; b.Has = LiveMutants.Prey(m, cx, cy, out float px, out float py); if (b.Has) { b.Px = px * Unit; b.Py = -py * Unit / Sin; b.Prey = Mathf.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)); }
+            float jump = Mathf.Abs(x - b.X) + Mathf.Abs(y - b.Y) * Sin;
+            if (!b.Set || dt < 0f || dt > 0.4f || jump > 0.8f * Unit) Stand(b, m, model, x, y); 
+            else
+            {
+                int n = Mathf.Clamp(Mathf.CeilToInt(dt * 60f - 0.01f), 1, 24); float sx = b.X, sy = b.Y;
+                for (int i = 1; i <= n; i++) Move(b, m, model, sx + (x - sx) * i / n, sy + (y - sy) * i / n, dt / n);
+            }
+            b.Quick = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, 0.4f) / 0.04f); b.At = now; Strike(b, m, model, now); return b;
+        }
+        static void Stand(Body b, Mutant m, Model model, float x, float y)
+        {
+            bool first = !b.Set; b.Set = b.Fresh = true; b.X = x; b.Y = y; b.Vx = b.Vy = b.Turn = b.Fast = 0f; b.Fwd = b.Side = b.Up = b.Roll = b.Pitch = b.Twist = b.Bend = default; b.Hunt = m.IsAggroed ? 1f : 0f; b.SinceLift = 1f;
+            if (m.IsAggroed && b.Has) b.Yaw = Mathf.Atan2(b.Py - y, b.Px - x); else if (first) b.Yaw = UnitSprites.Flipped(m) ? Mathf.PI : 0f;
+            for (int k = 0; k < Limbs; k++) { var h = Turned(Home(model, k, b.Hunt), b.Yaw); b.Feet[k] = new Foot { X = x + h.x, Y = y + h.y, Yaw = b.Yaw }; }
+        }
+        static P Turned(P p, float yaw) { float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); return new P(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
+
+        static void Move(Body b, Mutant m, Model model, float x, float y, float dt)
+        {
+            if (dt <= 0f) return; b.Life += dt; b.SinceLift += dt;
+            float soft = 1f - Mathf.Exp(-dt / 0.06f), ax = b.Vx, ay = b.Vy; b.Vx += ((x - b.X) / dt - b.Vx) * soft; b.Vy += ((y - b.Y) / dt - b.Vy) * soft; b.X = x; b.Y = y;
+            float v = Mathf.Sqrt(b.Vx * b.Vx + b.Vy * b.Vy); b.Fast += (v - b.Fast) * (1f - Mathf.Exp(-dt / 0.12f)); bool going = v > 9f, striking = b.Kind != null;
+            b.Hunt = Mathf.MoveTowards(b.Hunt, m.IsAggroed ? 1f : 0f, dt / 0.45f);
+            // it turns where it goes, or to its prey when it stands
+            float want = b.Yaw; if (going && !striking) want = Mathf.Atan2(b.Vy, b.Vx); else if ((striking || m.IsAggroed) && b.Has) want = Mathf.Atan2(b.Py - y, b.Px - x);
+            float off = Wrap(want - b.Yaw), rate = Mathf.Clamp(off * 9f, -8f, 8f); b.Turn += (rate - b.Turn) * (1f - Mathf.Exp(-dt / 0.05f)); b.Yaw = Wrap(b.Yaw + b.Turn * dt);
+            float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), dx = b.Vx + c * 12f, dy = b.Vy + s * 12f, dl = Mathf.Sqrt(dx * dx + dy * dy) + 1e-3f, go = Mathf.Clamp01(v / 24f), fast = Mathf.Max(v, b.Fast * 0.6f);
+            dx /= dl; dy /= dl;
+            float stride = Mathf.Lerp(20f, Stride(fast), 0.4f + 0.6f * b.Hunt), duty = Duty(fast), cycle = stride / (duty * Mathf.Max(fast, 24f)), swing = Mathf.Clamp((1f - duty) * cycle * Mathf.Lerp(1f, 0.75f, Mathf.Clamp01((fast - 40f) / 60f)), 0.13f, 0.34f);
+
+            // ---- the feet ----
+            int up = 0; for (int k = 0; k < Limbs; k++) if (b.Feet[k].Up) up++;
+            for (int k = 0; k < Limbs; k++)
+            {
+                ref var f = ref b.Feet[k]; if (!f.Up) { f.T += dt; continue; }          // (standing: how long already)
+                f.Long = Mathf.Min(f.Long, Mathf.Max(swing * 1.25f, 0.12f)); f.T += dt / f.Long; float left = (1f - f.T) * f.Long;
+                if (f.T < 0.8f)          // until it is nearly down it still looks for its spot: ahead of where the body will be by then, half a stride and as it will be turned
+                {
+                    float yaw = b.Yaw + Mathf.Clamp(b.Turn * Mathf.Max(left, 0f), -0.7f, 0.7f); var h = Turned(Home(model, k, b.Hunt), yaw); float lead = go * stride * 0.5f * f.Stride;
+                    var hip = Turned(model.J[k][0], yaw); float gx = h.x + dx * lead - dy * f.Aside - hip.x, gy = h.y + dy * lead + dx * f.Aside - hip.y, reach = Mathf.Sqrt(gx * gx + gy * gy), can = k < 2 ? 34f : 28f; if (reach > can) { gx *= can / reach; gy *= can / reach; }          // no farther than it can reach
+                    float tx = x + b.Vx * left + hip.x + gx, ty = y + b.Vy * left + hip.y + gy, ta = yaw + (k % 2 == 0 ? -0.10f : 0.10f) + 0.02f * f.Aside, mind = f.Aimed ? 1f - Mathf.Exp(-dt / 0.05f) : 1f; f.Aimed = true;          // it does not change its mind in an instant
+                    f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; f.ToYaw += Wrap(ta - f.ToYaw) * mind;
+                }
+                float e = Ease(f.T); f.X = Mathf.Lerp(f.FromX, f.ToX, e); f.Y = Mathf.Lerp(f.FromY, f.ToY, e); f.Yaw = f.FromYaw + Wrap(f.ToYaw - f.FromYaw) * e;
+                if (f.T < 1f) continue;
+                f.Up = false; f.T = 0f; f.X = f.ToX; f.Y = f.ToY; up--;          // down: the body drops onto it, and a hand hauls it forward
+                float hard = Mathf.Clamp01(fast / 90f); b.Up.V -= (k < 2 ? 22f : 13f) * (0.35f + 0.65f * hard); b.Roll.V += (k % 2 == 0 ? -1f : 1f) * 0.5f * hard; if (k < 2) { b.Fwd.V += 26f * hard; b.Pitch.V += 0.5f * hard; }
+            }
+            // which limb has been left behind the most? going somewhere, the next in the crawl's order goes first whenever any of them wants to, unless one would be torn
+            int best = -1; float most = 0f; bool must = false;
+            for (int k = 0; k < Limbs; k++)
+            {
+                ref var f = ref b.Feet[k]; if (f.Up || k == 0 && b.Now.R.Part > 0.01f || k == 1 && b.Now.L.Part > 0.01f) continue; var h = Turned(Home(model, k, b.Hunt), b.Yaw); float ex = f.X - x - h.x, ey = f.Y - y - h.y, back = -(ex * dx + ey * dy), side = Mathf.Abs(ex * dy - ey * dx), cross = Mathf.Max(0f, (k % 2 == 0 ? 1f : -1f) * (-ex * s + ey * c) - 8f) / 7f;          // cross: it stands under the other half of the body
+                float need = going ? back / (stride * 0.5f) + side / 26f : Mathf.Sqrt(ex * ex + ey * ey) / 8f; need += Mathf.Abs(Wrap(f.Yaw - b.Yaw)) / 1.6f + cross;
+                var hip = Turned(model.J[k][0], b.Yaw); float rx = f.X - x - hip.x, ry = f.Y - y - hip.y; bool far = f.T > 0.05f && rx * rx + ry * ry > (k < 2 ? 34f * 34f : 28f * 28f);
+                if (far) need += rx * rx + ry * ry > (k < 2 ? 37f * 37f : 31f * 31f) ? 3f : 1.5f; if (going && !far && k != Order[b.Next]) need -= 0.10f; if (b.Feet[k ^ 1].Up) need -= far ? 0.2f : 1.2f;          // never both hands or both feet, unless it would be torn
+                if (need > most) { most = need; best = k; must = far; }
+            }
+            int turn1 = Order[b.Next]; if (going && !must && most >= 1f && !b.Feet[turn1].Up && !b.Feet[turn1 ^ 1].Up && b.Feet[turn1].T > 0.06f && !(turn1 == 0 && b.Now.R.Part > 0.01f || turn1 == 1 && b.Now.L.Part > 0.01f)) best = turn1;
+            int may = fast < 48f ? 1 : 2; float gap = cycle * 0.25f * 0.7f;
+            if (best >= 0 && most >= 1f && (up < may && b.SinceLift >= gap || must && up < (most > 2.6f ? 3 : 2) && b.SinceLift > 0.03f)) Lift(b, best, going ? swing : 0.26f, fast);
+
+            // ---- the trunk hangs between the limbs that stand ----
+            float fr = Ahead(b, 0, c, s), fl = Ahead(b, 1, c, s), hunt = b.Hunt * (1f - b.Weight), carry = 0f, sag = 0f, sideways = 0f; int down = 0;
+            for (int k = 0; k < Limbs; k++) { ref var f = ref b.Feet[k]; if (f.Up) continue; down++; float ox = f.X - x, oy = f.Y - y, lx = ox * c + oy * s, ly = -ox * s + oy * c; var h = Home(model, k, b.Hunt); carry += (k % 2 == 0 ? -1f : 1f) * (k < 2 ? 0.65f : 0.35f); sag += Mathf.Abs(lx - h.x) + Mathf.Abs(ly - h.y); sideways += ly; }
+            if (down > 0) { sag /= down; sideways /= down; }
+            float speed = Mathf.Clamp01(v / 90f), pull = ((b.Vx - ax) * c + (b.Vy - ay) * s) / dt, lean = Mathf.Clamp(b.Turn * (0.25f + 0.75f * speed), -7f, 7f);
+            b.Fwd.Go(Mathf.Clamp(-pull * 0.012f, -4.5f, 4.5f), 2.2f, 0.42f, dt); b.Side.Go(Mathf.Clamp(sideways * 0.10f + lean * 0.35f, -4f, 4f), 2.4f, 0.55f, dt);
+            b.Up.Go(-Mathf.Min(sag * 0.10f, 3.2f) + 0.5f * Mathf.Sin(b.Life * 2.1f + b.Seed) * (1f - speed), 3.1f, 0.38f, dt);
+            b.Roll.Go((0.05f + 0.10f * hunt) * Mathf.Clamp(carry, -1f, 1f) - lean * 0.035f, 2.6f, 0.5f, dt);
+            b.Pitch.Go(Mathf.Clamp(-pull * 0.00035f, -0.12f, 0.12f), 2.4f, 0.45f, dt);
+            b.Twist.Go(Mathf.Clamp((fr - fl) * 0.0042f, -0.16f, 0.16f) + lean * 0.022f, 2.8f, 0.6f, dt);
+            b.Bend.Go(Mathf.Clamp(lean * 0.75f, -4f, 4f), 2.6f, 0.65f, dt);
+
+            // ---- the skull and the third arm go by themselves ----
+            float look = 0.22f * Mathf.Sin(b.Life * 0.7f + b.Seed) + 0.12f * Mathf.Sin(b.Life * 1.9f), nod = 0f;
+            if (m.IsAggroed && b.Has) { var n = Turned(Neck, b.Yaw); look = Mathf.Clamp(Wrap(Mathf.Atan2(b.Py - y - n.y, b.Px - x - n.x) - b.Yaw), -1.25f, 1.25f); nod = Mathf.Clamp01(1f - b.Prey / 4f) * -0.12f; }
+            float quick = 1f - Mathf.Exp(-dt / 0.09f); b.Look += (look - b.Look) * quick; b.Nod += (nod - b.Nod) * quick;
+            b.Near = m.IsAggroed && b.Has && b.Prey < (b.Near ? ArmOff : ArmAt); b.Open = Mathf.MoveTowards(b.Open, b.Near ? 1f : 0f, dt / 0.45f);
+        }
+        static float Ahead(Body b, int k, float c, float s) => (b.Feet[k].X - b.X) * c + (b.Feet[k].Y - b.Y) * s;
+        static void Lift(Body b, int k, float swing, float fast)
+        {
+            ref var f = ref b.Feet[k]; b.Steps++; f.Up = true; f.Aimed = false; f.T = 0f; f.FromX = f.ToX = f.X; f.FromY = f.ToY = f.Y; f.FromYaw = f.ToYaw = f.Yaw;
+            f.Long = swing * (1f + 0.13f * Odd(b, 1)); f.Stride = 1f + 0.16f * Odd(b, 2); f.Aside = 2.2f * Odd(b, 3); b.Swing[k] = 1f + 0.25f * Odd(b, 5); f.Lift = (k < 2 ? 7f : 4.5f) * (1f + 0.25f * Odd(b, 4)) * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(fast / 60f));
+            for (int i = 0; i < 4; i++) if (Order[i] == k) b.Next = (i + 1) % 4; b.SinceLift = 0f;
+        }
+
+        // ---- the attacks: the clips' own poses at the clips' own times, eased into from whatever it was doing and out again ----
+        const float EaseIn = 0.16f, EaseOut = 0.28f;
+        static void Strike(Body b, Mutant m, Model model, float now)
+        {
+            Act pose = default; string kind = null;
+            if (MutantAttack.ClipOf(m, out string k, out float start) && (k == "stab" || k == "swipe") && MutantAttack.Anim(Gaunt.Name, k) is ElderClips.ComboAnim a)
+            {
+                kind = k; if (b.Kind != k || b.Struck != start) { b.From = b.Now; b.FromWeight = b.Weight; b.ActAt = start; b.Struck = start; }
+                var cells = k == "stab" ? model.Stab : model.Swipe; var clip = a.Clip; float ms = (now - start) * 1000f, acc = 0f; int i = 0;
+                while (i < clip.Ms.Length - 1 && ms >= acc + clip.Ms[i]) acc += clip.Ms[i++];
+                pose = Act.Mix(cells[clip.Step[i]], cells[clip.Step[Mathf.Min(i + 1, clip.Step.Length - 1)]], Ease((ms - acc) / clip.Ms[i]));          // each cell's pose is reached exactly when its picture would come up
+            }
+            else if (b.Kind != null) { b.From = b.Now; b.FromWeight = b.Weight; b.ActAt = now; }
+            b.Kind = kind; float t = Ease((now - b.ActAt) / (kind != null ? EaseIn : EaseOut)); b.Now = Act.Mix(b.From, pose, t); b.Weight = Mathf.Lerp(b.FromWeight, kind != null ? 1f : 0f, t);
+        }
+
+        // ---- the pose ----
+        static readonly M[] Turns = new M[20], Rings = new M[20]; static M _trunk, _still; static P _at, _calm; static float _bend;
+        static P OnTrunk(P p) { float e = (p.x - Mid.x) / 20f; p.y += _bend * e * e; return _trunk * (p - Mid) + Mid + _at; }
+        static void Pose(Body b, Model m)
+        {
+            float w = b.Weight, h = b.Hunt * (1f - w); ref var act = ref b.Now;
+            _still = M.Sy(0.15f * h); _trunk = M.Sy(0.15f * h + b.Pitch.X) * M.Sx(b.Roll.X) * M.Sz(b.Twist.X); _bend = b.Bend.X;
+            _at = new P(b.Fwd.X + act.Fwd, b.Side.X, -1.2f - 8.5f * h + b.Up.X + act.Low); _calm = new P(b.Fwd.X * 0.5f + act.Fwd, b.Side.X * 0.4f, -1.2f - 8.5f * h + b.Up.X * 0.25f + act.Low);
+            for (int k = 0; k < 5; k++) Limb(b, m, k, h); b.Fresh = false;
+            for (int k = 0; k < 5; k++) for (int i = 0; i < 4; i++) Rings[k * 4 + i] = i == 0 ? Turns[k * 4] : M.Half(Turns[k * 4 + i - 1], Turns[k * 4 + i]);
+            var neck = _still * (Neck - Mid) + Mid + _calm; M head = Skull(b, act, h, 1f), throat = Skull(b, act, h, 0.45f), jaw = M.Sy(0.05f * Mathf.Sin(b.Life * 3.1f) - act.Jaw - 0.10f * b.Open); var hinge = m.Head + JawAt;
+            P headAt = neck + new P(act.Hx, 0f, 3f * h + act.Hz), throatAt = neck + new P(0.4f * act.Hx, 0f, 0.4f * (3f * h + act.Hz));
+            // the skin: every corner goes with its bone (written out: this is the loop that costs)
+            int bone = -1, ring = 0; M t = default; float px = 0f, py = 0f, pz = 0f, qx = 0f, qy = 0f, qz = 0f;
+            for (int i = 0; i < m.V.Length; i++)
+            {
+                int n = m.Bone[i]; float x = m.V[i].x, y = m.V[i].y, z = m.V[i].z, nx = m.N[i].x, ny = m.N[i].y, nz = m.N[i].z;
+                if (n != bone || m.Ring[i] != ring)
+                {
+                    bone = n; ring = m.Ring[i]; P from, to;
+                    if (n == 0) { t = _trunk; from = Mid; to = Mid + _at; } else if (n == 1) { t = throat; from = Neck; to = throatAt; } else if (n == 2) { t = head; from = Neck; to = headAt; } else if (n == 3) { t = head * jaw; from = hinge; to = head * (hinge - Neck) + headAt; }
+                    else { int k = (n - 4) / 4, l = (n - 4) % 4; t = ring != 0 ? Rings[n - 4] : Turns[n - 4]; from = m.J[k][l]; to = b.Joint[k][l]; }
+                    px = from.x; py = from.y; pz = from.z; qx = to.x; qy = to.y; qz = to.z;
+                }
+                if (n == 0) { float e = (x - Mid.x) / 20f; y += _bend * e * e; }
+                x -= px; y -= py; z -= pz; ref var v = ref b.V[i]; v.x = t.a * x + t.b * y + t.c * z + qx; v.y = t.d * x + t.e * y + t.f * z + qy; v.z = t.g * x + t.h * y + t.i * z + qz;
+                ref var w1 = ref b.N[i]; w1.x = t.a * nx + t.b * ny + t.c * nz; w1.y = t.d * nx + t.e * ny + t.f * nz; w1.z = t.g * nx + t.h * ny + t.i * nz;
+            }
+        }
+        static M Skull(Body b, in Act act, float h, float w) => M.Sz(w * b.Look) * M.Sy(w * (0.03f * (1f - h) * Mathf.Sin(b.Life * 1.3f) - 0.10f * h - b.Nod)) * M.Sx(w * 0.10f * Mathf.Sin(b.Life * 0.9f + 1f) * (1f - 0.6f * h));
+
+        static void Limb(Body b, Model m, int k, float h)
+        {
+            var j = m.J[k]; var o = b.Joint[k]; float L1 = m.L[k][0], L2 = m.L[k][1], L3 = m.L[k][2]; var a = OnTrunk(j[0]); int t = k * 4;
+            if (k == X)          // cocked over the back, swaying after the body; close to its prey it opens and reaches for it over the skull
+            {
+                float slow = b.Life + b.Seed; var arm = _trunk * M.Sy(0.07f * Mathf.Sin(slow * 2.3f) + b.Up.X * 0.03f) * M.Sx(0.08f * Mathf.Sin(slow * 1.7f) - b.Roll.X * 0.6f); o[0] = a; o[1] = a + arm * (j[1] - j[0]); var fore = arm * M.Sy(0.16f * Mathf.Sin(slow * 1.9f + 1f)); o[2] = o[1] + fore * (j[2] - j[1]); var hand = fore * M.Sy(0.3f * Mathf.Sin(slow * 2.7f + 2f)); o[3] = o[2] + hand * (j[3] - j[2]);
+                Turns[t] = arm; Turns[t + 1] = fore; Turns[t + 2] = Turns[t + 3] = hand;
+                var to = Turned(new P(33f, -15f, 0f), b.Look * 0.75f); var reach = new Throw { X = to.x + 3f + 2.5f * Mathf.Sin(slow * 5.1f), Y = to.y, Z = 43f + 2f * Mathf.Sin(slow * 3.7f), Part = Ease(b.Open) }; var hit = b.Now.Arm;
+                if (hit.Part > 0f) reach = new Throw { X = Mathf.Lerp(reach.X, hit.X, reach.Part > 0f ? hit.Part : 1f), Y = Mathf.Lerp(reach.Y, hit.Y, reach.Part > 0f ? hit.Part : 1f), Z = Mathf.Lerp(reach.Z, hit.Z, reach.Part > 0f ? hit.Part : 1f), Part = Mathf.Max(reach.Part, hit.Part) };
+                Reach(m, k, o, t, reach); return;
+            }
+            // the hand or foot: on its spot of the ground, heel coming up as it is left behind; in the air it swings through and opens for the ground
+            ref var f = ref b.Feet[k]; bool front = k < 2; float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), ox = f.X - b.X, oy = f.Y - b.Y; var home = Home(m, k, b.Hunt); var spot = new P(ox * c + oy * s, -ox * s + oy * c, j[3].z); if (f.Up) spot.y += (j[3].y > 0f ? 1f : -1f) * (front ? 11f : 6f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(f.T)) * b.Swing[k];          // it swings out round the body, not under its own shoulder
+            float heel, lean, lift = 0f;
+            if (!f.Up) { float u = Mathf.Clamp01(0.5f - (spot.x - home.x) / 40f); heel = 0.75f * Mathf.Pow(Mathf.Max(0f, (u - 0.74f) / 0.26f), 1.3f); lean = 0.22f - 0.5f * u; f.Heel = heel; f.Lean = lean; }
+            else { float u = Mathf.Clamp01(f.T), arc = Mathf.Sin(Mathf.PI * u); lift = f.Lift * arc; heel = f.Heel * Mathf.Pow(1f - u, 1.4f) + 0.35f * arc; lean = f.Lean * (1f - u) + 0.22f * u - 0.25f * arc; }
+            var turn = M.Sz(Wrap(f.Yaw - b.Yaw)); var paw = turn * M.Sy(heel); var tip = new P(front ? 7.7f : 5.7f, 0f, 0.1f - j[3].z); var d = spot + new P(0f, 0f, lift) + turn * tip - paw * tip;
+            var shank = turn * (M.Sy(front ? heel * 0.6f - lean * 0.5f : -lean) * (j[2] - j[3])); var e = d + shank; var r = e - a; float tight = Ease((20f - r.Length) / 12f); tight = b.Tight[k] = b.Fresh ? tight : b.Tight[k] + (tight - b.Tight[k]) * b.Quick;
+            if (tight > 0f) { float side = j[1].y > 0f ? 1f : -1f; e = d + (shank.One * (1f - tight) + new P(-0.80f, side * 0.30f, front ? 0.25f : 0.05f).One * tight).One * L3; r = e - a; }          // the foot right under the hip: the heel tips back and makes room, so the knee need not fold shut
+            float far = r.Length, max = (L1 + L2) * 0.985f, min = Mathf.Abs(L1 - L2) + 0.4f; b.Torn[k] = false;
+            if (far > max) { e = a + r * (max / far); e = d + (e - d).One * L3; r = e - a; far = r.Length; if (far > max) { b.Torn[k] = !f.Up; e = a + r * (max / far); d = e + (d - e).One * L3; r = e - a; far = max; } }          // the last of it: the hand comes off the ground before the arm is stretched
+            if (far < min) { e = a + r.One * min; r = e - a; far = min; }
+            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); var pole = (_trunk * (j[1] - j[0])).One * (1f - h) + new P(front ? -0.25f : 0.35f, j[1].y > 0f ? 1f : -1f, 0.06f).One * h; float beside = Mathf.Max(0f, u1.Dot(pole.One)); beside *= beside; pole = pole * (1f - beside) + new P(-0.2f, 0f, 1f) * beside;          // straight out to its side a limb has its elbow up
+            pole = b.Pole[k] = b.Fresh ? pole : b.Pole[k] + (pole - b.Pole[k]) * b.Quick; pole = (pole - u1 * pole.Dot(u1)).One;          // (and it never flips in an instant)
+            b.Claw[k] = d + paw * tip; o[0] = a; o[1] = a + u1 * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); o[2] = e; o[3] = d; for (int i = 0; i < 3; i++) Turns[t + i] = M.Between(j[i + 1] - j[i], o[i + 1] - o[i]); Turns[t + 3] = paw;
+            if (k < 2) Reach(m, k, o, t, k == 0 ? b.Now.R : b.Now.L);
+        }
+        /// <summary>An arm thrown out: its wrist goes to a place, the hand follows the line of the forearm (gaunt_walk.py, reach).</summary>
+        static void Reach(Model m, int k, P[] o, int t, Throw to)
+        {
+            if (to.Part < 0.01f) return; float q = to.Part, L1 = m.L[k][0], L2 = m.L[k][1], L3 = m.L[k][2]; var j = m.J[k]; var a = o[0]; var e = o[2] * (1f - q) + new P(to.X, to.Y, to.Z) * q; var r = e - a; float far = r.Length, max = (L1 + L2) * 0.985f, min = Mathf.Abs(L1 - L2) + 0.4f;
+            if (far > max) { e = a + r * (max / far); far = max; } else if (far < min) { e = a + r.One * min; far = min; }
+            var u = (e - a) * (1f / far); float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var pole = (o[1] - a).One; if (k == X) pole = pole * (1f - q) + new P(-0.62f, -0.45f, 0.64f) * q; pole = (pole - u * pole.Dot(u)).One; var hand = ((o[3] - o[2]).One * (1f - q) + (e - (a + u * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)))).One * q).One; var was = Turns[t + 3];
+            o[1] = a + u * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); o[2] = e; o[3] = e + hand * L3; for (int i = 0; i < 3; i++) Turns[t + i] = M.Between(j[i + 1] - j[i], o[i + 1] - o[i]);
+            Turns[t + 3] = q > 0.99f ? Turns[t + 2] : Blend(was, Turns[t + 2], q);
+        }
+        static M Blend(M A, M B, float q) { var D = B * A.Back; float t = Mathf.Acos(Mathf.Clamp((D.a + D.e + D.i - 1f) / 2f, -1f, 1f)); return t < 1e-3f ? A : M.Spin(new P(D.h - D.f, D.c - D.g, D.d - D.b), t * q) * A; }
+
+        // ---- the drawing: turned, seen from 30 degrees up, far triangles first (as LiveGun) ----
+        static readonly Vector3[] Verts = new Vector3[4096], Norms = new Vector3[4096]; static readonly Vector2[] Uvs = new Vector2[4096]; static readonly int[] Tris = new int[6144];
+        static readonly float[] Sx = new float[512], Sy = new float[512], Sz = new float[512]; static readonly Vector3[] Way = new Vector3[512]; static readonly bool[] Seen = new bool[1024]; static readonly float[] Keys = new float[2400]; static readonly int[] Items = new int[2400];
+        /// <summary>The soft edge, in tiles: about a pixel and a half at 1080p, the skin's own colour a little darker, fading out.</summary>
+        const float Rim = 0.018f;
+        static void Build(Body b, Model m, UnityEngine.Mesh mesh)
+        {
+            float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw); int nv = m.V.Length, nf = m.F.Length / 3, n = 0; var F = m.F; var E = m.Edge;
+            for (int i = 0; i < nv; i++)          // right, up, toward us
+            {
+                var p = b.V[i]; float x = p.x * c - p.y * s, y = p.x * s + p.y * c; Sx[i] = x / Unit; Sy[i] = (p.z * Cos + y * Sin) / Unit; Sz[i] = (p.z * Sin - y * Cos) / Unit;
+                var q = b.N[i]; x = q.x * c - q.y * s; y = q.x * s + q.y * c; Way[i] = new Vector3(x, q.z * Cos + y * Sin, y * Cos - q.z * Sin);          // Unity looks along +z: toward us is -z
+            }
+            for (int t = 0; t < nf; t++)
+            {
+                int i0 = F[t * 3], i1 = F[t * 3 + 1], i2 = F[t * 3 + 2]; bool seen = (Sx[i1] - Sx[i0]) * (Sy[i2] - Sy[i0]) - (Sx[i2] - Sx[i0]) * (Sy[i1] - Sy[i0]) > 0f; Seen[t] = seen;
+                if (seen) { Keys[n] = Sz[i0] + Sz[i1] + Sz[i2]; Items[n++] = t; }
+            }
+            for (int e = 0; e < m.Shade.Length; e++)          // an edge between a side we see and one we don't: the outline, or a limb in front of the body
+            {
+                int f = E[e * 4 + 2], g = E[e * 4 + 3]; if (Seen[f] == Seen[g]) continue; if (!Seen[f]) f = g; Keys[n] = Sz[F[f * 3]] + Sz[F[f * 3 + 1]] + Sz[F[f * 3 + 2]] - 1e-4f; Items[n++] = -1 - e;
+            }
+            Array.Sort(Keys, Items, 0, n); int vn = m.Corners, tn = 0;
+            for (int i = 0; i < vn; i++) { int v = m.At[i]; Verts[i] = new Vector3(Sx[v], Sy[v], 0f); Norms[i] = Way[v]; } Array.Copy(m.AtUv, Uvs, vn);
+            for (int i = 0; i < n; i++)
+            {
+                int t = Items[i]; if (t >= 0) { Tris[tn++] = m.Tri[t * 3]; Tris[tn++] = m.Tri[t * 3 + 2]; Tris[tn++] = m.Tri[t * 3 + 1]; continue; }          // clockwise = Unity's front
+                int e = -1 - t; int va = E[e * 4], vb = E[e * 4 + 1], f = Seen[E[e * 4 + 2]] ? E[e * 4 + 2] : E[e * 4 + 3]; float ax = Sx[va], ay = Sy[va], bx = Sx[vb], by = Sy[vb], ex = bx - ax, ey = by - ay, l = Mathf.Sqrt(ex * ex + ey * ey); if (l < 1e-5f || vn > 4090) continue;
+                float nx = ey / l, ny = -ex / l; int far = F[f * 3]; if (far == va || far == vb) far = F[f * 3 + 1]; if (far == va || far == vb) far = F[f * 3 + 2]; if ((Sx[far] - ax) * nx + (Sy[far] - ay) * ny > 0f) { nx = -nx; ny = -ny; }          // away from the side we see
+                int shade = m.Shade[e]; float u0 = (shade % 8 * 32 + 3f) / 256f, u1 = (shade % 8 * 32 + 29f) / 256f, vv = 1f - (264f + shade / 8 * 12 + 6f) / 304f, ox = nx * Rim * 1.4f, oy = ny * Rim * 1.4f, ix = nx * Rim * 0.6f, iy = ny * Rim * 0.6f;
+                Verts[vn] = new Vector3(ax - ix, ay - iy, 0f); Verts[vn + 1] = new Vector3(bx - ix, by - iy, 0f); Verts[vn + 2] = new Vector3(ax + ox, ay + oy, 0f); Verts[vn + 3] = new Vector3(bx + ox, by + oy, 0f); Norms[vn] = Norms[vn + 2] = Way[va]; Norms[vn + 1] = Norms[vn + 3] = Way[vb];
+                Uvs[vn] = Uvs[vn + 1] = new Vector2(u0, vv); Uvs[vn + 2] = Uvs[vn + 3] = new Vector2(u1, vv); int p1 = 1, p2 = 2; if (ex * oy - ox * ey > 0f) { p1 = 2; p2 = 1; }
+                Tris[tn++] = vn; Tris[tn++] = vn + p1; Tris[tn++] = vn + p2; Tris[tn++] = vn + 3; Tris[tn++] = vn + p2; Tris[tn++] = vn + p1; vn += 4;
+            }
+            mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, Uvs, 0, vn); mesh.SetTriangles(Tris, 0, tn, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
+        }
+
+        // ---- in the scene ----
+        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; }
+        static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
+        /// <summary>Whether this one is drawn live now: the little Gaunt, alive, and not in one of the moves only today's pictures have (screaming, climbing out of the ground).</summary>
+        public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && !(u is HumanEnemy) && m.IsAlive() && (m.Db?.Name ?? m.Name) == Gaunt.Name && !Gaunt.IsElder(m) && Gaunt.Pose(m) == null && Get() != null;
+        /// <summary>Called by the view once the marker is placed and coloured: the model stands in for its picture, which is only switched off (everything else still reads it).</summary>
+        public static void Show(ICombatant u, SpriteRenderer marker, float tile)
+        {
+            bool on = Drawn(u); Skins.TryGetValue(marker, out var s); if (!on && s == null) return;
+            marker.enabled = !on; if (!on) { if (s.Go != null && s.Go.activeSelf) s.Go.SetActive(false); return; }
+            var model = Get();
+            if (s == null || s.Go == null)
+            {
+                s = Skins[marker] = new Skin { Go = new GameObject("LiveGaunt"), Mesh = new UnityEngine.Mesh() }; s.Mesh.MarkDynamic(); s.Go.transform.SetParent(marker.transform, false); s.Go.AddComponent<MeshFilter>().sharedMesh = s.Mesh; s.R = s.Go.AddComponent<MeshRenderer>(); s.Go.AddComponent<LiveGun.OwnMesh>().Mesh = s.Mesh;
+                var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); var flat = Shader.Find("Universal Render Pipeline/Unlit"); if (lit != null) s.Lit = new UnityEngine.Material(lit) { mainTexture = model.Skin }; if (flat != null) s.Flat = new UnityEngine.Material(flat) { mainTexture = model.Skin };
+            }
+            if (!s.Go.activeSelf) s.Go.SetActive(true);
+            using (Perf.Sec("live gaunt")) { var b = Tick((Mutant)u, model, Time.time); Pose(b, model); Build(b, model, s.Mesh); }
+            float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.localRotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
+            var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID;
+            if (s.Lit != null && marker.color != s.Tint) { s.Tint = marker.color; s.Lit.SetColor("_White", s.Tint); }          // rage, a cast shadow over it, fading out of sight: the picture's own tint
+        }
+        /// <summary>How much wider than a man's its ground shadow is (before the view scales the marker); 0 = not drawn this way.</summary>
+        public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(2.4f, 1.8f, s * s) / Gaunt.ArtScale; }
+
+        // ---- for the harness and the offline renders (ArtSource/mutants3d/live_show.py) ----
+        public struct Look { public bool Planted, Torn; public float X, Y, Stretch; }          // a hand or foot: on the ground?, where on the map, how much of its limb is used up
+        /// <summary>Poses it for this moment, as the view does. False = it is not drawn live.</summary>
+        public static bool PoseNow(Mutant m, float now, UnityEngine.Mesh into = null) { if (!Drawn(m)) return false; var model = Get(); var b = Tick(m, model, now); Pose(b, model); if (into != null) Build(b, model, into); return true; }
+        /// <summary>One of its four hands and feet as it is drawn: the claw's place on the map.</summary>
+        public static Look FootOf(Mutant m, int k)
+        {
+            if (!Bodies.TryGetValue(m, out var b)) return default; var model = Get(); var o = b.Joint[k]; ref var f = ref b.Feet[k]; float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw); var d = b.Claw[k]; float wx = b.X + d.x * c - d.y * s, wy = b.Y + d.x * s + d.y * c;
+            bool thrown = k == 0 && b.Now.R.Part > 0.01f || k == 1 && b.Now.L.Part > 0.01f;
+            return new Look { Planted = !f.Up && !thrown, X = wx / Unit, Y = -wy * Sin / Unit, Stretch = ((o[2] - o[0]).Length) / (model.L[k][0] + model.L[k][1]), Torn = b.Torn[k] };
+        }
+        /// <summary>Where the wrist of a limb is from the body's middle, on the map (4 = the third arm); how far the skull is turned; how open the third arm is; how much of an attack is on.</summary>
+        public static (float x, float y) WristOf(Mutant m, int k) { if (!Bodies.TryGetValue(m, out var b)) return default; var d = Turned(b.Joint[k][2], b.Yaw); return (d.x / Unit, -(d.y * Sin) / Unit); }
+        public static (float body, float skull, float open, float strike) StateOf(Mutant m) => Bodies.TryGetValue(m, out var b) ? (b.Yaw, Wrap(b.Yaw + b.Look), b.Open, b.Weight) : default;
+        /// <summary>The largest step any corner of the skin takes between two poses is measured on these (body space, units).</summary>
+        public static int Corners(Mutant m, float[] into) { if (!Bodies.TryGetValue(m, out var b)) return 0; var model = Get(); int n = model.V.Length; for (int i = 0; i < n; i++) { var p = Turned(b.V[i], b.Yaw); into[i * 3] = p.x; into[i * 3 + 1] = p.y; into[i * 3 + 2] = p.z; } return n; }
+    }
+}
