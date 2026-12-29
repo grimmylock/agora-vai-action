@@ -41,12 +41,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | wreck | 1931 / 24 | 24 | wreck |  |
-| [ ] | bus | 102 / 6 | 4 | bus |  |
-| [ ] | van | 3 / 3 | 1 | van |  |
-| [ ] | apc | 13 / 7 | 4 | apc |  |
-| [ ] | tractor | 4 / 4 | 1 | tractor |  |
-| [ ] | sunktruck | 12 / 4 | 2 | sunktruck |  |
+| [x] | wreck | 1931 / 24 | 24 | wreck |  |
+| [x] | bus | 102 / 6 | 4 | bus |  |
+| [x] | van | 3 / 3 | 1 | van |  |
+| [x] | apc | 13 / 7 | 4 | apc |  |
+| [x] | tractor | 4 / 4 | 1 | tractor |  |
+| [x] | sunktruck | 12 / 4 | 2 | sunktruck |  |
 
 ## Batch 4. Stashes, closed and open
 
