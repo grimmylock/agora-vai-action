@@ -2,7 +2,7 @@
 
 Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only: nothing is in the game, nothing has been run in Unity.** Counts are pictures (variants, sides and states each count). The verdicts are Claude's own, prop by prop, under each sheet.
 
-**18 of 22 batches done: 710 pictures, 567 keep, 143 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
+**19 of 22 batches done: 735 pictures, 591 keep, 144 fix, 0 redo.** Open questions: 3, in [`QUESTIONS.md`](../../../ArtSource/blender/props/QUESTIONS.md).
 
 | Batch | What | Pictures | Keep | Fix | Redo | Note |
 |-|-|-|-|-|-|-|
@@ -24,3 +24,4 @@ Style of the first preview (`ArtSource/blender/props/style.py`). **Pictures only
 | [15](batch_15.png) | Road and rail | 16 | 15 | 1 | 0 | `container` and `storesign` have no placement today but the code knows them |
 | [16](batch_16.png) | Laboratory | 20 | 18 | 2 | 0 |  |
 | [17](batch_17.png) | Morgue and ward | 7 | 5 | 2 | 0 | `fittingbooth` has no placement today but the code knows it |
+| [18](batch_18.png) | Church | 25 | 24 | 1 | 0 |  |

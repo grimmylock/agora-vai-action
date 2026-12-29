@@ -124,5 +124,12 @@
   "keep": 5,
   "fix": 2,
   "redo": 0
+ },
+ "18": {
+  "title": "Church",
+  "pictures": 25,
+  "keep": 24,
+  "fix": 1,
+  "redo": 0
  }
 }

@@ -9896,3 +9896,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 16, laboratory** (pictures only): 20 pictures, 18 keep, 2 fix, 0 redo. `maps/renders/props/batch_16.png`.
 
 - **Props batch 17, morgue and ward** (pictures only): 7 pictures, 5 keep, 2 fix, 0 redo. `maps/renders/props/batch_17.png`.
+
+- **Props batch 18, church** (pictures only): 25 pictures, 24 keep, 1 fix, 0 redo. `maps/renders/props/batch_18.png`.

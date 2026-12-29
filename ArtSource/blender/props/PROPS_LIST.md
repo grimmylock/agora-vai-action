@@ -227,14 +227,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | pew | 299 / 10 | 3 | pew_l, pew_m, pew_r |  |
-| [ ] | altar | 26 / 10 | 1 | altar |  |
-| [ ] | candelabra | 18 / 4 | 1 | candelabra |  |
-| [ ] | font | 8 / 4 | 1 | font |  |
-| [ ] | confessional | 10 / 4 | 1 | confessional |  |
-| [ ] | tomb | 8 / 1 | 1 | tomb |  |
-| [ ] | column | 18 / 1 | 1 | column |  |
-| [ ] | pillar | 177 / 12 | 16 | pillar | Taken |
+| [x] | pew | 299 / 10 | 3 | pew_l, pew_m, pew_r |  |
+| [x] | altar | 26 / 10 | 1 | altar |  |
+| [x] | candelabra | 18 / 4 | 1 | candelabra |  |
+| [x] | font | 8 / 4 | 1 | font |  |
+| [x] | confessional | 10 / 4 | 1 | confessional |  |
+| [x] | tomb | 8 / 1 | 1 | tomb |  |
+| [x] | column | 18 / 1 | 1 | column |  |
+| [x] | pillar | 177 / 12 | 16 | pillar | Taken |
 
 ## Batch 19. Gates and mechanisms
 
