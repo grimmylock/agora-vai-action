@@ -24,7 +24,7 @@ WEIGHT = np.array([1, 1.5, 1, 1.25, 2.6, 1.1, 1.3])        # who wins a shared p
 
 # ------------------------------------------------------------ geometry
 class Mesh:
-    def __init__(s): s.v, s.n, s.f, s.a, s.part, s.count = [], [], [], [], 0, 0
+    def __init__(s): s.v, s.n, s.f, s.a, s.part, s.count, s.tag, s.tags = [], [], [], [], 0, 0, '', {}          # tag: which piece of the animal a part belongs to
 rng = np.random.default_rng(3)
 def spline(p, n):
     """Catmull-Rom through the rows of p, n steps a span."""
@@ -41,6 +41,7 @@ def tube(m, pts, rad, mat, up=(0, 0, 1), seg=10, smooth=0, new=True, grain=.8):
     if rad.ndim == 1: rad = np.stack([rad, rad], 1)
     if smooth: k = spline(np.hstack([pts, rad]), smooth); pts, rad = k[:, :3], np.maximum(k[:, 3:], .15)
     if new: m.part += 1
+    m.tags[m.part] = m.tag
     tan = np.gradient(pts, axis=0); tan /= np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9
     side = np.cross(np.asarray(up, float), tan); bad = np.linalg.norm(side, axis=1) < .15; side[bad] = np.cross((1., 0, .2), tan[bad])
     side /= np.linalg.norm(side, axis=1, keepdims=True); u = np.cross(tan, side)
@@ -153,33 +154,36 @@ def body(P):
             return (FLESH, .3) if rip > 1.72 else (HIDE, -2.6 if rip > 1.5 else -1.7 if crease < -.72 else .9 if crease > .7 else 0)
         if rag > 0: return HIDE, -2.4
         return FLESH, .5 * math.sin(u * 70) + .6 * math.sin(a * 9 + u * 25) - (2.0 if u > .30 else 0)              # raw and stringy, darkest behind the ribs
-    tube(m, C, np.stack([wide - 1.0 * (t > .3), deep - 1.0 * (t > .3)], 1), trunk, up=-under, seg=28)
+    m.tag = 'trunk'; tube(m, C, np.stack([wide - 1.0 * (t > .3), deep - 1.0 * (t > .3)], 1), trunk, up=-under, seg=28)
+    m.tag = 'ribs'
     for side in (-1, 1):                                    # ribs, both flanks: from the spine round to the breastbone
         for i, u in enumerate((.34, .44, .54, .64, .74)):
             k = int(u * (N - 1)); w, d = wide[k] + .8, deep[k] + .8; c = C[k]; low = (-.45, -.95, -1.2, -1.3, -1.3)[i]
             a = np.linspace(.68, low, 10); lean = (np.sin(np.linspace(0, math.pi, 10)) * -1.6 + np.linspace(2.0, -1.0, 10))[:, None] * T[k]
             tube(m, c + np.outer(np.cos(a) * w * side, across[k]) - np.outer(np.sin(a) * d, under[k]) + lean, np.linspace(.95, 1.2, 10) if i else np.linspace(.85, .7, 10), lambda q, _: (BONE, .9 - 1.6 * q), up=T[k], seg=8, grain=.5)
+    m.tag = 'spikes'
     for i, u in enumerate(np.linspace(.07, .96, 10)):        # spikes down the back, uneven, leaning either way: the back's own silhouette
         p, d = at(u); L = (7.0 + 5.5 * math.sin(math.pi * min(1, u * 1.05))) * (1, .75, 1.1, .85, 1.15, .8, 1.05, .7, .9, .6)[i]
         o = unit(-under[int(u * (N - 1))] * .35 + V(-.30, (.42, -.36, .16, -.46)[i % 4], 1)); side_ = (HIDE, .8)               # they stand up off the back, so they show from behind too
         ball(m, p, (2.0, 2.3, 1.6), side_, ax=d)
         tube(m, [p, p + o * (L * .5), p + o * L + V(-L * .14, 0, 0)], (2.1, 1.5, .2), lambda q, _: (BONE, -.4 + 1.6 * q), seg=7, smooth=2, grain=.5)
-    ball(m, S[2] + V(1, 0, -2), (4.6, wide[0] + 1.6, 4.4), HIDE, ax=T[2])                                    # pelvis
+    m.tag = 'pelvis'; ball(m, S[2] + V(1, 0, -2), (4.6, wide[0] + 1.6, 4.4), HIDE, ax=T[2])                                    # pelvis
     for side in (-1, 1):
-        p = V(*P['armR' if side < 0 else 'armL'][0])
+        p = V(*P['armR' if side < 0 else 'armL'][0]); m.tag = 'armR' if side < 0 else 'armL'
         ball(m, p + CH @ V(-.8, -side * 1.2, .3), (4.9, 4.3, 5.0), torn(side, .4, .4, .5))                      # the shoulder: the thickest part of the arm
-        q = [p + CH @ c for c in (V(-17, -side * 6.0, 5), V(-14, -side * 3.5, 13), V(-8, side * .5, 13), V(-1, side * 2.0, 5))]     # shoulder blades: two bare plates standing up off the back
+        m.tag = 'blades'; q = [p + CH @ c for c in (V(-17, -side * 6.0, 5), V(-14, -side * 3.5, 13), V(-8, side * .5, 13), V(-1, side * 2.0, 5))]     # shoulder blades: two bare plates standing up off the back
         tube(m, q, [(1.4, .7), (3.3, .9), (3.0, 1.0), (1.3, .9)], lambda q, a: (BONE, -2.6 if .40 < q < .50 or q > .92 or q < .08 else -.6 + .7 * math.sin(a)), up=CH @ V(-.75, side * .5, .45), seg=10, smooth=4, grain=.7)
+    m.tag = 'rags'
     for side in (-1, 1):                                    # the bare rim of the pelvis, and hide hanging in rags off the waist
         w = S[3]; side *= wide[5] / 5.4; tube(m, [w + V(-5, side * 3.5, 1), w + V(-1.5, side * 6.6, .5), w + V(3.5, side * 6.2, -4.5)], (.8, 1.05, .6), (BONE, -1.7), seg=6)
         for x, y, z, L in ((2, 5.2, 1, 7), (5.5, 4.6, 0, 9), (8.5, 3.0, 0, 6)): q = w + V(x, side * y, z); tube(m, [q, q + V(-.6, 0, -L * .6), q + V(.4, 0, -L)], (1.3, .9, .35), FLESH, seg=6)
-    tube(m, P['neck'], [(3.9, 4.6), (2.3, 3.0), (2.1, 2.6)], lambda q, a: (FLESH, .6) if math.sin(a) < -.35 + .3 * math.sin(q * 17) else HIDE, smooth=5, seg=14, grain=1.3)
+    m.tag = 'neck'; tube(m, P['neck'], [(3.9, 4.6), (2.3, 3.0), (2.1, 2.6)], lambda q, a: (FLESH, .6) if math.sin(a) < -.35 + .3 * math.sin(q * 17) else HIDE, smooth=5, seg=14, grain=1.3)
     N2 = spline(P['neck'], 4)
     for i in (3, 5, 7): tube(m, [N2[i] + V(0, 0, 2.0), N2[i] + V(-1.6, 0, 4.4), N2[i] + V(-3.4, 0, 5.8)], (1.0, .7, .2), (BONE, -1.0), seg=6)     # the spikes run on up the neck
-    arm(m, P['armR'], P['reachR'], -1, fan=P.get('fanR', 1)); arm(m, P['armL'], P['reachL'], 1, 1.05, fan=P.get('fanL', 1))
-    ball(m, V(*P['armR2'][0]) + CH @ V(0, .8, -.5), (4.0, 3.6, 4.0), torn(9, .4, .4, .7)); arm(m, P['armR2'], P['reachR2'], -1, .88)
-    leg(m, P['legR'], -1, P.get('toeR', 0)); leg(m, P['legL'], 1, P.get('toeL', 0))
-    head(m, V(*P['head']), unit(V(*P['look'])), P['jaw'])
+    m.tag = 'armR'; arm(m, P['armR'], P['reachR'], -1, fan=P.get('fanR', 1)); m.tag = 'armL'; arm(m, P['armL'], P['reachL'], 1, 1.05, fan=P.get('fanL', 1))
+    m.tag = 'arm3'; ball(m, V(*P['armR2'][0]) + CH @ V(0, .8, -.5), (4.0, 3.6, 4.0), torn(9, .4, .4, .7)); arm(m, P['armR2'], P['reachR2'], -1, .88)
+    m.tag = 'legR'; leg(m, P['legR'], -1, P.get('toeR', 0)); m.tag = 'legL'; leg(m, P['legL'], 1, P.get('toeL', 0))
+    m.tag = 'head'; head(m, V(*P['head']), unit(V(*P['look'])), P['jaw'])
     return m
 
 def head(m, o, f, gape):
