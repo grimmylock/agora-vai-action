@@ -15,12 +15,12 @@ def barrel(x0, x1, y, hi, v):                                           # its pa
     def skin(i, k):
         zz = i
         if r.random() < worn: return RUSTP[r.randrange(4)]
-        if v == 4: return hx('b8922e') if (k + zz * 1.5) % 10 < 5 else hx('2f2c28')
+        if v == 4: return hx('b8922e') if (k + zz) % 8 < 4 else hx('2f2c28')
         if v in (7, 10): return hx('b8ae98') if (zz // 5) % 2 == (v == 10) else hx('8a3a30')
         return tuple(q * r.uniform(.93, 1.05) for q in paint)
     n = 15; lathe(m, cy, 0, [(R, k * hz / n) for k in range(n + 1)], skin, 40 if v == 4 else 20, ry)
-    band = tuple(q * .62 for q in (paint if v not in (4, 7, 10) else hx('6a5a48')))
-    for t in (.03, .33, .64, .92): lathe(m, cy, t * hz, [(R - .2, 0), (R + .55, .1), (R + .55, 1), (R - .2, 1.1)], band, 20, ry)
+    band = tuple(q * .72 for q in (paint if v not in (4, 7, 10) else hx('6a5a48')))
+    for t in (.0, .34, .67, .95): lathe(m, cy, t * hz, [(R - .2, 0), (R + .35, .1), (R + .35, .65), (R - .2, .75)], band if v != 4 or t in (0, .95) else (lambda i, k, j=round(t * n): hx('d0a040') if (k + j) % 8 < 4 else hx('45413a')), 40 if v == 4 else 20, ry)
     if v in (5, 14): lathe(m, cy, hz - .1, [(R, 0), (R, .4), (R - 1, .4), (R - 1.2, -3)], RUSTP[1], 20, ry); lathe(m, cy, hz - 2, [(R - 1, 0), (0, .02)], hx('1c1714'), 20, ry)      # no lid
     else: lathe(m, cy, hz, [(R - .6, 0), (R - .6, .3), (0, .32)], tuple(q * .8 for q in paint) if v not in (4, 7, 10) else hx('7a6a54'), 20, ry); lathe(m + R * .4, cy - .8, hz + .3, [(1.1, 0), (1.1, .6), (0, .62)], hx('2c2420'), 8, .7)
 

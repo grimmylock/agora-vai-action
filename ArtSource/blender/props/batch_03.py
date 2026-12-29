@@ -49,7 +49,7 @@ def car(kind, c, st='', p=.25, seed=0):
     if kind == 'van': part(); [box(8, a, roof, 24, a + .6, roof + 1, CHR) for a in (3, W - 3.6)]; [box(b, 3, roof + .6, b + .6, W - 3, roof + 1.2, CHR) for b in (9, 15.5, 22)]
     if 'd' in st:                                                          # the front doors, hung from their front edge and swung out two thirds of the way
         for s, q in ((.9, -1), (W - .9, 1)):
-            u1 = A[3] - 1.2; an = math.radians(62); L_ = 8.2; e = (u1 - L_ * math.cos(an), s + q * L_ * math.sin(an)); at = lambda t, z, o=0: (u1 + (e[0] - u1) * t + o * math.sin(an), s + (e[1] - s) * t + o * q * math.cos(an), z)
+            u1 = A[3] - 1.2; an = math.radians(52); L_ = 8.2; e = (u1 - L_ * math.cos(an), s + q * L_ * math.sin(an)); at = lambda t, z, o=0: (u1 + (e[0] - u1) * t + o * math.sin(an), s + (e[1] - s) * t + o * q * math.cos(an), z)
             def leaf_(t0, t1, z0, z1, col, th=.5):
                 bm = bmesh.new(); V_ = [bm.verts.new(at(t, z, o)) for o in (-th / 2, th / 2) for t, z in ((t0, z0), (t1, z0), (t1, z1), (t0, z1))]; [bm.faces.new([V_[i] for i in f]) for f in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, col)
             part(); box(u1 - 8.4, min(s, s - q * .3), low + .5, u1 - .4, max(s, s - q * .3), belt - .2, DARK); part(); leaf_(0, 1, low + .4, belt, c[0], .7); leaf_(.14, .86, low + 1.6, belt - 1.6, tuple(v * .62 for v in c[0]), .9); part(clean=True); leaf_(.3, .92, belt + .2, belt + 3, hx('56707a'), .3); part(); leaf_(.92, 1, belt, belt + 3.5, c[0], .5); leaf_(.2, 1, belt + 3, belt + 3.6, c[0], .5)
@@ -57,7 +57,7 @@ def car(kind, c, st='', p=.25, seed=0):
 def wreck(x0, x1, y, hi, v):
     global XF
     T = {0: ('van', 'red', 'e', '', .22), 1: ('saloon', 'burnt', 'e', 'br', .3), 2: ('hatch', 'white', 'n', 'd', .2), 3: ('hatch', 'burnt', 'n', 'br', .3), 4: ('pickup', 'grey', 'e', '', .25), 5: ('van', 'grey', 's', '', .2), 6: ('hatch', 'burnt', 'n', 'b', .3), 7: ('hatch', 'white', 's', 'd', .3), 8: ('saloon', 'brown', 'e', 'h', .2), 9: ('pickup', 'grey', 'w', '', .25), 10: ('hatch', 'white', 'n', 'd', .2), 11: ('hatch', 'burnt', 'n', 'br', .3), 12: ('saloon', 'burnt', 'w', 'br', .3), 13: ('saloon', 'brown', 'w', 'h', .2), 14: ('pickup', 'olive', 's', '', .25), 15: ('hatch', 'white', 's', 'd', .3), 16: ('saloon', 'grey', 'e', '', .3), 17: ('saloon', 'burnt', 'e', 'br', .3), 18: ('saloon', 'brown', 's', 'h', .25), 19: ('hatch', 'olive', 's', '', .25), 20: ('saloon', 'burnt', 'w', 'br', .3), 21: ('saloon', 'grey', 'w', '', .3), 22: ('hatch', 'burnt', 'n', 'b', .3), 23: ('saloon', 'rust', 's', 'h', .35)}[v]
-    kind, c, way, st, p = T; side = way in 'ew'; rusting(min(.5, p * (1.5 if c == 'burnt' else 1.05))); w = min(x1 - x0, 38 if side else 17.5); m = (x0 + x1) / 2
+    kind, c, way, st, p = T; side = way in 'ew'; rusting(min(.5, p * (1.5 if c == 'burnt' else 1.05))); w = min(x1 - x0, 38 if side else 18); m = (x0 + x1) / 2
     if v == 0:                                                             # torn in half on the road: nose right, tail left, what fell out between
         XF = stand(x0, x0 + 37 * .55, y + 1, 8.5, 'e', 37 * .55, 15); torn(kind, PAINTS[c], p, v, 0); XF = stand(x1 - 37 * .5, x1, y + 1, 8.5, 'e', 37 * .5, 15); torn(kind, PAINTS[c], p, v, 1); XF = None
         for _ in range(9): part(); chunk(m + rnd.uniform(-7, 7), y + rnd.uniform(0, 8), 0, rnd.uniform(1.4, 3), 2, rnd.uniform(.8, 1.8), RUSTP + PAINTS['red'] + [CONCP])
@@ -66,9 +66,9 @@ def wreck(x0, x1, y, hi, v):
         XF = stand(x0, x1, y + 22, 7, 's', 37 * .5, 15); torn(kind, PAINTS[c], p, v, 1); part(); XF = stand(x0, x1, y + .5, 7, 's', 37 * .55, 15); torn(kind, PAINTS['burnt'], .3, v, 0); XF = None
         for _ in range(8): part(); chunk(m + rnd.uniform(-7, 7), y + 16 + rnd.uniform(-3, 4), 0, rnd.uniform(1.4, 3), 2, rnd.uniform(.8, 1.8), RUSTP + PAINTS['grey'] + [CONCP])
         return
-    XF = stand(m - w / 2, m + w / 2, y + .6, 8 if side else 9.5, way, 37.6, 15); car(kind, PAINTS[c], st, p, v); XF = None
+    XF = stand(m - w / 2, m + w / 2, y + .6, 8 if side else 14.5, way, 37.6, 15); car(kind, PAINTS[c], st, p, v); XF = None
     if v in (4, 9): lump(m + (-12 if v == 4 else 12), y + 5, 7, 3, 2, 1.4, MOSSY, .3)
-    if v == 19: lump(m, y + 6.4, 11, 5, 2.6, 1.6, MOSSY, .3)
+    if v == 19: lump(m, y + 9.4, 11, 5, 2.6, 1.6, MOSSY, .3)
 MOSSY = rgb('56643a', '5f6e3c')
 def torn(kind, c, p, seed, front):
     """Half a van, hollow: thin sides, roof and floor, torn edges, and what is left inside. front = the nose half; its torn end is at u = 0, the tail's at u = L."""

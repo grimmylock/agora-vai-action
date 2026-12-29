@@ -11,7 +11,7 @@ def mesh(x0, x1, y, h, hole=None, seed=0):
             for q in range(int(h / .8)):
                 za, zb = .8 + q * .8, min(h, 1.6 + q * .8); xa = x0 + k * s + d * za; xb = x0 + k * s + d * zb
                 if (d < 0 and q % 1) or min(xa, xb) < x0 or max(xa, xb) > x1 or (hole and hole((xa + xb) / 2, za)): continue
-                rod((xa, y, za), (xb, y, zb), .26, RUSTP[2] if g.random() < .07 else WIRE[d > 0], 4)
+                rod((xa, y, za), (xb, y, zb), .26, RUSTP[2] if g.random() < .07 else tuple(q * (.8 if d > 0 else .62) for q in WIRE[d > 0]), 4)
 def fence(x0, x1, y, hi, v, end=False, torn=False):
     h = hi - 1.6; b = y + 1; r = random.Random(v); cx = r.uniform(.5, .75); wide = r.uniform(3.4, 5.4)
     hole = (lambda x, z: abs(x - (x0 + (x1 - x0) * cx)) < wide * (1.15 - z / h * 1.25)) if torn else None

@@ -9939,3 +9939,13 @@ Asked whether to put the props in the game or fix more, Yan said "Fix more first
 - `maps/renders/props/on_map_*.png` = the same spot today and with the new props.
 - All 798 pictures fit one 2048 x 2048 sheet, about half full.
 - Not checked: nothing in Unity, harness not run (no game code changed), and not every map was looked at. Known: the plaza fountain is 16 small ones, as today (see `QUESTIONS.md`); the striped barrel's stripes are still rougher than today's.
+
+### Props in Blender, "Fix more first" again, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "Fix more first". The kinds not yet enlarged beside today's (wrecks, litter, fences, machines, towers, shop) were compared, and seven more maps rendered with the scratch sheet (scrapyard, quarry basin, vanguard barracks, cathedral, crusher pit, deep caverns, school upper floor; `reactor_core` rendered but not looked at).
+
+- **Cars seen from the front or back** had their length squashed to a quarter: now they show roof, windscreen and bonnet, and the open doors hang at their sides.
+- **Logs** have a sawn end you see. **Rubble** is loose low stones again, not a block heap (placed apart, so none runs into another). **Debris and scrap** have small pieces round the foot; the scrap heap's white washing machine is dulled and no longer has a tyre balanced on it.
+- **Drums:** two thin ribs instead of thick hoops, whole diagonal stripes, a bigger warning sign. **Fence wire** as quiet as today's. Rowboat's oars, ice-cream box.
+- `maps/renders/props/redone_4.png`, `on_map_scrapyard.png`, `on_map_truckstop.png` (today beside new).
+- Not checked: Unity, harness (no game code changed). New question: the cathedral's altar is six small ones in a row, as today.

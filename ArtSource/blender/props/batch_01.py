@@ -15,7 +15,9 @@ def debris(x0, x1, y, hi, v):
     mix_ = {'c': 'c' * 28, 'bw': 'b' * 40 + 'w' * 6, 'w': 'c' * 5 + 'w' * 18, 's': 'c' * 10 + 's' * 6 + 'b' * 4, 'cb': 'cbbcb' * 8, 'b': 'b' * 64, 'cs': 'c' * 14 + 's' * 3 + 'w' * 3 + 'c' * 3, 'cw': 'c' * 21 + 'w' * 5, 'wall': 'cbb' * 7, 'm': 'cbbw' * 8, 'sb': 'b' * 24 + 's' * 5 + 'w' * 2}[k]
     items = [F[q]() for q in mix_] + [bar_() for _ in range(0 if k in ('w', 'b', 'bw') else 2)]; st = []; W, D = 28, 20
     if k == 'wall': st += [(corners(11, 4, 24), (0, 3.6, 0), (0, 0, 0))]
-    crumbs(m, y, 22, D, 8, BRICKP if 'b' in k else CON); M = drop(items, m, y, W, D, seed=v, h0=3, gap=1.5, spread=.7, statics=st, box_=(20, 13) if k != 'wall' else (22, 15), frames=170)
+    crumbs(m, y, 22, D, 8, BRICKP if 'b' in k else CON); col_ = BRICKP + CON[:1] if 'b' in k else OLDW + CON if k == 'w' else CON
+    for i in range(26): a = i * math.tau / 26 + rnd.uniform(-.1, .1); r_ = rnd.uniform(.82, 1.06); w = rnd.uniform(1, 2.5); part(); hull([(p[0] + m + math.cos(a) * 13 * r_, p[1] * .66 + y + 7 + math.sin(a) * 6.8 * r_, p[2] + w * .25) for p in hullpts(w * (2 if k == 'w' else 1), w * .85, w * .6)], rnd.choice(col_))      # what rolled off, all round its foot
+    M = drop(items, m, y, W, D, seed=v, h0=3, gap=1.5, spread=.7, statics=st, box_=(20, 13) if k != 'wall' else (22, 15), frames=170)
     if k == 'wall':
         yy = y + (3.6 - 2 + D / 2) * .66
         for r_ in range(6):
@@ -24,10 +26,16 @@ def debris(x0, x1, y, hi, v):
                 part(); a = m - 5.5 + c_ * 3.7 + (r_ % 2) * .8 - .4; box(a, yy, r_ * 2.05, a + 3.55, yy + 2.6, r_ * 2.05 + 1.9, rnd.choice(BRICKP), bev=.2)
 debris.edge = .5
 def rubble(x0, x1, y, hi, v):
-    m = (x0 + x1) / 2; items = [lumpy(w, w * .8, w * .55, CON + rgb('77746a')) for w in (rnd.uniform(3.8, 5.4) if i < 3 else rnd.uniform(2, 3.4) for i in range(10 + v % 4))]
-    if v in (0, 2, 3, 12, 15): items.append(plank_(7))
-    if v in (1, 5, 6): items += [brick_(), brick_(True)]
-    crumbs(m, y, x1 - x0 - 1, 9, 4, CON); drop(items, m, y, x1 - x0 + 2, 11, seed=v, h0=1.2, gap=.8, spread=.72, box_=(15, 7.5))
+    """Loose stones, low enough to step over: two or three big ones, the small ones between them, none inside another."""
+    m = (x0 + x1) / 2; W = x1 - x0 - 1; g = random.Random(v * 7 + 3); C = CON + rgb('77746a', '6b695f'); P = []
+    for r in [g.uniform(2.3, 3) for _ in range(2 + v % 2)] + [g.uniform(1, 1.9) for _ in range(5 + v % 3)]:
+        for _ in range(60):
+            a, b = g.uniform(-W / 2 + r, W / 2 - r), g.uniform(r * .6, 8.6 - r * .6)
+            if all(math.hypot(a - p, (b - q) * 1.4) > (r + t) * .93 for p, q, t in P): P.append((a, b, r)); break
+    for a, b, r in sorted(P, key=lambda p: -p[1]): lump(m + a, y + b, r * .2, r, r * .72, r * .52, g.choice(C), .2, 1)
+    if v in (0, 2, 3, 12, 15): part(); plank(m - 5, y + .4, 0, m + 2, y + 2, .9, OLDW[1])
+    if v in (1, 5, 6): part(); box(m + 1, y + .2, 0, m + 5, y + 2.2, 1.8, BRICKP[1], bev=.2)
+rubble.reach = 3; rubble.calm = .3
 rubble.edge = .5
 
 STEELP = rgb('6a7075', '5c6267', '777d80'); CARP = dict(blue=rgb('4f6a78', '47606d'), rust=rgb('8a5a42', '7d5038'), cream=rgb('b3aa90', 'a69d84'), green=rgb('5c6a48', '53603f')); WHL = rgb('8a8f92', '5f7078', '9a9684')
@@ -35,7 +43,7 @@ def cardoor(c):                                                            # a c
     def f(): box(-4.6, -4.2, -.6, 4.6, 1, .6, c, bev=.4); [box(*p, -.45, *q, .45, c[1]) for p, q in (((-4.6, .8), (-3.7, 5)), ((3.4, .8), (4.4, 3.6)), ((-4.4, 4.2), (2.6, 5)))]; box(-3.7, 1, -.15, 1.4, 4.2, .1, hx('5c7278')); box(1.8, -.6, .5, 3.8, .1, 1, hx('b9bdb8')); box(-4.2, -2.6, .55, 4.2, -2.2, .75, hx('b9bdb8'))
     return corners(9.2, 9.6, 1.4), f
 def washer():                                                              # a washing machine: white box, porthole, a knob panel
-    def f(): box(-3.4, -3, -3.6, 3.4, 3, 3.6, CARP['cream'], bev=.4); lathe(0, -3, -.6, [(2.3, 0), (2.3, .5), (1.7, .6), (1.6, .1), (0, .1)], lambda i, k: hx('b9bdb8') if i < 3 else hx('2f3d42'), 16, 1, math.pi / 2, -math.pi / 2); box(-3, -3.3, 2.1, 3, -3, 3.2, hx('8f8a78')); box(1.4, -3.6, 2.3, 2.2, -3.2, 3, hx('3a3d40'))
+    def f(): box(-3.4, -3, -3.6, 3.4, 3, 3.6, rgb('8d8a7c', '807c6d'), bev=.4); lathe(0, -3, -.6, [(2.3, 0), (2.3, .5), (1.7, .6), (1.6, .1), (0, .1)], lambda i, k: hx('b9bdb8') if i < 3 else hx('2f3d42'), 16, 1, math.pi / 2, -math.pi / 2); box(-3, -3.3, 2.1, 3, -3, 3.2, hx('8f8a78')); box(1.4, -3.6, 2.3, 2.2, -3.2, 3, hx('3a3d40'))
     return corners(6.8, 6, 7.2), f
 def sheetm(c): w, d = rnd.uniform(6, 9), rnd.uniform(4, 6); return corners(w, d, .9), lambda: [box(-w / 2 + i * w / 6, -d / 2, -.3 + .35 * (i % 2), -w / 2 + (i + 1) * w / 6, d / 2, .15 + .35 * (i % 2), c[i % len(c)]) for i in range(6)]
 def pipe_p(c): L = rnd.uniform(7, 12); return corners(L, 1.6, 1.6), lambda: (lathe(-L / 2, 0, 0, [(.5, 0), (.85, 0), (.85, L), (.5, L)], c, 9, 1, math.pi / 2, 0), )
@@ -49,8 +57,9 @@ def scrap(x0, x1, y, hi, v):
     if v == 1:
         h = hi - 7; c = [CARP['blue'], CARP['cream'], CARP['green'], RUSTP[1:3], STEELP]; items = [boxy(rnd.uniform(3, 6), rnd.uniform(2, 4), rnd.uniform(1, 3), c[i % 5], .2) if i % 3 else pipe_p(c[i % 5]) if i % 2 else sheetm(c[i % 5]) for i in range(24)]; drop(items, m, y + .8, W - 2.6, 9, seed=5, h0=2, gap=1.4, spread=.4, walls=60, k=.62)
         part(); bars = np.linspace(x0 + .1, x1 - .9, 5); [box(a, y, 0, a + .8, y + .7, h, STEELP[0]) for a in bars]; [box(x0, y - .1, z, x1, y + .8, z + .8, STEELP[2]) for z in (.2, h * .5, h - .8)]; part(); [box(a, y + .7, h - .8, a + .8, y + 7, h, STEELP[2]) for a in (x0, x1 - .8)]; box(x0, y + 6.4, h - .8, x1, y + 7.1, h, STEELP[2]); return
+    for i in range(34): a = i * 2.4; q = rnd.uniform(.55, 1.02); w = rnd.uniform(1.4, 3.4); part(); hull([(p[0] + m + math.cos(a) * 13.5 * q, p[1] * .66 + y + 7.6 + math.sin(a) * 7 * q, p[2] + w * .3) for p in hullpts(w * 1.4, w, w * .6)], rnd.choice(RUSTP + STEELP[:2] + CARP['green'][1:] + CARP['blue'][1:]))      # small scrap all round its foot
     r = [sheetm(RUSTP[1:4]), pipe_p(RUSTP[1]), sheetm(STEELP), pipe_p(STEELP[0]), sheetm(RUSTP[:3]), pipe_p(RUSTP[2])]
-    top = [cardoor(CARP['rust']) + ((-5.6, -2.4, 26, (.1, 0, .25)),), washer() + ((4.6, 1, 27, (0, .1, .2)),), wheel_(WHL[0]) + ((6, -4, 34, (.2, 0, 0)),), cardoor(CARP['blue']) + ((-3, 2.4, 36, (-.1, .1, -.3)),), wheel_(None) + ((-5.6, -3, 42, (0, 0, 0)),)] if v == 0 else [block_e() + ((-5.4, -2.6, 26, (0, 0, .12)),), block_e() + ((5.2, 2, 26, (0, 0, -.25)),), wheel_(WHL[1]) + ((6, -3, 33, (.1, 0, 0)),), wheel_(WHL[2]) + ((-6, 3, 33, (.2, 0, 0)),), block_e() + ((-.4, 1, 40, (.1, 0, .3)),)]
+    top = [cardoor(CARP['rust']) + ((-5.6, -2.4, 26, (.1, 0, .25)),), washer() + ((4.4, 2.6, 24, (0, 1.45, .3)),), wheel_(WHL[0]) + ((1.4, -5.6, 32, (.3, 0, 0)),), cardoor(CARP['blue']) + ((-3, 2.4, 36, (-.1, .1, -.3)),), wheel_(None) + ((-5.6, -3, 42, (0, 0, 0)),)] if v == 0 else [block_e() + ((-5.4, -2.6, 26, (0, 0, .12)),), block_e() + ((5.2, 2, 26, (0, 0, -.25)),), wheel_(WHL[1]) + ((6, -3, 33, (.1, 0, 0)),), wheel_(WHL[2]) + ((-6, 3, 33, (.2, 0, 0)),), block_e() + ((-.4, 1, 40, (.1, 0, .3)),)]
     drop([(q[0], q[1], (a * .7, b * .7, 2 + 1.6 * i, (0, 0, c))) for i, (q, (a, b, c)) in enumerate(zip(r * 2, ((-7, 3, .2), (6, -4, -.3), (7, 4, .5), (-4, -6, .1), (0, 5, 1.2), (0, -3, -.6)) * 2))] + top, m, y, W + 6, 24, seed=v + 2, box_=(23, 17), frames=170)
 scrap.edge = .5
 
@@ -68,8 +77,15 @@ def trash(x0, x1, y, hi, v):
 trash.edge = .5
 
 def logs(x0, x1, y, hi, v):                                              # two logs end to end, one behind, one lying in the groove between them
-    m, L = (x0 + x1) / 2, x1 - x0; r = random.Random(v); R = 2; mo = .4 if v in (2, 5, 7, 11, 15) else .06; f = 1 if v % 2 else -1; cut = L * r.uniform(.42, .58)
-    beam(x0 + .8, y + 6, R, L - 1.6, R - .03, moss=mo); beam(x0, y + R, R, cut - .2, R - .03, moss=mo); beam(x0 + cut + .2, y + R, R, L - cut - .2, R - .03, moss=mo); beam(m - 7.5 + f * r.uniform(.6, 2), y + 4, R + 3.5, 15, R - .03, moss=mo)
+    m, L = (x0 + x1) / 2, x1 - x0; r = random.Random(v); R = 2.3;
+    def saw(x, yy, z, k=.6, n=16):                                         # the last bit of a log, sawn on the slant toward you, so its pale face and rings show
+        bm = bmesh.new(); Q = [(R * math.cos(math.tau * i / n), R * math.sin(math.tau * i / n)) for i in range(n)]; ring = lambda f, o=0.: [bm.verts.new((x + ((a - b) * f + 1.42 * R) * k + o, yy + a * f - o * k, z + b * f + o * k)) for a, b in Q]
+        A = [bm.verts.new((x - .8, yy + a, z + b)) for a, b in Q]; B = ring(1); C_ = ring(.8, .02); D_ = ring(.42, .04); E_ = ring(.2, .06); col = {}
+        for P0, P1, c in ((A, B, BARK[1]), (B, C_, BARK[0]), (C_, D_, ENDW[0]), (D_, E_, hx('8f6a3e'))):
+            for i in range(n): col[bm.faces.new((P0[i], P0[(i + 1) % n], P1[(i + 1) % n], P1[i]))] = c
+        col[bm.faces.new(E_)] = ENDW[0]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.faces.index_update(); by = {f.index: c for f, c in col.items()}; part(); emit(bm, lambda p: by[p.index], False)
+    mo = .4 if v in (2, 5, 7, 11, 15) else .06; f = 1 if v % 2 else -1; cut = L * r.uniform(.42, .58)
+    beam(x0 + .8, y + 6, R, L - 1.6, R - .03, moss=mo); beam(x0, y + R, R, cut - 2.4, R - .03, moss=mo); beam(x0 + cut + 1.6, y + R, R, L - cut - 4.2, R - .03, moss=mo); q = m - 7.5 + f * r.uniform(.6, 2); beam(q, y + 4, R + 3.5, 12, R - .03, moss=mo); saw(x0 + cut - 2.4, y + R, R); saw(x1 - 2.6, y + R, R); saw(q + 12, y + 4, R + 3.5)
 def logs_v(x0, x1, y, hi, v):
     m = (x0 + x1) / 2; r = random.Random(v); L = hi - 7.5; mo = .4 if v in (2, 5, 7, 11, 15) else .06
     for a, q in ((-2.85, 0), (2.85, 1)): beam(m + a, y + (0 if q == v % 2 else 1.2), 2.8, L - (0 if q == v % 2 else 1.2), 2.8, math.pi / 2, moss=mo)
