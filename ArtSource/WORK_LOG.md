@@ -9839,3 +9839,8 @@ Yan: "Use your picks": footlocker 1, armchair both, lockers both, bunk 1, goods 
 - `WorldArt.Skin.cs`: a map wears the furniture atlas plus its own (Taken, the village) on top; each picture knows its texture. The medic's chest keeps its cross in the clinic only (`p_footlocker_0_at_142_251`, a picture for one place, used only while that piece stands there).
 - Not covered: searched furniture has no open picture (today's has none either: `WorldArt.OpenOf` skips double-size art); the shelf and other single-picture pieces repeat side by side, as today; the desk is wood or steel by position, not by room.
 - Checked: the full harness, one failure, the old "Density probe: close alone" (same numbers as before this branch's work); the furniture checks again after the last picture change. Today's Tier 1 map, today's Taken and Blender Taken: pixel for pixel as before. Not run in Unity. Picture: `maps/renders/furniture/in_game.png`.
+
+## Rest of the furniture in Blender, choice stage, and a review handoff (2026-12-29)
+Yan: "Rest of the furniture", then "after that make a handoff of what you did so the other account supervisioning the game can check".
+- `ArtSource/blender/furniture2.py`: twenty more pieces by use in the maps, two models of each. Pictures `maps/renders/furniture/pick_2a.png`, `pick_2b.png`. **Not in the game.**
+- `HANDOFF_BLENDER_REVIEW_2026-12-29.md`: what was done since the first handoff, what was and was not checked, the risky spots, and how it merges with `claude/project-thread-sy0ubv` (one text conflict in this log).
