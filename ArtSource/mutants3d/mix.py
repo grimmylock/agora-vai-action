@@ -10,4 +10,4 @@ def paint(G, T, I, body, gap, crest, far, lamp):
             for y, x_ in zip(*np.nonzero((lab > 0) & (size[lab] < 3))): q = [k[y + b, x_ + c] for b, c in nb4 if 0 <= y + b < h and 0 <= x_ + c < w and body[y + b, x_ + c] and lab[y + b, x_ + c] != lab[y, x_]]; k[y, x_] = max(set(q), key=q.count) if q else k[y, x_]
     k[crest] = np.clip(k[crest] + 1, 0, 8); k[gap] = np.clip(k[gap] - 3, 0, 3); k[far] = np.minimum(k[far], 1); o = TONES[k].copy(); q = (d < -.34) & (k >= 3) & (k <= 6) & ~gap; o[q] = DIRT[np.clip(k[q] - 3, 0, 2)]; return o
 # 15 colours and black in all: everything else borrows from the skin and the dirt
-LOOK = dict(skin=TONES[[1, 2, 3, 4, 5, 7, 8]], paint=paint, gland=DIRT[2], bone=TONES[8], acid=ACID[[1, 1, 2]])
+LOOK = dict(far=5.2, skin=TONES[[1, 2, 3, 4, 5, 7, 8]], paint=paint, gland=DIRT[2], bone=TONES[8], acid=ACID[[1, 1, 2]])

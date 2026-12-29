@@ -51,7 +51,7 @@ def draw(G, T, view, L, cuts, ramps=None, eye=True):
             lab, n = groups(body & (lev == k)); size = np.bincount(lab.ravel())
             for y, x in zip(*np.nonzero((lab > 0) & (size[lab] < (3 if fine else 2)))): q = [lev[y + a, x + b] for a, b in nb4 if 0 <= y + a < h and 0 <= x + b < w and body[y + a, x + b] and lab[y + a, x + b] != lab[y, x]]; lev[y, x] = max(set(q), key=q.count) if q else lev[y, x]
     lit = I > .30; g = body & ((G['gap'] > .42) if fine else (G['even'] > .34)); side = body & ~g & (sh(g.astype(int), (0, 1)) + sh(g.astype(int), (0, -1)) > 0) & (G['gap'] < .25); lev[side & lit] = np.clip(lev[side & lit] + 1, 3, 6); lev[g] = np.minimum(np.maximum(lev[g] - 3, 0), 1)
-    far = np.zeros((h, w), bool); solid = al > .42; th = 3.6 if view in ('front', 'back') else 1.3
+    far = np.zeros((h, w), bool); solid = al > .42; th = R.get('far', 1.3); th = max(th, 3.6) if view in ('front', 'back') else th
     for d in nb4: far |= body & (sh(solid.astype(int), d) > 0) & (Z - sh(Z, d) > th)
     lev[far] = 0; lab, n = groups(body & (lev <= 1) & lit & ~g); size = np.bincount(lab.ravel()); lev[(lab > 0) & (size[lab] < (3 if fine else 2))] = 3
     o = np.zeros((h, w, 3)); m = body.copy(); ci = G['cloth'] > .5

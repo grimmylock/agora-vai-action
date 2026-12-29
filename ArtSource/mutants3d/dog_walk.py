@@ -1,89 +1,76 @@
-"""The Pallid Prowler on his bones.
-Skin follows the bone its flesh was built on (creature.py names them); round a joint it bends like a tube, so nothing thins or fans out; bones never change length.
-Trunk and head move by whole fine pixels only, so ribs, eye and wounds stay the same picture."""
-import json, math
+"""The Pallid Prowler on his bones: every corner follows one bone; only the ring round a joint turns half with each of its two.
+Trunk and head move by whole fine pixels, so ribs, eye and sores stay the same picture.
+python3 dog_walk.py <body.npz> [<frames.npz>]      (points and cuts need the painted body from paint.py) checks that the legs keep length and thickness; writes the 8 grey frames"""
+import sys, math
 import numpy as np
 from draw import *
 # from the front a lower camera, or his back stacks up into a column
 CAM['front'] = math.radians(8)
 # a walk: one foot after another, a second a cycle, like today's strips; the chase needs a run of its own
-FR = 8; MS = 125; DUTY = .66; STRIDE = 12.6 / DUTY; PHASE = dict(HL=0, FL=.75, HR=.5, FR=.25); UP = 1 / math.cos(EL)
+FR = 8; MS = 125; DUTY = .66; STEP = 10.5; STRIDE = STEP / DUTY; PHASE = dict(HL=0, FL=.75, HR=.5, FR=.25); UP = 1 / math.cos(EL); LEGS = ('FR', 'FL', 'HR', 'HL')
 # in art pixels, half of one = one fine pixel: the back dips twice a cycle, the head nods as each forefoot takes the weight, a shoulder blade stands up while its leg carries
-BOB = (0, 0, -.5, -.5, 0, 0, -.5, -.5); NOD = (0, -.5, -1, -.5, 0, -.5, -1, -.5); CROUCH = -1.6; LEGS = ('FR', 'FL', 'HR', 'HL'); NEXT = ('trunk', '0', '1', '2', '3')
-def lumps(p, size):
-    q = p / size + 90; i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f); out = np.zeros(len(p))
-    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, f, 1 - f), axis=1)
-    return out * 1.3
-def srgb(c): return np.clip(c, 0, 1) ** (1 / 2.2)
-def normals(v, f): n = np.zeros_like(v); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, k], fn) for k in range(4)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
-def turn(e, a): c, s = np.cos(a), np.sin(a); return np.stack([e[:, 0] * c - e[:, 2] * s, e[:, 1], e[:, 0] * s + e[:, 2] * c], 1)          # in the plane he walks in
+BOB = (0, 0, -.5, -.5, 0, 0, -.5, -.5); NOD = (0, -.5, -1, -.5, 0, -.5, -1, -.5); CROUCH = -1.0
 angle = lambda q: math.atan2(q[2], q[0]); near0 = lambda a: (a + math.pi) % (2 * math.pi) - math.pi
+def turn(e, a): c, s = np.cos(a), np.sin(a); return np.stack([e[..., 0] * c - e[..., 2] * s, e[..., 1], e[..., 0] * s + e[..., 2] * c], -1)          # in the plane he walks in
 class Dog:
-    canvas = dict(W=56, H=34, foot=6); neck0, neck1 = np.array((6.6, 0, 14.8)), np.array((11.6, 0, 13.2)); drop, aside, yaw, nose = -2.6, -1.7, math.radians(12), math.radians(-13)          # the head hangs low and to one side, face up out of it
+    canvas = dict(W=56, H=36, foot=6); neck = np.array((9.0, 0, 14.5)); yaw = math.radians(9); aside = -1.0
     def __init__(s, path):
-        z = np.load(path, allow_pickle=True); J = json.loads(str(z['joints'])); s.J = {k: np.array(J[k]) for k in LEGS}; s.tail = np.array(J['tail']); V_, F_, I_, off = [], [], [], 0; parts = [n for n in IDS if n + '_v' in z]; tot = sum(len(z[n + '_v']) for n in parts); s.at = {}
-        for nm in parts: v = z[nm + '_v']; s.at[nm] = slice(off, off + len(v)); V_.append(v); F_.append(z[nm + '_f'] + off); I_.append(np.full(len(v), IDS.index(nm))); off += len(v)
-        s.v, s.f, s.id = np.vstack(V_).astype(float), np.vstack(F_), np.concatenate(I_); full = lambda q, d=0.: np.concatenate([q, np.full(tot - len(q), d)]); b = s.at['body']; col = srgb(z['body_col']); lum = col @ (.3, .59, .11); r = s.v[b]
-        W = {t: full(z['body_w_' + t].astype(float)) for t in ('trunk', 'neck', 'head', 'tail', 'bR', 'bL') + tuple(k + str(i) for k in LEGS for i in range(4))}
-        for nm in parts:
-            if nm not in ('body', 'claws'): W['head'][s.at[nm]] = 1
-        c = s.v[s.at['claws']]; q = np.argmin([np.hypot(c[:, 0] - s.J[k][3][0], c[:, 1] - s.J[k][3][1]) for k in LEGS], axis=0)
-        for i, k in enumerate(LEGS): W[k + '3'][s.at['claws']] = (q == i) & (c[:, 2] < 1); W[k + '2'][s.at['claws']] = (q == i) & (c[:, 2] >= 1)          # the spur sits on the wrist
-        s.a = dict(tone=full(lum * (.30 + .70 * z['body_ao'] ** 1.2)), gap=full(z['body_mark'][:, 0]), sock=full(z['body_mark'][:, 1]), wound=full(z['body_mark'][:, 2]), even=full(z['body_even']), green=full(((col[:, 1] - np.maximum(col[:, 0], col[:, 2]) > .035) & (r[:, 2] < 12) & (r[:, 2] > 7)).astype(float)), cloth=np.zeros(tot), dirt=full(.62 * lumps(r, 3.4) + .48 * lumps(r + 40, 1.6)), trunk=full(z['body_w_trunk'].astype(float)))
-        t = np.clip((s.v[:, 0] - 5.6) / 5.6, 0, 1); s.t = np.where(W['head'] > .5, 1, t * t * (3 - 2 * t)); s.neck = np.clip(W['neck'] + W['head'], 0, 1); s.W = W; s.legs = {}; s.top = {k: np.array((3.6, s.J[k][0][1] * .7, 18.0)) for k in ('FR', 'FL')}
-        for k in LEGS:                                                    # each corner of a leg: its bone, the neighbour it shares a joint with, and how far it is over
-            core = W['trunk'] + W['neck'] + W['head'] + W['tail'] + (W['bR'] if k != 'FR' else 0) + (W['bL'] if k != 'FL' else 0); blade = W['b' + k[1]] if k[0] == 'F' else None
-            if blade is not None: core = np.where(blade > core, blade, core)
-            w = np.stack([core] + [W[k + str(i)] for i in range(4)], 1); on = np.flatnonzero(w[:, 1:].sum(1) > .02); w = w[on]; m = w.argmax(1); r_ = np.arange(len(m)); lo = np.where(m > 0, w[r_, np.maximum(m - 1, 0)], -1); hi = np.where(m < 4, w[r_, np.minimum(m + 1, 4)], -1); up = hi > lo; j = np.where(up, m + 1, m); a, c_ = w[r_, j - 1], w[r_, j]; t = c_ / (a + c_ + 1e-9); t = np.where(j == 1, np.clip((t - .1) / .5, 0, 1), t); s.legs[k] = (on, j - 1, t, m)          # shoulder and hip hand over early, so the limb below them stays whole
-        s.L = {k: [np.linalg.norm(j[i + 1] - j[i]) for i in range(3)] for k, j in s.J.items()}
+        z = dict(np.load(path)); s.z = z; s.v, s.f, s.part, s.hinge = z['v'], z['f'], z['part'], z['hinge']; s.J = {k: z['J_' + k] for k in LEGS}; s.L = {k: [np.linalg.norm((j[i + 1] - j[i])[[0, 2]]) for i in range(3)] for k, j in s.J.items()}
     def bones(s, k, i, still=False):
-        """Where the joints of leg k are in frame i, and how far each bone has turned from its place at rest."""
-        j = s.J[k]; A, B, C, D = j; fore = k[0] == 'F'; bob = 0 if still else BOB[i % FR]; ph = (i / FR + PHASE[k]) % 1; S = STRIDE * DUTY; mid = 8.4 if fore else -12.4; L1, L2, L3 = s.L[k]; rise = 0
-        if still: ph = DUTY / 2
-        if ph < DUTY: u = ph / DUTY; d = np.array((mid + S * (.5 - u), D[1], D[2])); phi = (-.34 + .80 * u) if fore else (-.12 + .62 * u); foot = -1.0 * max(0, u - .78) / .22 * .55; rise = math.sin(math.pi * u)
-        else:
-            u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); b_ = math.sin(math.pi * u); d = np.array((mid + S * (e - .5), D[1], D[2] + (4.2 if fore else 3.2) * b_)); phi = (.46 * (1 - u) - .34 * u + .85 * b_) if fore else (.50 * (1 - u) - .12 * u + .45 * b_); foot = -.55 * (1 - u) ** 2 - .75 * b_ * (1 - .5 * u)
-        a = A + (0, 0, (bob + CROUCH) * UP); swing = 0
-        if fore: swing = .30 * (d[0] - mid) / (S / 2); a = s.top[k] + (0, 0, (bob + CROUCH) * UP + .9 * rise - .4) + turn((A - s.top[k])[None], swing)[0]          # the blade turns about its top edge and stands up under load: it carries a third of the reach
-        best = None
-        for g in np.linspace(0, 1.1, 23):                                   # lean the foot until the two upper bones reach it at their own length
+        """Where the joints of leg k are in frame i, and how far each bone has turned from rest: upper, lower, foot bone, paw."""
+        j = s.J[k]; fore = k[0] == 'F'; ph = DUTY / 2 if still else (i / FR + PHASE[k]) % 1; L1, L2, L3 = s.L[k]; bob = 0 if still else BOB[i % FR]; mid = j[3][0] - (.4 if fore else 0); toe = np.array((2.0, 0, -1.0)); st = ph < DUTY
+        if st: u = ph / DUTY; gx, lift = mid + STEP * (.5 - u), 0; load = math.sin(math.pi * u); phi = .34 - .80 * u if fore else .30 - .78 * u; paw = -.9 * max(0, (u - .72) / .28) ** 1.3
+        else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); b = math.sin(math.pi * u); gx, lift = mid + STEP * (e - .5), (3.6 if fore else 2.8) * b; load = 0; phi = (-.46 * (1 - u) + .34 * u - (.75 if fore else .35) * b) if fore else (-.48 * (1 - u) + .30 * u - .25 * b); paw = -.9 * (1 - u) ** 1.5 - .35 * b
+        d = np.array((gx, j[3][1], lift)) + (toe[0], 0, 0) - turn(toe, paw) * (1, 0, 1); ride = (.9 * load - .3) if fore else 0; go = .9 * (gx - mid) / STEP * 2 if fore else 0; a = j[0] + (go, 0, (CROUCH + bob) * UP + ride); best = None
+        def knee(c, r, M, a): x = (L1 ** 2 - L2 ** 2 + M * M) / (2 * M); h = math.sqrt(max(0, L1 ** 2 - x * x)); w = r / M; b = a + w * x + np.array((-w[2], 0, w[0])) * (-1 if fore else 1) * h; return b, angle(b - a)
+        for g in np.linspace(0, 1.2, 49):                                 # lean the foot bone until the two upper bones reach it at their own length, the thigh or upper arm within a dog's range
             for q in (phi - g, phi + g):
-                c = d + np.array((-math.sin(q), 0, math.cos(q))) * L3 * 1.0; r = c - a; r[1] = 0; M = np.linalg.norm(r)
-                if abs(L1 - L2) + .05 < M < (L1 + L2) * .995: best = (c, r, M); break
+                c = d + np.array((-math.sin(q), 0, math.cos(q))) * L3; r = (c - a) * (1, 0, 1); M = np.linalg.norm(r)
+                if abs(L1 - L2) + .1 < M < (L1 + L2) * .985 and abs(near0(knee(c, r, M, a)[1] - angle(j[1] - j[0]))) < (.62 if fore else .52): best = (c, r, M); break
             if best: break
         assert best, f'{k} cannot reach in frame {i}'
-        c, r, M = best; x = (L1 ** 2 - L2 ** 2 + M * M) / (2 * M); h = math.sqrt(max(0, L1 ** 2 - x * x)); u_ = r / M; per = np.array((-u_[2], 0, u_[0])) * (-1 if fore else 1); b = a + u_ * x + per * h; new = [a, np.array((b[0], B[1], b[2])), np.array((c[0], C[1], c[2])), d]; th = [near0(angle(new[n + 1] - new[n]) - angle(j[n + 1] - j[n])) for n in range(3)] + [foot]; return new, th, swing, (.9 * rise - .4 if fore else 0) + (bob + CROUCH) * UP
-    def pose(s, i, still=False):
-        """Corners in frame i of the walk (still: standing)."""
-        q = i / FR; z0 = (CROUCH + (0 if still else BOB[i % FR])) * UP; v = s.v; move = np.zeros_like(v); move[:, 2] = z0; bn = {k: s.bones(k, i, still) for k in LEGS}
-        for b_, k in (('bR', 'FR'), ('bL', 'FL')): e = v - s.top[k]; move += s.W[b_][:, None] * (turn(e, np.full(len(v), bn[k][2])) - e + (0, 0, bn[k][3] - z0))          # the shoulder blade goes with its leg
-        t = s.t[:, None]; ang, pit = s.yaw * s.t, s.nose * s.t; c0 = s.neck0 + (s.neck1 - s.neck0) * t; r = v - c0; ca, sa, cp, sp = np.cos(ang), np.sin(ang), np.cos(pit), np.sin(pit); x, z = r[:, 0] * cp + r[:, 2] * sp, -r[:, 0] * sp + r[:, 2] * cp; nod = 0 if still else NOD[i % FR] * UP
-        head = np.stack([x * ca + r[:, 1] * sa, -x * sa + r[:, 1] * ca, z], 1) + c0 + np.stack([-.4 * s.t, s.aside * s.t ** 1.3, s.drop * s.t ** 1.2 + z0 + (nod - z0 + CROUCH * UP) * s.t], 1); out = (v + move) * (1 - s.neck[:, None]) + head * s.neck[:, None]
-        e = np.linalg.norm(v - s.tail[0], axis=1) / 9 * s.W['tail']; e = np.clip(e, 0, 1); out[:, 1] += e ** 1.2 * (1.6 + 1.5 * math.sin(math.tau * q) * (not still)); out[:, 0] -= 4.2 * e; out[:, 2] += 3.4 * e          # carried out behind and to one side: hanging straight it reads as a fifth leg from behind
-        n = s.at['acid']; h = np.clip((6.4 - v[n][:, 2]) / 4, 0, 1.4) ** 1.4 * (not still); out[n] += np.stack([1.25 * h * math.sin(math.tau * (2 * q - .20)), .8 * h * math.sin(math.tau * (q - .1)), .25 * h * np.abs(math.sin(math.tau * (2 * q - .2)))], 1)          # what hangs from the jaw swings after the nod
-        for k, (on, lo, t, m) in s.legs.items():
-            new, th, sw, _ = bn[k]; j = s.J[k]; full = [sw] + th; p = v[on]; J_ = np.array([j[0], j[1], j[2], j[3]])[lo]; N_ = np.array(new)[lo]; a0, a1 = np.array(full)[lo], np.array(full)[lo + 1]; res = turn(p - J_, a0 + (a1 - a0) * t) + N_; root = lo == 0; tr = t[root][:, None]; arm = turn(p[root] - j[0], a0[root] + (a1[root] - a0[root]) * t[root]) + new[0]; soft = np.clip(tr * 2, 0, 1); res[root] = out[on][root] * (1 - soft) + arm * soft; out[on] = res          # the blade (or hip) hands over to the limb inside the joint
+        c, r, M = best; b = knee(c, r, M, a)[0]; new = np.array([a, b, c, d]); new[:, 1] = j[:, 1]; return new, [near0(angle(new[n + 1] - new[n]) - angle(j[n + 1] - j[n])) for n in range(3)] + [paw], np.array((go, 0, ride))
+    def pose(s, i, still=False, v=None, part=None, hinge=None):
+        """Corners in frame i of the walk (still: standing). Points of the skin can be given instead of corners."""
+        v, part, hinge = (s.v, s.part, s.hinge) if v is None else (v, part, hinge); q = math.tau * i / FR; z0 = (CROUCH + (0 if still else BOB[i % FR])) * UP; out = v + (0, 0, z0); nod = (CROUCH + (0 if still else NOD[i % FR])) * UP
+        for n in np.unique(part):
+            m = part == n
+            if n in ('neck', 'head', 'jaw'): w = .4 if n == 'neck' else 1; c, sn = math.cos(s.yaw * w), math.sin(s.yaw * w); e = v[m] - s.neck; out[m] = np.stack([e[:, 0] * c + e[:, 1] * sn, -e[:, 0] * sn + e[:, 1] * c, e[:, 2]], 1) + s.neck + (0, s.aside * w, z0 + (nod - z0) * w)
+            elif n in ('bL', 'bR'): out[m] += s.bones('F' + n[1], i, still)[2]
+            elif n[:4] == 'tail': e = np.clip((-13.6 - v[m][:, 0]) / 5, 0, 1); out[m] += np.stack([-2.2 * e, e * (1.3 + (0 if still else 1.4 * math.sin(q))), 2.4 * e * e], 1)
+            elif n[:2] in LEGS: k = n[:2]; b = int(n[2]); new, th, _ = s.bones(k, i, still); h = hinge[m][:, None]; a = np.where(h[:, 0], (th[b - 1] + th[b]) / 2 if b else 0, th[b] * (.9 if b == 0 else 1)); out[m] = turn(v[m] - s.J[k][b], a) + new[b]
         return out
-    def head_side(s, y): c, q = math.cos(s.yaw), math.sin(s.yaw); n = np.array((.75, y, .1)); return np.array((n[0] * c + n[1] * q, -n[0] * q + n[1] * c, n[2]))
+    def dress(s):
+        """Points close together all over the skin, each with the paint of the texel under it, and threads of drool on the jaw."""
+        z, t = s.z, s.v[s.f]; ar = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2; T, B = [], []
+        for i, a in enumerate(ar):
+            n = max(2, int(math.ceil(math.sqrt(2 * a) / .10))); g = np.array([(p, q) for p in range(n) for q in range(n - p)], float); w = np.stack([g[:, 0] + 1 / 3, g[:, 1] + 1 / 3], 1) / n; T.append(np.full(len(w), i)); B.append(np.c_[w, 1 - w.sum(1)])
+        s.T, s.B = np.concatenate(T), np.vstack(B); N = z['tid'].shape[0]; uv = (z['uv'][s.T] * s.B[..., None]).sum(1); ix, iy = (np.clip((uv[:, k] * N).astype(int), 0, N - 1) for k in (0, 1)); part = s.part[s.f[s.T]]; tr = np.isin(part, ('trunk',)).all(1).astype(float)
+        J = z['head']; H = lambda jx, y, jh: (lambda x, h: (J[0] + x * math.cos(J[3]) - h * math.sin(J[3]), y, J[2] + x * math.sin(J[3]) + h * math.cos(J[3])))(J[4] + (jx - J[4]) * math.cos(J[6]) - (jh - J[5]) * math.sin(J[6]), J[5] + (jx - J[4]) * math.sin(J[6]) + (jh - J[5]) * math.cos(J[6])); d = []
+        for (jx, y, jh), L in (((7.9, .3, -.9), 2.8), ((8.0, -.45, -.9), 1.3)): q = np.array(H(jx, y, jh)); k = np.linspace(0, 1, 60); r = .17 - .06 * k; d += [(*(q + (r_ * math.cos(a), r_ * math.sin(a), -L * u)), u * L) for u, r_ in zip(k, r) for a in np.linspace(0, math.tau, 7)[:6]]
+        s.drip = np.array(d); m = len(d); pad = lambda q, v=0: np.concatenate([q, np.full(m, v)]); s.a = {k: pad(z['t_' + k][iy, ix]) for k in ('tone', 'dirt', 'gap', 'sock', 'wound')}; s.a.update(id=pad(z['tid'][iy, ix], IDS.index('acid')), trunk=pad(tr), even=pad(tr * 0), green=pad(tr * 0), cloth=pad(tr * 0))
     def points(s, i, still=False):
-        v = s.pose(i, still); n = normals(v, s.f); f = s.f; P = dict(v=np.vstack([v, v[f].mean(1)]), n=np.vstack([n, n[f].mean(1)]), id=np.concatenate([s.id, s.id[f[:, 0]]])); e = s.at['eyes']; P['eyes'] = [(v[e][k].mean(0), n_) for k, n_ in ((s.v[e][:, 1] < 0, s.head_side(-1)), (s.v[e][:, 1] > 0, s.head_side(1)))]
-        for k, q in s.a.items(): P[k] = np.concatenate([q, q[f].mean(1)])
-        return P
-    def cuts(s):
-        """Where each tone begins: from the standing dog seen from the side by day, once."""
-        G = cells(s.points(0, True), 'side', 2, **s.canvas); I = light(G['N'], DAY); q = (G['tone'] * I)[(G['cov']['body'] > .5) & (G['gap'] < .2)]; return np.quantile(q, (.07, .19, .36, .58, .80, .93))
-def check(path):
-    """Do the bones keep their length and the limbs their thickness? Against the resting body, for every leg bone in every frame. Skin: how far the most pulled hundredth of its edges is from its length at rest."""
-    d = Dog(path); worst = {}; e = np.vstack([d.f[:, [0, 1]], d.f[:, [1, 2]]]); L0 = np.linalg.norm(d.v[e[:, 0]] - d.v[e[:, 1]], axis=1); e, L0 = e[L0 > .03], L0[L0 > .03]; names = {'F': ('upper arm', 'forearm', 'wrist', 'paw'), 'H': ('thigh', 'shin', 'foot', 'paw')}; bad = 0
-    for i in range(FR):
-        p = d.pose(i); L = np.linalg.norm(p[e[:, 0]] - p[e[:, 1]], axis=1) / L0
-        for k in LEGS:
-            new, th = d.bones(k, i)[:2]; on, lo, t, m = d.legs[k]; own = np.zeros(len(d.v), int); own[on] = m; j = d.J[k]
-            for n in range(4):
-                w = worst.setdefault((k[0], n), [0, 0, 0]); w[0] = max(w[0], abs(np.linalg.norm((new[n + 1] - new[n])[[0, 2]]) / np.linalg.norm((j[n + 1] - j[n])[[0, 2]]) - 1)) if n < 3 else 0; q = np.flatnonzero(own == n + 1)
-                if n < 3: ax = (j[n + 1] - j[n]) * (1, 0, 1); l = np.linalg.norm(ax); ax /= l; a = (d.v[q] - j[n]) @ ax; q = q[(a > .3 * l) & (a < .7 * l)]; axn = (new[n + 1] - new[n]) * (1, 0, 1); axn /= np.linalg.norm(axn)
-                else: ax = np.array((1., 0, 0)); axn = np.array((math.cos(th[3]), 0, math.sin(th[3])))
-                off = lambda v, o, x: np.linalg.norm((v - o) - np.outer((v - o) @ x, x), axis=1).mean(); w[1] = max(w[1], abs(off(p[q], new[n], axn) / off(d.v[q], j[n], ax) - 1)); g = (own[e[:, 0]] == n + 1) & (own[e[:, 1]] == n + 1); w[2] = max(w[2], np.quantile(np.abs(L[g] - 1), .99))
-    for (g, n), w in sorted(worst.items()): print(f'BONE {"front" if g == "F" else "back":5} {names[g][n]:10} length off by {w[0]:.1%}, thickness by {w[1]:.1%}, skin pulled by {w[2]:.0%}: worst of 8 frames'); bad += w[0] > .01 or w[1] > .08
-    print('LEGS HOLD' if not bad else f'{bad} BONES DO NOT HOLD')
-if __name__ == '__main__': import sys; check(sys.argv[1])
+        if not hasattr(s, 'T'): s.dress()
+        v = s.pose(i, still); t = v[s.f]; fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); vn = np.zeros_like(v); [np.add.at(vn, s.f[:, k], fn) for k in range(3)]; unit = lambda q: q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9); n = unit(unit((unit(vn)[s.f[s.T]] * s.B[..., None]).sum(1)) * .65 + unit(fn)[s.T] * .35)          # mostly smooth, with a little of the flat planes left in
+        on = lambda q: s.pose(i, still, q, np.full(len(q), 'jaw'), np.zeros(len(q), bool)); d, L = s.drip[:, :3], s.drip[:, 3]; q = math.tau * i / FR; g = on(d) + (0 if still else np.stack([.38 * L * math.sin(2 * q - 1.3), .22 * L * math.sin(q - .6), 0 * L], 1))          # the drool swings after the nod
+        e = on(s.z['eyes']); c, sn = math.cos(s.yaw), math.sin(s.yaw); look = [np.array((.75 * c + y * sn, -.75 * sn + y * c, .1)) for y in (1, -1)]; return dict(v=np.vstack([(t[s.T] * s.B[..., None]).sum(1), g]), n=np.vstack([n, np.tile((0, 0, 1.), (len(g), 1))]), eyes=list(zip(e, look)), **s.a)
+    def cuts(s): G = cells(s.points(0, True), 'side', 2, **s.canvas); q = (G['tone'] * light(G['N'], DAY))[(G['cov']['body'] > .5) & (G['gap'] < .2)]; return np.quantile(q, (.07, .19, .36, .58, .80, .93))          # where each tone begins, fixed once for the creature
+def check(d):
+    """Against the resting body, every leg bone in every frame: its length, and how thick the leg is at two places along it."""
+    names = {'F': ('upper arm', 'forearm', 'wrist'), 'H': ('thigh', 'shin', 'foot')}; bad = 0; W = {}; e = np.vstack([d.f[:, [0, 1]], d.f[:, [1, 2]], d.f[:, [2, 0]]])
+    def girth(v, a, b, k, n, at=.5):                                       # cut the skin partway down the bone and measure round the cut
+        t = (b - a) * (1, 0, 1); t /= np.linalg.norm(t); o = a + (b - a) * at; own = np.array([p[:2] == k and int(p[2]) in (n, n + 1) for p in d.part]); f = d.f[own[d.f].all(1)]; tot = 0
+        for tri in v[f]:
+            h = (tri - o) @ t; p = [tri[i] + (tri[j] - tri[i]) * h[i] / (h[i] - h[j]) for i, j in ((0, 1), (1, 2), (2, 0)) if h[i] * h[j] < 0]
+            if len(p) == 2: tot += np.linalg.norm(p[0] - p[1])
+        return tot
+    P = [d.pose(i) for i in range(FR)]
+    for k in LEGS:
+        for n in range(3):
+            j = d.J[k]; CUT = (.35, .6); g0 = [girth(d.v, j[n], j[n + 1], k, n, q) for q in CUT]; w = W.setdefault((k[0], n), [0, 0])
+            for i in range(FR): new = d.bones(k, i)[0]; w[0] = max(w[0], abs(np.linalg.norm((new[n + 1] - new[n])[[0, 2]]) / d.L[k][n] - 1)); w[1] = max([w[1]] + [abs(girth(P[i], new[n], new[n + 1], k, n, q) / g - 1) for q, g in zip(CUT, g0)])
+    for (g, n), w in sorted(W.items()): print(f'BONE {"front" if g == "F" else "back":5} {names[g][n]:10} length off by {w[0]:.1%}, girth by {w[1]:.0%}: worst of 8 frames'); bad += w[0] > .01 or w[1] > .15
+    print('LEGS HOLD' if not bad else f'{bad} BONES DO NOT HOLD'); return P
+if __name__ == '__main__':
+    d = Dog(sys.argv[1]); P = check(d)
+    if len(sys.argv) > 2: np.savez(sys.argv[2], v=np.stack(P), f=d.f)

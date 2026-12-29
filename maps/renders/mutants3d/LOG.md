@@ -28,6 +28,13 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 
 **A new, simple body** (Yan, 2026-12-29: "Stop repairing this model and build a new, simple body"): `pallid_dog/body.py`, one closed skin, 672 triangles, built from rings by dog anatomy; not sculpted, by his word for this creature. `pallid_body_grey.png` (made with `plain.py`): flat, smooth and silhouette, five sides. The script stops if the skin has an open edge, is more than one piece, or leaves 400 to 800 triangles. A 250-triangle model he sent was studied for simplicity only: its files and pictures stay out of the repo, nothing of it was imported. Waiting for his approval of the grey body. Then: skeleton with one bone a corner, 8 grey walk frames, a painted 128 x 128 texture, the mix pixel look (`mix.py`). The older bodies (`creature.py`, `sculpt.py`) go once this one is approved.
 
+**The new body, finished** (Yan: "fix the problems you listed, then it's aprovved"): eye hollows, narrower muzzle, head lower so it shows in the front silhouette, knee moved down to where a dog has it, 676 triangles. Then, in his order:
+- Skeleton: one bone a corner; the ring round each joint turns half with each of its two bones. `dog_walk.py` checks it over 8 frames: bone lengths exact, girth within 6 to 15% (measured at two places on each bone; the upper arm by the shoulder is the 15%).
+- Paint: `pallid_dog/paint.py`, one 128 x 128 texture (`pallid_skin.png`): shade, grime, wrinkles, rib shadows, sores, dried blood, teeth, eyes, the glowing mouth.
+- The mix, 16 colours. Flicker: 0% for eye and sores in every view, ribs 0 to 3%.
+- To rebuild: `body.py` -> `paint.py` -> `walk.py dog` -> `scene.py`. The drool is an effect, not part of the skin. The first, sculpted body is gone (git history has it).
+- `pallid_body_grey.png`, `pallid_legs_grey.png`, `pallid_painted.png`, `pallid_frames_lamp.png`, `pallid_frames_day.png`, `pallid_walk.gif`.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).
