@@ -188,14 +188,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | flatcar | 15 / 3 | 4 | flatcar |  |
-| [ ] | container | 0 / 0 | 3 | container |  |
-| [ ] | truckstopsign | 3 / 3 | 1 | truckstopsign |  |
-| [ ] | stationsign | 7 / 7 | 1 | stationsign |  |
-| [ ] | storesign | 0 / 0 | 1 | storesign |  |
-| [ ] | storepost | 3 / 3 | 1 | storepost |  |
-| [ ] | busstop | 50 / 10 | 4 | busstop |  |
-| [ ] | canopy | 7 / 7 | 1 | canopy |  |
+| [x] | flatcar | 15 / 3 | 4 | flatcar |  |
+| [x] | container | 0 / 0 | 3 | container |  |
+| [x] | truckstopsign | 3 / 3 | 1 | truckstopsign |  |
+| [x] | stationsign | 7 / 7 | 1 | stationsign |  |
+| [x] | storesign | 0 / 0 | 1 | storesign |  |
+| [x] | storepost | 3 / 3 | 1 | storepost |  |
+| [x] | busstop | 50 / 10 | 4 | busstop |  |
+| [x] | canopy | 7 / 7 | 1 | canopy |  |
 
 ## Batch 16. Laboratory
 

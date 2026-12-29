@@ -9890,3 +9890,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 13, yard, camp and water** (pictures only): 11 pictures, 10 keep, 1 fix, 0 redo. `maps/renders/props/batch_13.png`.
 
 - **Props batch 14, small outdoor** (pictures only): 10 pictures, 10 keep, 0 fix, 0 redo. `maps/renders/props/batch_14.png`.
+
+- **Props batch 15, road and rail** (pictures only): 16 pictures, 15 keep, 1 fix, 0 redo. `maps/renders/props/batch_15.png`.
