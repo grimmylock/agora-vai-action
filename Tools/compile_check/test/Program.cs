@@ -5912,6 +5912,53 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
+    string res = "../../Assets/Resources/Sprites/";
+    var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+    var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
+    Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
+    var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
+    var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
+    var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
+    var own = new[] { "worklight_off", "worklight_on", "worklightb_off", "worklightb_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
+    Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the view's lamps have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
+    const string Z = WorldArt.SkinZone;
+    try {
+      foreach (bool on in new[] { true, false }) {
+        Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
+        WorldArt.Blender = on; var snap = Net.EncodeSnapshot(); Check(Net.DecodeSnapshot(snap).Blender == on, $"Taken in Blender: the snapshot says which version the host is in ({on})");
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; Net.OnSnapshot(snap);
+        Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z, $"Taken in Blender: a friend sees the host's version ({on})");
+      }
+      // the curved rock: every open tile and every step between two open neighbours stays clear of it (a body probes 0.6 of its radius), so no route is pinched shut
+      Net.Reset(); link.Id = 0; WorldArt.Blender = true; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+      var hidden = new List<string>(); WorldArt.Begin(Z);
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
+        if (WorldArt.HoldsProp(x, y) && WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_rock_")) hidden.Add($"{x},{y}");
+      Check(hidden.Count == 0, $"Taken in Blender: no crate, barrel or stash is swapped for a rock picture ({string.Join(" ", hidden.Take(6))})");
+      int pinched = 0, curved = 0, steps = 0; float rad = Rt.Radius * 0.6f;
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) {
+        if (!TerrainMap.CanEnterTile(x, y)) continue;
+        foreach (var (dx, dy) in new[] { (1, 0), (0, 1) }) {
+          if (!TerrainMap.CanEnterTile(x + dx, y + dy)) continue;
+          steps++; for (int k = 0; k <= 8; k++) { float cx = x + 0.5f + dx * k / 8f, cy = y + 0.5f + dy * k / 8f; if (WorldArt.RockAt(cx - rad, cy - rad) || WorldArt.RockAt(cx + rad, cy - rad) || WorldArt.RockAt(cx - rad, cy + rad) || WorldArt.RockAt(cx + rad, cy + rad)) { pinched++; break; } }
+        }
+        for (int k = 0; k < 16; k++) if (WorldArt.RockAt(x + (k % 4 + 0.5f) / 4f, y + (k / 4 + 0.5f) / 4f)) { curved++; break; }
+      }
+      Check(steps > 1000 && pinched == 0, $"Taken in Blender: the curved walls pinch no way through ({pinched} of {steps} steps between open tiles touch rock)");
+      Check(curved > 50, $"Taken in Blender: the rock curves onto open tiles and walking and bullets know it ({curved} tiles)");
+      var floods = WorldArt.PlacedLights(0, 0, TerrainMap.Width - 1, TerrainMap.Height - 1).Where(l => l.Dir != 0f).ToList();
+      bool match = floods.Count == Beacon.LampSpots.Count && floods.Select((l, i) => l.Dir == (MathF.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f)).All(v => v);
+      Check(match && floods.Any(l => l.Dir > 0) && floods.Any(l => l.Dir < 0) && Enumerable.Range(0, floods.Count).Select(Beacon.LampVariant).Distinct().Count() == 2, $"Taken in Blender: {floods.Count} floodlights, both designs, each throwing light the way it faces");
+      var east = floods.First(l => l.Dir > 0); var bake = WorldArt.BakeLight(east); Array.Clear(bake.Mask, 0, bake.Mask.Length);
+      (float ahead, float behind) Lit() { int r = 80, gx = (int)east.X - r, gy = (int)east.Y - r; var lr = new float[4 * r * r]; var lg = new float[4 * r * r]; var lb = new float[4 * r * r];
+        WorldArt.AddLight(bake, 0f, lr, lg, lb, gx, gy, 2 * r, 2 * r); int row = (r + 8) * 2 * r; return (lr[row + r + 50], lr[row + r - 50]); }
+      int was = Story.Step("taken"); var dark = Lit(); Story.SetStep("taken", 4); var lit = Lit(); Story.SetStep("taken", was);
+      Check(dark.ahead == 0f && lit.ahead > 0.1f && lit.behind == 0f, $"Taken in Blender: a floodlight is dark before the alarm, then lights ahead of it and not behind ({dark.ahead:0.00}, {lit.ahead:0.00}, {lit.behind:0.00})");
+      WorldArt.Blender = false; Check(!WorldArt.RockOn, "Taken in Blender: the original dungeon keeps its square walls");
+    } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
     Check(SuitPose.TopGuns, "New gun models: on by default");
     var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
@@ -9447,7 +9494,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

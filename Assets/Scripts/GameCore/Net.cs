@@ -414,7 +414,8 @@ namespace GameCore
         {
             if (Mode != Role.Client || Player.Current == null) return;
             var s = DecodeSnapshot(data);
-            if (!string.IsNullOrEmpty(s.Map) && s.Map != TerrainMap.ZoneId) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
+            bool skin = s.Blender != WorldArt.Blender && s.Map == WorldArt.SkinZone; WorldArt.Blender = s.Blender;   // the host's look: a friend sees the same version
+            if (!string.IsNullOrEmpty(s.Map) && (s.Map != TerrainMap.ZoneId || skin)) { ZoneTravel.EnterZone(s.Map); EncounterState.Enemies.Clear(); NetWorld.ResetClient(); BrainBoss.NetRestore(); }
             HostCharacter = s.Host;
             if (GuestId != null && Mark(GuestId) == s.Host) { GuestId = null; GameLog.Write("Co-op: that character is the host's own, so nothing is saved here."); }
             MacroState.Current.Hour = s.Hour; Atmosphere.Current = (Weather)s.Weather;   // 2026-12-10 (review B2): the host's weather (fog/storm/rain change the light, the flashlight and sight)
@@ -482,12 +483,12 @@ namespace GameCore
             public byte Fit = 255;   // Optics.WireFit: the sight (low half) and laser (high half) on their gun, 15 = none
             public byte Act, ActT, ActDeg; public bool Sneak;   // Rt.ActOf: what the hands do, how far (/255), which way (0 = where he aims, else 1.4 degree steps); crouched
             public bool HasAim; public float AimX, AimY, DiveT = -1f, ProneLeft, RollLeft, DiveX, DiveY; public Own Own; }   // RT 7z: where they aim, the dive's moment
-        public class Snapshot { public string Map; public float Hour; public byte Weather; public uint Host; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
+        public class Snapshot { public string Map; public float Hour; public byte Weather; public bool Blender; public uint Host; public List<PlayerEntry> Players = new List<PlayerEntry>(); public NetWorld.WorldIn World; }     // Eel: the Sump's boss and its cutscene (EelSump.WriteNet)
 
         public static byte[] EncodeSnapshot()
         {
             using var ms = new MemoryStream(); using var w = new BinaryWriter(ms);
-            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast));
+            w.Write(TerrainMap.ZoneId ?? ""); w.Write(MacroState.Current?.Hour ?? 12f); w.Write((byte)(MacroState.Current != null ? Atmosphere.Current : Weather.Overcast)); w.Write(WorldArt.Blender);
             w.Write(Mark(SaveSystem.CharacterId)); w.Write((byte)Player.All.Count);
             foreach (var p in Player.All)
             {
@@ -510,7 +511,7 @@ namespace GameCore
         public static Snapshot DecodeSnapshot(byte[] data)
         {
             using var r = new BinaryReader(new MemoryStream(data));
-            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte(), Host = r.ReadUInt32() };
+            var s = new Snapshot { Map = r.ReadString(), Hour = r.ReadSingle(), Weather = r.ReadByte(), Blender = r.ReadBoolean(), Host = r.ReadUInt32() };
             int n = r.ReadByte();
             for (int k = 0; k < n; k++)
             {

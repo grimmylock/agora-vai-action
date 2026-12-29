@@ -46,7 +46,19 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
             Report();
+            Normals(WorldArt.SkinOn);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
+        }
+
+        // The Blender skin ships normal maps: the lamps and flashlights read them while it is drawn. shortcut: URP keeps these two private; if the names change, the lights stay flat.
+        static readonly System.Reflection.FieldInfo _nmQuality = typeof(Light2D).GetField("m_NormalMapQuality", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        static readonly System.Reflection.FieldInfo _nmDistance = typeof(Light2D).GetField("m_NormalMapDistance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        void Normals(bool on)
+        {
+            if (_nmQuality == null || _nmDistance == null) return;
+            var want = System.Enum.Parse(_nmQuality.FieldType, on ? "Fast" : "Disabled");
+            void Set(List<Light2D> ls) { for (int i = 0; i < ls.Count; i++) if (ls[i] != null && !want.Equals(_nmQuality.GetValue(ls[i]))) { _nmQuality.SetValue(ls[i], want); _nmDistance.SetValue(ls[i], 4f * TileUnits()); } }
+            Set(_flashes); Set(_points);
         }
 
         // 2026-12-08 (Yan: "the lights do not work, with F6 on and off"; Console: "More than one global light on layer Default for light blend style index 0"): the scene has its own Global Light 2D, and two of them make URP
@@ -102,7 +114,8 @@ namespace GameCore
         void Points(Player p)
         {
             var src = Lighting.Placed(); float u = TileUnits(); var near = new List<(float d, WorldArt.PointLight l)>();
-            foreach (var l in src) { float tx = l.X / WorldArt.Px, ty = l.Y / WorldArt.Px, d = Mathf.Sqrt((tx - p.X) * (tx - p.X) + (ty - p.Y) * (ty - p.Y)); if (d <= 36f) near.Add((d, l)); }
+            foreach (var l in src) { if (l.Dir != 0f) continue;   // the floodlights have their own spot (WorkLights)
+                float tx = l.X / WorldArt.Px, ty = l.Y / WorldArt.Px, d = Mathf.Sqrt((tx - p.X) * (tx - p.X) + (ty - p.Y) * (ty - p.Y)); if (d <= 36f) near.Add((d, l)); }
             near.Sort((a, b) => a.d.CompareTo(b.d));
             int n = Mathf.Min(near.Count, 32);
             while (_points.Count < n) { _points.Add(Make("Point" + _points.Count, Light2D.LightType.Point)); _flicker.Add(0f); _base.Add(1f); }
@@ -312,7 +325,7 @@ namespace GameCore
             {
                 var L = _beams[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.Spots[i]; L.gameObject.SetActive(true);
-                L.transform.position = TacticalGridView.GridToWorld(s.x, s.y) + new Vector3(0f, 0.4f * u, 0f); L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.Angle(Time.time, i) * Mathf.Rad2Deg - 90f);   // a spot points up at rotation 0
+                L.transform.position = TacticalGridView.GridToWorld(s.x, s.y) + new Vector3(Beacon.SkinShift * u, 0.4f * u, 0f); L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.Angle(Time.time, i) * Mathf.Rad2Deg - 90f);   // a spot points up at rotation 0
                 L.pointLightOuterRadius = 9f * u; L.pointLightInnerRadius = 0.4f * u; L.pointLightOuterAngle = 38f; L.pointLightInnerAngle = 8f;
                 L.falloffIntensity = 0.5f; L.intensity = 1.8f; L.color = new Color(1f, 0.1f, 0.06f); L.shadowsEnabled = Lighting2D.Shadows && k < 3; L.shadowIntensity = 0.85f;
             }
@@ -330,6 +343,7 @@ namespace GameCore
                 var L = _lamps[k]; if (k >= n) { L.gameObject.SetActive(false); continue; }
                 int i = near[k].i; var s = Beacon.LampSpots[i]; L.gameObject.SetActive(true);
                 var w = TacticalGridView.GridToWorld(s.x, s.y); float fs = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f;
+                WorkLightArt.Pick(Beacon.LampVariant(i));
                 L.transform.position = WorkLightArt.Have ? new Vector3(w.x - WorkLightArt.Head.x * fs * u, w.y + Mathf.Min(WorkLightArt.Head.y - 0.3f, 0.4f) * u, 0f)   // the lamp head found in Yan's sprite (feet = cell centre - 0.3), but kept inside the lamp's own cell: the head is drawn ~1.1 tiles up, which is inside the wall's shadow caster, and a light inside a caster lights nothing
                                                          : new Vector3(w.x + 0.15f * fs * u, w.y + 0.3f * u, 0f);
                 L.transform.rotation = Quaternion.Euler(0f, 0f, Beacon.LampFacing(i) * Mathf.Rad2Deg - 90f);

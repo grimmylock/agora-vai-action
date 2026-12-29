@@ -18,7 +18,7 @@ namespace GameCore
     public static partial class WorldArt
     {
         /// <summary>A light in map pixels (y down): where it stands on the ground, how high its head is, its reach, colour and power.</summary>
-        public struct PointLight { public float X, Y, H, R, Power, Flicker, Cr, Cg, Cb; }
+        public struct PointLight { public float X, Y, H, R, Power, Flicker, Cr, Cg, Cb, Dir; }   // Dir: 0 all round; -1 / +1 a floodlight throwing west / east, lit while the alarm runs
 
         static bool LightKind(string look, out PointLight l)
         {
@@ -41,8 +41,16 @@ namespace GameCore
                 for (int x = System.Math.Max(0, tx0); x <= System.Math.Min(_w - 1, tx1); x++)
                 {
                     if (!LightKind(TerrainMap.GetTile(x, y)?.Look, out var l)) continue;
-                    if (StandingAt(x, y, out var st)) { l.X = st.X; l.Y = st.Y; } else { l.X = x * Px + 8; l.Y = y * Px + 13; }
+                    if (SkinOn && (TerrainMap.GetTile(x, y).Look == "light" || TerrainMap.GetTile(x, y).Look == "redlight") && SkinLamp(x, y, out float lx, out float ly)) { l.X = lx * Px; l.Y = ly * Px; if (ly % 1f > 0.4f) l.H = 20f; else if (IsDoorTile(x, (int)ly - 1)) { l.H = 39f; l.Y += 3f; } else { l.H = 18f; l.Y += 8f; } }   // the Blender map's lamps are on the walls: the glow sits on the lens, which the light draws at Y - H (bracket, over the door, wall)
+                    else if (StandingAt(x, y, out var st)) { l.X = st.X; l.Y = st.Y; } else { l.X = x * Px + 8; l.Y = y * Px + 13; }
                     list.Add(l);
+                }
+            if (RockOn)                                                                                    // the Blender map's floodlights light the corridor the way their heads point
+                for (int i = 0; i < Beacon.LampSpots.Count; i++)
+                {
+                    var s = Beacon.LampSpots[i]; if (s.x < tx0 || s.x > tx1 || s.y < ty0 || s.y > ty1) continue;
+                    float dir = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f, h = Beacon.LampVariant(i) == 0 ? 30f : 23f;
+                    list.Add(new PointLight { X = s.x * Px + 8 + dir * 3, Y = s.y * Px + 13, H = h, R = 10f * Px, Cr = 1f, Cg = 0.95f, Cb = 0.78f, Power = 1.5f, Dir = dir });
                 }
             var vat = BrainBoss.Current;                                                                    // the brain's vat glows: green light spilling over the lab floor (Yan: "the brain looks good but really out of place")
             if (vat != null && !vat.Gone && vat.Unit != null && vat.Unit.X >= tx0 && vat.Unit.X <= tx1 && vat.Unit.Y >= ty0 && vat.Unit.Y <= ty1)
@@ -77,23 +85,31 @@ namespace GameCore
             var m = b.Mask;
             foreach (var st in casters)
             {
-                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"); int hw = wall ? s.H - Px : int.MaxValue;
+                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.H - Px : int.MaxValue;
                 bool near = System.Math.Abs(st.X - lamp.X) <= lamp.R + 40f && System.Math.Abs(st.Y - lamp.Y) <= lamp.R + 40f;
                 for (int sy = 0; sy < s.MH; sy++)
                 {
                     int gy = top + sy, u = st.Y - gy; if (u < 0) continue;
-                    float h = u <= hw ? u : hw, gyp = u <= hw ? st.Y : st.Y - (u - hw);
+                    float h0 = u <= hw ? u : hw, gyp0 = u <= hw ? st.Y : st.Y - (u - hw);
                     for (int sx = 0; sx < s.MW; sx++)
                     {
-                        if (AtM(s, sx, sy).a < 128) continue;
+                        if (AtM(s, sx, sy).a < 128 && !(rock && (At(s, sx * 2, sy * 2).a >= 128 || At(s, sx * 2, sy * 2 + 1).a >= 128 || At(s, sx * 2 + 1, sy * 2).a >= 128))) continue;   // (2 px a map px: a half-covered pixel is still rock, or the lamp lights it as floor)
                         int gx = left + sx, lx = gx - ox, ly = gy - oy;
+                        float h = h0, gyp = gyp0; int uu = u;
+                        if (rock)                                                  // the Blender map's curved rock is cut into tile pictures: face or top is read from the curve, not from the tile's foot
+                        {
+                            int k = 2; while (k <= Px && (RockAt((gx + 0.5f) / Px, (gy + k) / (float)Px) || RockAt((gx + 0.5f) / Px, (gy + k + 4) / (float)Px))) k += 2;   // (a notch under 4 px is not the edge: it left bright dashes on the tops)   // this far south the rock ends: a face that high; further and it is the top
+                            bool face = k <= Px; int up = face ? k : Px; uu = up; h = up; gyp = gy + up;
+                            if (lx >= 0 && ly >= 0 && lx < mw && ly < mw) { int i = ly * mw + lx; b.Up[i] = (short)up; b.Foot[i] = gy + up; b.Kind[i] = (byte)(face ? 1 : 2); }
+                        }
+                        else
                         if (lx >= 0 && ly >= 0 && lx < mw && ly < mw)            // what this pixel of the picture is
                         {
                             int i = ly * mw + lx;
                             if (u <= hw) { b.Up[i] = (short)u; b.Foot[i] = st.Y; b.Kind[i] = (byte)(wall ? 1 : 3); }
                             else { b.Up[i] = (short)hw; b.Foot[i] = st.Y - (u - hw); b.Kind[i] = 2; }
                         }
-                        if (!near || u < 1 || h >= lamp.H - 3f) continue;         // the shadow it throws on the ground (not from above the light)
+                        if (!near || uu < 1 || h >= lamp.H - 3f) continue;         // the shadow it throws on the ground (not from above the light)
                         float dx = gx - lamp.X, dy = gyp - lamp.Y;
                         for (int sub = 0; sub < 3; sub++)                          // sub-steps in height: the shadow is a smear, not dots
                         {
@@ -113,6 +129,7 @@ namespace GameCore
         public static void AddLight(LightBake b, float time, float[] lr, float[] lg, float[] lb, int gx0, int gy0, int rw, int rh, int step = 1)
         {
             var lamp = b.L; int tw = rw / step;
+            if (lamp.Dir != 0f && !Beacon.Active) return;                 // the generators start with the alarm
             float tell = 1f;
             float pw = lamp.Power * tell * (1f + lamp.Flicker * (Mathf.Sin(time * 11f) * 0.5f + Mathf.Sin(time * 17.3f + 1f) * 0.5f));
             int x0 = System.Math.Max(gx0, b.Ox), x1 = System.Math.Min(gx0 + rw, b.Ox + b.Mw), y0 = System.Math.Max(gy0, b.Oy), y1 = System.Math.Min(gy0 + rh, b.Oy + b.Mw);
@@ -133,6 +150,7 @@ namespace GameCore
                     float t = 1f - (dg / lamp.R) * (dg / lamp.R), atten = 0.35f * t + 0.9f * t * t * t;                // a bright core inside a long soft skirt
                     float lam = (nx * vx + ny * vy + nz * vz) / d; lam = kind == 0 ? 0.55f + 0.45f * lam : kind == 3 ? lam * 0.7f + 0.3f : lam; if (lam <= 0f) continue;   // the ground keeps some glow far out: light bounces
                     float e = pw * atten * lam * (1f - 0.88f * shadow);
+                    if (lamp.Dir != 0f) e *= dg < 1f ? 0f : Mathf.Clamp01((-vx * lamp.Dir / dg - 0.55f) / 0.35f);   // a beam: full within ~25 degrees of the way it points, gone by ~57
                     lr[i] += lamp.Cr * e; lg[i] += lamp.Cg * e; lb[i] += lamp.Cb * e;
                 }
             // the lamp's own head burns (a small white-hot disc where it hangs)

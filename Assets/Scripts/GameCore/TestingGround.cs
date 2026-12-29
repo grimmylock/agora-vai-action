@@ -332,6 +332,13 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] Tier 2, \"Taken\": the Scrapyard at the Gatehouse, the grab starts now. Your guns go in the Garrison's box and come back at the top of the hatch. Main menu > Testing Ground to come back.");
         }
 
+        /// <summary>"Taken" from the hatch down: no grab or interrogation, straight into the maze with the squad behind you.</summary>
+        public static void TakenTunnels(Player p)
+        {
+            Tier2Story.StartForTest(tunnels: true);
+            GameLog.Write("[TESTING GROUND] \"Taken\", the tunnels: find the lab door before they lose patience. Main menu > Testing Ground to come back.");
+        }
+
         /// <summary>Boss 3: the platform form (Levels 1-2 of Sub-Station Depths): the flooded level with its water deep again and the eel in it. `level` 1 or 2.</summary>
         public static void EelPlatformFight(Player p, int level)
         {

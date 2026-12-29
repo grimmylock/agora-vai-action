@@ -31,14 +31,18 @@ namespace GameCore
             get { if (!ReferenceEquals(_tiles, TerrainMap.Tiles)) { _tiles = TerrainMap.Tiles; _spots = Tier2Story.BeaconSpots(); } return _spots; }
         }
         // The tripod work lights (Yan's reference photo, 2026-12-07: a yellow portable LED lamp on a telescoping tripod): they stand along the corridor's north wall, dark until the alarm, then they come on (white-yellow cones, alternate ones facing east and west).
-        static object _ltiles; static List<(int x, int y)> _lamps = new List<(int, int)>();
+        static object _ltiles; static bool _lrock; static List<(int x, int y)> _lamps = new List<(int, int)>();
         public static IReadOnlyList<(int x, int y)> LampSpots
         {
-            get { if (!ReferenceEquals(_ltiles, TerrainMap.Tiles)) { _ltiles = TerrainMap.Tiles; _lamps = Tier2Story.LampSpots(); _lampSet.Clear(); foreach (var l in _lamps) _lampSet.Add(l); } return _lamps; }
+            get { if (!ReferenceEquals(_ltiles, TerrainMap.Tiles) || _lrock != WorldArt.RockOn) { _ltiles = TerrainMap.Tiles; _lrock = WorldArt.RockOn; _lamps = Tier2Story.LampSpots(); _lampSet.Clear(); foreach (var l in _lamps) _lampSet.Add(l); } return _lamps; }
         }
         static readonly HashSet<(int, int)> _lampSet = new HashSet<(int, int)>();
         /// <summary>A tripod stands here: walking is blocked (TerrainMap.CanEnterTile, so A* routes round it too). Only on the Taken corridor map.</summary>
         public static bool LampAt(int x, int y) { if (TerrainMap.ZoneId != Tier2Story.Maze) return false; var _ = LampSpots; return _lampSet.Contains((x, y)); }
+        /// <summary>The Blender map: a wall lamp hangs at each ceiling light's column, so the beacons sit two tiles along from them.</summary>
+        public static float SkinShift => WorldArt.SkinOn ? 2f : 0f;
+        /// <summary>The Blender map mixes two floodlight designs down the corridor, both ways round (same on every machine).</summary>
+        public static int LampVariant(int i) => i / 2 % 2;
         public static float LampFacing(int i) => i % 2 == 0 ? 0f : 3.14159265f;      // radians, world angle (y up): east, west, east...
         public static void Reset() { _tiles = null; _ltiles = null; ClientZone = null; }
     }
