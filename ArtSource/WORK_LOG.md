@@ -9794,3 +9794,6 @@ Yan: "3d on by default, im unsure on the hands, add version 2 like you said for 
 Yan: "have a look onto having real shadows react to the 3d stuff too". Torch/lamp shadows were footprint rectangles with no height (Light2DRig.BuildChunk) and fell only on the ground.
 Now, behind Testing Ground > HEIGHT SHADOWS (off): each picture pixel has a height (Blender skin: ArtSource/blender/heights.py, which runs skin.py unchanged; other art: upright cut-out),
 `WorldArt.Heights.cs` composes the view's floor and screen height maps, `AgoraHeightShadow.shader` walks to up to 8 lights and darkens. People still use URP casters. Not run in Unity yet.
+Second pass after the first Unity run (7503adf8: compiled, no errors; hard stair edges, speckled rock and column, Compose 5-13 ms): four rays per light and a filtered floor map for soft edges,
+only things 3 px higher than the pixel shade it, raised pixels sampled just south of their footprint, torch 16 px high, people cast in the shader (all URP casters off while on), sprite heights cached.
+Harness run; not yet run in Unity.

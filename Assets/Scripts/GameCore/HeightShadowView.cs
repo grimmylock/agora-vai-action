@@ -1,6 +1,6 @@
 // Draws the height shadows (WorldArt.Heights.cs) over the lit world as one quad that darkens: it keeps the part of each pixel's light that really reaches it. Light2DRig lists the lights.
 // Off unless the Testing Ground switch is on and URP lights run (Lighting Medium or High).
-// shortcut: whoever stands in front of a thing is found by a box round their feet, and people cast only Light2DRig's flat shadow; give units their own height maps if it shows.
+// shortcut: a person is a box round their feet (to receive) and a round post (to cast); give units their own height maps if it shows.
 using UnityEngine;
 
 namespace GameCore
@@ -38,7 +38,12 @@ namespace GameCore
             var lights = WorldArt.ShadowLights; int n = Mathf.Min(lights.Count, Lights);
             for (int i = 0; i < n; i++) { var l = lights[i]; _a[i] = new Vector4(l.X, l.Y, l.H, l.Power); _b[i] = new Vector4(l.DirX, l.DirY, l.CosOuter, l.CosInner); _c[i] = new Vector4(l.Inner, l.Outer, 0f, 0f); }
             int units = 0;
-            void Put(Vector3? q) { if (q.HasValue && units < Units) _u[units++] = new Vector4(q.Value.x * WorldArt.Px, -q.Value.y * WorldArt.Px + 6f, 0f, 0f); }
+            void Put(Vector3? q)
+            {
+                if (!q.HasValue || units >= Units) return;
+                float x = q.Value.x * WorldArt.Px, y = -q.Value.y * WorldArt.Px + 6f;
+                if (x > _x0 && x < _x0 + _w && y > _y0 && y < _y0 + _h) _u[units++] = new Vector4(x, y, 0f, 0f);   // only those near enough to show
+            }
             for (int i = 0; i < Player.All.Count; i++) { var pl = Player.All[i]; if (pl != null && pl.Hp > 0) Put(TacticalGridView.UnitPos(pl)); }
             var en = EncounterState.Enemies; for (int i = 0; i < en.Count; i++) if (en[i] != null && en[i].IsAlive()) Put(TacticalGridView.UnitPos(en[i]));
             _mat.SetVectorArray("_LA", _a); _mat.SetVectorArray("_LB", _b); _mat.SetVectorArray("_LC", _c); _mat.SetVectorArray("_Units", _u);

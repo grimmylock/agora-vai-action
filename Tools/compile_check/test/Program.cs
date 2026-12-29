@@ -5917,7 +5917,7 @@ static class Program {
     bool S(float x, float y, float z, float lx, float ly, float lz) => GameCore.WorldArt.Sees(f, 200, 100, x, y, z, lx, ly, lz);
     Check(!S(80, 50, 0, 20, 50, 20) && !S(180, 50, 0, 20, 50, 20) && S(50, 20, 0, 20, 50, 20), "height shadows: a post taller than the torch throws a shadow with no end, and only behind itself");
     Check(!S(70, 50, 0, 20, 50, 60) && S(150, 50, 0, 20, 50, 60), "height shadows: under a higher lamp the same shadow stops short");
-    Check(S(50, 53.5f, 15, 50, 90, 20) && !S(50, 53.5f, 15, 50, 10, 20), "height shadows: the post's own face is lit from its side and dark from behind");
+    Check(S(50, 55.5f, 15, 50, 90, 20) && !S(50, 55.5f, 15, 50, 10, 20) && S(50, 55.5f, 15, 10, 55.5f, 20), "height shadows: the post's own face is lit from its side and dark from behind");
     var one = new byte[64 * 64]; var two = new byte[64 * 64];
     GameCore.WorldArt.ComposeHeights(System.Array.Empty<GameCore.WorldArt.Standing>(), 0, 0, 64, 64, one, two); Check(one.All(v => v == 0), "height shadows: an empty view casts nothing");
   }

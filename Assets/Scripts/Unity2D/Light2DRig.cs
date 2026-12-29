@@ -137,10 +137,10 @@ namespace GameCore
         {
             WorldArt.ShadowLights.Clear(); if (!WorldArt.HeightShadows) return;
             WorldArt.ShadowAmbient = _global.intensity; var at = PlayerWorld(p); _shadowed.Clear();
-            void Take(Light2D L, float height, bool mine)
+            void Take(Light2D L, float height, bool mine)   // mine: a flashlight, always among the eight
             {
                 if (L == null || !L.gameObject.activeSelf) return;
-                L.shadowsEnabled = mine && Lighting2D.Shadows;   // a flashlight keeps URP's shadow for the people; the rest is drawn by the height shadows
+                L.shadowsEnabled = false;
                 var q = L.transform.position; var up = L.transform.up; float u = WorldArt.Px;
                 _shadowed.Add((mine ? -1f : (q - at).sqrMagnitude, new WorldArt.ShadowLight { X = q.x * u, Y = -q.y * u, H = height, Inner = L.pointLightInnerRadius * u, Outer = L.pointLightOuterRadius * u, Power = L.intensity,
                     DirX = up.x, DirY = -up.y, CosOuter = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightOuterAngle * 0.5f * Mathf.Deg2Rad), CosInner = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightInnerAngle * 0.5f * Mathf.Deg2Rad) }));
@@ -152,7 +152,7 @@ namespace GameCore
             _shadowed.Sort((a, b) => a.d.CompareTo(b.d));
             for (int i = 0; i < _shadowed.Count && i < 8; i++) WorldArt.ShadowLights.Add(_shadowed[i].l);
         }
-        const float TorchHeight = 22f;
+        const float TorchHeight = 16f;   // held at the chest
 
         // Walls and closed doors within CasterReach tiles of you become shadow casters: horizontal runs merged into one rectangle each (a unit square sprite, scaled), all under one composite caster.
         // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
@@ -202,7 +202,7 @@ namespace GameCore
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
             EnsureRoot();
             if (!ReferenceEquals(_tilesRef, TerrainMap.Tiles)) { ClearCasters(); EnsureRoot(); _tilesRef = TerrainMap.Tiles; }
-            if (WorldArt.HeightShadows) { if (_chunks.Count > 0) { ClearCasters(); EnsureRoot(); } return; }   // height shadows take over walls and props; people keep their casters (UnitCasters)
+            if (WorldArt.HeightShadows) { if (_chunks.Count > 0) { ClearCasters(); EnsureRoot(); } return; }   // height shadows take over: walls, props and people
             int cx0 = Mathf.Max(0, (p.X - CasterReach) / Chunk), cx1 = Mathf.Min((TerrainMap.Width - 1) / Chunk, (p.X + CasterReach) / Chunk);
             int cy0 = Mathf.Max(0, (p.Y - CasterReach) / Chunk), cy1 = Mathf.Min((TerrainMap.Height - 1) / Chunk, (p.Y + CasterReach) / Chunk);
             bool added = false;
@@ -289,7 +289,7 @@ namespace GameCore
                 while (_unitCasters.Count <= n) _unitCasters.Add(MakeCaster(_casterRoot, Vector3.zero, Vector3.one, true));   // people are capsules (SHADOW_FEASIBILITY (c))
                 var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
             }
-            if (Lighting2D.Shadows && _casterRoot != null)
+            if (Lighting2D.Shadows && _casterRoot != null && !WorldArt.HeightShadows)
             {
                 for (int i = 0; i < Player.All.Count; i++) { var pl = Player.All[i]; if (pl != null && pl.Hp > 0) Put(PlayerWorld(pl)); }
                 int cap = n + 14;
