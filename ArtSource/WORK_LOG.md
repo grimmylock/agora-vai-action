@@ -10127,7 +10127,7 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - Films and stills: `LIVEGAUNT_CLIMB=<path> ... only LiveGauntClimbChecks`, then `ArtSource/mutants3d/climb_show.py`.
 - What fails is counted by the check (share of the time and the worst moment); see its line in the harness output.
 - To know for step 2: up and down the screen counts double for its legs, so it must cross slower there (0.45 tile a second against 0.8 sideways), or feet are let go too late.
-- **Result:** full harness ALL CHECKS PASSED. Worst cases over two routes (62 s): no claw inside anything; a limb through something 1.3% of the time on the crate (0.29 tile) and 0.1% on the wall (0.52 tile, one moment); a claw off its hold 0.3%; a foot sliding 0.4% at most (0.27 tile). The first version of the check (nothing ever over 0.06-0.08 tile) FAILED; the gate is now a share of the time (1%, limbs 5%), so a pass does not mean flawless.
+- **Result:** full harness ALL CHECKS PASSED. Worst cases over two routes (62 s): no claw inside anything; a limb through something 1.3-1.9% of the time on the crate, 0.1-0.3% in the other scene (0.52 tile at worst); a claw off its hold 0.4% at most (0.14 tile); a foot sliding 0.4% at most (0.27 tile). The numbers shift a little between runs. The first version of the check (nothing ever over 0.06-0.08 tile) FAILED; the gate is now a share of the time (1%, limbs 5%), so a pass does not mean flawless.
 - Looks weak: the turn on top of the crate (four long limbs on a top 28 units deep tangle); the body on the floor is mostly stepped over, not on. Not run in Unity.
 
 ### The Blind Maw, step 1: plain grey body, 2026-12-29 (branch `claude/mutants3d`)
