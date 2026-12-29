@@ -1,0 +1,45 @@
+BL rounds blender switch '': lighting on True, skin on True
+BL round 1: graphics 1551 MB, textures+meshes 582 MB, 7389 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1551 MB, textures+meshes 584 MB, 7157 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1615 MB, textures+meshes 585 MB, 7204 frames, player 40,17, zone taken_tunnels
+BL round 4: graphics 1615 MB, textures+meshes 587 MB, 7126 frames, player 40,17, zone taken_tunnels
+BL round 5: graphics 1615 MB, textures+meshes 588 MB, 7151 frames, player 40,17, zone taken_tunnels
+BL round 6: graphics 1679 MB, textures+meshes 590 MB, 7050 frames, player 40,17, zone taken_tunnels
+BL round 7: graphics 1680 MB, textures+meshes 591 MB, 7074 frames, player 40,17, zone taken_tunnels
+BL round 8: graphics 1679 MB, textures+meshes 593 MB, 6965 frames, player 40,17, zone taken_tunnels
+BL ROW blender  : start 621, entered 1009, r1 1551, r2 1551, r3 1615, r4 1615, r5 1615, r6 1679, r7 1680, r8 1679, idle10s 1686, idle20s 1694, idle30s 1701
+BL rounds original switch '': lighting on True, skin on False
+BL round 1: graphics 1039 MB, textures+meshes 460 MB, 8202 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1103 MB, textures+meshes 462 MB, 8086 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1103 MB, textures+meshes 463 MB, 7954 frames, player 40,17, zone taken_tunnels
+BL round 4: graphics 1103 MB, textures+meshes 465 MB, 7481 frames, player 40,17, zone taken_tunnels
+BL round 5: graphics 1167 MB, textures+meshes 466 MB, 7855 frames, player 40,17, zone taken_tunnels
+BL round 6: graphics 1167 MB, textures+meshes 468 MB, 7715 frames, player 40,17, zone taken_tunnels
+BL round 7: graphics 1171 MB, textures+meshes 469 MB, 7731 frames, player 40,17, zone taken_tunnels
+BL round 8: graphics 1167 MB, textures+meshes 471 MB, 7713 frames, player 40,17, zone taken_tunnels
+BL ROW original  : start 623, entered 945, r1 1039, r2 1103, r3 1103, r4 1103, r5 1167, r6 1167, r7 1171, r8 1167, idle10s 1176, idle20s 1184, idle30s 1192
+BL rounds blender switch '': lighting on False, skin on True
+BL round 1: graphics 1466 MB, textures+meshes 555 MB, 26235 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1466 MB, textures+meshes 555 MB, 25116 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1466 MB, textures+meshes 555 MB, 26038 frames, player 40,17, zone taken_tunnels
+BL ROW blender  lighting off: start 677, entered 1008, r1 1466, r2 1466, r3 1466, idle10s 1487, idle20s 1487, idle30s 1487
+BL rounds blender switch 'ProbeNoNormalLights': lighting on True, skin on True
+BL round 1: graphics 1483 MB, textures+meshes 578 MB, 7786 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1483 MB, textures+meshes 579 MB, 7440 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1547 MB, textures+meshes 581 MB, 7501 frames, player 40,17, zone taken_tunnels
+BL ROW blender ProbeNoNormalLights : start 549, entered 933, r1 1483, r2 1483, r3 1547, idle10s 1555, idle20s 1563, idle30s 1571
+BL rounds blender switch 'ProbeNoSecondary': lighting on True, skin on True
+BL round 1: graphics 1553 MB, textures+meshes 582 MB, 7609 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1615 MB, textures+meshes 584 MB, 7295 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1615 MB, textures+meshes 585 MB, 7290 frames, player 40,17, zone taken_tunnels
+BL ROW blender ProbeNoSecondary : start 627, entered 1005, r1 1553, r2 1615, r3 1615, idle10s 1623, idle20s 1631, idle30s 1639
+BL rounds blender switch 'ProbeNoRockWalls': lighting on True, skin on True
+BL round 1: graphics 1102 MB, textures+meshes 581 MB, 8060 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1166 MB, textures+meshes 583 MB, 7613 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1166 MB, textures+meshes 584 MB, 7591 frames, player 40,17, zone taken_tunnels
+BL ROW blender ProbeNoRockWalls : start 584, entered 1005, r1 1102, r2 1166, r3 1166, idle10s 1175, idle20s 1183, idle30s 1191
+BL rounds blender switch 'ProbeNoFloorNormals': lighting on True, skin on True
+BL round 1: graphics 1537 MB, textures+meshes 557 MB, 7424 frames, player 40,17, zone taken_tunnels
+BL round 2: graphics 1538 MB, textures+meshes 559 MB, 7295 frames, player 40,17, zone taken_tunnels
+BL round 3: graphics 1602 MB, textures+meshes 561 MB, 7258 frames, player 40,17, zone taken_tunnels
+BL ROW blender ProbeNoFloorNormals : start 618, entered 991, r1 1537, r2 1538, r3 1602, idle10s 1610, idle20s 1618, idle30s 1626
