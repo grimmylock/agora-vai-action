@@ -89,5 +89,12 @@
   "keep": 56,
   "fix": 32,
   "redo": 0
+ },
+ "13": {
+  "title": "Yard, camp and water",
+  "pictures": 11,
+  "keep": 10,
+  "fix": 1,
+  "redo": 0
  }
 }

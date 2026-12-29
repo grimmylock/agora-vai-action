@@ -163,13 +163,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | campfire | 192 / 19 | 1 | campfire |  |
-| [ ] | antenna | 304 / 13 | 1 | antenna |  |
-| [ ] | fountain | 48 / 3 | 5 | fountain |  |
-| [ ] | trough | 28 / 4 | 1 | trough |  |
-| [ ] | dryingrack | 16 / 4 | 1 | dryingrack |  |
-| [ ] | netrack | 38 / 10 | 1 | netrack |  |
-| [ ] | crabpots | 26 / 7 | 1 | crabpots |  |
+| [x] | campfire | 192 / 19 | 1 | campfire |  |
+| [x] | antenna | 304 / 13 | 1 | antenna |  |
+| [x] | fountain | 48 / 3 | 5 | fountain |  |
+| [x] | trough | 28 / 4 | 1 | trough |  |
+| [x] | dryingrack | 16 / 4 | 1 | dryingrack |  |
+| [x] | netrack | 38 / 10 | 1 | netrack |  |
+| [x] | crabpots | 26 / 7 | 1 | crabpots |  |
 
 ## Batch 14. Small outdoor
 
