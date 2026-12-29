@@ -13,6 +13,8 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 
 **What the Ward Wretch is:** a patient, starved, shaved, the skull opened and stitched; the jaw has come out of its joint; arms too long; a gown open down the back so the spine shows, brown down the front from the mouth. 14 colours; the dog 15. As tall as today's sprite.
 
+**PS1 preview** (Yan: "try one preview with the ps1 filter stuff"): `ps1_preview.gif`, both walks, clean pixels above, the old console look below, same flashlight. About 1,250 triangles for the dog and 1,320 for the Wretch, a 128 x 128 skin and a 64 x 64 gown texture, corners snapped to whole pixels, light per corner, 15-bit colour with an ordered dither, no outline. Flicker not measured there: the wobble is the point. (`export_low.py`, `ps1.py`, `ps1_sheet.py`.)
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).

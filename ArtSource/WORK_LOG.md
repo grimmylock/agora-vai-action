@@ -9822,3 +9822,4 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 - Yan decided: "filter plus rules" with the outline, and only the lighting of the console look: the flashlight lights the side facing it, the far side stays dark with a faint outline.
 - The dog is wider at shoulder and hip, legs apart, head lower and to one side, no green from behind. It walks in 5 directions at both pixel sizes; eye, ribs and wounds checked frame by frame. The walk held up, so the Ward Wretch was built the same way (creature, bones, walk). Pictures and numbers: `maps/renders/mutants3d/LOG.md`.
 - Open: which pixel size. In the game the light needs a direction picture per frame and a shader (not built). Not run in Unity, harness not run (no game code changed).
+- PS1 preview of both walks next to the clean pixels, at Yan's request: `maps/renders/mutants3d/ps1_preview.gif`. A look to choose from, nothing decided.
