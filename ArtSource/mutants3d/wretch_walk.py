@@ -2,7 +2,8 @@
 import json, math
 import numpy as np
 from draw import *
-from dog_walk import srgb, normals
+def srgb(c): return np.clip(c, 0, 1) ** (1 / 2.2)
+def normals(v, f): n = np.zeros_like(v); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, k], fn) for k in range(4)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 FR = 8; MS = 150; DUTY = .62; STRIDE = 15.5 / DUTY; PHASE = dict(LR=0, LL=.46)          # a shuffle; the right foot drags
 BOB = (0, -1, -1, 0, 0, -1, -1, 0); UP = 1 / math.cos(EL)
 rot = lambda e, a: np.stack([e[:, 0] * np.cos(a) + e[:, 2] * np.sin(a), e[:, 1], -e[:, 0] * np.sin(a) + e[:, 2] * np.cos(a)], 1)               # a > 0 tips the top forward
