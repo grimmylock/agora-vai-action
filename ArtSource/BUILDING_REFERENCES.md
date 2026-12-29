@@ -75,3 +75,11 @@ Sources: general knowledge; one text search (barracks furniture) gave nothing on
 - Scale: 16 map px = one tile = a man of 1.8 m. Seats 5-7 px high, tables 8, a bar 11, lockers 20. A bed is 17-18 long.
 - Each piece shows its use at game size: a glowing fire door, a coat in the open locker, a vise on the bench, crosses on the map.
 - Rules carried over from the Medic's House: one soft shadow, cloth without straight folds, nothing red or high in contrast on large surfaces.
+
+## Bonfire Village in Blender (2026-12-29): log houses, sheet-metal shacks, a palisade
+Two text searches, no picture opened; the izba details (carved window heads, crossed log ends, shake and board roofs) are general knowledge, not from a source. Yan's own pictures would take priority.
+- Log walls are logs laid flat, locked together at the corners by notches, with moss packed in the joints to keep the weather out. So: courses, green-brown joints, sawn log ends at the corners; the wall's top is a log too.
+- A palisade is small or middling trunks upright with no gap between, usually sharpened; rails lashed across them. Trunks differ in thickness, and heights are uneven where people built it themselves.
+- What people patch with is what they have: a tin sheet, planks, a door. One patch here and there, not on every stretch.
+- A roof hangs over its walls. A door in a side wall is then out of sight, so it gets a lean-to, a step and a lamp.
+Sources: https://en.wikipedia.org/wiki/Palisade , https://en.wikipedia.org/wiki/Stockade , https://www.nps.gov/parkhistory/online_books/fova/hsr/hsr1-1a.htm , https://www.designingbuildings.co.uk/wiki/Log_construction , https://riksantikvaren.no/content/uploads/2024/06/Infoark_logbuildings.pdf

@@ -9985,3 +9985,14 @@ Yan: "Unity check of 900da06e passed. Fix these": lab cables, the kitchen tiles,
 - **Kitchen tiles:** `g_kitchentile_pl` repainted that ground on the whole Tier 1 map. It is now `g_kitchentile_at_138_250_9_8`: a floor with a place in its name is laid only inside those tiles (`WorldArt.Skin.cs PlaceFloor`). Drawn with the switch on and off: the station shop's floor is the same, the Medic's House keeps its own.
 - **Tyres** are a third thicker, round-shouldered, with a black hole; the tread stripes that made them cogs are gone. **Scrap heaps** 0 and 2 are a crushed saloon (roof pressed down, slit windows, rust) on what fell round it. `maps/renders/props/on_map_scrapyard_2.png`, `on_map_cables.png`.
 - New harness checks: flat things stay flat; the house's floor covers its own walls only. Fixes not run in Unity.
+
+### Every map in Blender, step 1: Bonfire Village, PREVIEW ONLY, 2026-12-29 (branch `claude/blender-maps`)
+
+Yan's handoff (`ArtSource/blender/maps/HANDOFF_MAPS_2026-12-29.md`): "the scenarios should all be modeled in it", "like taken"; start with Bonfire Village and show old beside new at game pixels before wiring it in or starting another map. Nothing in the game changed: no file under `Assets/`.
+
+- `ArtSource/blender/maps/kit.py`: walls by material, reused, not a picture a tile. Log house, palisade, sheet-metal shack, concrete panel, freight container: 122 pieces (32 x 88 px) with windows and closed doors; every variant of a shape meets its neighbours the same way, so any can stand beside any.
+- `ArtSource/blender/maps/village.py`: eight roofs by place (shakes, boards, tin, wavy sheets; stove pipes, moss; a lean-to where the eave hides a side door) and five seamless 256 px grounds (dirt, grass, dark grass, mud, asphalt).
+- Today's plank wall was used for both houses and the village's outer wall. The preview tells them apart: log houses, and a palisade round the village.
+- Pictures: `maps/renders/village/` (`village_outside`, `village_inside`, `close_bunkhouse`, `close_bar`), drawn by the game's own renderer in a scratch copy of the code; the roofs were laid on afterwards by hand, today's too, because the 2x renderer draws roofs under the furniture (the game draws them over).
+- **Size, computed, not measured:** about 1.8 million picture px, 15 MB as textures with normals. The Unity figure Yan's handoff asks for needs the wiring first.
+- **Not done:** open doors, the brick house by the road, trees, bushes, tall grass and small ground marks (still old art); roofs that open when you walk in; walls that react to damage; loading and dropping a map's sheet; co-op check.
