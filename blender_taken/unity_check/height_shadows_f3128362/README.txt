@@ -1,0 +1,1 @@
+Each sheet: left HEIGHT SHADOWS off, right on. column/crate/barrel rows are torch positions (west, east, south, north). stand: torch from just south. people: two layouts of three soldiers in the beam, world frozen. alarm: four views of beacons and work lights.
