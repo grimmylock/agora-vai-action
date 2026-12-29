@@ -9810,3 +9810,8 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 - Yan: "the models do not reach the readability of the sprites yet", "you copied the overall shape but failed to consider what each sprite was and how it would adapt into a 3d model", "No walks yet".
 - All 14 mutants after the Gaunt (plus a second shape for each Weaver) rebuilt from their drawings: eye-level camera (14 degrees, was 28), joints on the drawing's measurements, front-drawn ones turned toward us, the drawing's colours in the drawing's proportions. Causes and fixes per mutant in `maps/renders/mutants3d/LOG.md`, before/after in `CONTACT.png`. The first version's walk GIFs are removed (outdated).
 - Still weak: Ward Crawler, Orderly swarmer, Void Weaver. The camera change needs Yan's yes. Stills only; not in the game, not run in Unity, harness not run (no game code changed).
+
+## Pallid Prowler built as a creature (2026-12-29, branch `claude/mutants3d`)
+
+- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels at today's size and twice as fine: `maps/renders/mutants3d/pallid_dog_model.png`, `pallid_dog_pixels.png`, notes in `LOG.md`.
+- One creature only, as a test of the method before the other mutants. Open: which pixel size. Not in the game, not run in Unity, harness not run (no game code changed).
