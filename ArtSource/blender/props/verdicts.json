@@ -53,5 +53,148 @@
    "as the other side"
   ],
   "_note": "two sheets: with and without the 3 px blots"
+ },
+ "1": {
+  "debris": [
+   "keep",
+   "heaps of single pieces: broken concrete, bricks, beams, a stump of wall; same material mix as today, variant by variant"
+  ],
+  "rubble": [
+   "keep",
+   "low stones, a brick or a lath here and there; same spread as today"
+  ],
+  "scrap": [
+   "fix",
+   "the wire cage and the wheels read; the car doors of the first heap are hard to read"
+  ],
+  "trash": [
+   "fix",
+   "tied bags, a box, cans lying down; the bags are still a little faceted"
+  ],
+  "logs": [
+   "keep",
+   "axe-hewn ends so the pale wood shows from above; a run joins"
+  ],
+  "logs_v": [
+   "keep",
+   "end grain toward you"
+  ],
+  "logs_c": [
+   "keep",
+   "joins both ways"
+  ],
+  "haybale": [
+   "fix",
+   "three square bales with twine; the flakes read as boards at a glance"
+  ]
+ },
+ "2": {
+  "fence": [
+   "keep",
+   "real woven wire you see through, pipe posts in concrete feet"
+  ],
+  "fence_end": [
+   "keep",
+   "as the fence"
+  ],
+  "fence_torn": [
+   "keep",
+   "a curled hole at the ground, big enough to read as a way through"
+  ],
+  "fence_v": [
+   "keep",
+   "edge on: a post, the rail, the wire"
+  ],
+  "block": [
+   "keep",
+   "two courses, loops, today's cracks, moss, rust, hazard and red paint"
+  ],
+  "block_v": [
+   "keep",
+   "same blocks end on"
+  ],
+  "block_c": [
+   "keep",
+   "joins"
+  ],
+  "barrierpole": [
+   "keep",
+   "a boom on its box with a prop at the far end"
+  ],
+  "pole": [
+   "keep",
+   "steel mast, collars, insulators, meter box"
+  ],
+  "pipe": [
+   "fix",
+   "joins from tile to tile; the lagging is a bit plain"
+  ],
+  "pipepost": [
+   "fix",
+   "as the pipe, on an I-beam post"
+  ]
+ },
+ "3": {
+  "wreck": [
+   "keep",
+   "one car modelled once as saloon, hatch, pickup and van, then stood nose left, right, toward or away; hoods, doors, burnt and torn-in-half ones as today"
+  ],
+  "wreck_2": [
+   "fix",
+   "seen end on: a bit boxy, the open doors are flat plates"
+  ],
+  "wreck_7": [
+   "fix",
+   "seen end on: a bit boxy, the open doors are flat plates"
+  ],
+  "wreck_10": [
+   "fix",
+   "seen end on: a bit boxy, the open doors are flat plates"
+  ],
+  "wreck_15": [
+   "fix",
+   "seen end on: a bit boxy, the open doors are flat plates"
+  ],
+  "wreck_3": [
+   "fix",
+   "burnt hatch from behind: dark on dark, reads slower than today's"
+  ],
+  "wreck_6": [
+   "fix",
+   "burnt hatch from behind: dark on dark, reads slower than today's"
+  ],
+  "wreck_11": [
+   "fix",
+   "burnt hatch from behind: dark on dark, reads slower than today's"
+  ],
+  "wreck_22": [
+   "fix",
+   "burnt hatch from behind: dark on dark, reads slower than today's"
+  ],
+  "wreck_5": [
+   "fix",
+   "van torn in half, end on: the open half is a black square"
+  ],
+  "bus": [
+   "keep",
+   "seats behind the glass, doors, hatches, holes in the roof; the best of the batch"
+  ],
+  "van": [
+   "keep",
+   "the instrument van: rack, dish, lit screen inside"
+  ],
+  "apc": [
+   "keep",
+   "sloped hull, turret, louvres, eight wheels"
+  ],
+  "tractor": [
+   "fix",
+   "front wheels read as legs"
+  ],
+  "sunktruck": [
+   "keep",
+   "cab, hoops, covered load, in its pool"
+  ],
+  "_note": "the water under the sunk truck is part of the picture, as today"
  }
 }

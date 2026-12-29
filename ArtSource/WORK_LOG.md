@@ -9862,3 +9862,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 **2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
 
 - **Props batch 0, style test** (pictures only): 138 pictures, 104 keep, 34 fix, 0 redo. `maps/renders/props/batch_00.png`.
+
+- **Props batch 1, street litter** (pictures only): 92 pictures, 80 keep, 12 fix, 0 redo. `maps/renders/props/batch_01.png`.

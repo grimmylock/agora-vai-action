@@ -19,12 +19,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | debris | 8757 / 29 | 16 | debris |  |
-| [ ] | rubble | 6624 / 29 | 16 | rubble | Taken |
-| [ ] | scrap | 2610 / 6 | 3 | scrap |  |
-| [ ] | trash | 408 / 24 | 8 | trash |  |
-| [ ] | logs | 2692 / 19 | 48 | logs, logs_c, logs_v |  |
-| [ ] | haybale | 100 / 4 | 1 | haybale |  |
+| [x] | debris | 8757 / 29 | 16 | debris |  |
+| [x] | rubble | 6624 / 29 | 16 | rubble | Taken |
+| [x] | scrap | 2610 / 6 | 3 | scrap |  |
+| [x] | trash | 408 / 24 | 8 | trash |  |
+| [x] | logs | 2692 / 19 | 48 | logs, logs_c, logs_v |  |
+| [x] | haybale | 100 / 4 | 1 | haybale |  |
 
 ## Batch 2. Fences and barriers
 
