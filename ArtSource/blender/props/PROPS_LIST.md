@@ -100,13 +100,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | stove | 204 / 32 | 5 | kstove_e, kstove_n, kstove_s, kstove_w, stove | Furniture |
-| [ ] | kitchencounter | 61 / 28 | 5 | kcounter_e, kcounter_n, kcounter_s, kcounter_w, kitchencounter | Furniture |
-| [ ] | kitchensink | 105 / 25 | 5 | kitchensink, ksink_e, ksink_n, ksink_s, ksink_w | Furniture |
-| [ ] | fridge | 74 / 24 | 5 | fridge, kfridge_e, kfridge_n, kfridge_s, kfridge_w | Furniture |
-| [ ] | toilet | 115 / 28 | 5 | toilet, wc_e, wc_n, wc_s, wc_w | Furniture |
-| [ ] | basin | 129 / 28 | 5 | basin_e, basin_n, basin_s, basin_w, washbasin | Furniture |
-| [ ] | bathtub | 18 / 9 | 5 | bathtub, bathtub2_e, bathtub2_n, bathtub2_s, bathtub2_w | Furniture |
+| [x] | stove | 204 / 32 | 5 | kstove_e, kstove_n, kstove_s, kstove_w, stove | Furniture |
+| [x] | kitchencounter | 61 / 28 | 5 | kcounter_e, kcounter_n, kcounter_s, kcounter_w, kitchencounter | Furniture |
+| [x] | kitchensink | 105 / 25 | 5 | kitchensink, ksink_e, ksink_n, ksink_s, ksink_w | Furniture |
+| [x] | fridge | 74 / 24 | 5 | fridge, kfridge_e, kfridge_n, kfridge_s, kfridge_w | Furniture |
+| [x] | toilet | 115 / 28 | 5 | toilet, wc_e, wc_n, wc_s, wc_w | Furniture |
+| [x] | basin | 129 / 28 | 5 | basin_e, basin_n, basin_s, basin_w, washbasin | Furniture |
+| [x] | bathtub | 18 / 9 | 5 | bathtub, bathtub2_e, bathtub2_n, bathtub2_s, bathtub2_w | Furniture |
 
 ## Batch 9. Work and home
 
