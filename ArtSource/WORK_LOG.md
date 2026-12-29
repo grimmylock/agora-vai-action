@@ -9824,3 +9824,10 @@ Yan: "Fix the roof shadows for today's furniture too". On Medium and High the su
 ## Outer walls' sun shadows kept out of rooms (2026-12-29)
 Yan: "Fix wall shadows too". `WorldArt.RoofMask` puts an unseen quad over every cell under a roof first in the sun-shadow mesh; the shader's stencil draws each pixel once, so no shadow (wall, tree, pole) lands indoors after it. No shader change; it needs the 2D renderer's depth/stencil buffer, which is on (`Settings/Renderer2D.asset`).
 - Checked: `SunMeshChecks` (every roofed cell round the Medic's House is masked, none outside), `NetWorldChecks`. Full harness not run. The stencil itself only runs in Unity: not seen yet.
+
+## Furniture set in Blender, choice stage (2026-12-29)
+Yan: "Start the furniture set, show me pictures first". **Not in the game; no C# changed.**
+- `ArtSource/blender/furniture.py` (stands on `clinic.py`): the twelve pieces the maps use most by placements (footlocker, armchair, lockers, bunk bed, goods shelf, stove, bench, stool, desk, workbench, map table, bar counter; cots are done), two models of each.
+- Pictures: `maps/renders/furniture/pick_1.png` (sprites at game pixels) and `pick_1_rooms.png` (three Tier 1 rooms, today / set 1 / set 2, by the game's offline renderer).
+- After the picks: the side and back views (lockers, desk, bunk, shelf, bench, bar counter), the variants the game already has room for (3 armchairs, 2 lockers, 2 desks), the opened footlocker; and where they show: the skin swaps by map, so furniture for every map needs the atlas split from the map's own. The medic's chest keeps its cross only in the clinic.
+- Next pieces after these: officer's desk, nightstand, bed, radio table, toilet, bottle shelf, kitchen pieces, card table, sofa, cabinet.

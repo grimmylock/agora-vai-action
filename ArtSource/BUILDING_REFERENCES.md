@@ -68,3 +68,10 @@ Sources: general knowledge plus the handoff's list; the text search gave nothing
 - Inside: one working wall (glass-fronted cabinet, files, supply chest, sink, fridge), a few beds on the other side, the middle kept clear. Small floor tiles or painted boards.
 - Every item says what it is for: bottles behind glass, a tap over the basin, sheets on the beds. A cross is white on olive or green on white.
 - What the game shows: the plan's floor (`k`) is white kitchen tile and today's render does draw it.
+
+## Furniture set (2026-12-29, Blender version)
+Sources: general knowledge; one text search (barracks furniture) gave nothing on shapes or sizes. Yan's own pictures would take priority.
+- Two worlds of furniture in the Zone: what the army and the institutes left (painted steel, stencilled boxes, iron tube beds) and what people nailed together since (planks, crates, a door for a table top, corrugated tin).
+- Scale: 16 map px = one tile = a man of 1.8 m. Seats 5-7 px high, tables 8, a bar 11, lockers 20. A bed is 17-18 long.
+- Each piece shows its use at game size: a glowing fire door, a coat in the open locker, a vise on the bench, crosses on the map.
+- Rules carried over from the Medic's House: one soft shadow, cloth without straight folds, nothing red or high in contrast on large surfaces.
