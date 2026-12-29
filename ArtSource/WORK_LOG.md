@@ -9906,3 +9906,12 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 21, big structures** (pictures only): 15 pictures, 12 keep, 3 fix, 0 redo. `maps/renders/props/batch_21.png`.
 
 - **Props batch 22, bonfire, six frames** (pictures only): 6 pictures, 6 keep, 0 fix, 0 redo. `maps/renders/props/batch_22.png`.
+
+### Props in Blender, the night of 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "remake all our props with blender, i mean all of them in the style of that one first preview you made". All 22 batches of `ArtSource/blender/props/PROPS_LIST.md` plus the bonfire are modelled: 804 pictures (798 of the atlas's 800, and six bonfire frames). `style.py` holds the one look (the preview's light, edges, wear, shadow); `batch_NN.py` the models; `done.py` the README. Exact shapes only, no sculpting, no paid credits.
+
+- **Side and back views** are the same solid really turned, which replaces the squashed and leaning ones the review marked red.
+- **Skipped:** `bedframe` and `hangbag` (nothing places them). Left alone: the floodlight, alarm and wall lamps, and everything the list says to ask about. Questions in `ArtSource/blender/props/QUESTIONS.md`.
+- **Size:** 1.8 million pixels with their shadows at 2 px a map px: one 2048 x 2048 sheet of colour and one of normals should hold them (not packed yet).
+- **Not done:** nothing is in the game (no atlas, no C#), the harness was not run (no game code changed), nothing seen in Unity or on a rendered map. Points 3 and 5 of the furniture review that need game code (clinic pieces by place, the house) wait too.
