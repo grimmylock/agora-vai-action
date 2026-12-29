@@ -139,10 +139,10 @@ def normals_png(n, a):
     n = n * .6 + np.array((0, 0, .4)); n[..., 2] = np.maximum(n[..., 2], .55); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6   # softened: a face turned from the lamp dims, it must not go black
     n[~a] = (0, 0, 1)
     return np.dstack([n * .5 + .5, a.astype(float)])
-def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5, grain=1):
+def finish(col, n, z, a, seed, outline=True, grime=1.0, ao=True, rim=.5, grain=1, blots=True):
     """grain: picture px per grain cell. Props use one MAP px (2): finer grain reads as speckle and blurs the plank edges."""
     h, w = a.shape
-    col = col * np.where(noise(h, w, 3 * grain, seed) > .74, 1 - .15 * grime, 1.0)[..., None] * np.where(noise(h, w, grain, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
+    col = col * np.where(noise(h, w, 3 * grain, seed) > .74, 1 - .15 * grime * blots, 1.0)[..., None] * np.where(noise(h, w, grain, seed + 1) > .88, 1 - .13 * grime, 1.0)[..., None]
     col = col * np.where(noise(h, w, grain, seed + 2) > .965, 1 + .2 * grime, 1.0)[..., None]
     if ao: col = col * (.72 + .28 * np.clip(z / 7, 0, 1))[..., None]                    # darker at the foot
     if outline:                                                                       # a darker shade of its own colour round the shape (Yan's pick for the 3D guns)
@@ -703,7 +703,7 @@ def ground(name, build):
     for o in [o for o in scene.collection.objects if o.type == 'MESH']:  # floors are seen flat: undo the shear (their few px of height would break the wrap)
         for v in o.data.vertices: v.co.y -= v.co.z
     col, n, z, a = render(G, G, 1)
-    c, nn = finish(col, n, z, a, seed=zlib.crc32(name.encode()) % 999, outline=False, grime=.8, ao=False)
+    c, nn = finish(col, n, z, a, seed=zlib.crc32(name.encode()) % 999, outline=False, grime=.8, ao=False, blots=False)     # no 3 px blots on a floor: flat ground shows them as squares
     PACK.append((name, c, nn, (G, G, 0, 0, 0, 0, 0, 0, 0, 1)))
 DIRT = rgb('2a2622', '302b26', '37312a', '3f382f')
 def g_cave():
