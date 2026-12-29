@@ -175,14 +175,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | fishcrates | 27 / 10 | 1 | fishcrates |  |
-| [ ] | cleantable | 16 / 7 | 1 | cleantable |  |
-| [ ] | jerrycan | 30 / 17 | 1 | jerrycan |  |
-| [ ] | barrel | 27 / 8 | 1 | barrel |  |
-| [ ] | doghouse | 12 / 3 | 1 | doghouse |  |
-| [ ] | rowboat | 8 / 4 | 1 | rowboat |  |
-| [ ] | fuelpump | 30 / 10 | 1 | fuelpump |  |
-| [ ] | dumpster | 76 / 10 | 3 | dumpster |  |
+| [x] | fishcrates | 27 / 10 | 1 | fishcrates |  |
+| [x] | cleantable | 16 / 7 | 1 | cleantable |  |
+| [x] | jerrycan | 30 / 17 | 1 | jerrycan |  |
+| [x] | barrel | 27 / 8 | 1 | barrel |  |
+| [x] | doghouse | 12 / 3 | 1 | doghouse |  |
+| [x] | rowboat | 8 / 4 | 1 | rowboat |  |
+| [x] | fuelpump | 30 / 10 | 1 | fuelpump |  |
+| [x] | dumpster | 76 / 10 | 3 | dumpster |  |
 
 ## Batch 15. Road and rail
 

@@ -96,5 +96,12 @@
   "keep": 10,
   "fix": 1,
   "redo": 0
+ },
+ "14": {
+  "title": "Small outdoor",
+  "pictures": 10,
+  "keep": 10,
+  "fix": 0,
+  "redo": 0
  }
 }
