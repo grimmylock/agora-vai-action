@@ -14,7 +14,7 @@ namespace GameCore
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { var go = new GameObject("Light2DRig"); DontDestroyOnLoad(go); go.AddComponent<Light2DRig>(); }
 
-        Light2D _global; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>();
+        Light2D _global; readonly List<Light2D> _points = new List<Light2D>(); readonly List<float> _flicker = new List<float>(), _base = new List<float>(), _height = new List<float>();
         readonly Dictionary<SpriteRenderer, UnityEngine.Material> _orig = new Dictionary<SpriteRenderer, UnityEngine.Material>();
         UnityEngine.Material _lit; float _scanAt, _lightsAt; object _lastList;
         readonly List<Light2D> _beams = new List<Light2D>(), _lamps = new List<Light2D>(), _fx = new List<Light2D>();
@@ -45,6 +45,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
+            ListShadowLights(p, dark);
             Report();
             Normals(WorldArt.SkinOn);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
@@ -118,7 +119,7 @@ namespace GameCore
                 float tx = l.X / WorldArt.Px, ty = l.Y / WorldArt.Px, d = Mathf.Sqrt((tx - p.X) * (tx - p.X) + (ty - p.Y) * (ty - p.Y)); if (d <= 36f) near.Add((d, l)); }
             near.Sort((a, b) => a.d.CompareTo(b.d));
             int n = Mathf.Min(near.Count, 32);
-            while (_points.Count < n) { _points.Add(Make("Point" + _points.Count, Light2D.LightType.Point)); _flicker.Add(0f); _base.Add(1f); }
+            while (_points.Count < n) { _points.Add(Make("Point" + _points.Count, Light2D.LightType.Point)); _flicker.Add(0f); _base.Add(1f); _height.Add(30f); }
             for (int i = 0; i < _points.Count; i++)
             {
                 var L = _points[i]; if (i >= n) { L.gameObject.SetActive(false); continue; }
@@ -126,9 +127,32 @@ namespace GameCore
                 L.transform.position = TacticalGridView.GridToWorld(Mathf.RoundToInt(l.X / WorldArt.Px), Mathf.RoundToInt(l.Y / WorldArt.Px));
                 L.pointLightOuterRadius = l.R / WorldArt.Px * u; L.pointLightInnerRadius = 0.12f * L.pointLightOuterRadius; L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f;
                 L.shadowsEnabled = Lighting2D.Shadows && i < Lighting2D.ShadowedLamps; L.shadowIntensity = 0.8f;   // near[] is sorted by distance: only the closest lamps pay for shadows
-                L.falloffIntensity = 0.6f; L.color = new Color(l.Cr, l.Cg, l.Cb); _base[i] = 0.9f * l.Power; L.intensity = _base[i]; _flicker[i] = l.Flicker;
+                L.falloffIntensity = 0.6f; L.color = new Color(l.Cr, l.Cg, l.Cb); _base[i] = 0.9f * l.Power; L.intensity = _base[i]; _flicker[i] = l.Flicker; _height[i] = l.H;
             }
         }
+
+        // The lights the height shadows test (HeightShadowView): the flashlights, then the nearest of the rest, eight in all. How high each is held, in map px: a torch at the chest, a lamp its own head.
+        readonly List<(float d, WorldArt.ShadowLight l)> _shadowed = new List<(float, WorldArt.ShadowLight)>();
+        void ListShadowLights(Player p, float dark)
+        {
+            WorldArt.ShadowLights.Clear(); if (!WorldArt.HeightShadows) return;
+            WorldArt.ShadowAmbient = _global.intensity; var at = PlayerWorld(p); _shadowed.Clear();
+            void Take(Light2D L, float height, bool mine)
+            {
+                if (L == null || !L.gameObject.activeSelf) return;
+                L.shadowsEnabled = mine && Lighting2D.Shadows;   // a flashlight keeps URP's shadow for the people; the rest is drawn by the height shadows
+                var q = L.transform.position; var up = L.transform.up; float u = WorldArt.Px;
+                _shadowed.Add((mine ? -1f : (q - at).sqrMagnitude, new WorldArt.ShadowLight { X = q.x * u, Y = -q.y * u, H = height, Inner = L.pointLightInnerRadius * u, Outer = L.pointLightOuterRadius * u, Power = L.intensity,
+                    DirX = up.x, DirY = -up.y, CosOuter = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightOuterAngle * 0.5f * Mathf.Deg2Rad), CosInner = L.pointLightOuterAngle >= 359f ? -1f : Mathf.Cos(L.pointLightInnerAngle * 0.5f * Mathf.Deg2Rad) }));
+            }
+            foreach (var L in _flashes) Take(L, TorchHeight, true);
+            for (int i = 0; i < _points.Count; i++) Take(_points[i], _height[i], false);
+            foreach (var L in _lamps) Take(L, 30f, false);
+            foreach (var L in _beams) Take(L, 30f, false);
+            _shadowed.Sort((a, b) => a.d.CompareTo(b.d));
+            for (int i = 0; i < _shadowed.Count && i < 8; i++) WorldArt.ShadowLights.Add(_shadowed[i].l);
+        }
+        const float TorchHeight = 22f;
 
         // Walls and closed doors within CasterReach tiles of you become shadow casters: horizontal runs merged into one rectangle each (a unit square sprite, scaled), all under one composite caster.
         // The sprite only gives the caster its outline (the SpriteRenderer stays disabled). Rebuilt only when the set of blocking cells in the window changes (hash), at most twice a second.
@@ -178,6 +202,7 @@ namespace GameCore
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
             EnsureRoot();
             if (!ReferenceEquals(_tilesRef, TerrainMap.Tiles)) { ClearCasters(); EnsureRoot(); _tilesRef = TerrainMap.Tiles; }
+            if (WorldArt.HeightShadows) { if (_chunks.Count > 0) { ClearCasters(); EnsureRoot(); } return; }   // height shadows take over walls and props; people keep their casters (UnitCasters)
             int cx0 = Mathf.Max(0, (p.X - CasterReach) / Chunk), cx1 = Mathf.Min((TerrainMap.Width - 1) / Chunk, (p.X + CasterReach) / Chunk);
             int cy0 = Mathf.Max(0, (p.Y - CasterReach) / Chunk), cy1 = Mathf.Min((TerrainMap.Height - 1) / Chunk, (p.Y + CasterReach) / Chunk);
             bool added = false;

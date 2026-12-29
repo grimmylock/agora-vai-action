@@ -9788,3 +9788,9 @@ Yan: "the walls are nice, but the door, brick wall and lights are not, we need e
 **2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
 ## 2026-12-28 - Live 3D weapons on by default, finer gloves (side branch)
 Yan: "3d on by default, im unsure on the hands, add version 2 like you said for now but we'll revisit it later". `LiveGun.On` starts true (Testing Ground switch and the co-op bit unchanged). Gloves: version 2 (twice as fine, a quarter smaller, edge a darker shade instead of black) for every hand, colours unchanged; the pump hand sits 2.5/32 tile lower (RangerP8, BayouPump, Hound13; side view only). The bare-hand version of the fine glove is new, Yan has only seen the holding one. To go back: `HeldWeaponView.FineGloves = false`. Full harness: only the known chance failure (density probe). Not run in Unity.
+
+
+## RT - height shadows, a test (2026-12-29)
+Yan: "have a look onto having real shadows react to the 3d stuff too". Torch/lamp shadows were footprint rectangles with no height (Light2DRig.BuildChunk) and fell only on the ground.
+Now, behind Testing Ground > HEIGHT SHADOWS (off): each picture pixel has a height (Blender skin: ArtSource/blender/heights.py, which runs skin.py unchanged; other art: upright cut-out),
+`WorldArt.Heights.cs` composes the view's floor and screen height maps, `AgoraHeightShadow.shader` walks to up to 8 lights and darkens. People still use URP casters. Not run in Unity yet.

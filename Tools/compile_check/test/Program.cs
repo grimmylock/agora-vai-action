@@ -5912,6 +5912,16 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void HeightShadowChecks() {   // 2026-12-29: WorldArt.Heights.cs, the walk the shader copies; a 8x8 post 40 high on an empty floor
+    var f = new byte[200 * 100]; for (int y = 46; y < 54; y++) for (int x = 46; x < 54; x++) f[y * 200 + x] = 40;
+    bool S(float x, float y, float z, float lx, float ly, float lz) => GameCore.WorldArt.Sees(f, 200, 100, x, y, z, lx, ly, lz);
+    Check(!S(80, 50, 0, 20, 50, 20) && !S(180, 50, 0, 20, 50, 20) && S(50, 20, 0, 20, 50, 20), "height shadows: a post taller than the torch throws a shadow with no end, and only behind itself");
+    Check(!S(70, 50, 0, 20, 50, 60) && S(150, 50, 0, 20, 50, 60), "height shadows: under a higher lamp the same shadow stops short");
+    Check(S(50, 53.5f, 15, 50, 90, 20) && !S(50, 53.5f, 15, 50, 10, 20), "height shadows: the post's own face is lit from its side and dark from behind");
+    var one = new byte[64 * 64]; var two = new byte[64 * 64];
+    GameCore.WorldArt.ComposeHeights(System.Array.Empty<GameCore.WorldArt.Standing>(), 0, 0, 64, 64, one, two); Check(one.All(v => v == 0), "height shadows: an empty view casts nothing");
+  }
+
   static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
@@ -9501,7 +9511,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HeightShadowChecks(); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
