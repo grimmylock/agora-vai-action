@@ -16,6 +16,8 @@ namespace GameCore
         public static bool SkinOn { get; private set; }
         /// <summary>Harness only: every sprite and the ground come out as their normals (flat for today's art).</summary>
         public static bool NormalsPass;
+        /// <summary>Test switches, never set by the game: the Unity check turns ONE on before the first entry, to find what makes graphics memory grow while walking.</summary>
+        public static bool ProbeNoNormalLights, ProbeNoSecondary, ProbeNoRockWalls, ProbeNoFloorNormals;
 
         private static Dictionary<string, Spr> _skin;
         private static bool _skinTried;

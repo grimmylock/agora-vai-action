@@ -684,7 +684,7 @@ namespace GameCore
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
             foreach (var t in _bandNormal) Destroy(t); _bandNormal.Clear();
             Color32[] normals = null;   // the Blender skin's floors answer the lamp too; painted off the main thread like the ground
-            if (_world && WorldArt.SkinOn) { var np = WorldArt.PaintAsync(WorldArt.ComposeGroundNormals); while (!np.IsCompleted) yield return null; normals = np.Result; }
+            if (_world && WorldArt.SkinOn && !WorldArt.ProbeNoFloorNormals) { var np = WorldArt.PaintAsync(WorldArt.ComposeGroundNormals); while (!np.IsCompleted) yield return null; normals = np.Result; }
             _bandTex = new Texture2D[MapBands]; _bandSprite = new Sprite[MapBands]; _bandDirty = new bool[MapBands]; _bandNext = 0;
             var mapGo = new GameObject("Map");
             mapGo.transform.SetParent(_root.transform, false);
@@ -1111,7 +1111,7 @@ namespace GameCore
             StandingStamp++;
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || _standingRoot == null) return;
             int key = y * TerrainMap.Width + x;
-            bool has = WorldArt.StandingAt(x, y, out var st);
+            bool has = WorldArt.StandingAt(x, y, out var st) && !(WorldArt.ProbeNoRockWalls && WorldArt.SkinOn && st.Spr.Name.StartsWith("w_rock_"));
             _standing.TryGetValue(key, out var old);
             if (!has)
             {

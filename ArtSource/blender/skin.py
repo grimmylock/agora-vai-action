@@ -329,6 +329,7 @@ def fittings(H):
         box(ex - 9, y, 16, ex - 4, y + 4, 19, STEEL[1], bev=.5); rod((ex - 6, y + 2, 19), (ex - 6, y + 2, 23), .7, STEEL[2])
         rod((ex - 6, y + 2, 23), (ex + 2, y + 2, 23), .7, STEEL[2]); lamp_oval(ex + 2, y + 2, 18.4)
         for p, q in (((ex - 6, y + 2, 19), (ex - 14, y + 9, 16)), ((ex - 14, y + 9, 16), (ex - 15, y + 22, 16))): rod(p, q, .45, hx('141516'), 5)
+FRONT = 6                                                                           # map px of floor a south wall may cover
 def walls():
     global SINK
     from scipy import ndimage
@@ -360,8 +361,10 @@ def walls():
             f = fade(j, i); w = rnd.uniform(13, 19); z0 = WH - 7 + rnd.uniform(-1, 1)
             chunk(i + .5, H - j - .5, z0, w, rnd.uniform(11, 15), rnd.uniform(4.5, 7.5), [mix(tuple(v * .86 for v in c), f) for c in CLIFF], jit=.2)   # (x .86: the sun lights a top harder than a side)
     # ---- behind the stones: dark, so no gap shows the floor through the wall
+    dark = len(SINK['v'])
     for j, i in zip(*[a.tolist() for a in np.nonzero(solid & (deep > 6) & (deep < 9))]):
         box(i, H - 1 - j, 0, i + 1, H - j, WH - 7, hx('232327'), shade=False)
+    dark = range(dark, len(SINK['v']))
     # ---- the face and the ragged rim: broken stones of many sizes stood along the curve
     gy, gx = np.gradient(ndimage.gaussian_filter(solid.astype(float), 3))
     beacons = [(x * 16 + 40, row * 16) for k, x, row in lamp_spots() if k == 'north']          # a beacon hangs two tiles along from a wall lamp
@@ -379,6 +382,16 @@ def walls():
         chunk(x + nx * 3.6, y + ny * 3.6, 0, w, d, hh, CLIFF, jit=.13, prof=((0, 1.0, 6), (rnd.uniform(.72, .85), .97, 6), (1.0, .72, 4)))
         chunk(x + nx * 5.5 + rnd.uniform(-2.5, 2.5), y + ny * 5.5, 9, w * rnd.uniform(1.1, 1.4), d, 14.8 - 9 - rnd.uniform(0, 1.5), CLIFF)      # the rolled-over edge
         if rnd.random() < .1 and not any(abs(i - bx) < 14 and abs(j - by) < 24 for bx, by in beacons): chunk(x - nx * 1.2, y - ny * 1.2, 0, rnd.uniform(2.5, 4.5), 3, rnd.uniform(1.8, 4), ROCK[1:4])
+    # a wall south of a floor is cut down where it would stand over whoever is there (2026-12-29, Unity: it hid two barrels and the player):
+    # no stone rises more than FRONT px above the floor edge north of it. Its footprint, and so walking and bullets, stays.
+    north = np.zeros((H, W))                                                        # px of rock between a point and the floor north of it
+    for j in range(1, H): north[j] = np.where(solid[j], north[j - 1] + 1, 0)
+    north[np.logical_and.accumulate(solid, axis=0)] = 1e3                           # nothing but rock to the map's edge: no floor there to hide
+    for k in range(1, 9): north[k:] = np.where((north[k:] == 0) & ~solid[k:], north[:-k], north[k:])   # a stone leaning out over a floor keeps its wall's height
+    for k, (x, ys, z) in enumerate(SINK['v']):
+        gy = ys - z; d = north[min(H - 1, max(0, int(H - gy))), min(W - 1, max(0, int(x)))]
+        top = d + FRONT - (5 if k in dark else 0)                                     # (the dark backing stays under the stones it backs)
+        if z > top: SINK['v'][k] = (x, gy + top, top); SINK['pos'][k] = (top, 0, 0, 1)
     fittings(H)
     gathered(); SINK = None
 
@@ -405,7 +418,7 @@ def walls():
             c0, c1 = tx * 32 - 1, tx * 32 + 31
             a0, b0 = max(r0, 0), max(c0, 0); a1, b1 = min(r1, H * S), min(c1, W * S)
             mine = have[a0:a1, b0:b1] & (owner_y[a0:a1, b0:b1] == ty) & (owner_x[a0:a1, b0:b1] == tx)
-            if not mine.any() or ROCKMAP[ty][tx] == 'D' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
+            if not mine.any() or ROCKMAP[ty][tx] in 'DP' or ty and ROCKMAP[ty - 1][tx] == 'D': continue   # a door draws itself, and no rock in front of it
             pc = np.zeros((88, 32, 4)); pn = np.zeros((88, 32, 4)); pn[...] = (.5, .5, 1, 0)
             pc[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], c[a0:a1, b0:b1], 0)
             pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = np.where(mine[..., None], nn[a0:a1, b0:b1], pn[a0 - r0:a1 - r0, b0 - c0:b1 - c0])
