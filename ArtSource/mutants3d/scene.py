@@ -11,7 +11,7 @@ def beam(x, y): dx, dy = (x - px) / U, (y - py) / U; r = np.hypot(dx, dy) + .05;
 B = .10 + .82 * beam(X, Y) + .10 * np.clip(1 - np.hypot(X - px, Y - py) / U / 1.3, 0, 1); floor = fl * B[..., None] * (1, .95, .82) + 3; floor = floor.clip(0, 255).astype(np.uint8)
 def lit(im, k): a = np.array(im).astype(float); a[..., :3] *= k * np.array((1, .96, .86)); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 def shadow(im, x, y, w): d = Image.new('RGBA', im.size); ImageDraw.Draw(d).ellipse((x - w, y - w * .28, x + w, y + w * .28), fill=(0, 0, 0, 110)); im.alpha_composite(d)
-VIEWS = dict(side=((1.5, 2.7), (1, 0), 'side'), tq=((1.7, 1.8), (.707, .707), 'three-quarter'), front=((3.0, 1.3), (0, 1), 'toward us'), tqa=((1.6, 3.6), (.707, -.707), 'three-quarter, away'), back=((3.0, 3.7), (0, -1), 'away')); LAPS = 3; strips = {v: Image.open(f'{S}/{v}_{T}_lamp.png') for v in VIEWS}; h = strips['side'].height; w = strips['side'].width // 8; k = U // (32 * T); foot = int(sys.argv[7]) if len(sys.argv) > 7 else 4; frames = []
+VIEWS = dict(side=((1.5, 2.7), (1, 0), 'side'), tq=((1.7, 1.8), (.707, .707), 'three-quarter'), front=((3.0, 1.3), (0, 1), 'toward us'), tqa=((1.6, 3.6), (.707, -.707), 'three-quarter, away'), back=((3.0, 3.7), (0, -1), 'away')); LAPS = 4; strips = {v: Image.open(f'{S}/{v}_{T}_lamp.png') for v in VIEWS}; h = strips['side'].height; w = strips['side'].width // 8; k = U // (32 * T); foot = int(sys.argv[7]) if len(sys.argv) > 7 else 4; frames = []
 for i in range(8 * LAPS):
     sheet = Image.new('RGB', (PW * 3 + 8, PH * 2 + 4), (30, 30, 34))
     for n, (v, ((x0, y0), (dx, dy), label)) in enumerate(VIEWS.items()):

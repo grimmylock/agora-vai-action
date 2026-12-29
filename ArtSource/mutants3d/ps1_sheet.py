@@ -16,4 +16,4 @@ for i in range(8):
         for k, v in enumerate(V): c = ground(CW // Z, b[3] - b[1], f == 'ps1'); s = st[D, f, v].crop((i * w + b[0], b[1], i * w + b[2], b[3])); c.alpha_composite(s, ((CW // Z - s.width) // 2, 0)); o.paste(c.convert('RGB').resize((CW, c.height * Z), 0), (k * CW, y + 30))
         y += hh
     fr.append(o)
-p = Image.new('RGB', (fr[0].width, fr[0].height * 2)); p.paste(fr[0], (0, 0)); p.paste(fr[4], (0, fr[0].height)); p = p.quantize(256, dither=0); q = [f.quantize(palette=p, dither=0) for f in fr]; q[0].save(OUT, save_all=True, append_images=q[1:], duration=60, loop=0); fr[2].save(OUT.replace('.gif', '.png')); print(OUT, fr[0].size)
+p = Image.new('RGB', (fr[0].width, fr[0].height * 2)); p.paste(fr[0], (0, 0)); p.paste(fr[4], (0, fr[0].height)); p = p.quantize(256, dither=0); q = [f.quantize(palette=p, dither=0) for f in fr]; q[0].save(OUT, save_all=True, append_images=q[1:], duration=int(sys.argv[4]) if len(sys.argv) > 4 else 125, loop=0); fr[2].save(OUT.replace('.gif', '.png')); print(OUT, fr[0].size)

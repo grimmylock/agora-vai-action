@@ -3,7 +3,8 @@ import json, math
 import numpy as np
 from draw import *
 from dog_walk import srgb, normals
-FR = 8; MS = 60; STRIDE = 36.9; DUTY = .5; PHASE = dict(LR=0, LL=.5); BOB = (0, -1, -1, 0, 0, -1, -1, 0); UP = 1 / math.cos(EL)
+FR = 8; MS = 150; DUTY = .62; STRIDE = 15.5 / DUTY; PHASE = dict(LR=0, LL=.46)          # a shuffle; the right foot drags
+BOB = (0, -1, -1, 0, 0, -1, -1, 0); UP = 1 / math.cos(EL)
 rot = lambda e, a: np.stack([e[:, 0] * np.cos(a) + e[:, 2] * np.sin(a), e[:, 1], -e[:, 0] * np.sin(a) + e[:, 2] * np.cos(a)], 1)               # a > 0 tips the top forward
 class Wretch:
     canvas = dict(W=48, H=72, foot=6); ramps = dict(skull=1, skin=hx('1b1a1c 3a393d 65646a 65646a 94939a c4c3c5 dedcd8'), cloth=hx('1b1a1c 3c3b31 625f4e 625f4e 8d8972 b5b098 b5b098'), eye=hx('dedcd8')[0], bone=hx('dedcd8')[0])
@@ -36,7 +37,7 @@ class Wretch:
             else:
                 ph = (q + PHASE[k]) % 1; S = STRIDE * DUTY; mid = -.6; L1, L2 = np.linalg.norm((B - A)[[0, 2]]), np.linalg.norm((C - B)[[0, 2]])
                 if ph < DUTY: u = ph / DUTY; c = np.array((mid + S * (.5 - u), C[1], C[2] + 3.2 * max(0, u - .62) ** 1.0)); foot = 1.55 * max(0, u - .62) - .30 * max(0, .18 - u) / .18
-                else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); c = np.array((mid + S * (e - .5), C[1], C[2] + 1.2 * (1 - u) + (4.0 if k == 'LL' else 2.6) * math.sin(math.pi * u))); foot = .60 * (1 - u) ** 1.5 + .25 * math.sin(math.pi * u) - .30 * u ** 3
+                else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); c = np.array((mid + S * (e - .5), C[1], C[2] + 1.2 * (1 - u) + (2.6 if k == 'LL' else 1.2) * math.sin(math.pi * u))); foot = .60 * (1 - u) ** 1.5 + .25 * math.sin(math.pi * u) - .30 * u ** 3
                 r = c - a; dist = math.hypot(r[0], r[2]); M = min(dist, L1 + L2 - .03)
                 if M < dist: a2 = c - np.array((r[0] / dist * M, 0, r[2] / dist * M)); c = c + (0, 0, 0); a = np.array((a2[0], a[1], a2[2])) if dist - M < .9 else a; r = c - a; M = min(math.hypot(r[0], r[2]), L1 + L2 - .03)
                 x = (L1 ** 2 - L2 ** 2 + M * M) / (2 * M); h = math.sqrt(max(0, L1 ** 2 - x * x)); u_ = np.array((r[0], r[2])) / math.hypot(r[0], r[2]); per = np.array((-u_[1], u_[0])); b = np.array((a[0] + u_[0] * x + per[0] * h, B[1], a[2] + u_[1] * x + per[1] * h)); ang = lambda p, o: math.atan2(p[0], -p[2]) - math.atan2(o[0], -o[2]); an = (-ang(b - a, B - A), -ang(c - b, C - B), foot); new = (a, b, c)

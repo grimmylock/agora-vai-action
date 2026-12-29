@@ -2,11 +2,13 @@
 import json, math
 import numpy as np
 from draw import *
-FR = 8; MS = 50; STRIDE = 28.6; DUTY = .42; PHASE = dict(FR=0, HL=.04, FL=.5, HR=.54); BOB = (0, -1, -1, 0, 0, -1, -1, 0); NOD = (0, 1, 1, 0, 0, 1, 1, 0); UP = 1 / math.cos(EL)          # a stalking dog keeps its head level while the back dips
+# a walk: one foot after another, a second a cycle, like today's strips; the chase needs a run of its own
+FR = 8; MS = 125; DUTY = .66; STRIDE = 12.6 / DUTY; PHASE = dict(HL=0, FL=.75, HR=.5, FR=.25)
+BOB = (0, -1, -1, 0, 0, -1, -1, 0); NOD = (0, 1, 1, 0, 0, 1, 1, 0); UP = 1 / math.cos(EL)          # a stalking dog keeps its head level while the back dips
 def srgb(c): return np.clip(c, 0, 1) ** (1 / 2.2)
 def normals(v, f): n = np.zeros_like(v); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, k], fn) for k in range(4)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 class Dog:
-    neck0, neck1 = np.array((7.0, 0, 14.6)), np.array((11.6, 0, 13.2)); drop, aside, turn, nose = -2.7, -2.0, math.radians(10), math.radians(-5)       # the head hangs lower and to one side, turned a little out
+    neck0, neck1 = np.array((7.0, 0, 14.6)), np.array((11.6, 0, 13.2)); drop, aside, turn, nose = -1.5, -1.9, math.radians(9), math.radians(0)       # the head hangs lower and to one side, turned a little out
     def __init__(s, path):
         z = np.load(path, allow_pickle=True); J = json.loads(str(z['joints'])); s.J = {k: np.array(J[k]) for k in ('FR', 'FL', 'HR', 'HL')}; s.tail = np.array(J['tail']); V_, F_, I_, off = [], [], [], 0; s.W = {}; parts = [n for n in IDS if n + '_v' in z]; tot = sum(len(z[n + '_v']) for n in parts); s.at = {}
         for nm in parts: v = z[nm + '_v']; s.at[nm] = slice(off, off + len(v)); V_.append(v); F_.append(z[nm + '_f'] + off); I_.append(np.full(len(v), IDS.index(nm))); off += len(v)
@@ -31,7 +33,7 @@ class Dog:
             fore = k[0] == 'F'; ph = (q + PHASE[k]) % 1; S = STRIDE * DUTY; mid = 8.4 if fore else -13.4; A, B, C, D = j; L = [np.linalg.norm((b - a)[[0, 2]]) for a, b in zip(j, j[1:])]
             if still: d = D.copy(); phi, tip = None, 0
             elif ph < DUTY: u = ph / DUTY; d = np.array((mid + S * (.5 - u), D[1], D[2])); phi = (-.42 + .95 * u) if fore else (-.22 + .85 * u); tip = max(0, u - .75) * 1.6
-            else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); d = np.array((mid + S * (e - .5), D[1], D[2] + (3.4 if fore else 3.0) * math.sin(math.pi * u ** .85))); phi = (.53 * (1 - u) - .42 * u + 1.35 * math.sin(math.pi * u)) if fore else (.63 * (1 - u) - .22 * u + .75 * math.sin(math.pi * u)); tip = .4 * (1 - u) + 1.0 * math.sin(math.pi * u) * (1 - .6 * u)
+            else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); d = np.array((mid + S * (e - .5), D[1], D[2] + (2.3 if fore else 2.0) * math.sin(math.pi * u ** .85))); phi = (.53 * (1 - u) - .42 * u + .95 * math.sin(math.pi * u)) if fore else (.63 * (1 - u) - .22 * u + .5 * math.sin(math.pi * u)); tip = .4 * (1 - u) + 1.0 * math.sin(math.pi * u) * (1 - .6 * u)
             a = A + (0, 0, bob); c = C.copy() if still else d + np.array((-math.sin(phi) * L[2] * -1 * (1 if not fore else -1) if False else -math.sin(phi) * L[2] if fore else -math.sin(phi) * L[2], 0, math.cos(phi) * L[2])); r = c - a; dist = math.hypot(r[0], r[2]); M = min(max(dist, abs(L[0] - L[1]) + .1), L[0] + L[1] - .02)
             if M < dist: c = a + np.array((r[0] / dist * M, c[1] - a[1], r[2] / dist * M)); r = c - a                 # out of reach: the wrist gives
             xx = (L[0] ** 2 - L[1] ** 2 + M * M) / (2 * M); hh = math.sqrt(max(0, L[0] ** 2 - xx * xx)); u_ = np.array((r[0], r[2])) / M; per = np.array((-u_[1], u_[0])) * (1 if ((B - A)[[0, 2]] @ np.array((-(C - A)[2], (C - A)[0]))) > 0 else -1); b = np.array((a[0] + u_[0] * xx + per[0] * hh, B[1], a[2] + u_[1] * xx + per[1] * hh)); new = [a, b, c, d]; acc = np.zeros_like(v)
