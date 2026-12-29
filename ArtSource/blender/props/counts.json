@@ -33,5 +33,12 @@
   "keep": 16,
   "fix": 1,
   "redo": 0
+ },
+ "5": {
+  "title": "Seats and tables",
+  "pictures": 13,
+  "keep": 13,
+  "fix": 0,
+  "redo": 0
  }
 }

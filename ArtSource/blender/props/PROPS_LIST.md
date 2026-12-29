@@ -65,13 +65,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | armchair | 283 / 26 | 3 | armchair | Furniture |
-| [ ] | sofa | 39 / 11 | 3 | sofa, sofa_e, sofa_w | Furniture |
-| [ ] | bench | 154 / 26 | 3 | bench, bench_e, bench_w | Furniture |
-| [ ] | stool | 131 / 29 | 1 | stool | Furniture |
-| [ ] | diningset | 241 / 30 | 1 | diningset | Furniture |
-| [ ] | cardtable | 14 / 6 | 1 | cardtable | Furniture |
-| [ ] | stafftable | 11 / 7 | 1 | stafftable |  |
+| [x] | armchair | 283 / 26 | 3 | armchair | Furniture |
+| [x] | sofa | 39 / 11 | 3 | sofa, sofa_e, sofa_w | Furniture |
+| [x] | bench | 154 / 26 | 3 | bench, bench_e, bench_w | Furniture |
+| [x] | stool | 131 / 29 | 1 | stool | Furniture |
+| [x] | diningset | 241 / 30 | 1 | diningset | Furniture |
+| [x] | cardtable | 14 / 6 | 1 | cardtable | Furniture |
+| [x] | stafftable | 11 / 7 | 1 | stafftable |  |
 
 ## Batch 6. Beds
 
