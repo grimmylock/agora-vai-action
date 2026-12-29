@@ -9830,3 +9830,212 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 - Yan: "fix the problems you listed, then it's aprovved": Pallid Prowler's new body fixed, then skeleton, 8-frame walk, painted 128 x 128 texture and the mix pixel look, in the order he gave. Old sculpted body removed. Not in the game; harness and Unity not run. Waiting for his word on the finished walk before any other mutant.
 - Yan: "I prefer the unfiltered model over the hard outline. Drop the pixel filter and the black outline." The Pallid Prowler is now drawn straight from the painted model (`ArtSource/mutants3d/render.py`), stalking, with toes, torn wounds and a glowing throat. Then: "do the gaunt the same way". Not in the game; harness and Unity not run.
 - The little Gaunt redone the Prowler's way: one simple closed skin, bones, painted texture, drawn straight with no pixel filter or outline (`ArtSource/mutants3d/gaunt/`). Both previews are in `maps/renders/mutants3d/` (`pallid_*`, `gaunt_*`). Waiting for Yan. Not in the game; harness and Unity not run.
+
+## 2026-12-28 - The Hatch Tunnels remade in Blender, as a second version (side branch)
+Yan: "i want to see how it feels in game, recreate the 'taken' dungeon in blender (minus mutants and npcs of course) and add it to the game as an alternative version i can go to through the testing grounds and play, then i'll have reach a conclusion"; "concrete blocks can be fine-tuned to look good too". "Taken" read as the Hatch Tunnels (`taken_tunnels`; the scrapyard grab and the interrogation are not remade). `ArtSource/blender/skin.py` models and renders 137 pictures (cave walls, boulders, concrete blocks, columns, crates, barrels, rubble, footlocker, lab door, two floors) with normal maps, under today's names, sizes and pivots; `WorldArt.Skin.cs` swaps them in for that map only. Layout, collision, loot, encounters, mutants and NPCs untouched; decals keep today's art. The host's choice travels in the snapshot; new harness check. New Game and Load switch it off. Also fixed: the harness's 2x render painted double-size props over walls that hide them in game. Weakest against today: boulders and broken columns (less carved detail). Not run in Unity.
+
+## 2026-12-28 - Taken in Blender: curved walls (side branch)
+Yan: "the walls do no need to be straight like that, they can have curves, do not follow the sprites exactly, right now everything seems to be made out of squares". The whole map's rock is now one mass in Blender (the tile grid blurred and bent, stones stood along the curve), cut into one picture a tile (`w_rock_x_y`), from `ArtSource/blender/taken_rock.txt` (Render `DUMPROCK=`). Same tiles, rooms, routes and fights. `WorldArt.RockAt` is the same curve in C#: walking and bullets stop at it where it laps onto open tiles (at most 5 px, so no route is pinched: harness check), bullets pass where it shaves a wall tile's corner. Still square: walking into a shaved corner (up to about half a tile short), sight, NPC pathing. Boulders are faceted solids placed where today's stones are; columns lofted to today's outline with cracks and rebar traced. Harness: only the known density-probe failure. Not run in Unity.
+
+## 2026-12-28 - Taken in Blender: wall tops, lamps, bones and floor marks (side branch)
+Yan: "im not sure on the walls and textures, the top of them looks a bit unnatural compared to the sides... did everything else get made in blender as well? the door? the lights?" and "if not, do it". The flat plates on top of the walls are gone: the top is now the same stones as the sides (same colours and size), sides are upright broken slabs in shade, the lip catches light. Door was already Blender. New: the two tripod work light pictures, the emergency beacon, the card reader (the view draws those itself: `Resources/Sprites/Props/blender_*.bytes`), bones, and the floor marks (blood, scratches, cracks, litter, oil, pebbles). Floor marks are painted at 1 px a map px, so they look almost as before; bones are small 3D bones. The ceiling lights have no fixture in either version. Yan's own tripod sprite is finer than the modelled one (original map keeps it). Harness: only the known density-probe failure. Not run in Unity.
+
+## 2026-12-28 - Taken in Blender: redesigned as a place (side branch)
+Yan: "the walls are nice, but the door, brick wall and lights are not, we need everything to be adapted to and make sense not only copied from the sprites"; "the small brick wall in the middle of the cavern walls makes no sense, and the lights are not complete". Rock walls unchanged. Door: a concrete bulkhead three tiles wide between the rock faces (its two side tiles are solid as drawn, co-op the same). Lamps: a caged lamp on the wall (or bracket, or over the door) for every ceiling light, cable, steel ribs; the glow now comes from the lamp (visual only, the gameplay lit area is unchanged); beacons shifted two tiles; floodlights on generators. Columns are timber cribs (the plan always called them timber props), blocks stand on sleepers, the slab ends ragged, lamp cells no longer leave a dirt square. Fixed on the way: barrels and a stash next to walls were swapped for rock pictures (invisible, still solid) since the curved walls; Low lighting striped the rock. Harness: only the density-probe failure. Not run in Unity.
+
+- Taken in Blender, tidy before Unity (2026-12-28, coordinator's list): timber supports are open mine sets (two posts, cap, braces), no longer cribs that read as crates; specks of cave floor in the slab are drawn as concrete; the service pipe floating behind the bulkhead is gone; the plate above each wall lamp is gone and each lamp's Low-lighting glow sits on its lens; rock slices keep their tallest stones (black dashes), and Low lighting no longer leaves bright dashes on the tops. Renders and harness only, not run in Unity.
+
+- Taken in Blender, lamps (2026-12-28, Yan: "wall lamps and beacon are fine, floodlights are all facing down and it makes no sense, they need to light up the corridor", then "use both floodlights as well", "variety", "wall lamp A"): wall lamp A (oval, cable box) and the plain beacon; floodlight designs A and B redrawn as side profiles aimed along the corridor (a turned 3D head read as tipped toward the floor), alternating by index (Beacon.LampVariant); on Low lighting they now throw a real beam the way they face while the alarm runs (PointLight.Dir; Medium/High keep the existing Light2D spots). Harness only, not run in Unity.
+
+**2026-12-28, Taken in Blender: props looked worse than the first test (Yan: "they look worse, something broke").** Cause, in skin.py: grain per picture pixel instead of per map pixel (speckle, blurred plank edges), wood darkened to match the old sprites, a flatter front light, and no prop shadow (the test picture's shadow was painted on by the test script only). Lamp pick sheets had also been drawn at 12 px a map px; the game draws 2. Fixed for props, door and view lamps (walls and floors untouched): map-px grain, the test's light, warm wood, a baked see-through shadow, floodlight heads redrawn three quarters with the lens grid. Harness: only the known density-probe chance failure. Not run in Unity.
+
+## Medic's House in Blender, choice stage (2026-12-28)
+Second Blender set, from `HANDOFF_BLENDER_2026-12-28.md`. Yan's rule: pictures first, he picks. **Nothing is in the game yet; no C# changed.**
+- `ArtSource/blender/clinic.py` (reuses `skin.py`, which is untouched): the house in three styles (A whitewash with the red band, B village clinic with blue-green paint, C limewashed brick) and two models each of cabinet, shelf, chest, sink, fridge, bed.
+- Pictures: `maps/renders/clinic/pick_1_house.png` (the game's own drawing of the spot, through a private copy of the renderer with `SkinZone` = perimeter) and `pick_2_pieces.png` (the sprites at game pixels, enlarged).
+- The walls are one model cut per map tile (`w_rock_<x>_<y>`, looked up by place in `WorldArt.StandingAt`), so only this house changes, not every stucco building on Tier 1. Furniture and the kitchen tile are swapped by name and do change over the whole Tier 1 map.
+- Still to do after the picks: the opened door, beds facing the other ways, the Testing Ground entry, the skin zone list, co-op flag and its harness check, night lighting.
+- Not run: the harness, Unity.
+
+## Medic's House in Blender, built in (2026-12-28)
+Yan picked: "Build house B". He named no furniture numbers, so the ones proposed with B went in: cabinet 2, shelf 2, chest 1, sink 2, fridge 2, bed 1 (swap: one word each in `PIECES`, `clinic.py`).
+- **Where:** Testing Ground > "The Medic's House - BLENDER VERSION": "New look" or "Today's", both at its door in Bonfire Village. A normal game keeps today's art.
+- `clinic.py` now holds house B only (A and C are in git, commit "three styles of the house"), plus the open door and beds facing east, west and south. It writes `skin_clinic{.bytes,_n.bytes,_meta.txt}` (1024 x 512).
+- `WorldArt.Skin.cs`: a list of maps and atlases instead of one. `Skinned` = any Blender map; `SkinOn` stays Taken's own (curved rock, lamps, slabs). Walls by place are `w_at_<x>_<y>`, the opened door `..._open`.
+- Fixed on the way: sun shadows of Blender pictures read the wrong atlas (Taken has no sun, so it never showed); wall height of double-density walls in the shadow and light bakes; switching version on a map visited before did not redraw it (`WorldArt.StaleSkin`).
+- Settled: the grey floor in the handoff's picture is the house's flat roof seen from outside; inside, the game shows the tiles.
+- Co-op: the same snapshot flag as Taken, checked for this map (`HouseSkinChecks`).
+- Checked: the full harness: one failure, "Density probe: close alone" (1235 of 1000), which the code before this work gives with the same numbers; its one other failure, a missing pt-BR line, is fixed and its check re-run. Offline renders of Taken (both versions) and of today's Tier 1 map are pixel for pixel what they were. **Not run in Unity.**
+- Limits: the furniture and the kitchen tile change on the whole Tier 1 map while it is on; the roof is still today's; the tile floor has no normal map in use there (a whole-map one would cost about 90 MB for a few rooms); the two side-wall windows do not show, as today.
+
+## Medic's House in Blender, round 2 (2026-12-29)
+Yan: keep the walls, teal band, cabinets, shelf, sink and fridge; seven fixes. Pictures: `maps/renders/clinic/house_b_round2.png`.
+1. Floor: a faded beige/clay check close in tone, with trodden-in dirt, so blood, loot and red warnings stand out ("the red and cream checks are too strong").
+2. Beds ("they look like ribbed metal"): dark iron frame on legs, striped mattress, plump pillow, a wool blanket hanging over the side with no straight folds; all three directions.
+3. Brick: a few large uneven patches with rows, bricks and pale mortar in place of the small red ones.
+4. Door: the open doorway shows the room's floor (the map has bare dirt under the door: `WorldArt.Refresh` runs the room's floor on under a Blender door); a framed sign with a big green cross.
+5. Shadows: they did double up (a baked 36 % one over the game's own 50 % patch). Now one soft one, 26 % fading out; the game's patch is shrunk to a pixel. On Medium and High the sun mesh would also have thrown shadows from furniture under the roof: not for Blender furniture any more. Today's furniture still gets those (seen in the code, not in Unity; left alone).
+6. Window glass: dull and dark with a faint reflection, no daylight in it, so the night darkens it like the wall.
+7. `Tools/render/Render.cs`: `LAYER=file.raw,x0,y0` lays units, blood and loot over the map before night falls; `TORCH=x,y,deg` = you with the flashlight; the `GAME=1 LIGHTS` night works at `RENDER_X2=1`.
+- The pictures are not Unity: the map is the game's own drawing; player, mutant, loot, blood and the red disc are the game's sprites and colours pasted at game size; night is worked out from the High settings in `Light2DRig.cs`, without cast shadows.
+- Checked: the co-op and house checks of the harness (`NetWorldChecks`), today's Tier 1 map and Taken pixel for pixel unchanged. The full harness was not run this time. Not run in Unity.
+
+## No sun shadows from under a roof (2026-12-29)
+Yan: "Fix the roof shadows for today's furniture too". On Medium and High the sun's shadow mesh (`WorldArt.BuildSunMesh`) sheared every standing sprite, furniture and inner walls inside buildings included. It now leaves out anything `RoofView.Roofed` (the building map the roofs are drawn from, so dirt-floored barns count too); outer walls and everything outdoors still cast. The mesh is rebuilt once the roofs are known on a map load.
+- Outer walls' shadows falling into rooms: fixed in the next batch. Low (the baked shadows) already kept tiled and boarded rooms clear.
+- Checked: `SunMeshChecks` (new: furniture in the Medic's House casts nothing, a crate outside and the outer wall do) and `NetWorldChecks`. Full harness not run. Not run in Unity.
+
+## Outer walls' sun shadows kept out of rooms (2026-12-29)
+Yan: "Fix wall shadows too". `WorldArt.RoofMask` puts an unseen quad over every cell under a roof first in the sun-shadow mesh; the shader's stencil draws each pixel once, so no shadow (wall, tree, pole) lands indoors after it. No shader change; it needs the 2D renderer's depth/stencil buffer, which is on (`Settings/Renderer2D.asset`).
+- Checked: `SunMeshChecks` (every roofed cell round the Medic's House is masked, none outside), `NetWorldChecks`. Full harness not run. The stencil itself only runs in Unity: not seen yet.
+
+## Furniture set in Blender, choice stage (2026-12-29)
+Yan: "Start the furniture set, show me pictures first". **Not in the game; no C# changed.**
+- `ArtSource/blender/furniture.py` (stands on `clinic.py`): the twelve pieces the maps use most by placements (footlocker, armchair, lockers, bunk bed, goods shelf, stove, bench, stool, desk, workbench, map table, bar counter; cots are done), two models of each.
+- Pictures: `maps/renders/furniture/pick_1.png` (sprites at game pixels) and `pick_1_rooms.png` (three Tier 1 rooms, today / set 1 / set 2, by the game's offline renderer).
+- After the picks: the side and back views (lockers, desk, bunk, shelf, bench, bar counter), the variants the game already has room for (3 armchairs, 2 lockers, 2 desks), the opened footlocker; and where they show: the skin swaps by map, so furniture for every map needs the atlas split from the map's own. The medic's chest keeps its cross only in the clinic.
+- Next pieces after these: officer's desk, nightstand, bed, radio table, toilet, bottle shelf, kitchen pieces, card table, sofa, cabinet.
+
+## Furniture set in Blender, built in (2026-12-29)
+Yan: "Use your picks": footlocker 1, armchair both, lockers both, bunk 1, goods shelf 1, stove 1, bench 1, stool 1, desk both, workbench 2, map table 2, bar counter 2.
+- **Where:** every map while the Blender version is on. Testing Ground > "BLENDER FURNITURE ON EVERY MAP": Turn on, then go anywhere (until a new game or a load); the Taken and Medic's House Blender entries turn it on too. A normal game keeps today's art.
+- `furniture.py` writes `skin_furniture{.bytes,_n.bytes,_meta.txt}` (41 pictures): the twelve pieces, the Medic's House furniture (moved here from `clinic.py`), the sides and backs the maps use (lockers, desk, bunk, goods shelf), a third armchair (dark leather) and the stash footlocker shut and open. Side views are slanted so a slice of the front shows, as today's.
+- `WorldArt.Skin.cs`: a map wears the furniture atlas plus its own (Taken, the village) on top; each picture knows its texture. The medic's chest keeps its cross in the clinic only (`p_footlocker_0_at_142_251`, a picture for one place, used only while that piece stands there).
+- Not covered: searched furniture has no open picture (today's has none either: `WorldArt.OpenOf` skips double-size art); the shelf and other single-picture pieces repeat side by side, as today; the desk is wood or steel by position, not by room.
+- Checked: the full harness, one failure, the old "Density probe: close alone" (same numbers as before this branch's work); the furniture checks again after the last picture change. Today's Tier 1 map, today's Taken and Blender Taken: pixel for pixel as before. Not run in Unity. Picture: `maps/renders/furniture/in_game.png`.
+
+## Rest of the furniture in Blender, choice stage, and a review handoff (2026-12-29)
+Yan: "Rest of the furniture", then "after that make a handoff of what you did so the other account supervisioning the game can check".
+- `ArtSource/blender/furniture2.py`: twenty more pieces by use in the maps, two models of each. Pictures `maps/renders/furniture/pick_2a.png`, `pick_2b.png`. **Not in the game.**
+- `HANDOFF_BLENDER_REVIEW_2026-12-29.md`: what was done since the first handoff, what was and was not checked, the risky spots, and how it merges with `claude/project-thread-sy0ubv` (one text conflict in this log).
+
+## Rest of the furniture, built in (2026-12-29)
+Yan: "Use your picks": dining table 1, box stack 2, weapon rack 1, office desk 1, floor lamp 1, notice board 2, plant 1, nightstand 2, wardrobe 2, double bed 2, radio table 1, toilet 1, washbasin 1, shop counter 2, kitchen counter 1, cooker 2, bottle shelf 1, sofa 1, filing cabinet 1, card table 2.
+- All in `furniture.py` / `skin_furniture` (92 pictures now, still 1024 x 512); `furniture2.py` is gone (its other models are in git, "Rest of the furniture in Blender: twenty pieces"). Same switch as before.
+- Also made, because the maps use them: side views of the cabinet, wardrobe, sofa, cooker, kitchen sink, fridge, toilet and basin; the cabinet's back and an olive one; single beds three ways (the cot under a plum blanket); a bathtub two ways; the second families of kitchen and bathroom pieces.
+- Still today's art: display counter, staff table, pool table, stalls, cleaning table, stairs, and all hospital, lab and church pieces.
+- Checked: `NetWorldChecks` with the new names. No game code changed, so the full harness was not run again. Not run in Unity. Picture: `maps/renders/furniture/in_game_2.png`.
+
+## Blender skills installed (2026-12-29)
+Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blender skills, NEVER use its default method, and always sculpt the 3D models rather than use code".
+- All 95 from https://github.com/arjun988/blender-skills (7738b6a) in `.claude/skills/`, read through first: text only, MIT. `meshy-3d` needs a paid service and stays unused without his yes.
+- CLAUDE.md rule 11 added. `claude/dreamy-faraday-3zxky1` installed the same pack this morning, then cut it to nine with a creatures-only rule: the two will conflict in `CLAUDE.md` and `.claude/skills/README.md` on a merge. He has been asked which stands.
+- The Medic's House and the furniture were built from shapes in code, before this rule.
+
+**Settled the same day.** Asked "Should I sculpt everything, or only creatures?", Yan answered "Sculpt everything", then at once "creatures only, sorry". So: mutants and mutant bosses are sculpted with the Blender skills; furniture, doors, walls, buildings, vehicles and guns are built from exact shapes in code. The Medic's House and the furniture stand as they are. `CLAUDE.md` rule 11, the skills index and the nine skills kept are now word for word those of `claude/dreamy-faraday-3zxky1`; the other 86 are taken out again.
+**2026-12-29, Taken pillars: broken concrete columns (Yan picked C over the timber frames, then "is it done in blender? actual 3d model? doesn't look like it").** `b_pillar` is now a modelled column: fractured top with stones, a chunk knocked out, bent rebar, a crack, a chipped footing and fallen lumps, 16 variants, stronger left/right light. Art only; not run in Unity.
+## 2026-12-28 - Live 3D weapons on by default, finer gloves (side branch)
+Yan: "3d on by default, im unsure on the hands, add version 2 like you said for now but we'll revisit it later". `LiveGun.On` starts true (Testing Ground switch and the co-op bit unchanged). Gloves: version 2 (twice as fine, a quarter smaller, edge a darker shade instead of black) for every hand, colours unchanged; the pump hand sits 2.5/32 tile lower (RangerP8, BayouPump, Hound13; side view only). The bare-hand version of the fine glove is new, Yan has only seen the holding one. To go back: `HeldWeaponView.FineGloves = false`. Full harness: only the known chance failure (density probe). Not run in Unity.
+
+## 2026-12-29: Blender "Taken" after the Unity check (memory, hitch, flat columns)
+
+Unity (7e42cfd5): first entry 430 ms (original 190), graphics memory +~700 MB on the first walk; columns barely change with the torch side. Changes, harness only:
+- Atlas 2048x4096 -> 2048x3116 (8 MB a texture); Unity's CPU copies of the skin atlas and floor normal bands dropped (`Apply(false, true)`); floor normals painted off the main thread.
+- Trial on column, crate, barrel: baked light .62+.55 -> .80+.28, normals no longer softened. Offline torch model: column swing .94 -> 1.11, barrel .80 -> .98; a crate seen head-on has no side faces, so nothing.
+- By code the Blender textures are ~85 MB on the card, so most of the 700 MB is NOT explained; waiting for the PC's breakdown.
+
+**2026-12-29, Blender Taken, after the second Unity check.** The barrels at (34,7) and (46,7) were invisible: stones of the south wall leaned over their tiles and drew on top. Stones leaning onto a prop's tile are no longer drawn, and a wall south of a floor now rises at most 6 map px over it (so it covers less of a player standing there too). Footprint and collision unchanged. Graphics memory: Unity's loaded textures and meshes stay flat while the driver counter grows about 200 MB per walk (Blender only); no cause found in code. Added four test switches (`WorldArt.ProbeNo*`), never set by the game. Harness only, not run in Unity.
+
+**2026-12-29, Blender Taken memory.** Unity runs: with the rock wall sprites switched off, graphics memory matches the original (+510 MB with them). Likely cause (not proven): a GPU buffer per unique sprite, and every wall tile was its own sprite (4,334). The view now draws a run of up to 16 tiles as one picture (`r_rock_*`, `WorldArt.DrawnAs`), about 1,400 pictures; tile windows are unchanged, so shadows, lights and collision are too. A run shares one sort line (tiles' lifts within 3 px). Atlas 2048x3068 -> 2048x3892. Harness only, not run in Unity.
+
+**2026-12-29, Blender Taken first-entry hitch.** By code, the Blender-only work in the worst frame is `WorldArt.LoadSkin` (two PNG decodes, two 2048x3892 pixel copies, the sprite table), all inside `WorldArt.Begin`, behind the loading screen. It now runs a step a frame (`WorldArt.LoadSkinStep`). Not measured in Unity. Also added the wall rule to the Blender handoff.
+
+- **Props batch 0, style test** (pictures only): 138 pictures, 104 keep, 34 fix, 0 redo. `maps/renders/props/batch_00.png`.
+
+- **Props batch 1, street litter** (pictures only): 92 pictures, 80 keep, 12 fix, 0 redo. `maps/renders/props/batch_01.png`.
+
+- **Props batch 2, fences and barriers** (pictures only): 146 pictures, 114 keep, 32 fix, 0 redo. `maps/renders/props/batch_02.png`.
+
+- **Props batch 3, wrecks** (pictures only): 36 pictures, 26 keep, 10 fix, 0 redo. `maps/renders/props/batch_03.png`.
+
+- **Props batch 4, stashes, closed and open** (pictures only): 17 pictures, 16 keep, 1 fix, 0 redo. `maps/renders/props/batch_04.png`.
+
+- **Props batch 5, seats and tables** (pictures only): 13 pictures, 13 keep, 0 fix, 0 redo. `maps/renders/props/batch_05.png`.
+
+- **Props batch 6, beds** (pictures only): 19 pictures, 16 keep, 3 fix, 0 redo. `maps/renders/props/batch_06.png`.
+
+- **Props batch 7, storage furniture** (pictures only): 20 pictures, 17 keep, 3 fix, 0 redo. `maps/renders/props/batch_07.png`.
+
+- **Props batch 8, kitchen and bathroom** (pictures only): 35 pictures, 31 keep, 4 fix, 0 redo. `maps/renders/props/batch_08.png`.
+
+- **Props batch 9, work and home** (pictures only): 20 pictures, 18 keep, 2 fix, 0 redo. `maps/renders/props/batch_09.png`.
+
+- **Props batch 10, shop, bar and market** (pictures only): 12 pictures, 7 keep, 5 fix, 0 redo. `maps/renders/props/batch_10.png`.
+
+- **Props batch 11, shop and bar extras** (pictures only): 10 pictures, 10 keep, 0 fix, 0 redo. `maps/renders/props/batch_11.png`.
+
+- **Props batch 12, industrial** (pictures only): 88 pictures, 56 keep, 32 fix, 0 redo. `maps/renders/props/batch_12.png`.
+
+- **Props batch 13, yard, camp and water** (pictures only): 11 pictures, 10 keep, 1 fix, 0 redo. `maps/renders/props/batch_13.png`.
+
+- **Props batch 14, small outdoor** (pictures only): 10 pictures, 10 keep, 0 fix, 0 redo. `maps/renders/props/batch_14.png`.
+
+- **Props batch 15, road and rail** (pictures only): 16 pictures, 15 keep, 1 fix, 0 redo. `maps/renders/props/batch_15.png`.
+
+- **Props batch 16, laboratory** (pictures only): 20 pictures, 18 keep, 2 fix, 0 redo. `maps/renders/props/batch_16.png`.
+
+- **Props batch 17, morgue and ward** (pictures only): 7 pictures, 5 keep, 2 fix, 0 redo. `maps/renders/props/batch_17.png`.
+
+- **Props batch 18, church** (pictures only): 25 pictures, 24 keep, 1 fix, 0 redo. `maps/renders/props/batch_18.png`.
+
+- **Props batch 19, gates and mechanisms** (pictures only): 32 pictures, 30 keep, 2 fix, 0 redo. `maps/renders/props/batch_19.png`.
+
+- **Props batch 20, offices** (pictures only): 16 pictures, 12 keep, 4 fix, 0 redo. `maps/renders/props/batch_20.png`.
+
+- **Props batch 21, big structures** (pictures only): 15 pictures, 12 keep, 3 fix, 0 redo. `maps/renders/props/batch_21.png`.
+
+- **Props batch 22, bonfire, six frames** (pictures only): 6 pictures, 6 keep, 0 fix, 0 redo. `maps/renders/props/batch_22.png`.
+
+### Props in Blender, the night of 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "remake all our props with blender, i mean all of them in the style of that one first preview you made". All 22 batches of `ArtSource/blender/props/PROPS_LIST.md` plus the bonfire are modelled: 804 pictures (798 of the atlas's 800, and six bonfire frames). `style.py` holds the one look (the preview's light, edges, wear, shadow); `batch_NN.py` the models; `done.py` the README. Exact shapes only, no sculpting, no paid credits.
+
+- **Side and back views** are the same solid really turned, which replaces the squashed and leaning ones the review marked red.
+- **Skipped:** `bedframe` and `hangbag` (nothing places them). Left alone: the floodlight, alarm and wall lamps, and everything the list says to ask about. Questions in `ArtSource/blender/props/QUESTIONS.md`.
+- **Size:** 1.8 million pixels with their shadows at 2 px a map px: one 2048 x 2048 sheet of colour and one of normals should hold them (not packed yet).
+- **Not done:** nothing is in the game (no atlas, no C#), the harness was not run (no game code changed), nothing seen in Unity or on a rendered map. Points 3 and 5 of the furniture review that need game code (clinic pieces by place, the house) wait too.
+
+### Props in Blender, second pass, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "theres some clipping in some of them, others i found you just copied the sprite without considering if it made sense, like the tires ... other things still look weird too". Every prop looked at again enlarged; what was wrong and what changed:
+
+- **Heaps ran through themselves** (pieces were placed by formula). `drop()` in `style.py` lets them fall with Blender's rigid bodies, packed in a box that is then taken away. Tyres, debris, rubble, scrap, trash, wagon loads and the fallen tower use it.
+- **Copied without thinking:** the orange disc in the tyres is now a steel wheel (rim, dish, holes, hub, rust on one side); cars have real wheels; steel bars only stick out where concrete is broken; the torn vans are hollow; the engine is a straight-four; the vat is broken glass you see through.
+- **Clipping fixed one by one:** the mill's table and column, chest straps across the opening, the bunk's blankets through its posts, logs, sandbags, the cooler's grille and others.
+- **Rust** grows in patches over the paint, not in stripes, and not on glass or rubber.
+- Not a proof: apart from the heaps, clipping was checked by eye. Still marked "fix": see `maps/renders/props/README.md`. Nothing in the game, nothing in Unity, harness not run (no game code changed). `maps/renders/props/redone.png` shows the main redone ones.
+
+### Props in Blender, the weak ones, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "fix the weak ones too". The 24 kinds (79 pictures) still marked "fix" were redone, each after working out from today's sprite what the thing is: overhead pipes, tractor, crab pots, watchtower, canopy, cables, seven machines built for one tile instead of squeezed, office chairs, the steel desk's sides, escalators, the open iron gate, and real backs (`steelback`, `woodback` in `style.py`) for lockers, cabinets, wardrobe, shelf, stove, counter, sink, toilet. `f.calm` keeps big plain surfaces quiet. `maps/renders/props/redone_2.png` shows them. By Claude's own marking all 804 are now "keep"; Yan has not judged them. Nothing in the game or in Unity; harness not run (no game code changed).
+
+### Props in Blender, "Fix more first", 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Asked whether to put the props in the game or fix more, Yan said "Fix more first". Most kinds were enlarged beside today's sprite, and the whole set was tried on real maps in the offline renderer (perimeter, scavengers hub, city, hospital morgue, Secret Lab Alpha, ferry) through a scratch copy of the furniture sheet; the game's own files are untouched.
+
+- **Only the maps showed this one:** pieces turned sideways (lockers, cabinets, wardrobe, shelves, stove, counter, sink, fridge, desk, jukebox) stood askew at about 50 degrees along a straight wall. `turn_()` in `style.py` now keeps them square to it, side toward you, with a sliver of the front.
+- **Redone or repaired:** crate (brace), striped barrel, bunk from its end (ladder), basins, toilets, bath feet, plants, two-wheel grinder, stash cache closed and open, safe dial, card table, coat rack, net, drying and boxed fish, cleaning table, jerrycan, armoured cars (panels, doors, bigger wheels), containers (ribs), tank roofs (rust was in pie slices), silo roof, console screens. `maps/renders/props/redone_3.png` = today beside new.
+- `maps/renders/props/on_map_*.png` = the same spot today and with the new props.
+- All 798 pictures fit one 2048 x 2048 sheet, about half full.
+- Not checked: nothing in Unity, harness not run (no game code changed), and not every map was looked at. Known: the plaza fountain is 16 small ones, as today (see `QUESTIONS.md`); the striped barrel's stripes are still rougher than today's.
+
+### Props in Blender, "Fix more first" again, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "Fix more first". The kinds not yet enlarged beside today's (wrecks, litter, fences, machines, towers, shop) were compared, and seven more maps rendered with the scratch sheet (scrapyard, quarry basin, vanguard barracks, cathedral, crusher pit, deep caverns, school upper floor; `reactor_core` rendered but not looked at).
+
+- **Cars seen from the front or back** had their length squashed to a quarter: now they show roof, windscreen and bonnet, and the open doors hang at their sides.
+- **Logs** have a sawn end you see. **Rubble** is loose low stones again, not a block heap (placed apart, so none runs into another). **Debris and scrap** have small pieces round the foot; the scrap heap's white washing machine is dulled and no longer has a tyre balanced on it.
+- **Drums:** two thin ribs instead of thick hoops, whole diagonal stripes, a bigger warning sign. **Fence wire** as quiet as today's. Rowboat's oars, ice-cream box.
+- `maps/renders/props/redone_4.png`, `on_map_scrapyard.png`, `on_map_truckstop.png` (today beside new).
+- Not checked: Unity, harness (no game code changed). New question: the cathedral's altar is six small ones in a row, as today.
+
+### Blender props in the game, behind the switch, 2026-12-29 (branch `claude/blender-props`)
+
+Yan: "Put props in game". Testing Ground > "BLENDER PROPS ON EVERY MAP" (was "FURNITURE") now loads every remade prop: 798 pictures under today's names and the bonfire's six frames, one sheet of 2048 x 1100. Today's art is untouched and is what you get with the switch off, on a new game and after a load.
+
+- `ArtSource/blender/props/pack_game.py` writes the sheet, under the furniture's old file name (`skin_furniture`), so loading, co-op and Taken's own sheet work as before. `furniture.py` no longer writes it. The 92 earlier furniture pictures are replaced by their redone versions; the Medic's House keeps its own walls, floor and chest.
+- **Code:** a wreck is picked by the width of today's drawing (`WreckOfWidth`; a Blender one is wider by its shadow and would have been taken for a longer car); the flashlight's shadow of a prop takes that width too (`Light2DRig`); the fire uses the new frames (`TacticalGridView.AnimateFires`). Pictures are cut on whole map pixels (`style.py`).
+- **Checks:** `HouseSkinChecks` knows the whole set; `SAMEPROPS=1 Tools/render/render.sh` compares every map with the switch on and off: the same pieces on the same tiles (Taken left out: it has its own rules).
+- **Known:** searched containers (locker, crate, cabinet, fridge...) do not show their open picture in the Blender version, as before with the furniture (`WorldArt.OpenOf` only cuts today's small pictures); growth does not creep over them; no answer yet on `QUESTIONS.md` (plaza fountain, long altar, square blots, shadow direction).
+- **Merged `realtime-proto` in** (newer Blender Taken, 3D weapons on by default). Both sides had changed how the sheets load: now every sheet, the props' too, is read a step a frame behind the loading screen (`WorldArt.LoadSkinStep(zone)`). Full harness on the merged code: 1 failure, "Density probe", which was there before this work.
+- Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.

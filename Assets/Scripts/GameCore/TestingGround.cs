@@ -332,6 +332,23 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] Tier 2, \"Taken\": the Scrapyard at the Gatehouse, the grab starts now. Your guns go in the Garrison's box and come back at the top of the hatch. Main menu > Testing Ground to come back.");
         }
 
+        /// <summary>"Taken" from the hatch down: no grab or interrogation, straight into the maze with the squad behind you.</summary>
+        public static void TakenTunnels(Player p)
+        {
+            Tier2Story.StartForTest(tunnels: true);
+            GameLog.Write("[TESTING GROUND] \"Taken\", the tunnels: find the lab door before they lose patience. Main menu > Testing Ground to come back.");
+        }
+
+        /// <summary>Bonfire Village at the Medic's House door, everybody left where they live: its Blender version or today's art.</summary>
+        public static void MedicsHouse(bool blender)
+        {
+            WorldArt.Blender = blender; const string home = "bonfire_village";
+            MacroState.Current.CurrentZoneId = home; ZoneTravel.EnterZone(home);
+            var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == "Medic's House"); int k = 0;
+            if (l != null) foreach (var q in Player.All) { var (x, y) = TerrainMap.FindNearestEnterable(l.X + k++, l.Y + 2); q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }
+            GameLog.Write("[TESTING GROUND] Bonfire Village, the Medic's House. Main menu > Testing Ground to come back.");
+        }
+
         /// <summary>Boss 3: the platform form (Levels 1-2 of Sub-Station Depths): the flooded level with its water deep again and the eel in it. `level` 1 or 2.</summary>
         public static void EelPlatformFight(Player p, int level)
         {

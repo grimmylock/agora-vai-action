@@ -284,10 +284,12 @@ namespace GameCore
             {
                 float px = x0 + dx * t, py = y0 + dy * t;
                 int tx = (int)System.Math.Floor(px), ty = (int)System.Math.Floor(py);
+                bool curved = WorldArt.RockOn;                                             // the Blender version's rock is curved: the round stops where rock is drawn, not at the tile's edge
+                if (curved && WorldArt.RockAt(px, py) && !(best != null && InBodyReach(best, px, py))) { stop = t; hit.Wall = true; hit.CoverX = tx; hit.CoverY = ty; break; }
                 if (tx == lastX && ty == lastY) continue;
                 lastX = tx; lastY = ty;
                 if (tx < 0 || ty < 0 || tx >= TerrainMap.Width || ty >= TerrainMap.Height) { stop = t; hit.Wall = true; break; }
-                if (TerrainMap.BlocksSight(tx, ty) && !(best != null && InBodyReach(best, px, py)))   // 2026-12-21 (Yan: mutants hugging a wall can't be hit): free walking lets a body's middle stand right at a wall's edge, so a round aimed at the wall side of its sprite runs through the wall tile before the body. A wall tile inside the body's own footprint never shields it (shortcut: a 1-tile wall clipped by a corner within BodyReach of the middle lets a round through)
+                if (TerrainMap.BlocksSight(tx, ty) && !(curved && TerrainMap.Tiles[ty, tx].Look == "cliff") && !(best != null && InBodyReach(best, px, py)))   // 2026-12-21 (Yan: mutants hugging a wall can't be hit): free walking lets a body's middle stand right at a wall's edge, so a round aimed at the wall side of its sprite runs through the wall tile before the body. A wall tile inside the body's own footprint never shields it (shortcut: a 1-tile wall clipped by a corner within BodyReach of the middle lets a round through)
                 {
                     if (TerrainMap.CoverAcAt(tx, ty) > 0 && h > LowCover) continue;   // a window frame: over the sill
                     stop = t; hit.Wall = true; hit.CoverX = tx; hit.CoverY = ty; break;

@@ -74,6 +74,7 @@ namespace GameCore
         // exploring) and whenever a tile changed. It is now eight horizontal bands (5 MB each); a change marks them dirty and ONE band is copied and uploaded per frame, so the same 41 MB is spread over eight frames.
         private const int MapBands = 8;
         private Texture2D[] _bandTex; private Sprite[] _bandSprite; private bool[] _bandDirty; private int _bandNext, _bandH, _mapW;
+        readonly System.Collections.Generic.List<Texture2D> _bandNormal = new System.Collections.Generic.List<Texture2D>();
         private Color32[] _mapPx;
         private void MarkMapDirty() { if (_bandDirty != null) for (int i = 0; i < _bandDirty.Length; i++) _bandDirty[i] = true; }
         private void UploadBands(int max)
@@ -177,13 +178,13 @@ namespace GameCore
         private void Update() { using (Perf.Sec("TacticalGridView.Update")) UpdateView(); }
         private void UpdateView()
         {
-            CineProps(); BeaconProps(); LampProps();
+            CineProps(); BeaconProps(); LampProps(); WallLampAlarm();
             bool tactical = GameState.Current.Mode == GameMode.Tactical;
             if (GameState.Current.Mode == GameMode.MainMenu && Player.Current == null) { if (Loading) { Loading = false; _rebuild = null; _loadWait = 0; _built = false; } TickBackdrop(); return; }   // Batch 123
             string zoneId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;   // the map overhaul: walking into the next region of a tier map doesn't rebuild the view
 
             if (tactical && (_rebuild != null || !_built || zoneId != _builtZoneId || TerrainMap.Exits.Count != _exitCount
-                || !ReferenceEquals(TerrainMap.Tiles, _builtTiles)))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
+                || !ReferenceEquals(TerrainMap.Tiles, _builtTiles) || WorldArt.StaleSkin))   // a load / restart in the same zone regenerates it   // a route found mid-visit shows up right away
             {
                 Loading = true;
                 if (_rebuild == null && _loadWait < 2) { _loadWait++; return; }   // the loading veil is drawn for two frames before the work starts
@@ -598,9 +599,13 @@ namespace GameCore
             foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
             var bf = BonfireFrames();
             if (bf == null) return;
+            bool blender = WorldArt.Skinned && WorldArt.Get(BlenderFire[0]) != null;
             foreach (int k in _fires)
                 if (_standing.TryGetValue(k, out var f) && f.sr != null)
-                    f.sr.sprite = bf[(int)(Time.time / 0.11f + (k % TerrainMap.Width) * 7 + (k / TerrainMap.Width) * 3) % bf.Length];
+                {
+                    int n = (int)(Time.time / 0.11f + (k % TerrainMap.Width) * 7 + (k / TerrainMap.Width) * 3) % bf.Length;
+                    f.sr.sprite = blender ? WorldArt.SpriteOf(WorldArt.Get(BlenderFire[n])) : bf[n];
+                }
         }
 
         /// <summary>Batch 123: behind the main menu, Bonfire Village by its fire with the menu's fast clock (MenuBackdrop):
@@ -669,6 +674,7 @@ namespace GameCore
             var oldBake = _bake; _bake = null;                    // an unfinished re-bake belongs to the old map: let it finish before Begin() replaces the state it reads (a TileAt IndexOutOfRange in the Unity check)
             while (oldBake != null && !oldBake.IsCompleted) yield return null;
             string mapId = TerrainMap.ZoneId ?? MacroState.Current.CurrentZoneId;
+            if (_world) while (WorldArt.LoadSkinStep(mapId)) yield return null;   // the Blender pictures, a step a frame behind the veil
             using (Perf.Sec("Rebuild.ground"))
             { if (_world) { WorldArt.Begin(mapId); _sunKey = WorldArt.BakeKey(); }
               else _mapPx = TerrainArt.Compose(mapId); }
@@ -681,6 +687,9 @@ namespace GameCore
             TerrainMap.DirtyTiles.Clear();
             if (_bandTex != null) for (int i = 0; i < _bandTex.Length; i++) { if (_bandTex[i] != null) Destroy(_bandTex[i]); if (_bandSprite[i] != null) Destroy(_bandSprite[i]); }
             _mapW = TerrainMap.Width * TerrainArt.Px; int mapH = TerrainMap.Height * TerrainArt.Px; _bandH = mapH / MapBands;
+            foreach (var t in _bandNormal) Destroy(t); _bandNormal.Clear();
+            Color32[] normals = null;   // the Blender skin's floors answer the lamp too; painted off the main thread like the ground
+            if (_world && WorldArt.SkinOn && !WorldArt.ProbeNoFloorNormals) { var np = WorldArt.PaintAsync(WorldArt.ComposeGroundNormals); while (!np.IsCompleted) yield return null; normals = np.Result; }
             _bandTex = new Texture2D[MapBands]; _bandSprite = new Sprite[MapBands]; _bandDirty = new bool[MapBands]; _bandNext = 0;
             var mapGo = new GameObject("Map");
             mapGo.transform.SetParent(_root.transform, false);
@@ -691,7 +700,11 @@ namespace GameCore
                 var bandGo = new GameObject("MapBand" + i); bandGo.transform.SetParent(mapGo.transform, false);
                 // pivot top-left; band i holds texture rows [i * h, (i + 1) * h), so its top edge is (H - (i + 1) * h) px below the map's top: grid (x,y) still lands exactly where GridToWorld puts it
                 float ppu = TerrainArt.Px / TileWorldSize; bandGo.transform.localPosition = new Vector3(0f, -(mapH - (i + 1) * _bandH) / ppu, 0f);
-                var bsr = bandGo.AddComponent<SpriteRenderer>(); bsr.sprite = _bandSprite[i] = Sprite.Create(_bandTex[i], new Rect(0, 0, _mapW, _bandH), new Vector2(0f, 1f), ppu, 0, SpriteMeshType.FullRect); bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
+                var bsr = bandGo.AddComponent<SpriteRenderer>(); var rect = new Rect(0, 0, _mapW, _bandH); var corner = new Vector2(0f, 1f);
+                if (normals == null) _bandSprite[i] = Sprite.Create(_bandTex[i], rect, corner, ppu, 0, SpriteMeshType.FullRect);
+                else { var nt = new Texture2D(_mapW, _bandH, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; nt.SetPixelData(normals, 0, i * _bandH * _mapW); nt.Apply(false, true); _bandNormal.Add(nt);
+                    _bandSprite[i] = Sprite.Create(_bandTex[i], rect, corner, ppu, 0, SpriteMeshType.FullRect, Vector4.zero, false, new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = nt } }); }
+                bsr.sprite = _bandSprite[i]; bsr.sortingOrder = 0; bsr.sortingLayerName = "Ground";   // own sorting layer: the 2D shadow casters shadow only this one (Light2DRig.ResetCaster), so a prop never shadows its own sprite
             }
             if (_world)
             {
@@ -714,6 +727,7 @@ namespace GameCore
                     if (!more) break;
                     if (Time.realtimeSinceStartup - tr > 0.03f) { yield return null; tr = Time.realtimeSinceStartup; }
                 }
+                StandingStamp++;   // the sun shadows leave out what is under a roof: built again now that the roofs are known
                 _roofs = new RoofView(_root.transform, false);
                 var rb = _roofs.Build();
                 while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }
@@ -1103,7 +1117,7 @@ namespace GameCore
             StandingStamp++;
             if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height || _standingRoot == null) return;
             int key = y * TerrainMap.Width + x;
-            bool has = WorldArt.StandingAt(x, y, out var st);
+            bool has = WorldArt.StandingAt(x, y, out var st) && !(WorldArt.ProbeNoRockWalls && WorldArt.SkinOn && st.Spr.Name.StartsWith("w_rock_")) && WorldArt.DrawnAs(ref st);
             _standing.TryGetValue(key, out var old);
             if (!has)
             {
@@ -1477,6 +1491,7 @@ namespace GameCore
         }
 
         // 16x24 frames, foot at pixel (7.5, 22) like the static p_campfire's pivot
+        private static readonly string[] BlenderFire = { "p_bonfire_0", "p_bonfire_1", "p_bonfire_2", "p_bonfire_3", "p_bonfire_4", "p_bonfire_5" };   // the same six moments, Blender version
         private static Sprite[] BonfireFrames() => CombatFxView.Strip("Sprites/bonfire_strip", 6, TerrainArt.Px, new Vector2(7.5f / 16f, 1f / 24f));
 
         public static string AnomalyArtKey(string type) => type?.ToLowerInvariant().Replace(' ', '_');
@@ -1556,6 +1571,7 @@ namespace GameCore
             float W = DoorReader.W, H = DoorReader.H;
             Put(0, 0f, 0f, (W + 2 * px) / px, (H + 2 * px) / px, new Color(0.08f, 0.08f, 0.09f));                                                    // the reader: rim
             Put(1, 0f, 0f, W / px, H / px, new Color(0.50f, 0.52f, 0.52f)); Put(2, 0f, 0.3f, (W - 2 * px) / px, (H - 3 * px) / px, new Color(0.22f, 0.24f, 0.25f));   // the metal case, the face
+            if (WorldArt.SkinOn) for (int k = 0; k < 3; k++) _reader[k].gameObject.SetActive(false);   // the Blender map: the case is modelled into the bulkhead's picture
             Put(3, 0f, 0f, 1f, DoorReader.SlotLen / px, Color.black);                                                                               // the swipe slot
             Put(4, 0f, (-H / 2) / px + 2.2f, 1f, 1f, DoorReader.Lamp(t));                                                                           // its own little lamp
             Put(5, (hx - rx) / px, (hy - ry) / px + 0.3f, 2f, 3f, new Color(0.86f, 0.83f, 0.72f)); _reader[5].gameObject.SetActive(held);               // the card, held between the fingers
@@ -1579,7 +1595,7 @@ namespace GameCore
             float t = Time.time; float tw = TileWorldSize, px = tw / 16f;
             for (int i = 0; i < n; i++)
             {
-                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
+                var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(Beacon.SkinShift * tw, 0.85f * tw, 0f); float a = Beacon.Angle(t, i); int b = i * BcnParts;      // the cell is the floor under the wall; the lamp hangs on the wall face above it
                 float lens = alarm ? 0.5f + 0.5f * Mathf.Cos(a - Mathf.PI / 2f) : 0f;                                                                                                     // brightest as the beam swings past the camera
                 void Part(int k, float cx, float cy, float w, float h, Color c) { var r = _bcn[b + k]; r.transform.position = p + new Vector3(cx * px, cy * px, 0f); r.transform.localScale = new Vector3(w * px, h * px, 1f); r.color = c; }
                 var dome = alarm ? Color.Lerp(new Color(0.55f, 0.06f, 0.05f), new Color(1f, 0.25f, 0.18f), lens) : new Color(0.32f, 0.07f, 0.07f);
@@ -1588,6 +1604,13 @@ namespace GameCore
                 Part(4, 0f, 0f, 5f, 2f, new Color(0.86f, 0.84f, 0.78f)); Part(5, 0f, 0f, 3f, 1f, new Color(0.7f, 0.1f, 0.1f));                                               // the cream base and its red label
                 Part(6, 0f, 2.5f, 4f, 3f, dome); Part(7, 0f, 4.5f, 2f, 1f, dome);                                                                                            // the dome
                 Part(8, alarm ? Mathf.Round(Mathf.Cos(a)) : 0f, 3f, 1f, 1f, alarm ? new Color(1f, 0.8f, 0.7f) : new Color(0.45f, 0.2f, 0.2f));                                                                                    // the highlight sweeping round it
+                var own = WorldArt.OwnSprite(alarm ? "beacon_on" : "beacon_off", 5f / 12f);   // the Blender map: one modelled lamp in place of the flat rectangles (glow and beam stay)
+                if (own != null)
+                {
+                    for (int k = 2; k < BcnParts; k++) _bcn[b + k].gameObject.SetActive(k == 4);
+                    var body = _bcn[b + 4]; body.sprite = own; Part(4, 0f, 0f, 0.5f, 0.5f, alarm ? Color.Lerp(new Color(0.72f, 0.72f, 0.72f), Color.white, lens) : Color.white);   // 2 sprite px to a map px
+                }
+                else { for (int k = 2; k < BcnParts; k++) _bcn[b + k].gameObject.SetActive(true); _bcn[b + 4].sprite = GetWhiteSprite(); }
                 var bm = _bcn[b]; bool beam = alarm && !Lighting2D.On; bm.gameObject.SetActive(beam);
                 var pc = p + new Vector3(0f, 2.5f * px, 0f);
                 if (beam) { float len = 5f * tw; bm.transform.position = pc + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * len * 0.5f; bm.transform.rotation = Quaternion.Euler(0f, 0f, a * Mathf.Rad2Deg); bm.transform.localScale = new Vector3(len, 0.7f * tw, 1f); bm.color = new Color(1f, 0.12f, 0.08f, 0.2f); }
@@ -1610,6 +1633,7 @@ namespace GameCore
             for (int i = 0; i < n; i++)
             {
                 var p = GridToWorld(spots[i].x, spots[i].y) + new Vector3(0f, -0.1f, 0f); float f = Mathf.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f; int b = i * 7;
+                WorkLightArt.Pick(Beacon.LampVariant(i));
                 if (WorkLightArt.Have)   // Yan's own pixel art (WorkLightArt.cs): one sprite, the code-drawn parts hidden; the glow below still applies
                 {
                     var sr0 = _lampR[b]; sr0.gameObject.SetActive(true); sr0.sprite = on ? WorkLightArt.On : WorkLightArt.Off; sr0.color = Color.white; sr0.flipX = f > 0f;   // the PNG's LED faces left: flipped for the lamps that face east
@@ -1626,6 +1650,25 @@ namespace GameCore
                 Put(5, 0.04f * f, 0.58f, 0.3f, 0.05f, yellow);                                                              // the handle
                 var gl = _lampR[b + 6]; bool glow = on && !Lighting2D.On; gl.gameObject.SetActive(glow);
                 if (glow) { gl.transform.position = p + new Vector3(2.6f * f, 0.35f, 0f); gl.transform.rotation = Quaternion.identity; gl.transform.localScale = new Vector3(5.5f, 3.2f, 1f); gl.color = new Color(1f, 0.93f, 0.6f, 0.14f); }
+            }
+        }
+
+        // The Blender map's wall lamps are part of the rock's picture, lit white; during the alarm a red lens is laid over each (same cells on every machine).
+        SpriteRenderer[] _wall; int _wallN;
+        private void WallLampAlarm()
+        {
+            var spots = _root != null && WorldArt.SkinOn && Beacon.Active ? WorldArt.WallLamps : null; int n = spots?.Count ?? 0;
+            if (_wall == null || _wallN != n || (n > 0 && _wall[0] == null))
+            {
+                if (_wall != null) foreach (var r in _wall) if (r != null) Destroy(r.gameObject);
+                _wallN = n; _wall = new SpriteRenderer[n];
+                for (int i = 0; i < n; i++) _wall[i] = CreateMarker("WallLamp" + i, Color.white, 1f, WorldArt.SortTop - 45, _root.transform, GetWhiteSprite());
+            }
+            float tw = TileWorldSize;
+            for (int i = 0; i < n; i++)
+            {
+                var r = _wall[i]; r.sprite = WorldArt.OwnSprite("walllamp_red", 0f); r.transform.localScale = Vector3.one * (tw / 32f);   // 2 sprite px to a map px
+                r.transform.position = new Vector3(spots[i].x * tw, -(spots[i].y + 1.3f / 16f) * tw, 0f);
             }
         }
 

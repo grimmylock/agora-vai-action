@@ -5,6 +5,8 @@ static class RenderMain {
     UnityEngine.Resources.Hook = (path, type) => {
       if (path == "Sprites/world_atlas") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") };
       if (path == "Sprites/world_atlas_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") };
+      if (path.StartsWith("Sprites/Props/blender_")) return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/" + path.Substring("Sprites/Props/".Length) + ".raw") };
+      if (path.StartsWith("Sprites/skin_")) return path.EndsWith("_meta") ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/../../../Assets/Resources/" + path + ".txt") } : new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + path.Substring("Sprites".Length) + ".raw") };
       return null;
     };
     GameServices.Grid = new TacticalGridSystem();
@@ -101,6 +103,17 @@ static class RenderMain {
       }
       return 0;
     }
+    if (Environment.GetEnvironmentVariable("SAMEPROPS") == "1") {   // 2026-12-29: the Blender switch changes pictures only: on every map the same piece must stand on every tile with it on and off
+      int bad = 0; long all = 0;
+      foreach (var z in MacroMapDatabase.Zones) { if (z.MapId != null && z.MapId != z.Id || z.Id == WorldArt.SkinZone) continue;   // a region of a map already looked at; Taken has rules of its own
+        MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); var seen = new[] { new System.Collections.Generic.List<string>(), new System.Collections.Generic.List<string>() };
+        for (int b = 0; b < 2; b++) { WorldArt.Blender = b == 1; WorldArt.Begin(TerrainMap.ZoneId); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && (st.Spr.Name.StartsWith("p_") || st.Spr.Name.StartsWith("g:p"))) { seen[b].Add($"{x},{y} {System.Text.RegularExpressions.Regex.Replace(st.Spr.Name, "_at_\\d+_\\d+$|^g:p[^:]*:", "")}"); /* g:p = the same piece overgrown, which only today's small pictures get */ if (b == 1 && !st.Spr.Name.Contains("_at_") && WorldArt.SpriteOf(st.Spr) == null) bad++; } }
+        var a = new System.Collections.Generic.HashSet<string>(seen[0]); int d = 0; foreach (var q in seen[1]) if (!a.Contains(q)) { d++; if (d < 13) Console.WriteLine($"  {z.Id}: on {q}"); }
+        var o2 = new System.Collections.Generic.HashSet<string>(seen[1]); foreach (var q in seen[0]) if (!o2.Contains(q)) Console.WriteLine($"  {z.Id}: off {q}");
+        d += System.Math.Abs(seen[0].Count - seen[1].Count); if (d > 0) Console.WriteLine($"{z.Id}: {d} differ"); bad += d; all += seen[0].Count;
+      }
+      Console.WriteLine($"SAMEPROPS {all} pieces, {bad} differ"); return bad;
+    }
     if (Environment.GetEnvironmentVariable("PROP_USE") == "1") {   // 2026-12-25: every prop drawing each zone really draws: family, zone, count, copies side by side -> prop_use.tsv
       var sb = new System.Text.StringBuilder();
       foreach (var z in MacroMapDatabase.Zones) {
@@ -133,11 +146,35 @@ static class RenderMain {
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
+      WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
+      if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;
+      if (Environment.GetEnvironmentVariable("DUMPROCK") is string rockFile)   // the rock of this map, one letter a tile, for ArtSource/blender/skin.py: # rock, D a door in it, L floor under a ceiling light, P a prop on the floor, . the rest
+        System.IO.File.WriteAllLines(rockFile, Enumerable.Range(0, TerrainMap.Height).Select(y => new string(Enumerable.Range(0, TerrainMap.Width).Select(x => { var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid && t.Look == "cliff" ? '#' : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? 'D' : t.Look == "light" || t.Look == "redlight" ? 'L' : WorldArt.HoldsProp(x, y) ? 'P' : '.'; }).ToArray())));
+      if (Environment.GetEnvironmentVariable("OPENDOOR") == "1") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // every door drawn open
+        if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen, TerrainMap.GetTile(x, y).Look);
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") == "2") for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)   // alarm on: the ceiling lights turn red, as Tier2Story.RedLights does
+        if (TerrainMap.GetTile(x, y).Look == "light") TerrainMap.SetTileType(x, y, TileType.Empty, "redlight");
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") == "2") Story.SetStep("taken", 4);   // ...and the floodlights' light is on
       var px = WorldArt.Ready ? (xs == 2 ? WorldArt.ComposePreviewX2(id) : WorldArt.ComposePreview(id)) : TerrainArt.Compose(id);
       if (Environment.GetEnvironmentVariable("TIME_BAKE") == "1") {   // Batch 94: what a sun re-bake costs
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
         Console.WriteLine($"{id}: ComposeGround {tw.ElapsedMilliseconds / 3} ms per bake"); }
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
+      if (Environment.GetEnvironmentVariable("VIEWLAMPS") is string vl && WorldArt.SkinOn) {   // the lamps the game's VIEW draws (not in the atlas), at the game's own cells: 1 = before the alarm, 2 = alarm on. Their pictures are 2 px a map px.
+        bool alarm = vl == "2";
+        void Stamp(string name, float cx, float bottom, bool flip = false) {   // cx = middle, bottom = lower edge, both in tiles, y south
+          var t = WorldArt.OwnTexture(name); if (t == null) return; var p = t.GetPixels32();
+          int W = t.width * xs / 2, H = t.height * xs / 2, x0 = (int)Math.Round(cx * 16 * xs) - W / 2, y1 = (int)Math.Round(bottom * 16 * xs);
+          for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) {
+            int u = i * 2 / xs; var c = p[(j * 2 / xs) * t.width + (flip ? t.width - 1 - u : u)]; int x = x0 + i, y = y1 - 1 - j; if (c.a < 128 || x < 0 || y < 0 || x >= w || y >= h) continue; px[(h - 1 - y) * w + x] = c; } }
+        for (int i = 0; i < Beacon.LampSpots.Count; i++) { var s = Beacon.LampSpots[i]; Stamp((Beacon.LampVariant(i) == 1 ? "worklightb" : "worklight") + (alarm ? "_on" : "_off"), s.x + 0.5f, s.y + 0.8f, Math.Cos(Beacon.LampFacing(i)) >= 0); }
+        foreach (var s in Beacon.Spots) Stamp(alarm ? "beacon_on" : "beacon_off", s.x + 0.5f + Beacon.SkinShift, s.y + 0.5f - 0.85f + 7f / 16f);
+        if (alarm) foreach (var s in WorldArt.WallLamps) Stamp("walllamp_red", s.x, s.y + 1.3f / 16f);
+      }
+      if (Environment.GetEnvironmentVariable("LAYER") is string layer) {   // LAYER=file.raw,x0,y0: a picture (units, blood, loot...) laid over the map at tile x0,y0 before the night falls, in the render's own pixels
+        var q = layer.Split(','); var b = System.IO.File.ReadAllBytes(q[0]); int lw = BitConverter.ToInt32(b, 4), lh = BitConverter.ToInt32(b, 8), lx = int.Parse(q[1]) * 16 * xs, ly = int.Parse(q[2]) * 16 * xs;
+        for (int j = 0; j < lh; j++) for (int i = 0; i < lw; i++) { int k = 12 + ((lh - 1 - j) * lw + i) * 4, p = (h - 1 - ly - j) * w + lx + i; float a = b[k + 3] / 255f; var c = px[p]; px[p] = new UnityEngine.Color32((byte)(c.r + (b[k] - c.r) * a), (byte)(c.g + (b[k + 1] - c.g) * a), (byte)(c.b + (b[k + 2] - c.b) * a), 255); }
+      }
       if (Environment.GetEnvironmentVariable("GRADE") == "1") {   // Batch 94: the in-game colour of the hour (AtmosphereView wash at half + ColorGrade: saturation, filter, haze); no vignette
         var g = Atmosphere.Look(); float wa = g.WashA * 0.5f;
         for (int i = 0; i < px.Length; i++) {
@@ -158,16 +195,19 @@ static class RenderMain {
         Console.WriteLine($"lights: {all.Count} (night {n:0.00})");
         float amb(float day, float night) => day + (night - day) * n;
         if (Environment.GetEnvironmentVariable("GAME") == "1") {   // what the game's night overlay (AtmosphereView.FineTexel) draws from the same light field: an alpha overlay, not a multiply
-          int gx0 = q[0] * 16, gy0 = q[1] * 16, lw = (q[2] - q[0] + 1) * 16, lh = (q[3] - q[1] + 1) * 16, W = TerrainMap.Width * 16, Hh = TerrainMap.Height * 16;
+          int gx0 = q[0] * 16, gy0 = q[1] * 16, lw = (q[2] - q[0] + 1) * 16, lh = (q[3] - q[1] + 1) * 16;
           Lighting.Reset(); Lighting.Enabled = true;
+          bool torch = Environment.GetEnvironmentVariable("TORCH") != null;   // TORCH=x,y,degrees: you stand there with the flashlight on, aimed that way (0 = east, 90 = north)
+          if (torch) { var tq = Array.ConvertAll(Environment.GetEnvironmentVariable("TORCH").Split(','), int.Parse); Vision.Reset(); Vision.Update(new Player { X = tq[0], Y = tq[1] }, 1, l.Vision, l.Cone, tq[2] * MathF.PI / 180f); }
+          float Seen(float x, float y) { int ax = (int)MathF.Floor(x), ay = (int)MathF.Floor(y); float fx = x - ax, fy = y - ay; float S(int i, int j) => Vision.InSight(i, j) ? 1f : 0f; return (S(ax, ay) * (1 - fx) + S(ax + 1, ay) * fx) * (1 - fy) + (S(ax, ay + 1) * (1 - fx) + S(ax + 1, ay + 1) * fx) * fy; }
           var nightCol = new UnityEngine.Color32(5, 7, 13, 255); int st = 2, fw = lw / st;
           for (int pass = 0; pass <= all.Count + 1; pass++) {               // a light bakes per call, as in game: call until every one has
             if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) break;
             if (pass < all.Count + 1) continue;
             for (int gy = gy0; gy < gy0 + lh; gy++) for (int gx = gx0; gx < gx0 + lw; gx++) {
-              int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; int pi = (Hh - 1 - gy) * W + gx; var c = px[pi];
-              var o = AtmosphereView.FineTexel(1f, 0f, true, lr[k], lg[k], lb[k], true, n, nightCol); float a = o.a / 255f;
-              px[pi] = new UnityEngine.Color32((byte)(c.r * (1 - a) + o.r * a), (byte)(c.g * (1 - a) + o.g * a), (byte)(c.b * (1 - a) + o.b * a), c.a);
+              int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; float mx = (gx + 0.5f) / 16f - 0.5f, my = (gy + 0.5f) / 16f - 0.5f, seen = torch ? Seen(mx, my) : 1f;
+              var o = AtmosphereView.FineTexel(seen, torch ? seen * Vision.Light(mx, my, false, true) : 0f, true, lr[k], lg[k], lb[k], !torch, n, nightCol); float a = o.a / 255f;
+              for (int sj = 0; sj < xs; sj++) for (int si = 0; si < xs; si++) { int pi = (h - 1 - gy * xs - sj) * w + gx * xs + si; var c = px[pi]; px[pi] = new UnityEngine.Color32((byte)(c.r * (1 - a) + o.r * a), (byte)(c.g * (1 - a) + o.g * a), (byte)(c.b * (1 - a) + o.b * a), c.a); }
             }
           }
         } else

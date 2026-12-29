@@ -379,6 +379,7 @@ namespace GameCore
             {
                 int tx = Mathf.FloorToInt(x + (i % 2 == 0 ? -Radius : Radius)), ty = Mathf.FloorToInt(y + (i < 2 ? -Radius : Radius));
                 if (!TerrainMap.CanEnterTile(tx, ty)) return false;
+                if (WorldArt.RockOn && WorldArt.RockAt(x + (i % 2 == 0 ? -Radius : Radius) * 0.6f, y + (i < 2 ? -Radius : Radius) * 0.6f)) { var (ox, oy) = Offset(p); if (!WorldArt.RockAt(p.X + 0.5f + ox, p.Y + 0.5f + oy)) return false; }   // the curved rock of the Blender version (and never trapped: one already inside may walk out)
                 if (!vaulting && Ledge(tx, ty) && (tx != p.X || ty != p.Y) && !EasingOffLedge(p, x, y, tx, ty)) return false;
             }
             return true;

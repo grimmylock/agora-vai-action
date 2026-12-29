@@ -1,0 +1,224 @@
+// 2026-12-28 (Yan: "recreate the 'taken' dungeon in blender ... as an alternative version i can go to through the testing grounds"):
+// a second, small atlas of Blender renders (ArtSource/blender/skin.py) holding the Hatch Tunnels' walls, props, door and floors under
+// the SAME sprite names, canvas sizes and pivots, plus a normal map for the 2D lights. While it is on, Get() hands these out instead:
+// layout, collision, loot and encounters are untouched. View only; the host's choice rides the snapshot (Net.cs).
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GameCore
+{
+    public static partial class WorldArt
+    {
+        /// <summary>The choice: the Testing Ground's Blender entry (or, on a joined friend's machine, the host's snapshot).</summary>
+        public static bool Blender;
+        public const string SkinZone = "taken_tunnels";
+        /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the village's map with the Medic's House (clinic.py).</summary>
+        const string Furniture = "skin_furniture";
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic") };
+        /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
+        static string Wanted(string zone) { if (!Blender) return null; foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return ""; }
+        private static string _worn, _asked;                             // what the map being drawn wears (set by Begin), and what it wanted (its files may be missing)
+        public static bool Skinned => _worn != null;
+        /// <summary>The version was switched since the map was drawn: the view draws it again (a map visited before keeps its tiles, so they do not tell).</summary>
+        public static bool StaleSkin => _asked != Wanted(TerrainMap.ZoneId);
+        /// <summary>True while the map being drawn is Taken's Blender version: its rock, lamps and slabs have rules of their own. Any Blender map: Skinned.</summary>
+        public static bool SkinOn { get; private set; }
+        /// <summary>Harness only: every sprite and the ground come out as their normals (flat for today's art).</summary>
+        public static bool NormalsPass;
+        /// <summary>Test switches, never set by the game: the Unity check turns ONE on before the first entry, to find what makes graphics memory grow while walking.</summary>
+        public static bool ProbeNoNormalLights, ProbeNoSecondary, ProbeNoRockWalls, ProbeNoFloorNormals;
+
+        private static Dictionary<string, Spr> _skin;
+        private static readonly Dictionary<string, Dictionary<string, Spr>> _skins = new Dictionary<string, Dictionary<string, Spr>>();   // each atlas read so far. ponytail: they stay loaded (32 MB for Taken); drop a map's own on leaving if more maps get one
+
+        // the pictures the VIEW draws itself (the corridor's lamps, the card reader), Blender version: Resources/Sprites/Props/blender_<name>.bytes
+        public static Texture2D OwnTexture(string name)
+        {
+            var png = Resources.Load<TextAsset>("Sprites/Props/blender_" + name); if (png == null) return null;
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(png.bytes); t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; return t;
+        }
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> _own = new System.Collections.Generic.Dictionary<string, Sprite>();
+        /// <summary>One sprite pixel = one world unit (the caller scales it). Null when the map is not wearing the skin.</summary>
+        public static Sprite OwnSprite(string name, float pivotY = 0.5f)
+        {
+            if (!SkinOn) return null;
+            if (_own.TryGetValue(name, out var s) && s != null) return s;
+            var t = OwnTexture(name); if (t == null) return null;
+            return _own[name] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, pivotY), 1f, 0, SpriteMeshType.FullRect);
+        }
+
+        /// <summary>The Blender map: the door's row is one concrete bulkhead, three tiles wide (the door's tile and the wall tile each side of it).</summary>
+        public static bool Bulkhead(int x, int y)
+        {
+            var t = TerrainMap.GetTile(x, y); if (t == null || t.Type != TileType.Solid) return false;
+            return IsDoorTile(x - 1, y) || IsDoorTile(x + 1, y);
+        }
+        static bool IsDoorTile(int x, int y) { var t = TerrainMap.GetTile(x, y); return t != null && (t.Type == TileType.Door || t.Type == TileType.DoorOpen); }
+
+        /// <summary>The Blender map: where the lamp hangs that throws the pool of light marked on tile (x, y), in tiles. On the wall up to three tiles north (over a door: the bulkhead's own lamp), else on the wall to the west.
+        /// ArtSource/blender/skin.py places the drawn lamp by the same rule.</summary>
+        public static bool SkinLamp(int x, int y, out float lx, out float ly)
+        {
+            for (int k = 1; k <= 3; k++)
+            {
+                var t = TerrainMap.GetTile(x, y - k); if (t == null) break;
+                if (t.Type == TileType.Solid || IsDoorTile(x, y - k)) { lx = x + 0.5f; ly = y - k + 1.3f; return true; }
+            }
+            for (int k = 1; k <= 3; k++) { var t = TerrainMap.GetTile(x - k, y); if (t == null) break; if (t.Type == TileType.Solid) { lx = x - k + 1.1f; ly = y + 0.5f; return true; } }
+            lx = x + 0.5f; ly = y + 0.5f; return false;
+        }
+
+        static object _wallTiles; static readonly System.Collections.Generic.List<(float x, float y)> _walls = new System.Collections.Generic.List<(float x, float y)>();
+        /// <summary>Every caged lamp of the Blender map, for the red lens of the alarm: x = its middle, y = 1.3 map px above the lens's lower edge, in tiles. Listed once a map (before the alarm turns "light" into "redlight" both count).</summary>
+        public static System.Collections.Generic.IReadOnlyList<(float x, float y)> WallLamps
+        {
+            get
+            {
+                if (ReferenceEquals(_wallTiles, TerrainMap.Tiles)) return _walls;
+                _wallTiles = TerrainMap.Tiles; _walls.Clear();
+                for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
+                {
+                    var l = TerrainMap.GetTile(x, y).Look; if (l != "light" && l != "redlight") continue;
+                    if (!SkinLamp(x, y, out float lx, out float ly)) continue;
+                    if (ly % 1f > 0.4f) _walls.Add(((int)lx + 2f / 16f, y - 8.6f / 16f));          // the bracket lamp over a side wall
+                    else if (IsDoorTile(x, (int)ly - 1)) _walls.Add((lx, (int)ly - 23.8f / 16f));   // the lamp over the door
+                    else _walls.Add((lx, (int)ly));
+                }
+                return _walls;
+            }
+        }
+
+        /// <summary>An open tile with something standing on it (crate, barrel, stash...): it draws that, so no rock may reach onto it. taken_rock.txt marks the same tiles 'P'.</summary>
+        public static bool HoldsProp(int x, int y)
+        {
+            var t = TerrainMap.GetTile(x, y);
+            return t != null && t.Type != TileType.Solid && t.Type != TileType.Door && t.Type != TileType.DoorOpen && t.Look != null && t.Look != "light" && t.Look != "redlight" && !IsDecal(t.Look);
+        }
+
+        // Reading an atlas's two big pictures takes up to ~300 ms in one go (the first-entry hitch, 2026-12-29), so the loading screen does it a step a frame.
+        // Whoever needs it at once (LoadSkin) finishes the same steps in place.
+        private static System.Collections.IEnumerator _skinSteps; private static string _loading;
+        /// <summary>One step of loading what this map wears (the props, then its own atlas); false once there is nothing left to do.</summary>
+        public static bool LoadSkinStep(string zone)
+        {
+            string want = Wanted(zone); if (want == null) return false;
+            string next = !_skins.ContainsKey(Furniture) ? Furniture : want != "" && !_skins.ContainsKey(want) ? want : null;
+            if (next == null) return false;
+            Step(next); return true;
+        }
+        private static void Step(string atlas)
+        {
+            if (_loading != atlas) { _loading = atlas; _skinSteps = SkinSteps(atlas); }
+            if (_skinSteps.MoveNext()) return;
+            _loading = null; _skinSteps = null; if (!_skins.ContainsKey(atlas)) _skins[atlas] = null;   // its files are missing: asked once
+        }
+        /// <summary>The pictures of one Blender atlas by name, read once; null when its files are missing.</summary>
+        private static Dictionary<string, Spr> LoadSkin(string atlas) { Dictionary<string, Spr> had; while (!_skins.TryGetValue(atlas, out had)) Step(atlas); return had; }
+
+        private static System.Collections.IEnumerator SkinSteps(string atlas)
+        {
+            Load();   // today's pictures first: each Blender one is tied to the one it stands in for
+            var png = Resources.Load<TextAsset>("Sprites/" + atlas); var npng = Resources.Load<TextAsset>("Sprites/" + atlas + "_n"); var meta = Resources.Load<TextAsset>("Sprites/" + atlas + "_meta");
+            if (png == null || npng == null || meta == null) yield break;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(png.bytes); tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
+            yield return null;
+            var nrm = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); nrm.LoadImage(npng.bytes); nrm.filterMode = FilterMode.Point; nrm.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
+            yield return null;
+            var px = tex.GetPixels32(); var npx = nrm.GetPixels32(); int w = tex.width, h = tex.height;
+            tex.Apply(false, true); nrm.Apply(false, true);   // px/npx are the copies we read: drop Unity's own
+            yield return null;
+            var skin = new Dictionary<string, Spr>();
+            foreach (var raw in meta.text.Split('\n'))
+                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; s.Tex = tex; s.Nrm = nrm; s.Like = _spr.TryGetValue(s.Name, out var like) ? like : null; skin[s.Name] = s; }
+            foreach (var s in skin.Values)   // Taken's rock only
+                if (s.Name.StartsWith("r_rock_"))
+                    for (int k = 1; k < s.W / 32; k++) { var p = s.Name.Split('_'); _rockTail.Add($"w_rock_{int.Parse(p[2]) + k}_{p[3]}"); }
+            _skins[atlas] = skin;   // last: a half-read skin is never worn
+        }
+
+        // The rock walls are DRAWN a run of tiles at a time (skin.py: one r_rock_ picture per run), so Unity holds ~1,000 wall sprites instead of 4,300.
+        private static readonly HashSet<string> _rockTail = new HashSet<string>();
+        /// <summary>What the view draws for a tile's standing picture: a run's head draws the whole run, the tiles after it draw nothing. Everything else is left alone.</summary>
+        public static bool DrawnAs(ref Standing st)
+        {
+            if (!SkinOn || !st.Spr.Name.StartsWith("w_rock_")) return true;
+            if (_rockTail.Contains(st.Spr.Name)) return false;
+            if (Get("r" + st.Spr.Name.Substring(1)) is Spr run) { st.Spr = run; st.SortOff = run.ShDy; }
+            return true;
+        }
+
+        /// <summary>Called by Begin: what this map wears. The sprites made so far are dropped when it changes (same names, other pictures).</summary>
+        private static void ChooseSkin(string zoneId)
+        {
+            string want = _asked = Wanted(zoneId);
+            var own = string.IsNullOrEmpty(want) ? null : LoadSkin(want); var all = want == null ? null : LoadSkin(Furniture);
+            if (want != null && own == null) want = all == null ? null : "";
+            if (want == _worn) return;
+            _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
+            var skin = new Dictionary<string, Spr>();
+            foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
+            _skin = skin;
+        }
+
+        /// <summary>A built wall or door modelled for its own place on the map (a house made as one model and cut a picture a tile), or null.</summary>
+        static Spr PlaceSpr(int x, int y, bool open) => _worn != null && _skin.TryGetValue($"w_at_{x}_{y}" + (open ? "_open" : ""), out var s) ? s : null;
+        /// <summary>A piece of furniture with a picture for this one place (the medic's chest with its cross), only while that same piece stands there; or null.</summary>
+        static Spr PlaceProp(Spr s, int x, int y) => _worn != null && _skin.TryGetValue($"{s.Name}_at_{x}_{y}", out var own) ? own : null;
+
+        /// <summary>The ground's normal map, same size and row order as ComposeGround: per pixel, the floor's tile normal (flat where there is none). Null when the skin is off.</summary>
+        public static Color32[] ComposeGroundNormals()
+        {
+            if (!SkinOn) return null;
+            lock (Gate)
+            {
+                var tiles = new Spr[GroundName.Length];
+                for (int i = 0; i < tiles.Length; i++) _skin.TryGetValue("g_" + GroundName[i] + "_pl", out tiles[i]);
+                int W = _w * Px, H = _h * Px; var px = new Color32[W * H]; var flat = new Color32(128, 128, 255, 255);
+                System.Threading.Tasks.Parallel.For(0, H, gy =>
+                {
+                    for (int gx = 0; gx < W; gx++)
+                    {
+                        int cell = gy / Px * _w + gx / Px; var t = _buried[cell] || _core[cell] ? null : tiles[(int)(_uniform[cell] ? _ground[cell] : GroundPx(gx, gy))];
+                        px[(H - 1 - gy) * W + gx] = t == null ? flat : NormalAt(t, gx % t.W, gy % t.H);
+                    }
+                });
+                return px;
+            }
+        }
+        private static Color32 NormalAt(Spr s, int x, int y) => s.NSrc[(s.SrcH - 1 - (s.Y + y)) * s.SrcW + s.X + x];
+
+        // ---- the rock as it is DRAWN in the Blender version: curved, so walking and bullets ask this and not only the tile. Same numbers as ArtSource/blender/skin.py rock_field.
+        const float RockSoft = 11f, RockWarp = 3f, RockLap = 5f;
+        public static bool RockOn => Blender && TerrainMap.ZoneId == SkinZone;
+        static bool Rocky(int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return true;
+            var t = TerrainMap.Tiles[y, x];
+            return t != null && (t.Type == TileType.Solid && t.Look == "cliff" || t.Type == TileType.Door || t.Type == TileType.DoorOpen);
+        }
+        static float Ramp01(float u) { float k = Mathf.Clamp01(0.5f + u / (2f * RockSoft)); return k * k * (3f - 2f * k); }
+        /// <summary>Is the point (in tiles; y grows south) inside the drawn rock?</summary>
+        public static bool RockAt(float tx, float ty)
+        {
+            if (HoldsProp((int)Mathf.Floor(tx), (int)Mathf.Floor(ty))) return false;   // the rock never laps onto a tile with something standing on it
+            if (Bulkhead((int)Mathf.Floor(tx), (int)Mathf.Floor(ty))) return true;   // the concrete collar is square: its whole tile is solid, as drawn
+            float x = tx * 16f, y = ty * 16f;
+            float x2 = x + RockWarp * (Mathf.Sin(y / 23f) + 0.6f * Mathf.Sin(y / 9f + x / 31f)), y2 = y + RockWarp * (Mathf.Sin(x / 27f) + 0.6f * Mathf.Sin(x / 11f + y / 29f));
+            int ti = Mathf.FloorToInt(x2 / 16f), tj = Mathf.FloorToInt(y2 / 16f); float f = 0f;
+            for (int j = tj - 1; j <= tj + 1; j++)
+                for (int i = ti - 1; i <= ti + 1; i++)
+                    if (Rocky(i, j)) f += (Ramp01(16f * (i + 1) - x2) - Ramp01(16f * i - x2)) * (Ramp01(16f * (j + 1) - y2) - Ramp01(16f * j - y2));
+            if (f < 0.5f) return false;
+            int cx = Mathf.FloorToInt(tx), cy = Mathf.FloorToInt(ty);
+            if (Rocky(cx, cy)) return !(cx >= 0 && cy >= 0 && cx < TerrainMap.Width && cy < TerrainMap.Height && TerrainMap.Tiles[cy, cx]?.Type == TileType.DoorOpen);   // an open door is a way through
+            for (int j = cy - 1; j <= cy + 1; j++)                          // on an open tile: only RockLap px in from a rock neighbour, so no way through is pinched
+                for (int i = cx - 1; i <= cx + 1; i++)
+                {
+                    if (!Rocky(i, j)) continue;
+                    float dx = x - Mathf.Clamp(x, 16f * i, 16f * (i + 1)), dy = y - Mathf.Clamp(y, 16f * j, 16f * (j + 1));
+                    if (dx * dx + dy * dy <= RockLap * RockLap) return true;
+                }
+            return false;
+        }
+    }
+}

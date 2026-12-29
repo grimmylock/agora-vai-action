@@ -54,3 +54,24 @@ Principles from the references (Franklin rod / air terminal, historic and substa
 - Height beats width: it must read as the tallest thing on the deck.
 Built from these: `ArtSource/world/make_lightning_rod.py` (hand-drawn, 0 credits, writes `settle_pl/raw_pole.png`): concrete plinth with bolts, steel collar, aged-copper ground cable, a long slim steel mast with clamp rings, a ribbed porcelain insulator, a thinner steel terminal with a brass ferrule and a long brass needle. The old Pixel Lab capacitor-bank pole is replaced (it is in git history).
 Sources: https://en.wikipedia.org/wiki/Franklin_rod , https://www.designingbuildings.co.uk/wiki/Lightning_rod , https://www.proficad.com/help/lp/lightning/lightning.htm , https://www.nps.gov/orgs/1739/upload/preservation-brief-50-lightning-protection.pdf , https://edisontechcenter.org/LightningSuppression.html
+
+## Place: a tunnel dug to a hidden lab (2026-12-28, the Blender version of "Taken")
+Text searches, thin: DTIC report ADA146814 (blast doors are set in reinforced concrete cast round a frame), declassified CIA imagery report 1675137 (concrete-framed adit doors, small personnel doors), US 30 CFR 75.522-1 (mine lighting: lamps in glass enclosures, cable on insulators or armoured).
+- A door in rock has a concrete collar cast from one rock face to the other, a steel frame, a threshold; reader, status lamp and conduit are on the collar. No brick.
+- Every pool of light has a lamp: caged bulkhead lamps on the wall, one cable stapled from lamp to lamp, going into the concrete at the door.
+- The corridor is held up: steel ribs on the face between the lamps, timber cribs where the plan has props.
+- Loose things stand on something: precast blocks on sleepers; portable floodlights on their own generator.
+
+## The Medic's House, Bonfire Village (2026-12-28, for the Blender version)
+Sources: general knowledge plus the handoff's list; the text search gave nothing on the furniture and no photo could be opened, so if Yan has pictures they take priority.
+- A village medical post run by one person: whitewash over plaster or brick, oil paint to shoulder height (it can be scrubbed), wooden casements with a half curtain and a pot plant, a step and a small plate over the door.
+- Inside: one working wall (glass-fronted cabinet, files, supply chest, sink, fridge), a few beds on the other side, the middle kept clear. Small floor tiles or painted boards.
+- Every item says what it is for: bottles behind glass, a tap over the basin, sheets on the beds. A cross is white on olive or green on white.
+- What the game shows: the plan's floor (`k`) is white kitchen tile and today's render does draw it.
+
+## Furniture set (2026-12-29, Blender version)
+Sources: general knowledge; one text search (barracks furniture) gave nothing on shapes or sizes. Yan's own pictures would take priority.
+- Two worlds of furniture in the Zone: what the army and the institutes left (painted steel, stencilled boxes, iron tube beds) and what people nailed together since (planks, crates, a door for a table top, corrugated tin).
+- Scale: 16 map px = one tile = a man of 1.8 m. Seats 5-7 px high, tables 8, a bar 11, lockers 20. A bed is 17-18 long.
+- Each piece shows its use at game size: a glowing fire door, a coat in the open locker, a vise on the bench, crosses on the map.
+- Rules carried over from the Medic's House: one soft shadow, cloth without straight folds, nothing red or high in contrast on large surfaces.

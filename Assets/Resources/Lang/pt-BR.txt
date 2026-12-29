@@ -659,6 +659,13 @@ DUSK	ANOITECER
 HP	PV
 RU	RU
 # ---- Tier 2, "Taken" (the Garrison, the maze, the Gaunt) ----
+[TESTING GROUND] "Taken", the tunnels: find the lab door before they lose patience. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] "Taken", os túneis: ache a porta do laboratório antes que eles percam a paciência. Menu principal > Campo de Testes para voltar.
+Taken - BLENDER VERSION (same dungeon, new look)	Taken - VERSÃO BLENDER (mesma masmorra, visual novo)
+The Medic's House - BLENDER VERSION (Bonfire Village)	Medic's House - VERSÃO BLENDER (Bonfire Village)
+New look	Visual novo
+BLENDER PROPS ON EVERY MAP: {}	OBJETOS DO BLENDER EM TODOS OS MAPAS: {}
+Today's	Atual
+[TESTING GROUND] Bonfire Village, the Medic's House. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] Bonfire Village, a Medic's House. Menu principal > Campo de Testes para voltar.
 Garrison Sergeant	Sargento da Garrison
 Garrison Soldier	Soldado da Garrison
 A flashbang bounces off the road. White. Nothing but white and a ringing that swallows everything.	Uma granada de luz quica na estrada. Branco. Nada além de branco e um zumbido que engole tudo.

@@ -8,7 +8,7 @@ static class Program {
     try { System.IO.File.Delete(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "offline_squads.json")); } catch { }
     if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
       GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService();
-      foreach (var nm in args.Skip(1)) typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+      foreach (var nm in args.Skip(1)) { var mi = typeof(Program).GetMethod(nm, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); mi.Invoke(null, mi.GetParameters().Length == 1 ? new object[] { new FakeLink() } : null); }   // the co-op ones take a link
       return 0; }
     if (args.Length > 2 && args[0] == "containerframes") {   // dev: open pictures and strips of the furniture table. in.json = { "<family>": { "w":..,"h":..,"rgba":"hex" } }, out.json = { "<family>": [ hex frames..., hex open ] } (Tools/render/container_preview.py)
       var inp = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(args[1])); var outp = new Dictionary<string, List<string>>();
@@ -698,6 +698,16 @@ static class Program {
     }
     WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = wall, X = 5000, Y = 5000 } }, 1f, 0.5f, 0, 0, 400, 400, pos, uv, fall, tri);
     Check(pos.Count == 0, "sun mesh: sprites far outside the window are skipped");
+    // 2026-12-29 (Yan: "fix the roof shadows for today's furniture too"): on the village's map, furniture in the Medic's House casts nothing, a crate outside it does
+    const string Z = "perimeter"; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); RoofView.Find();
+    int Cast(int x, int y) { var prop = new WorldArt.Spr { Name = "p_crate_0", W = 16, H = 16, PvX = 8, PvY = 15, S = 1 };
+      WorldArt.BuildSunMesh(new[] { new WorldArt.Standing { Spr = prop, X = x * 16 + 8, Y = y * 16 + 13, CellX = x, CellY = y } }, 1f, 0.5f, 0, 0, 4800, 4800, pos, uv, fall, tri); return pos.Count; }
+    Check(RoofView.Roofed(139, 251) && Cast(139, 251) == 0 && Cast(139, 254) == 0, "sun mesh: furniture under a roof throws no sun shadow");
+    pos.Clear(); uv.Clear(); fall.Clear(); tri.Clear(); WorldArt.RoofMask(134 * 16, 246 * 16, 150 * 16, 262 * 16, 0f, 0f, pos, uv, fall, tri);
+    bool Masked(float x, float y) { for (int q = 0; q < pos.Count; q += 4) if (x > pos[q].x && x < pos[q + 1].x && -y > pos[q].y && -y < pos[q + 2].y) return true; return false; }
+    int wrong = 0; for (int y = 246; y < 262; y++) for (int x = 134; x < 150; x++) if (Masked(x + 0.5f, y + 0.5f) != RoofView.Roofed(x, y)) wrong++;
+    Check(wrong == 0 && Masked(139.5f, 252.5f) && !Masked(142.5f, 258.5f) && fall.All(v => v == 0f) && tri.Count == pos.Count / 4 * 6, $"sun mesh: the rooms are closed to every sun shadow, the ground outside is not ({pos.Count / 4} strips, {wrong} cells wrong)");
+    Check(!RoofView.Roofed(148, 251) && Cast(148, 251) > 0 && Cast(138, 252) > 0, "sun mesh: a crate outside and the house's outer wall still do");
   }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();
@@ -5912,6 +5922,104 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void HouseSkinChecks(FakeLink link) {      // 2026-12-28: the Medic's House's Blender version (WorldArt.Skin.cs, ArtSource/blender/clinic.py)
+    string res = "../../Assets/Resources/Sprites/"; const string Z = "perimeter";
+    var today = new HashSet<string>(System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')[0]));
+    var skin = System.IO.File.ReadLines(res + "skin_clinic_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
+    foreach (var line in System.IO.File.ReadLines(res + "skin_furniture_meta.txt")) if (line.Split(' ') is { Length: > 12 } f) skin.Add(f);   // and the furniture every map wears
+    var odd = skin.Where(f => !f[0].StartsWith("w_at_") && f[0] != "g_kitchentile_pl" && !f[0].StartsWith("p_bonfire_") && !today.Contains(f[0].Split("_at_")[0])).Select(f => f[0]).ToList();   // the bonfire is a strip outside the atlas
+    var foot = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+    var moved = skin.Where(f => f[0].StartsWith("p_") && foot.TryGetValue(f[0].Split("_at_")[0], out var t0) && (int.Parse(f[5]) - (t0[12] == "2" ? int.Parse(t0[5]) : 0)) % 2 != 0).Select(f => f[0]).ToList();
+    var untouched = new[] { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "brush", "reeds", "rock", "stones", "rockfall", "roots", "statue", "mannequin" };
+    var bare = today.Where(n => n.StartsWith("p_") && !skin.Any(f => f[0] == n)).Select(n => System.Text.RegularExpressions.Regex.Replace(n.Substring(2), "_\\d+$", "")).Distinct().Where(n => !untouched.Contains(n)).ToList();
+    Console.WriteLine("  Blender props: families still in today's art: " + string.Join(", ", bare));
+    for (int k = 0; k < 6; k++) Check(skin.Any(f => f[0] == "p_bonfire_" + k), "Blender props: bonfire frame " + k + " is there");
+    Check(skin.Count(f => f[0].StartsWith("p_")) >= 805 && moved.Count == 0, $"Blender furniture: every piece stands on today's spot (off by a pixel: {string.Join(", ", moved)})");
+    foreach (var must in new[] { "p_lockers_fe_1", "p_lockers_fn_0", "p_desk_fw_1", "p_bunkbed_w_0", "p_goodsshelf_e_0", "p_stash_footlocker_open_0", "p_armchair_2", "p_cot_w_0", "p_diningset_0", "p_weaponrack_0", "p_cabinet_fw_0", "p_cabinet_fn_1", "p_wardrobe2_w_0", "p_sofa_e_0", "p_bed2_s_0", "p_kstove_w_0", "p_wc_w_0", "p_basin_s_0", "p_bathtub2_s_0" }) Check(skin.Any(f => f[0] == must), "Blender furniture: " + must + " is there");
+    Check(odd.Count == 0 && System.IO.File.Exists(res + "skin_clinic.bytes") && System.IO.File.Exists(res + "skin_clinic_n.bytes"), $"Medic's House in Blender: {skin.Count} pictures, the furniture under names the game already draws (strays: {string.Join(", ", odd)})");
+    Check(skin.Where(f => f[0].StartsWith("p_")).All(f => f[7] == "1" && f[8] == "1"), "Medic's House in Blender: the furniture brings its own soft shadow, so the game's patch under it is shrunk to a pixel (no double shadow, and the flashlight still casts from it)");
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
+      var at = new HashSet<string>(skin.Select(f => f[0]).Where(n => n.StartsWith("w_at_"))); var off = new List<string>(); int doors = 0, walls = 0;
+      foreach (var n in at.Where(n => !n.EndsWith("_open"))) { var q = n.Split('_'); var t = TerrainMap.GetTile(int.Parse(q[2]), int.Parse(q[3]));
+        if (t.Type == TileType.Door) { doors++; if (!at.Contains(n + "_open")) off.Add(n + " has no open picture"); } else if (t.Type == TileType.Solid && (t.Look == "stucco" || t.Look == "window")) walls++; else off.Add($"{n} is {t.Type} {t.Look}"); }
+      Check(off.Count == 0 && doors == 1 && walls == 29, $"Medic's House in Blender: every wall picture sits on a wall of the real house, the door on its door ({walls} walls, {doors} door; off: {string.Join(", ", off.Take(5))})");
+      foreach (bool on in new[] { true, false }) {
+        Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = "bonfire_village"; EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
+        WorldArt.Blender = on; var snap = Net.EncodeSnapshot();
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(Z); bool still = !WorldArt.StaleSkin; Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(Z);
+        Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z && still && redraw && !WorldArt.StaleSkin, $"Medic's House in Blender: a friend sees the host's version, the map drawn again once ({on})");
+      }
+      foreach (var z in new[] { Z, WorldArt.SkinZone, "scrapyard" }) { MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool calm = !WorldArt.StaleSkin; WorldArt.Blender = true; bool asks = WorldArt.StaleSkin; WorldArt.Begin(TerrainMap.ZoneId);
+        Check(calm && asks && !WorldArt.StaleSkin, "Blender furniture: switching it on draws " + z + " again, once"); }
+      MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
+      Net.Reset(); link.Id = 0; WorldArt.Blender = true; Check(!WorldArt.RockOn, "Medic's House in Blender: Taken's curved rock stays out of the village");
+    } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
+  static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
+    string res = "../../Assets/Resources/Sprites/";
+    var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+    var skin = System.IO.File.ReadLines(res + "skin_blender_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToList();
+    var odd = skin.Where(f => !f[0].StartsWith("g_") && !f[0].StartsWith("w_rock_") && !f[0].StartsWith("r_rock_") && !today.ContainsKey(f[0])).Select(f => f[0]).ToList();
+    Check(skin.Count > 100 && odd.Count == 0 && System.IO.File.Exists(res + "skin_blender.bytes") && System.IO.File.Exists(res + "skin_blender_n.bytes"), $"Taken in Blender: {skin.Count} pictures, each under a name the game already draws (strays: {string.Join(", ", odd.Take(5))})");
+    var marks = new[] { "blood", "bloodtrail", "oldblood", "clawmarks", "bones", "oldbones", "crack", "litter", "oil", "pebbles" };
+    var shape = skin.ToDictionary(f => f[0], f => string.Join(" ", f.Skip(3)));
+    var miss = today.Values.Where(f => f[0].StartsWith("d_") && marks.Contains(f[0].Split('_')[1]) && (!shape.TryGetValue(f[0], out var m) || m != string.Join(" ", f.Skip(3)))).Select(f => f[0]).ToList();
+    var own = new[] { "worklight_off", "worklight_on", "worklightb_off", "worklightb_on", "beacon_off", "beacon_on", "walllamp_red" }.Where(n => !System.IO.File.Exists(res + "Props/blender_" + n + ".bytes")).ToList();
+    Check(miss.Count == 0 && own.Count == 0, $"Taken in Blender: every floor mark has its own on today's canvas and pivot, and the view's lamps have files (missing: {string.Join(", ", miss.Concat(own).Take(6))})");
+    var windows = skin.ToDictionary(f => f[0], f => f);                                 // the walls are drawn a run of tiles at a time: each r_rock_ picture is exactly its tiles' windows side by side
+    var runs = skin.Where(f => f[0].StartsWith("r_rock_")).ToList(); var covered = new HashSet<string>(); int wrong = 0, rockTiles = skin.Count(f => f[0].StartsWith("w_rock_"));
+    foreach (var r in runs) {
+      var p = r[0].Split('_'); int x0 = int.Parse(p[2]);
+      for (int k = 0; k < int.Parse(r[3]) / 32; k++) {
+        string name = $"w_rock_{x0 + k}_{p[3]}";
+        if (!covered.Add(name) || !windows.TryGetValue(name, out var t) || int.Parse(t[1]) != int.Parse(r[1]) + 32 * k || t[2] != r[2] || t[4] != r[4]) wrong++;
+      }
+    }
+    int pictures = rockTiles - covered.Count + runs.Count;
+    Check(wrong == 0 && runs.Count > 100 && pictures < rockTiles / 2, $"Taken in Blender: {rockTiles} rock tiles are drawn as {pictures} pictures ({wrong} wrong windows)");
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+    try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
+      UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + q.Substring(8).Replace("_meta", "").Replace("_n", "") + "_meta.txt") } : null;
+      reset.Invoke(null, null); Check(!WorldArt.LoadSkinStep(WorldArt.SkinZone), "Blender: nothing is read while the switch is off"); WorldArt.Blender = true; int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep(WorldArt.SkinZone)) stepsTaken++;
+      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("scrapyard"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
+    const string Z = WorldArt.SkinZone;
+    try {
+      foreach (bool on in new[] { true, false }) {
+        Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
+        WorldArt.Blender = on; var snap = Net.EncodeSnapshot(); Check(Net.DecodeSnapshot(snap).Blender == on, $"Taken in Blender: the snapshot says which version the host is in ({on})");
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; Net.OnSnapshot(snap);
+        Check(WorldArt.Blender == on && TerrainMap.ZoneId == Z, $"Taken in Blender: a friend sees the host's version ({on})");
+      }
+      // the curved rock: every open tile and every step between two open neighbours stays clear of it (a body probes 0.6 of its radius), so no route is pinched shut
+      Net.Reset(); link.Id = 0; WorldArt.Blender = true; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+      var hidden = new List<string>(); WorldArt.Begin(Z);
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
+        if (WorldArt.HoldsProp(x, y) && WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_rock_")) hidden.Add($"{x},{y}");
+      Check(hidden.Count == 0, $"Taken in Blender: no crate, barrel or stash is swapped for a rock picture ({string.Join(" ", hidden.Take(6))})");
+      int pinched = 0, curved = 0, steps = 0; float rad = Rt.Radius * 0.6f;
+      for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) {
+        if (!TerrainMap.CanEnterTile(x, y)) continue;
+        foreach (var (dx, dy) in new[] { (1, 0), (0, 1) }) {
+          if (!TerrainMap.CanEnterTile(x + dx, y + dy)) continue;
+          steps++; for (int k = 0; k <= 8; k++) { float cx = x + 0.5f + dx * k / 8f, cy = y + 0.5f + dy * k / 8f; if (WorldArt.RockAt(cx - rad, cy - rad) || WorldArt.RockAt(cx + rad, cy - rad) || WorldArt.RockAt(cx - rad, cy + rad) || WorldArt.RockAt(cx + rad, cy + rad)) { pinched++; break; } }
+        }
+        for (int k = 0; k < 16; k++) if (WorldArt.RockAt(x + (k % 4 + 0.5f) / 4f, y + (k / 4 + 0.5f) / 4f)) { curved++; break; }
+      }
+      Check(steps > 1000 && pinched == 0, $"Taken in Blender: the curved walls pinch no way through ({pinched} of {steps} steps between open tiles touch rock)");
+      Check(curved > 50, $"Taken in Blender: the rock curves onto open tiles and walking and bullets know it ({curved} tiles)");
+      var floods = WorldArt.PlacedLights(0, 0, TerrainMap.Width - 1, TerrainMap.Height - 1).Where(l => l.Dir != 0f).ToList();
+      bool match = floods.Count == Beacon.LampSpots.Count && floods.Select((l, i) => l.Dir == (MathF.Cos(Beacon.LampFacing(i)) >= 0f ? 1f : -1f)).All(v => v);
+      Check(match && floods.Any(l => l.Dir > 0) && floods.Any(l => l.Dir < 0) && Enumerable.Range(0, floods.Count).Select(Beacon.LampVariant).Distinct().Count() == 2, $"Taken in Blender: {floods.Count} floodlights, both designs, each throwing light the way it faces");
+      var east = floods.First(l => l.Dir > 0); var bake = WorldArt.BakeLight(east); Array.Clear(bake.Mask, 0, bake.Mask.Length);
+      (float ahead, float behind) Lit() { int r = 80, gx = (int)east.X - r, gy = (int)east.Y - r; var lr = new float[4 * r * r]; var lg = new float[4 * r * r]; var lb = new float[4 * r * r];
+        WorldArt.AddLight(bake, 0f, lr, lg, lb, gx, gy, 2 * r, 2 * r); int row = (r + 8) * 2 * r; return (lr[row + r + 50], lr[row + r - 50]); }
+      int was = Story.Step("taken"); var dark = Lit(); Story.SetStep("taken", 4); var lit = Lit(); Story.SetStep("taken", was);
+      Check(dark.ahead == 0f && lit.ahead > 0.1f && lit.behind == 0f, $"Taken in Blender: a floodlight is dark before the alarm, then lights ahead of it and not behind ({dark.ahead:0.00}, {lit.ahead:0.00}, {lit.behind:0.00})");
+      WorldArt.Blender = false; Check(!WorldArt.RockOn, "Taken in Blender: the original dungeon keeps its square walls");
+    } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
   static void TopGunChecks() {      // 2026-12-27: guns seen from above when aimed straight up or down (HeldWeaponView.ShowTop)
     Check(SuitPose.TopGuns, "New gun models: on by default");
     var guns = WeaponDatabase.Categories.Where(c => c.Key != "melee").SelectMany(c => c.Value.Keys).Where(k => k != "TrintaEDoze" && k != "MorgueTorch").ToList();
@@ -5938,7 +6046,7 @@ static class Program {
     var p = Arena(out int px, out int py); UnityEngine.Time.time = 5000f;
     { // 2026-12-28 (live RK-12 test): the model reads, poses and turns; off by default; a friend gets the switch
       var h0 = UnityEngine.Resources.Hook; float dt0 = UnityEngine.Time.deltaTime; UnityEngine.Time.deltaTime = 1f / 60f;
-      Check(!LiveGun.On, "Live RK-12: off by default");
+      Check(LiveGun.On, "Live RK-12: on by default");
       UnityEngine.Resources.Hook = (path, type) => type == typeof(UnityEngine.TextAsset) && path.StartsWith("Models/") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + path + ".bytes") } : h0?.Invoke(path, type);
       Check(LiveGun.Ready, "Live RK-12: the model loads");
       float Muzzle(UnityEngine.Mesh m, bool max) => max ? m.vertices.Max(v => v.x) : m.vertices.Min(v => v.x);
@@ -6008,6 +6116,13 @@ static class Program {
         var sh = new LiveGun.Shape(); float Tip(LiveGun.Top t) => LiveGun.Get("PSh18Pchela", false, 18, 0, default, default, default, 0, t, sh).vertices.Max(v => v.x);
         float flat = Tip(default); Check(Tip(new LiveGun.Top { Step = 8, Up = true, Muzzle = 1f, Width = 0f }) > flat * 1.2f, "Live guns seen from above: the front stretches to the picture's muzzle");
       }
+      {      // the fine gloves: smaller than the old ones, and the pump hand rests under the pump without creeping frame by frame
+        var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey("RangerP8")).Key, "RangerP8"); var held = new HeldWeaponView(new UnityEngine.GameObject("g").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
+        var hand = (UnityEngine.SpriteRenderer)typeof(HeldWeaponView).GetField("_support", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
+        float At(bool fine) { HeldWeaponView.FineGloves = fine; for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); } return hand.transform.localPosition.y; }
+        float old = At(false), low = At(true), again = At(true);
+        Check(Math.Abs(old - low - 2.5f / 32f) < 0.01f && Math.Abs(again - low) < 0.01f, $"Gloves: the pump hand sits lower with the fine ones, and stays there ({old:0.000} {low:0.000} {again:0.000})");
+      }
       foreach (var key in new[] { "TrintaEDoze", "MorgueTorch" })      // no from-above picture: aimed up or down the model keeps its side, as the flat one does (on edge it read as loose bits)
       {
         var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("s").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
@@ -6015,7 +6130,7 @@ static class Program {
           var v = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh.vertices; return v.Max(q => q.y) - v.Min(q => q.y); }
         float side = Wide(3f, 0f); Check(Wide(0f, 3f) > side * 0.9f && Wide(0f, -3f) > side * 0.9f, $"Live {key}: aimed up and down it stays on its side");
       }
-      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back");
+      LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back"); LiveGun.On = true;
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
     }
     { // 2026-12-28 (Yan: smooth the raise from the lowered gun to the aim): no part jumps on the way up
@@ -6116,7 +6231,7 @@ static class Program {
           var c = Melee.ChargeOf(u); var hv = new HeldWeaponView(new UnityEngine.GameObject("b").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = u, MeleeCharge = c }; Weapon wa = W("melee", a), wb = W("melee", b); c.Move = move; c.SwungAt = 900.02f;
           try { for (float t = 0f; t < 1.1f; t += 1f / 60f) { UnityEngine.Time.time += 1f / 60f; if (t > at && t - 1f / 60f <= at && move == 3) { c.SwingFrom = UnityEngine.Time.time; } hv.Show(t < at ? wa : wb, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 1f, 0f), true); } }
           catch (Exception e) { thrown++; if (first == "") first = $"{(live ? "3D " : "")}{(who == 1 ? "soldier" : who == 2 ? "friend" : "player")} {a} to {b}, swing {move} at {at}: {e.GetType().Name}"; } } }
-    } finally { LiveGun.On = false; UnityEngine.Resources.Hook = hook0; SuitPose.On = on0; Rt.On = false; Rt.Reset(); Melee.Reset(); WeaponArt.ResetCaches(); }
+    } finally { LiveGun.On = true; UnityEngine.Resources.Hook = hook0; SuitPose.On = on0; Rt.On = false; Rt.Reset(); Melee.Reset(); WeaponArt.ResetCaches(); }
     Check(pairs > 200 && thrown == 0, $"New moves: any melee weapon changed for any other mid-swing ({pairs} pairs, {thrown} errors {first})");
   }
   static void SuitChecks() {      // 2026-12-26: the players' new moves (SuitPose.cs)
@@ -6248,17 +6363,17 @@ static class Program {
       for (int m = 0; m < DuelPose.Moves(who); m++) { float t0 = now + 0.1f, hit = t0 + (m % 2 == 0 ? 0.9f : 0.35f); bool swung = false; c.Move = pc.Move = m; pc.SwungAt = now;
         for (float e = now + 2f; now < e; now += dt) { if (now >= t0 && !swung) c.SwingFrom = t0; if (now >= hit - 0.1f && !swung) { swung = true; c.SwingFrom = -1f; c.SwungAt = hit - HeldPoseMath.WindUp - HeldPoseMath.ChopTime; } if (live) { pl.Update(pc, deg, float.NaN, now, dt); if (pl.Striking(now, 0f)) pl.At(now); }
           d.Update(c, deg, now < hit ? hit - now : float.NaN, now, dt); var p = d.Now; var g = d.Striking(now, 0.01f) ? d.At(now - 0.01f) : p; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, g.D.x, g.D.y, d.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(v); s = s * 31 + d.BodyKey(); } } }
-    LiveGun.On = false; return s;
+    LiveGun.On = true; return s;
   }
   /// <summary>Every pose a boss strikes in every move, host and friend, as one number: the same on two builds = nothing of his changed (command `bossposes`).</summary>
   static long BossPoses(Boss.Def def, bool live) {
     GameServices.Grid ??= new TacticalGridSystem(); GameServices.Combat ??= new CombatResolver(); GameServices.AnomalyTrigger ??= new AnomalyTriggerService(); NewMovesRun = true; LiveGun.On = live; long s = 17;
     foreach (var m in def.Moves) foreach (float deg in new[] { 0f, 200f, 270f, 90f }) { UnityEngine.Random.InitState(11); DuelRun(def, m.Name, deg, (f, t, a, b, dt) => { foreach (var q in new[] { a, b }) { var p = q.Now; foreach (float v in new[] { p.H.x, p.H.y, p.H.z, p.D.x, p.D.y, p.D.z, p.F.x, p.F.y, p.F.z, q.SpinDeg }) s = s * 31 + BitConverter.SingleToInt32Bits(MathF.Round(v, 3) + 0f); s = s * 31 + q.BodyKey(); } }, 0.2f); }
-    LiveGun.On = false; return s;
+    LiveGun.On = true; return s;
   }
   /// <summary>2026-12-28: the live weapons' own swings (SwingPose.cs): the blow at the same moment, the edge leading, the head never through the floor, a friend sees them, and no boss touched.</summary>
   static void SwingChecks() {
-    Check(!LiveGun.On, "3D swings: off with the live weapons, which are off by default"); bool on0 = SuitPose.On; var hook0 = UnityEngine.Resources.Hook;
+    Check(LiveGun.On, "3D swings: on with the live weapons, which are on by default"); bool on0 = SuitPose.On; var hook0 = UnityEngine.Resources.Hook;
     try {
       UnityEngine.Resources.Hook = (q, t) => t == typeof(UnityEngine.TextAsset) && q.StartsWith("Models/") && System.IO.File.Exists("../../Assets/Resources/" + q + ".bytes") ? new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes("../../Assets/Resources/" + q + ".bytes") } : hook0?.Invoke(q, t);
       foreach (string key in LiveGun.Blades.Where(k => WeaponDatabase.Categories["melee"].ContainsKey(k) && HeldPoseMath.StyleOf(k) != HeldPoseMath.Style.Verger)) {
@@ -6307,7 +6422,7 @@ static class Program {
       }
       // no boss is touched, by the switch or by what a player did just before
       foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) { long off = PosesOf(def, false), on = PosesOf(def, true); Check(off == on, $"3D swings: {def.Name}'s poses and timing are the same with a player's 3D swing drawn between his frames"); }      // (whole fights, against another build: the command bossposes)
-    } finally { LiveGun.On = false; SuitPose.On = on0; UnityEngine.Resources.Hook = hook0; WeaponArt.ResetCaches(); Net.Reset(); }
+    } finally { LiveGun.On = true; SuitPose.On = on0; UnityEngine.Resources.Hook = hook0; WeaponArt.ResetCaches(); Net.Reset(); }
   }
   static void DuelPoseChecks() {
     foreach (bool nw in new[] { true, false }) foreach (var def in new[] { Boss.King, Boss.Verger, Boss.Visor }) {      // 2026-12-26: the Testing Ground's "test with new moves" next to today's boss, the same one for a joined friend
@@ -9447,7 +9562,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

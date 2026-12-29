@@ -1,0 +1,1207 @@
+{
+ "0": {
+  "crate": [
+   "keep",
+   "the preview's crate to today's size; side by side it matches: lid boards, gapped front, corner posts"
+  ],
+  "rustbarrel": [
+   "keep",
+   "ribs, lid and bung as the preview; paint from today's sixteen, two open ones"
+  ],
+  "jersey": [
+   "keep",
+   "stepped block; the broken ones (4, 8, 12) are now really broken, bars bent out of the break"
+  ],
+  "jersey_v": [
+   "keep",
+   "same block seen from its end, both slopes show"
+  ],
+  "jersey_c": [
+   "keep",
+   "the two joined; checked laid out as a corner"
+  ],
+  "sandbags": [
+   "keep",
+   "redone: rounded bags in courses, half a bag over"
+  ],
+  "sandbags_v": [
+   "keep",
+   "redone the same way"
+  ],
+  "sandbags_c": [
+   "keep",
+   "redone; joins"
+  ],
+  "tires": [
+   "keep",
+   "redone: every tyre its own, each heap really fell; steel wheels with rim, dish and hub in some, rust on part of them"
+  ],
+  "lockers": [
+   "keep",
+   "shut doors, slots, handles standing off; the paper and open door are gone"
+  ],
+  "lockers_fn": [
+   "keep",
+   "a real back: ribs, louvres, inventory plate, damp rust"
+  ],
+  "lockers_fe": [
+   "keep",
+   "really turned (52 degrees), not squashed: the doors, slots and handles read"
+  ],
+  "lockers_fw": [
+   "keep",
+   "as the other side"
+  ],
+  "_note": "two sheets: with and without the 3 px blots"
+ },
+ "1": {
+  "debris": [
+   "keep",
+   "redone: pieces fell and packed, nothing runs through anything; same materials as today, variant by variant"
+  ],
+  "rubble": [
+   "keep",
+   "redone the same way, broken blocks with flat faces"
+  ],
+  "scrap": [
+   "keep",
+   "redone: car doors, a washing machine, engine blocks, whole wheels, a cage of offcuts"
+  ],
+  "trash": [
+   "keep",
+   "redone: tied bags with pleats, cartons, cans"
+  ],
+  "logs": [
+   "keep",
+   "logs lie on each other, not in each other"
+  ],
+  "logs_v": [
+   "keep",
+   "end grain toward you"
+  ],
+  "logs_c": [
+   "keep",
+   "joins both ways"
+  ],
+  "haybale": [
+   "keep",
+   "redone: squared bales, straw lying along them, two twines"
+  ]
+ },
+ "2": {
+  "fence": [
+   "keep",
+   "real woven wire you see through, pipe posts in concrete feet"
+  ],
+  "fence_end": [
+   "keep",
+   "as the fence"
+  ],
+  "fence_torn": [
+   "keep",
+   "a curled hole at the ground, big enough to read as a way through"
+  ],
+  "fence_v": [
+   "keep",
+   "edge on: a post, the rail, the wire"
+  ],
+  "block": [
+   "keep",
+   "two courses; a broken corner is now a gap with rubble and bars, not a dark box"
+  ],
+  "block_v": [
+   "keep",
+   "same blocks end on"
+  ],
+  "block_c": [
+   "keep",
+   "joins"
+  ],
+  "barrierpole": [
+   "keep",
+   "a boom on its box with a prop at the far end"
+  ],
+  "pole": [
+   "keep",
+   "steel mast, collars, insulators, meter box"
+  ],
+  "pipe": [
+   "keep",
+   "redone: two pipes, collars bolted at the joints, a seam of dark between them; joins"
+  ],
+  "pipepost": [
+   "keep",
+   "the same on its bracket"
+  ]
+ },
+ "3": {
+  "wreck": [
+   "keep",
+   "redone: real wheels, rust in patches instead of stripes, doors on hinges, the torn vans are hollow with their insides showing"
+  ],
+  "bus": [
+   "keep",
+   "wheels and rust redone"
+  ],
+  "van": [
+   "keep",
+   "the instrument van"
+  ],
+  "apc": [
+   "keep",
+   "wheels and rust redone"
+  ],
+  "tractor": [
+   "keep",
+   "redone: narrow bonnet and grille, lamps, wheel and seat, lugged back tyres, small front ones on their axle"
+  ],
+  "sunktruck": [
+   "keep",
+   "cab, hoops, covered load"
+  ],
+  "_note": "the water under the sunk truck is part of the picture, as today"
+ },
+ "4": {
+  "stash_footlocker": [
+   "keep",
+   "as approved"
+  ],
+  "stash_footlocker_open": [
+   "keep",
+   "as approved"
+  ],
+  "footlocker": [
+   "keep",
+   "as approved"
+  ],
+  "stash_chest": [
+   "keep",
+   "planked trunk, barrelled lid, iron straps"
+  ],
+  "stash_chest_open": [
+   "keep",
+   "lid, back wall, things lying in it; no strap across the opening"
+  ],
+  "stash_duffel": [
+   "keep",
+   "canvas roll with webbing straps"
+  ],
+  "stash_duffel_open": [
+   "keep",
+   "unzipped along its zip"
+  ],
+  "stash_toolbox": [
+   "keep",
+   "shut and strapped"
+  ],
+  "stash_toolbox_open": [
+   "keep",
+   "trays swing out either side"
+  ],
+  "stash_cache": [
+   "keep",
+   "tied tarpaulin over crates"
+  ],
+  "stash_cache_open": [
+   "keep",
+   "the sheet thrown back"
+  ],
+  "stash_safe": [
+   "keep",
+   "thick door, a pale dial, a lever"
+  ],
+  "stash_safe_open": [
+   "keep",
+   "door swung, a shelf of papers and coins"
+  ],
+  "stash_pda": [
+   "keep",
+   "lit screen"
+  ],
+  "stash_pda_open": [
+   "keep",
+   "dead, cracked screen"
+  ]
+ },
+ "5": {
+  "armchair": [
+   "keep",
+   "as approved"
+  ],
+  "sofa": [
+   "keep",
+   "as approved"
+  ],
+  "sofa_e": [
+   "keep",
+   "really turned: back, seat and arm read as a sofa from its end"
+  ],
+  "sofa_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bench": [
+   "keep",
+   "as approved"
+  ],
+  "bench_e": [
+   "keep",
+   "end on, two planks"
+  ],
+  "bench_w": [
+   "keep",
+   "as the other side"
+  ],
+  "stool": [
+   "keep",
+   "as approved"
+  ],
+  "diningset": [
+   "keep",
+   "three chairs; the one that hid behind its own back is gone"
+  ],
+  "cardtable": [
+   "keep",
+   "stands on legs now"
+  ],
+  "stafftable": [
+   "keep",
+   "white top, paper, two mugs, two chairs"
+  ]
+ },
+ "6": {
+  "bed": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_e": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_w": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_s": [
+   "keep",
+   "as approved"
+  ],
+  "cot": [
+   "keep",
+   "as approved"
+  ],
+  "cot_e": [
+   "keep",
+   "as approved"
+  ],
+  "cot_w": [
+   "keep",
+   "as approved"
+  ],
+  "bunkbed": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_n": [
+   "keep",
+   "head toward you, bars in front of the pillow"
+  ],
+  "bunkbed_e": [
+   "keep",
+   "redone from its end, nothing through the posts"
+  ],
+  "bunkbed_w": [
+   "keep",
+   "redone"
+  ],
+  "hospbed_e": [
+   "keep",
+   "back rest wound up, castors"
+  ],
+  "hospbed_w": [
+   "keep",
+   "as the other side"
+  ],
+  "hospbed_s": [
+   "keep",
+   "chart at the foot"
+  ],
+  "hospbed_n": [
+   "keep",
+   "wound flat, so the pillow shows over the bars"
+  ],
+  "stretcher_e": [
+   "keep",
+   "pad, two straps, folding legs"
+  ],
+  "stretcher_w": [
+   "keep",
+   "as the other end"
+  ],
+  "stretcher_n": [
+   "keep",
+   "side on"
+  ],
+  "stretcher_s": [
+   "keep",
+   "side on"
+  ],
+  "_skip": [
+   "bedframe"
+  ],
+  "_note": "`bedframe` skipped: nothing in the code or the maps places it"
+ },
+ "7": {
+  "cabinet": [
+   "keep",
+   "drawers stand off the case, handles and labels raised; the paper and the knob are gone"
+  ],
+  "cabinet_fn": [
+   "keep",
+   "ribbed back with a plate"
+  ],
+  "cabinet_fe": [
+   "keep",
+   "really turned, case and drawer fronts both in sight"
+  ],
+  "cabinet_fw": [
+   "keep",
+   "as the other side"
+  ],
+  "wardrobe": [
+   "keep",
+   "wood now: panelled doors, moulded top, drawer"
+  ],
+  "wardrobe2_s": [
+   "keep",
+   "the same, taller"
+  ],
+  "wardrobe2_n": [
+   "keep",
+   "framed boards, battens, a tag"
+  ],
+  "wardrobe2_e": [
+   "keep",
+   "turned, doors in sight"
+  ],
+  "wardrobe2_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bookshelf": [
+   "keep",
+   "a real bookcase; the clinic keeps its own rack"
+  ],
+  "goodsshelf": [
+   "keep",
+   "as approved"
+  ],
+  "goodsshelf_e": [
+   "keep",
+   "turned, the goods show"
+  ],
+  "goodsshelf_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bottleshelf": [
+   "keep",
+   "as approved"
+  ],
+  "bottleshelf_e": [
+   "keep",
+   "turned"
+  ],
+  "bottleshelf_w": [
+   "keep",
+   "as the other side"
+  ],
+  "boxstack": [
+   "keep",
+   "taped cartons and sacks on a pallet"
+  ],
+  "nightstand": [
+   "keep",
+   "drawer, door, a lamp you can see"
+  ],
+  "_note": "turned pieces are drawn a little wider than today's: check they clear their neighbours in the game"
+ },
+ "8": {
+  "stove": [
+   "keep",
+   "round belly, glowing door, kettle"
+  ],
+  "kstove_s": [
+   "keep",
+   "rings, oven rail, fire door"
+  ],
+  "kstove_n": [
+   "keep",
+   "riveted back with its flue"
+  ],
+  "kstove_e": [
+   "keep",
+   "turned"
+  ],
+  "kstove_w": [
+   "keep",
+   "turned"
+  ],
+  "kitchencounter": [
+   "keep",
+   "doors to the floor, pale top, tiles: a kitchen, not a desk"
+  ],
+  "kcounter_s": [
+   "keep",
+   "the same"
+  ],
+  "kcounter_n": [
+   "keep",
+   "worktop in view, framed boards under it"
+  ],
+  "kcounter_e": [
+   "keep",
+   "turned"
+  ],
+  "kcounter_w": [
+   "keep",
+   "turned"
+  ],
+  "kitchensink": [
+   "keep",
+   "the cupboard sink; the clinic keeps its washstand"
+  ],
+  "ksink_s": [
+   "keep",
+   "as approved"
+  ],
+  "ksink_n": [
+   "keep",
+   "its plumbing: copper feeds, the waste with its bend"
+  ],
+  "ksink_e": [
+   "keep",
+   "turned"
+  ],
+  "ksink_w": [
+   "keep",
+   "turned"
+  ],
+  "fridge": [
+   "keep",
+   "cream enamel, two doors, rust at the foot; no longer locker blue"
+  ],
+  "kfridge_s": [
+   "keep",
+   "the same"
+  ],
+  "kfridge_n": [
+   "keep",
+   "grille at the back"
+  ],
+  "kfridge_e": [
+   "keep",
+   "turned"
+  ],
+  "kfridge_w": [
+   "keep",
+   "turned"
+  ],
+  "toilet": [
+   "keep",
+   "pan, seat and tank in one piece"
+  ],
+  "wc_s": [
+   "keep",
+   "the same"
+  ],
+  "wc_n": [
+   "keep",
+   "tank, foot, soil pipe, feed"
+  ],
+  "wc_e": [
+   "keep",
+   "side on: tank, seat, foot"
+  ],
+  "wc_w": [
+   "keep",
+   "as the other side"
+  ],
+  "washbasin": [
+   "keep",
+   "basin on its foot, mirror over it"
+  ],
+  "basin_s": [
+   "keep",
+   "deep bowl, foot, taps"
+  ],
+  "basin_n": [
+   "keep",
+   "from behind"
+  ],
+  "basin_e": [
+   "keep",
+   "side on"
+  ],
+  "basin_w": [
+   "keep",
+   "side on"
+  ],
+  "bathtub": [
+   "keep",
+   "long, straight-sided, claw feet"
+  ],
+  "bathtub2_s": [
+   "keep",
+   "the same"
+  ],
+  "bathtub2_n": [
+   "keep",
+   "from behind"
+  ],
+  "bathtub2_e": [
+   "keep",
+   "end on, reads as a bath"
+  ],
+  "bathtub2_w": [
+   "keep",
+   "end on"
+  ]
+ },
+ "9": {
+  "desk": [
+   "keep",
+   "as approved"
+  ],
+  "desk_s": [
+   "keep",
+   "as approved"
+  ],
+  "desk_n": [
+   "keep",
+   "a panelled back between two legs"
+  ],
+  "desk_fn": [
+   "keep",
+   "the same"
+  ],
+  "desk_e": [
+   "keep",
+   "turned: top, end and drawers read"
+  ],
+  "desk_w": [
+   "keep",
+   "turned"
+  ],
+  "desk_fe": [
+   "keep",
+   "turned"
+  ],
+  "desk_fw": [
+   "keep",
+   "turned"
+  ],
+  "desk_fe_1": [
+   "keep",
+   "steel desk redone in clean shapes"
+  ],
+  "desk_fw_1": [
+   "keep",
+   "steel desk redone in clean shapes"
+  ],
+  "officedesk": [
+   "keep",
+   "as approved"
+  ],
+  "workbench": [
+   "keep",
+   "as approved"
+  ],
+  "weaponrack": [
+   "keep",
+   "as approved"
+  ],
+  "maptable": [
+   "keep",
+   "as approved"
+  ],
+  "radiotable": [
+   "keep",
+   "as approved"
+  ],
+  "noticeboard": [
+   "keep",
+   "as approved"
+  ],
+  "floorlamp": [
+   "keep",
+   "as approved"
+  ],
+  "plant": [
+   "keep",
+   "as approved"
+  ]
+ },
+ "10": {
+  "shopcounter": [
+   "keep",
+   "glazed front with goods, a till, a scale"
+  ],
+  "barcounter": [
+   "keep",
+   "as approved"
+  ],
+  "barcounter_n": [
+   "keep",
+   "the barman's side: shelves of bottles"
+  ],
+  "barcounter_e": [
+   "keep",
+   "end on"
+  ],
+  "barcounter_w": [
+   "keep",
+   "end on"
+  ],
+  "displaycounter": [
+   "keep",
+   "the bars of glare are gone"
+  ],
+  "checkout": [
+   "keep",
+   "belt, till, tray"
+  ],
+  "stall_blue": [
+   "keep",
+   "roof lifted off the goods"
+  ],
+  "stall_green": [
+   "keep",
+   "roof lifted off the goods"
+  ],
+  "stall_ochre": [
+   "keep",
+   "roof lifted off the goods"
+  ],
+  "stall_red": [
+   "keep",
+   "roof lifted off the goods"
+  ],
+  "clothesrack": [
+   "keep",
+   "a coat facing you, others side on, each on a hanger"
+  ],
+  "_skip": [
+   "hangbag"
+  ],
+  "_note": "`hangbag` skipped: nothing in the code or the maps places it"
+ },
+ "11": {
+  "kegs": [
+   "keep",
+   "staves and hoops, one on top"
+  ],
+  "jars": [
+   "keep",
+   "glass, liquid, lids, something in each"
+  ],
+  "jukebox": [
+   "keep",
+   "arched case, lit tube, grille"
+  ],
+  "jukebox_e": [
+   "keep",
+   "turned"
+  ],
+  "jukebox_w": [
+   "keep",
+   "turned"
+  ],
+  "pooltable": [
+   "keep",
+   "cloth, pockets, balls, a cue"
+  ],
+  "cooler": [
+   "keep",
+   "half-looted bottles behind two doors"
+  ],
+  "icechest": [
+   "keep",
+   "two lids, a crate and a sack"
+  ],
+  "snackrack": [
+   "keep",
+   "plain packets, no brands"
+  ]
+ },
+ "12": {
+  "machine": [
+   "keep",
+   "ten kinds of machine tool, each recognisable, rust eating through the paint"
+  ],
+  "machine1": [
+   "keep",
+   "redone: seven machines built for one tile, few big parts with air between"
+  ],
+  "machine_fn": [
+   "keep",
+   "the lathe from behind"
+  ],
+  "engine": [
+   "keep",
+   "redone as a straight-four you can recognise: cover, exhaust, fan"
+  ],
+  "pipes": [
+   "keep",
+   "open ends toward you"
+  ],
+  "valve": [
+   "keep",
+   "red wheel, gauge"
+  ],
+  "floorpipe": [
+   "keep",
+   "joins from tile to tile"
+  ],
+  "cables": [
+   "keep",
+   "redone: loops you can follow, copper at the cut ends"
+  ],
+  "tank": [
+   "keep",
+   "rings, ladder, rail, vent; rust in patches"
+  ],
+  "silo": [
+   "keep",
+   "ribbed sheet, hoops, ladder, hatch"
+  ],
+  "_note": "the silo may be a building (see QUESTIONS)"
+ },
+ "13": {
+  "campfire": [
+   "keep",
+   "ring of stones, sticks, embers, flame"
+  ],
+  "antenna": [
+   "keep",
+   "lattice mast, dish, red lamp"
+  ],
+  "fountain": [
+   "keep",
+   "cut stone, five states: water, dry and broken, pipe and tyre, leaves, overgrown"
+  ],
+  "trough": [
+   "keep",
+   "planks, water, iron straps"
+  ],
+  "dryingrack": [
+   "keep",
+   "split fish you can see"
+  ],
+  "netrack": [
+   "keep",
+   "a real net with floats"
+  ],
+  "crabpots": [
+   "keep",
+   "redone: three different pots stacked, buoys, a coil"
+  ],
+  "_note": "the campfire is one frame, as today"
+ },
+ "14": {
+  "fishcrates": [
+   "keep",
+   "whole fish"
+  ],
+  "cleantable": [
+   "keep",
+   "two whole fish, a knife"
+  ],
+  "jerrycan": [
+   "keep",
+   "pressed X, three handles"
+  ],
+  "barrel": [
+   "keep",
+   "red, ochre band, warning mark: still says 'explodes'"
+  ],
+  "doghouse": [
+   "keep",
+   "plank walls, pitched roof, bowl"
+  ],
+  "rowboat": [
+   "keep",
+   "clinker planks, thwarts, oars"
+  ],
+  "fuelpump": [
+   "keep",
+   "lamp, dial, hose"
+  ],
+  "dumpster": [
+   "keep",
+   "open and shut, rust"
+  ]
+ },
+ "15": {
+  "flatcar": [
+   "keep",
+   "loads really tipped in"
+  ],
+  "container": [
+   "keep",
+   "ribbed sides, corner posts, rust"
+  ],
+  "truckstopsign": [
+   "keep",
+   "DINER and a cup"
+  ],
+  "stationsign": [
+   "keep",
+   "drop sign and price board, no brand"
+  ],
+  "storesign": [
+   "keep",
+   "hanging board, STORE added"
+  ],
+  "storepost": [
+   "keep",
+   "same words as today"
+  ],
+  "busstop": [
+   "keep",
+   "stands on a slab"
+  ],
+  "canopy": [
+   "keep",
+   "calm roof: seams, outlets, two vents"
+  ],
+  "_note": "`container` and `storesign` have no placement today but the code knows them"
+ },
+ "16": {
+  "labbench": [
+   "keep",
+   "vials, microscope, paper"
+  ],
+  "labtable": [
+   "keep",
+   "instruments; one with blood"
+  ],
+  "labswitch": [
+   "keep",
+   "dial, lamps, red lever"
+  ],
+  "microscope": [
+   "keep",
+   "on its table"
+  ],
+  "centrifuge": [
+   "keep",
+   "lid up on a ring of tubes"
+  ],
+  "terminal": [
+   "keep",
+   "green text, keys, a unit beside it"
+  ],
+  "console": [
+   "keep",
+   "two scopes over keys"
+  ],
+  "console_fn": [
+   "keep",
+   "vents and cables behind"
+  ],
+  "fridge_lab": [
+   "keep",
+   "racks of lit vials"
+  ],
+  "vatsmall": [
+   "keep",
+   "redone: rods, cap, broken glass you see through"
+  ]
+ },
+ "17": {
+  "gurney": [
+   "keep",
+   "askew, stained sheet"
+  ],
+  "ivstand": [
+   "keep",
+   "bag and drip"
+  ],
+  "wheelchair": [
+   "keep",
+   "redone: big wheels, seat, foot plates"
+  ],
+  "bodybag": [
+   "keep",
+   "a zip along it"
+  ],
+  "medcabinet": [
+   "keep",
+   "white steel, bottles, a red cross"
+  ],
+  "standmirror": [
+   "keep",
+   "cracked glass"
+  ],
+  "fittingbooth": [
+   "keep",
+   "curtain on a brass rail"
+  ],
+  "_note": "`fittingbooth` has no placement today but the code knows it"
+ },
+ "18": {
+  "pew_l": [
+   "keep",
+   "joins"
+  ],
+  "pew_m": [
+   "keep",
+   "joins"
+  ],
+  "pew_r": [
+   "keep",
+   "joins"
+  ],
+  "altar": [
+   "keep",
+   "cloth, cross, candles"
+  ],
+  "candelabra": [
+   "keep",
+   "five arms"
+  ],
+  "font": [
+   "keep",
+   "eight-sided foot, water"
+  ],
+  "confessional": [
+   "keep",
+   "lattice, half-drawn curtain"
+  ],
+  "tomb": [
+   "keep",
+   "a raised cross"
+  ],
+  "column": [
+   "keep",
+   "fluted shaft, base and capital"
+  ],
+  "pillar": [
+   "keep",
+   "redone: round and square, stumps and leaning ones as today; not Taken's builder"
+  ]
+ },
+ "19": {
+  "irongate": [
+   "keep",
+   "bars, brass lock"
+  ],
+  "irongate_on": [
+   "keep",
+   "four bars you see through, swung back"
+  ],
+  "portcullis_a": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_b": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_c": [
+   "keep",
+   "in its frame, a plate in its lever's colour"
+  ],
+  "portcullis_a_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "portcullis_b_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "portcullis_c_on": [
+   "keep",
+   "raised, only the spikes show"
+  ],
+  "lever_a": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_b": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_c": [
+   "keep",
+   "thrown left"
+  ],
+  "lever_a_on": [
+   "keep",
+   "thrown right"
+  ],
+  "lever_b_on": [
+   "keep",
+   "thrown right"
+  ],
+  "lever_c_on": [
+   "keep",
+   "thrown right"
+  ],
+  "sealslab": [
+   "keep",
+   "locking ring in a stone frame"
+  ],
+  "sealslab_on": [
+   "keep",
+   "slid aside, green lamp"
+  ],
+  "hatch": [
+   "keep",
+   "five ways down: leaves, manhole, planks, grate, wheel"
+  ],
+  "culvert": [
+   "keep",
+   "five mouths, as today"
+  ],
+  "liftdoors": [
+   "keep",
+   "shut, call button"
+  ],
+  "liftshaft": [
+   "keep",
+   "forced doors, cables in the dark"
+  ],
+  "_note": "open and shut states keep the same foot and size"
+ },
+ "20": {
+  "odesk": [
+   "keep",
+   "mahogany, two stacks of drawers"
+  ],
+  "odesk_fn": [
+   "keep",
+   "panelled back"
+  ],
+  "ochair": [
+   "keep",
+   "turned, back and arms and star foot read"
+  ],
+  "ochair_fn": [
+   "keep",
+   "turned away"
+  ],
+  "ofile": [
+   "keep",
+   "four drawers"
+  ],
+  "ofile_fn": [
+   "keep",
+   "ribbed back"
+  ],
+  "opc": [
+   "keep",
+   "screen, keys, paper, mug"
+  ],
+  "opc_fn": [
+   "keep",
+   "vents and a cable"
+  ],
+  "oshelf": [
+   "keep",
+   "five rows of books"
+  ],
+  "oshelf_fn": [
+   "keep",
+   "framed back with a tag"
+  ],
+  "osofa": [
+   "keep",
+   "the approved leather sofa; taller than today's low one"
+  ],
+  "osofa_fn": [
+   "keep",
+   "from behind"
+  ],
+  "ocooler": [
+   "keep",
+   "bottle, two taps"
+  ],
+  "ocooler_fn": [
+   "keep",
+   "from behind"
+  ],
+  "oplant": [
+   "keep",
+   "clay pot, long leaves"
+  ],
+  "oplant_fn": [
+   "keep",
+   "the other way round"
+  ],
+  "_note": "`_fn` pictures are real backs here; today's `_fn` drawings mostly show the front again"
+ },
+ "21": {
+  "watchtower": [
+   "keep",
+   "redone: taller, hut in full view, steps up the front, plank parapet, low wide roof"
+  ],
+  "tower_conc": [
+   "keep",
+   "legs, stair, slit"
+  ],
+  "tower_conc_open": [
+   "keep",
+   "shutters down, the gun showing; no model of anything"
+  ],
+  "tower_ruin": [
+   "keep",
+   "the rubble really fell"
+  ],
+  "outhouse": [
+   "keep",
+   "a moon in the door"
+  ],
+  "forge": [
+   "keep",
+   "fire, hood, anvil, tools, tub"
+  ],
+  "scrapthrone": [
+   "keep",
+   "tyre, wheel, headlamps, red seat"
+  ],
+  "carlift": [
+   "keep",
+   "a wreck up on two posts"
+  ],
+  "lamp": [
+   "keep",
+   "three lamps, dead as today"
+  ],
+  "stairs": [
+   "keep",
+   "steps between two walls"
+  ],
+  "escalator": [
+   "keep",
+   "the same"
+  ],
+  "escalatorlong": [
+   "keep",
+   "treads, skirts, handrails, comb plates"
+  ],
+  "escalatorseg": [
+   "keep",
+   "the same"
+  ],
+  "_note": "towers, outhouse and silo may be buildings (see QUESTIONS); escalators and stairs run away from you"
+ },
+ "22": {
+  "bonfire": [
+   "keep",
+   "redone once: the flames now burn in full colour, dark red to white; stones and logs hold still while the fire moves"
+  ],
+  "_note": "the floodlight and the alarm lamps were left alone (see QUESTIONS)"
+ }
+}

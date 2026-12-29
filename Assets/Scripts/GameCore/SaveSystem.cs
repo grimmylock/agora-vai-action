@@ -252,6 +252,7 @@ namespace GameCore
 
         public static bool Load(string characterId)
         {
+            WorldArt.Blender = false;
             if (Net.Client) { GameLog.Write("The host runs this game - leave it from the pause menu first."); return false; }
             Survival.Stop();                                                       // loading a character ends a survival run
             TestingGround.Session = false;

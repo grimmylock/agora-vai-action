@@ -25,7 +25,7 @@ namespace GameCore
 
         /// <summary>Where one of the gun's moving pieces is, from its seat: drawing pixels along and up, and a turn in 5 degree steps.</summary>
         public struct Move { public short X, Y; public sbyte Turn; public bool Gone; }
-        public static bool On;
+        public static bool On = true;      // on by default (Yan, 2026-12-28); Testing Ground switch
 
         sealed class Part { public int Group; public Vector3[] V; public Vector2[] U; }
         sealed class Model { public float Barrel, Front; public Part[] Parts; public float[] Piv; public UnityEngine.Material Lit, Flat; public float PerTile; }
@@ -49,7 +49,7 @@ namespace GameCore
         static float[] _keys = new float[4096]; static int[] _order = new int[4096];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _piv = null; Models.Clear(); }
+        static void Reset() { On = true; _piv = null; Models.Clear(); }
 
         public static bool Ready => For(Key) != null;
         public static bool Loaded(string key) => Has(key) && For(key) != null;
