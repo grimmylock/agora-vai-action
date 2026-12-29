@@ -31,9 +31,9 @@ Start with `CONTACT.png`. `<name>.png` has the five views, the black silhouettes
 
 ## Checked by script (`ArtSource/mutants3d/check.py`)
 
-- 6 to 11 colours each, all from today's sprite; no half-clear pixels; lone pixels under 1% (up to 3% on the four weavers, mostly their floating motes).
+- 6 to 11 colours each, all from today's sprite plus black; no half-clear pixels; lone pixels under 1% (up to 3% on the four weavers, mostly their floating motes).
 - Feet on one ground line in the stills. In the walk a planted foot misses its mark by up to 3.4 px on the Dread Prowler, 1.9 on the Ferryman, 1.7 on the Veil Prowler and 1.5 on the Blind Maw; under 1 px on the rest.
-- Flicker: 10-34% of the skin changes colour from one frame to the next, 2-18% clearly (the Gaunt: 23-30% and 7-10%). Worst: Blind Maw at three-quarter (18% clearly), Orderly swarmer (up to 16%), Ferryman (up to 13%).
+- Flicker: up to 34% of the skin changes colour from one frame to the next, up to 18% clearly (the Gaunt: 23-30% and 7-10%). Worst: Blind Maw at three-quarter (18% clearly), Orderly swarmer (up to 16%), Ferryman (up to 13%).
 - The check found two faults, both fixed for all: the eye colour spread over the rat's whole head every second frame, and the skin on a leg spun when the leg passed the vertical.
 
 ## Questions for Yan
