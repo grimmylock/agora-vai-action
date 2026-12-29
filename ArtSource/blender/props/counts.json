@@ -131,5 +131,12 @@
   "keep": 24,
   "fix": 1,
   "redo": 0
+ },
+ "19": {
+  "title": "Gates and mechanisms",
+  "pictures": 32,
+  "keep": 30,
+  "fix": 2,
+  "redo": 0
  }
 }

@@ -240,14 +240,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | irongate | 23 / 6 | 4 | irongate, irongate_on |  |
-| [ ] | portcullis | 57 / 10 | 6 | portcullis_a, portcullis_a_on, portcullis_b, portcullis_b_on, portcullis_c, portcullis_c_on |  |
-| [ ] | lever | 14 / 10 | 6 | lever_a, lever_a_on, lever_b, lever_b_on, lever_c, lever_c_on |  |
-| [ ] | sealslab | 5 / 2 | 4 | sealslab, sealslab_on |  |
-| [ ] | hatch | 39 / 19 | 5 | hatch |  |
-| [ ] | culvert | 14 / 7 | 5 | culvert |  |
-| [ ] | liftdoors | 7 / 6 | 1 | liftdoors |  |
-| [ ] | liftshaft | 7 / 4 | 1 | liftshaft |  |
+| [x] | irongate | 23 / 6 | 4 | irongate, irongate_on |  |
+| [x] | portcullis | 57 / 10 | 6 | portcullis_a, portcullis_a_on, portcullis_b, portcullis_b_on, portcullis_c, portcullis_c_on |  |
+| [x] | lever | 14 / 10 | 6 | lever_a, lever_a_on, lever_b, lever_b_on, lever_c, lever_c_on |  |
+| [x] | sealslab | 5 / 2 | 4 | sealslab, sealslab_on |  |
+| [x] | hatch | 39 / 19 | 5 | hatch |  |
+| [x] | culvert | 14 / 7 | 5 | culvert |  |
+| [x] | liftdoors | 7 / 6 | 1 | liftdoors |  |
+| [x] | liftshaft | 7 / 4 | 1 | liftshaft |  |
 
 ## Batch 20. Offices
 
