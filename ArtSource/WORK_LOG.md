@@ -9915,3 +9915,13 @@ Yan: "remake all our props with blender, i mean all of them in the style of that
 - **Skipped:** `bedframe` and `hangbag` (nothing places them). Left alone: the floodlight, alarm and wall lamps, and everything the list says to ask about. Questions in `ArtSource/blender/props/QUESTIONS.md`.
 - **Size:** 1.8 million pixels with their shadows at 2 px a map px: one 2048 x 2048 sheet of colour and one of normals should hold them (not packed yet).
 - **Not done:** nothing is in the game (no atlas, no C#), the harness was not run (no game code changed), nothing seen in Unity or on a rendered map. Points 3 and 5 of the furniture review that need game code (clinic pieces by place, the house) wait too.
+
+### Props in Blender, second pass, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "theres some clipping in some of them, others i found you just copied the sprite without considering if it made sense, like the tires ... other things still look weird too". Every prop looked at again enlarged; what was wrong and what changed:
+
+- **Heaps ran through themselves** (pieces were placed by formula). `drop()` in `style.py` lets them fall with Blender's rigid bodies, packed in a box that is then taken away. Tyres, debris, rubble, scrap, trash, wagon loads and the fallen tower use it.
+- **Copied without thinking:** the orange disc in the tyres is now a steel wheel (rim, dish, holes, hub, rust on one side); cars have real wheels; steel bars only stick out where concrete is broken; the torn vans are hollow; the engine is a straight-four; the vat is broken glass you see through.
+- **Clipping fixed one by one:** the mill's table and column, chest straps across the opening, the bunk's blankets through its posts, logs, sandbags, the cooler's grille and others.
+- **Rust** grows in patches over the paint, not in stripes, and not on glass or rubber.
+- Not a proof: apart from the heaps, clipping was checked by eye. Still marked "fix": see `maps/renders/props/README.md`. Nothing in the game, nothing in Unity, harness not run (no game code changed). `maps/renders/props/redone.png` shows the main redone ones.

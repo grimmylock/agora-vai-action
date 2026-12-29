@@ -10,7 +10,7 @@
   ],
   "jersey": [
    "keep",
-   "stepped block with the preview's three yellow marks; stripes, moss, rust, cracks follow today's variants"
+   "stepped block; the broken ones (4, 8, 12) are now really broken, bars bent out of the break"
   ],
   "jersey_v": [
    "keep",
@@ -22,19 +22,19 @@
   ],
   "sandbags": [
    "keep",
-   "separate stuffed bags, rows half a bag along, joins across tiles"
+   "redone: rounded bags in courses, half a bag over"
   ],
   "sandbags_v": [
    "keep",
-   "joins the wall in front and behind"
+   "redone the same way"
   ],
   "sandbags_c": [
-   "fix",
-   "joins, but the corner bags crowd"
+   "keep",
+   "redone; joins"
   ],
   "tires": [
-   "fix",
-   "solid rubber with a hole, but in the heaps the lower tyres melt together and the tread hardly shows"
+   "keep",
+   "redone: every tyre its own, each heap really fell; steel wheels with rim, dish and hub in some, rust on part of them"
   ],
   "lockers": [
    "keep",
@@ -57,23 +57,23 @@
  "1": {
   "debris": [
    "keep",
-   "heaps of single pieces: broken concrete, bricks, beams, a stump of wall; same material mix as today, variant by variant"
+   "redone: pieces fell and packed, nothing runs through anything; same materials as today, variant by variant"
   ],
   "rubble": [
    "keep",
-   "low stones, a brick or a lath here and there; same spread as today"
+   "redone the same way, broken blocks with flat faces"
   ],
   "scrap": [
-   "fix",
-   "the wire cage and the wheels read; the car doors of the first heap are hard to read"
+   "keep",
+   "redone: car doors, a washing machine, engine blocks, whole wheels, a cage of offcuts"
   ],
   "trash": [
-   "fix",
-   "tied bags, a box, cans lying down; the bags are still a little faceted"
+   "keep",
+   "redone: tied bags with pleats, cartons, cans"
   ],
   "logs": [
    "keep",
-   "axe-hewn ends so the pale wood shows from above; a run joins"
+   "logs lie on each other, not in each other"
   ],
   "logs_v": [
    "keep",
@@ -84,8 +84,8 @@
    "joins both ways"
   ],
   "haybale": [
-   "fix",
-   "three square bales with twine; the flakes read as boards at a glance"
+   "keep",
+   "redone: squared bales, straw lying along them, two twines"
   ]
  },
  "2": {
@@ -107,7 +107,7 @@
   ],
   "block": [
    "keep",
-   "two courses, loops, today's cracks, moss, rust, hazard and red paint"
+   "two courses; a broken corner is now a gap with rubble and bars, not a dark box"
   ],
   "block_v": [
    "keep",
@@ -137,47 +137,27 @@
  "3": {
   "wreck": [
    "keep",
-   "one car modelled once as saloon, hatch, pickup and van, then stood nose left, right, toward or away; hoods, doors, burnt and torn-in-half ones as today"
-  ],
-  "wreck_2": [
-   "fix",
-   "seen end on: a bit boxy, the open doors are flat plates"
-  ],
-  "wreck_7": [
-   "fix",
-   "seen end on: a bit boxy, the open doors are flat plates"
-  ],
-  "wreck_10": [
-   "fix",
-   "seen end on: a bit boxy, the open doors are flat plates"
-  ],
-  "wreck_15": [
-   "fix",
-   "seen end on: a bit boxy, the open doors are flat plates"
-  ],
-  "wreck_5": [
-   "fix",
-   "van torn in half, end on: the open half is a black square"
+   "redone: real wheels, rust in patches instead of stripes, doors on hinges, the torn vans are hollow with their insides showing"
   ],
   "bus": [
    "keep",
-   "seats behind the glass, doors, hatches, holes in the roof; the best of the batch"
+   "wheels and rust redone"
   ],
   "van": [
    "keep",
-   "the instrument van: rack, dish, lit screen inside"
+   "the instrument van"
   ],
   "apc": [
    "keep",
-   "sloped hull, turret, louvres, eight wheels"
+   "wheels and rust redone"
   ],
   "tractor": [
    "fix",
-   "wheels and bonnet read, the seat behind is a lump"
+   "axle and mudguards added; from the front it still reads slowly"
   ],
   "sunktruck": [
    "keep",
-   "cab, hoops, covered load, in its pool"
+   "cab, hoops, covered load"
   ],
   "_note": "the water under the sunk truck is part of the picture, as today"
  },
@@ -200,7 +180,7 @@
   ],
   "stash_chest_open": [
    "keep",
-   "lid up, a blanket, a tin, a bottle"
+   "lid, back wall, things lying in it; no strap across the opening"
   ],
   "stash_duffel": [
    "keep",
@@ -208,7 +188,7 @@
   ],
   "stash_duffel_open": [
    "keep",
-   "unzipped, things showing"
+   "unzipped along its zip"
   ],
   "stash_toolbox": [
    "keep",
@@ -278,11 +258,11 @@
   ],
   "diningset": [
    "keep",
-   "four chairs drawn up, plates, a candle"
+   "three chairs; the one that hid behind its own back is gone"
   ],
   "cardtable": [
    "keep",
-   "a round felt table and four stools, a hand of cards on it"
+   "stands on legs now"
   ],
   "stafftable": [
    "keep",
@@ -327,12 +307,12 @@
    "head toward you, bars in front of the pillow"
   ],
   "bunkbed_e": [
-   "fix",
-   "reads as a bunk from its end; the two levels are close in tone"
+   "keep",
+   "redone from its end, nothing through the posts"
   ],
   "bunkbed_w": [
-   "fix",
-   "as the other side"
+   "keep",
+   "redone"
   ],
   "hospbed_e": [
    "keep",
@@ -685,31 +665,31 @@
   ],
   "displaycounter": [
    "keep",
-   "small wares under glass"
+   "the bars of glare are gone"
   ],
   "checkout": [
    "keep",
    "belt, till, tray"
   ],
   "stall_blue": [
-   "fix",
-   "the roof hides most of the goods"
+   "keep",
+   "roof lifted off the goods"
   ],
   "stall_green": [
-   "fix",
-   "the same"
+   "keep",
+   "roof lifted off the goods"
   ],
   "stall_ochre": [
-   "fix",
-   "the same"
+   "keep",
+   "roof lifted off the goods"
   ],
   "stall_red": [
-   "fix",
-   "the same"
+   "keep",
+   "roof lifted off the goods"
   ],
   "clothesrack": [
-   "fix",
-   "coats read as hanging cloth, not clearly as coats"
+   "keep",
+   "a coat facing you, others side on, each on a hanger"
   ],
   "_skip": [
    "hangbag"
@@ -723,7 +703,7 @@
   ],
   "jars": [
    "keep",
-   "lit specimen jars, one broken in the first"
+   "glass, liquid, lids, something in each"
   ],
   "jukebox": [
    "keep",
@@ -761,15 +741,15 @@
   ],
   "machine1": [
    "fix",
-   "the narrow set: the same machines on one tile; the mills and presses are crowded"
+   "the narrow set: still crowded, but the mill's table no longer cuts its column"
   ],
   "machine_fn": [
    "keep",
    "the lathe from behind"
   ],
   "engine": [
-   "fix",
-   "vee block, heads, manifolds; hard to read at this size"
+   "keep",
+   "redone as a straight-four you can recognise: cover, exhaust, fan"
   ],
   "pipes": [
    "keep",
@@ -816,7 +796,7 @@
   ],
   "dryingrack": [
    "keep",
-   "fish by the tail on two poles"
+   "split fish you can see"
   ],
   "netrack": [
    "keep",
@@ -824,18 +804,18 @@
   ],
   "crabpots": [
    "fix",
-   "reads as crates more than pots"
+   "round-ended pots now; the netting is still busy"
   ],
   "_note": "the campfire is one frame, as today"
  },
  "14": {
   "fishcrates": [
    "keep",
-   "tub and two crates of fish"
+   "whole fish"
   ],
   "cleantable": [
    "keep",
-   "fish, knife, basin, rope"
+   "two whole fish, a knife"
   ],
   "jerrycan": [
    "keep",
@@ -865,7 +845,7 @@
  "15": {
   "flatcar": [
    "keep",
-   "bogies, buffers, four loads"
+   "loads really tipped in"
   ],
   "container": [
    "keep",
@@ -889,7 +869,7 @@
   ],
   "busstop": [
    "keep",
-   "broken eave, bench, timetable"
+   "stands on a slab"
   ],
   "canopy": [
    "fix",
@@ -935,8 +915,8 @@
    "racks of lit vials"
   ],
   "vatsmall": [
-   "fix",
-   "the broken glass still reads as a rim more than as shards"
+   "keep",
+   "redone: rods, cap, broken glass you see through"
   ]
  },
  "17": {
@@ -949,12 +929,12 @@
    "bag and drip"
   ],
   "wheelchair": [
-   "fix",
-   "wheels too thin, reads slowly"
+   "keep",
+   "redone: big wheels, seat, foot plates"
   ],
   "bodybag": [
-   "fix",
-   "a soft dark shape: the zip hardly shows"
+   "keep",
+   "a zip along it"
   ],
   "medcabinet": [
    "keep",
@@ -1000,8 +980,8 @@
    "lattice, half-drawn curtain"
   ],
   "tomb": [
-   "fix",
-   "the cross on the lid hardly shows"
+   "keep",
+   "a raised cross"
   ],
   "column": [
    "keep",
@@ -1177,11 +1157,11 @@
   ],
   "tower_ruin": [
    "keep",
-   "a stump of the room over slabs and bars"
+   "the rubble really fell"
   ],
   "outhouse": [
-   "fix",
-   "the moon in the door hardly shows"
+   "keep",
+   "a moon in the door"
   ],
   "forge": [
    "keep",

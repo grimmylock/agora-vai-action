@@ -2,15 +2,15 @@
  "0": {
   "title": "Style test",
   "pictures": 138,
-  "keep": 104,
-  "fix": 34,
+  "keep": 136,
+  "fix": 2,
   "redo": 0
  },
  "1": {
   "title": "Street litter",
   "pictures": 92,
-  "keep": 80,
-  "fix": 12,
+  "keep": 92,
+  "fix": 0,
   "redo": 0
  },
  "2": {
@@ -23,8 +23,8 @@
  "3": {
   "title": "Wrecks",
   "pictures": 36,
-  "keep": 30,
-  "fix": 6,
+  "keep": 35,
+  "fix": 1,
   "redo": 0
  },
  "4": {
@@ -44,8 +44,8 @@
  "6": {
   "title": "Beds",
   "pictures": 19,
-  "keep": 16,
-  "fix": 3,
+  "keep": 18,
+  "fix": 1,
   "redo": 0
  },
  "7": {
@@ -72,8 +72,8 @@
  "10": {
   "title": "Shop, bar and market",
   "pictures": 12,
-  "keep": 7,
-  "fix": 5,
+  "keep": 12,
+  "fix": 0,
   "redo": 0
  },
  "11": {
@@ -86,8 +86,8 @@
  "12": {
   "title": "Industrial",
   "pictures": 88,
-  "keep": 56,
-  "fix": 32,
+  "keep": 64,
+  "fix": 24,
   "redo": 0
  },
  "13": {
@@ -114,22 +114,22 @@
  "16": {
   "title": "Laboratory",
   "pictures": 20,
-  "keep": 18,
-  "fix": 2,
+  "keep": 20,
+  "fix": 0,
   "redo": 0
  },
  "17": {
   "title": "Morgue and ward",
   "pictures": 7,
-  "keep": 5,
-  "fix": 2,
+  "keep": 7,
+  "fix": 0,
   "redo": 0
  },
  "18": {
   "title": "Church",
   "pictures": 25,
-  "keep": 24,
-  "fix": 1,
+  "keep": 25,
+  "fix": 0,
   "redo": 0
  },
  "19": {
@@ -149,8 +149,8 @@
  "21": {
   "title": "Big structures",
   "pictures": 15,
-  "keep": 12,
-  "fix": 3,
+  "keep": 13,
+  "fix": 2,
   "redo": 0
  },
  "22": {

@@ -10,11 +10,12 @@ WOODP = rgb('4a3424', '6b4b30', '86603c', '9c7448'); CONCP, PAINTP, SAND = hx('8
 
 # ------------------------------------------------------------ light and pieces: every part() is a solid thing of its own, with its own dark edge where it stands in front of another
 ID = 1; XF = None; EDGE = 2.                                       # EDGE: how much nearer (map px) a piece must be than the one beside it to get its dark edge; heaps use less
-THIN = set()                                                           # pieces as fine as wire: no dark edge (they would be nothing else), hardly a shadow
-def part(thin=False):
+THIN, CLEAN = set(), set()                                                           # pieces as fine as wire: no dark edge (they would be nothing else), hardly a shadow
+def part(thin=False, clean=False):
     global ID
     ID += 1
     if thin: THIN.add(ID)
+    if clean: CLEAN.add(ID)                                             # rust does not grow on glass, rubber or lamps
 def emit(bm, col, shade=True):
     if XF is not None:
         for v in bm.verts: v.co = Vector(XF(v.co))
@@ -39,7 +40,7 @@ RUST_ON = 0.                                                            # a mode
 def finish(col, n, z, ids, a, seed):
     h, w = a.shape; g = np.random.default_rng(seed); cell = lambda ch, cw: np.kron(g.random((h // ch + 2, w // cw + 2)), np.ones((ch, cw)))[:h, :w]
     wear = np.where(cell(2, 2) > .9, .86, 1.) * np.where(cell(14, 2) > .86, .88, 1.)
-    if RUST_ON: q = field(w, h, 7, seed + 5) + .35 * (g.random((h, w)) - .5); lum = col.mean(2, keepdims=True); col = np.where((q > np.quantile(q, 1 - RUST_ON))[..., None], lum * np.array((1.4, .84, .5)) * (1 + .3 * (g.random((h, w, 1)) - .5)), col)
+    if RUST_ON: q = field(w, h, 7, seed + 5) + .35 * (g.random((h, w)) - .5); lum = np.minimum(col.mean(2, keepdims=True) * .8 + .04, .36); col = np.where((q > np.quantile(q, 1 - RUST_ON))[..., None] & ~np.isin(ids, list(CLEAN))[..., None], lum * np.array((1.4, .84, .5)) * (1 + .3 * (g.random((h, w, 1)) - .5)), col)
     if BLOTS: wear = wear * np.where(cell(6, 6) > .72, .84, 1.)
     ids = np.where(a, ids, 0); back = np.where(a, (h - np.arange(h)[:, None]) / 2 - 2 * z, 1e6); edge = np.zeros_like(a)                 # how far behind (or below) a pixel lies: an edge is drawn on the nearer piece
     P, B = np.pad(ids, 1), np.pad(back, 1, constant_values=1e6)
@@ -58,7 +59,7 @@ def prop(name, f, v=0):
     """One picture under today's name: same foot, same middle. -> (name, colour, normal, meta line as the atlas writes it)."""
     global ID, XF, EDGE, RUST_ON
     RUST_ON = getattr(f, 'rust', 0.)
-    EDGE = getattr(f, 'edge', 2.); x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); clear(); rnd.seed(zlib.crc32(name.encode())); ID = 1; XF = None; THIN.clear()
+    EDGE = getattr(f, 'edge', 2.); x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); clear(); rnd.seed(zlib.crc32(name.encode())); ID = 1; XF = None; THIN.clear(); CLEAN.clear()
     f(SIDEW + xs.min() / sc, SIDEW + (xs.max() + 1) / sc, DOWN + (h - ys.max() - 1) / sc, (ys.max() + 1 - ys.min()) / sc, v); XF = None
     W, H = w / sc + 2 * SIDEW, h / sc + UP + DOWN; col, nr, z, ids, a = shot(W, H); assert a.any(), name; assert not (a[0].any() or a[:, 0].any() or a[:, -1].any() or a[-1].any()), f'{name} runs off its canvas'
     c, n = finish(col, nr, z, ids, a, zlib.crc32(name.encode()) % 9999); form = name[2:].rsplit('_', 1)[0]; cut = form in JOINED
@@ -178,9 +179,80 @@ def backed(f, d, c, h, inset=1.):
     def g(x0, x1, y, hi, v): f(x0, x1, y, hi, v); part(); n = 4; [plank(x0 + inset + k * (x1 - x0 - 2 * inset) / n, y + d - .3, 1, x0 + inset + (k + 1) * (x1 - x0 - 2 * inset) / n - .2, y + d + .25, h, c[k % len(c)], .06) for k in range(n)]
     return g
 def sides(name, f, w, d, deg=90, k=.6, deep=1.5, east='_e', west='_w'): return {name + east: turn_(f, w, d, deg, k, deep), name + west: turn_(f, w, d, -deg, k, deep)}
-GLYPH = {'A': '010101111101101', 'D': '110101101101110', 'E': '111100110100111', 'I': '111010010010111', 'M': '101111111101101', 'N': '111101101101101', 'O': '111101101101111', 'P': '111101111100100', 'R': '110101110101101', 'S': '111100111001111', 'T': '111010010010010', 'U': '101101101101111', 'F': '111100110100100', 'L': '100100100100111', 'C': '111100100100111', ' ': '0' * 15}
+GLYPH = {'A': '010101111101101', 'D': '110101101101110', 'E': '111100110100111', 'I': '111010010010111', 'M': '1000111011101011000110001', 'N': '10011101101110011001', 'O': '111101101101111', 'P': '111101111100100', 'R': '110101110101101', 'S': '111100111001111', 'T': '111010010010010', 'U': '101101101101111', 'F': '111100110100100', 'L': '100100100100111', 'C': '111100100100111', ' ': '0' * 15}
 def letters(x, y, z, text, c):
     """Painted capitals, 3 x 5 picture px each, starting at the left end x with their foot at z."""
-    n = len(text) * 4; K = np.zeros((5, n), bool)
-    for i, ch in enumerate(text): K[:, i * 4:i * 4 + 3] = np.array([q == '1' for q in GLYPH[ch]]).reshape(5, 3)[::-1]
+    w = [len(GLYPH[ch]) // 5 for ch in text]; n = sum(w) + len(w); K = np.zeros((5, n), bool); i = 0
+    for ch, q in zip(text, w): K[:, i:i + q] = np.array([p == '1' for p in GLYPH[ch]]).reshape(5, q)[::-1]; i += q + 1
     paint((x, y, z), (.5, 0, 0), (0, 0, .5), n, 5, lambda U, V: (np.array(c), K))
+# ------------------------------------------------------------ heaps that fell: every piece is dropped and comes to rest on the others (Blender's rigid bodies), so nothing runs through anything
+def hullpts(w, d, h, jit=.2):
+    """The corners of a broken block, centred on its middle: a box knocked out of true with one corner broken off, so it keeps flat faces and hard edges."""
+    P = [(a * w / 2 * rnd.uniform(1 - jit, 1), b * d / 2 * rnd.uniform(1 - jit, 1), c * h / 2 * rnd.uniform(1 - jit * .6, 1)) for c in (-1, 1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    i = rnd.randrange(4, 8); p = P.pop(i); return P + [(p[0] * q[0], p[1] * q[1], p[2] * q[2]) for q in ((.2, 1, 1), (1, .2, 1), (1, 1, .1))]
+def hull(pts, col):
+    bm = bmesh.new(); [bm.verts.new(p) for p in pts]; g = bmesh.ops.convex_hull(bm, input=bm.verts[:]); bmesh.ops.delete(bm, geom=[v for v in g['geom_interior'] if isinstance(v, bmesh.types.BMVert)], context='VERTS'); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, col)
+def corners(w, d, h): return [(a * w / 2, b * d / 2, c * h / 2) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+def lumpy(w, d, h, cols): p = hullpts(w, d, h); c = rnd.choice(cols); return p, lambda: hull(p, c)                      # (shape for the fall, how to draw it), both about the middle
+def boxy(w, d, h, cols, bev=.0, jit=.0): c = cols if callable(cols) else [rnd.choice(cols)] if isinstance(cols, list) else cols; return corners(w, d, h), lambda: box(-w / 2, -d / 2, -h / 2, w / 2, d / 2, h / 2, c, jit=jit, bev=bev)
+def discpts(R, w, n=16): return [(R * math.cos(math.tau * k / n), R * math.sin(math.tau * k / n), z) for k in range(n) for z in (-w / 2, w / 2)]
+def drop(items, m, y, W, D, k=.66, seed=0, frames=130, h0=3., gap=3.2, spread=.55, statics=(), walls=0., tip=.5, flat=False, dish=0., box_=None):
+    """items = [(shape, draw)] in the order they fall, at the middle of a W x D patch whose front is at y; k = how the depth is foreshortened. An item may carry a third value: (x, y, z, (rx, ry, rz)) to start from.
+    No fence round it (walls = a real container's sides): what rolls off the patch is left out, and a fall that loses a placed piece or leaves it standing oddly is thrown again (best of five). dish = the ground of the fall slopes this much to the middle, so a heap stays a heap; the slope is taken out again before drawing.
+    box_ = (w, d): the pieces fall packed inside a box that is then taken away, and the pile slumps to its own slope."""
+    global XF
+    best = None; reach = lambda sh, mm: any(abs((mm @ Vector(p)).x) > W / 2 or abs((mm @ Vector(p)).y) > D / 2 + .3 for p in sh)
+    for t in range(5):
+        M = _fall(items, W, D, seed + 101 * t, frames, h0, gap, spread, statics, walls, tip, dish, box_); out = [reach(it[0], mm) for it, mm in zip(items, M)]; bad = sum(3 * (o and len(it) > 2) for o, it in zip(out, items)) + (sum(mm.translation.z > 3 and abs(mm.col[2].z) < .75 for mm in M) if flat else 0)
+        if best is None or bad < best[0]: best = (bad, M, out)
+        if not bad: break
+    for it, mm, o in zip(items, best[1], best[2]):
+        if o and not walls: continue
+        XF = (lambda mm: lambda q: (lambda p: (m + p.x, y + (p.y + D / 2) * k, p.z))(mm @ Vector(q)))(mm); part(); it[1]()
+    XF = None; return best[1]
+def _fall(items, W, D, seed, frames, h0, gap, spread, statics, walls, tip, dish, box_):
+    g = random.Random(seed); old = scene.collection.objects[:]; objs = []; scene.gravity = (0, 0, -50); bpy.ops.rigidbody.world_add() if scene.rigidbody_world is None else None; rw = scene.rigidbody_world; col_ = bpy.data.collections.new('fall'); rw.collection = col_; rw.substeps_per_frame = 12; rw.solver_iterations = 30; rw.point_cache.frame_start, rw.point_cache.frame_end = 1, frames
+    def add(shape, loc, rot, active):
+        me = bpy.data.meshes.new('f')
+        if isinstance(shape, tuple): me.from_pydata(shape[0], [], shape[1])
+        else: bm = bmesh.new(); [bm.verts.new(p) for p in shape]; bmesh.ops.convex_hull(bm, input=bm.verts[:]); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new('f', me); scene.collection.objects.link(o); o.location = loc; o.rotation_euler = rot; col_.objects.link(o); b = o.rigid_body; b.type = 'ACTIVE' if active else 'PASSIVE'; b.collision_shape = 'MESH' if isinstance(shape, tuple) else 'CONVEX_HULL'; b.friction = 1.; b.restitution = 0; b.use_margin = True; b.collision_margin = .04; b.linear_damping, b.angular_damping = .3, .8
+        if active: bb = [max(abs(v.co[a]) for v in me.vertices) for a in range(3)]; b.mass = max(.2, bb[0] * bb[1] * bb[2] * .02)
+        return o
+    add(corners(400, 400, 10), (0, 0, -5), (0, 0, 0), False) if not dish else add(([(0, 0, 0)] + [(90 * math.cos(math.tau * k / 24), 90 * math.sin(math.tau * k / 24), 90 * dish) for k in range(24)], [(0, k + 1, (k + 1) % 24 + 1) for k in range(24)]), (0, 0, 0), (0, 0, 0), False); [add(corners(*s), p, (0, 0, 0), False) for s, p in (() if not walls else (((4, 400, walls * 2), (-W / 2 - 2, 0, 0)), ((4, 400, walls * 2), (W / 2 + 2, 0, 0)), ((400, 4, walls * 2), (0, -D / 2 - 2, 0)), ((400, 4, walls * 2), (0, D / 2 + 2, 0))))]; [add(s, p, r, False) for s, p, r in statics]
+    if box_:
+        w_, d_ = box_; W, D = min(W, w_), min(D, d_)
+        for sz, p in (((4, 400, 400), (-w_ / 2 - 2, 0, 0)), ((4, 400, 400), (w_ / 2 + 2, 0, 0)), ((400, 4, 400), (0, -d_ / 2 - 2, 0)), ((400, 4, 400), (0, d_ / 2 + 2, 0))):
+            o = add(corners(*sz), p, (0, 0, 0), False); o.rigid_body.kinematic = True; f1 = int(frames * .62); o.keyframe_insert('location', frame=f1); o.location = (p[0] * 40, p[1] * 40, 0); o.keyframe_insert('location', frame=f1 + 1)
+    for i, it in enumerate(items): st = it[2] if len(it) > 2 else (g.uniform(-1, 1) * W / 2 * spread, g.uniform(-1, 1) * D / 2 * spread, h0 + i * gap, (g.uniform(-tip, tip), g.uniform(-tip, tip), g.uniform(0, 6.28))); j = .25 * (len(it) > 2); st = (st[0] + g.uniform(-j, j), st[1] + g.uniform(-j, j), st[2], st[3]); objs.append(add(it[0], st[:3], st[3], True))
+    for fr in range(1, frames + 1): scene.frame_set(fr)
+    dg = bpy.context.evaluated_depsgraph_get(); M = [o.evaluated_get(dg).matrix_world.copy() for o in objs]; bpy.ops.rigidbody.world_remove()
+    for o in [o for o in scene.collection.objects if o not in old]: bpy.data.objects.remove(o)
+    bpy.data.collections.remove(col_); scene.frame_set(1)
+    for mm in M: mm.translation.z -= dish * math.hypot(mm.translation.x, mm.translation.y)
+    return M
+
+# ------------------------------------------------------------ a real tyre, and a real wheel in one
+RUB, RUB2, RUB3 = rgb('54595e', '4d5257'), rgb('6d7378', '656b70'), hx('3a3e42')
+def tyre3(R=5.6, w=3.6, wheel=None, bald=False):
+    """Centred, lying flat: tread cut in blocks, square shoulders, a raised line round the sidewall, the hollow inside. wheel = the paint of the steel wheel left in it."""
+    if R < 4: lathe(0, 0, 0, [(R * .6, -w * .43), (R * .92, -w / 2), (R, -w * .3), (R, w * .3), (R * .92, w / 2), (R * .62, w * .46), (R * .6, 0)], lambda i, k: hx('3c4044') if i in (1, 2, 3) else hx('565b60'), 18); (rim(R * .62, w * .43, wheel) if wheel else None); return     # a car's wheel is six pixels: tread and lettering would only be noise
+    h = w / 2; prof = [(R * .60, -h * .86), (R * .90, -h), (R, -h * .72), (R, h * .72), (R * .90, h), (R * .80, h), (R * .76, h * 1.06), (R * .66, h), (R * .60, h * .86), (R * .78, h * .5), (R * .80, -h * .5)]
+    lathe(0, 0, 0, prof, lambda i, k: (RUB3 if k % 2 and not bald else RUB[0]) if i in (1, 2, 3) else RUB2[0] if i in (4, 6) else hx('8a9095') if i == 5 else RUB[1] if i in (0, 7) else hx('2a2d30'), 26)
+    if wheel: rim(R * .62, h * .86, wheel)
+def rim(r, h, paint_):
+    """A pressed steel wheel: the bright flange, a dark well, a dished disc with five holes, the hub. Rust has taken one side of it; it is not made of rust."""
+    if r < 2.7: lathe(0, 0, 0, [(r, h), (r * .74, h), (r * .7, h * .6), (r * .34, h * .8), (r * .3, h), (0, h)], lambda i, k: tuple(q * .92 for q in paint_) if i == 0 else tuple(q * .5 for q in paint_) if i == 1 else tuple(q * .74 for q in paint_) if i == 2 else hx('2c2f31'), 16); return
+    q0 = int(r * 7 + paint_[0] * 90) % 20; rusty_ = lambda k: (k - q0) % 20 < 6; P = [(r, h), (r * .82, h), (r * .74, h * .5), (r * .56, h * .66), (r * .38, h * .72), (r * .26, h * .74), (r * .24, h), (0, h)]
+    def C(i, k): return (RUSTP[2] if rusty_(k) else hx('c2c6c0')) if i == 0 else hx('24272a') if i == 1 else hx('1a1c1e') if i == 3 and k % 4 == 0 else (RUSTP[1] if rusty_(k) else paint_) if i < 5 else hx('b4b8b2') if i == 5 else hx('3a3d40')
+    lathe(0, 0, 0, P, C, 20); lathe(0, 0, 0, [(0, -h * .1), (r * .8, -h * .1), (r, -h)], hx('26292b'), 20)
+_disc = disc
+def disc(x, y, z, rx, rz, depth, col, seg=16, shade=True):
+    """A lamp or a knob under two picture px across is a clean square; only bigger ones are round."""
+    if rx <= .8: return box(x - .5, y - depth, z - .5, x + .5, y + depth * .1, z + .5, col, shade=shade)
+    return _disc(x, y, z, rx, rz, depth, col, seg, shade)
+def fish_(x, y, z, a, L=5., belly=False):
+    """A fish lying on its side, its head toward `a`: body, tail, gill and eye. Clean edges, so it still reads at ten pixels."""
+    part(True); c, s = math.cos(a), math.sin(a); P = lambda u, w, h=0: (x + u * c - w * s, y + (u * s + w * c) * .75, z + h); O = ((.5, 0), (.36, .16), (.08, .22), (-.22, .1), (-.34, .04), (-.5, .17), (-.46, 0), (-.5, -.17), (-.34, -.04), (-.22, -.1), (.08, -.22), (.36, -.16)); bm = bmesh.new(); f = bm.faces.new([bm.verts.new(P(u * L, w * L, .5)) for u, w in O]); bm.normal_update(); (f.normal_flip() if f.normal.z < 0 else None); emit(bm, hx('b4c0c0'))
+    for pts, col in ((((.36, .16), (.08, .22), (-.22, .1), (-.3, .02), (.3, .04)), '7c8e94'), (((.27, .1), (.23, .12), (.23, -.12), (.27, -.1)), '5e6e74')): bm = bmesh.new(); f = bm.faces.new([bm.verts.new(P(u * L, w * L, .56)) for u, w in pts]); bm.normal_update(); (f.normal_flip() if f.normal.z < 0 else None); emit(bm, hx(col))
+    e = P(.38 * L, .03 * L, .6); box(e[0] - .25, e[1] - .25, e[2], e[0] + .25, e[1] + .25, e[2] + .05, hx('1c2224'), shade=False)

@@ -29,10 +29,10 @@ def blocks(m, y, L, d, hz, v, stub=False):
         xs = [x0 + off] + [x0 + L * c for c in (cuts if L > 16 else ())] + [x0 + L - off]
         for i, (a, e) in enumerate(zip(xs, xs[1:])):
             if broken and z0 and ((i == 0 and broken < 0) or (e == xs[-1] and broken > 0)):
-                q = 4.5; a2, e2 = (a + q, e) if broken < 0 else (a, e - q); part(); box(a2, y + off, z0, e2, y + d - off, z1, r.choice(cc), jit=.3, bev=.6); part(); chunk((a + a2) / 2 if broken < 0 else (e + e2) / 2, y + d / 2, z0, q * 1.1, d * .9, (z1 - z0) * .45, cc); [rod((a2 if broken < 0 else e2, y + d * f, z1 - 1.4), ((a2 if broken < 0 else e2) + broken * 3, y + d * f - .5, z1 - r.uniform(-.4, 2)), .3, RUSTP[1], 5) for f in (.3, .7)]
+                q = 4.5; a2, e2 = (a + q, e) if broken < 0 else (a, e - q); part(); box(a2, y + off, z0, e2, y + d - off, z1, r.choice(cc), jit=.3, bev=.6); part(); [hull([(p[0] + (a + a2) / 2 + u if broken < 0 else p[0] + (e + e2) / 2 + u, p[1] + y + d * w, p[2] + z0 + (z1 - z0) * .2) for p in hullpts(2.9, d * .5, (z1 - z0) * .5)], r.choice(cc)) for u, w in ((-1, .3), (1, .34), (0, .72))]; [rod((a2 if broken < 0 else e2, y + d * f, z1 - 1.4), ((a2 if broken < 0 else e2) + broken * 3, y + d * f - .5, z1 - r.uniform(-.4, 2)), .3, RUSTP[1], 5) for f in (.3, .7)]
             else: part(); box(a + .15, y + off, z0, e - .15, y + d - off, z1, r.choice(cc), jit=.14, bev=.6)
-    box(x0 + .8, y + .6, .3, x0 + L - .8, y + d - .6, hz - 1.4, hx('4a483f'))
-    for lx in ((x0 + L * .24, x0 + L * .74) if L > 16 else (m - 1,)): part(); pts = [(lx, y + d * .5, hz - .2), (lx + .2, y + d * .5, hz + 1.3), (lx + 1.8, y + d * .5, hz + 1.3), (lx + 2, y + d * .5, hz - .2)]; [rod(a, b, .36, RUSTP[1], 5) for a, b in zip(pts, pts[1:])]
+    box(x0 + .8, y + .6, .3, x0 + L - .8, y + d - .6, lo - .4, hx('4a483f')); box(x0 + (5.2 if broken < 0 else .8), y + .6, lo - .4, x0 + L - (5.2 if broken > 0 else .8), y + d - .6, hz - 1.4, hx('4a483f'))
+    for lx in [q for q in ((x0 + L * .24, x0 + L * .74) if L > 16 else (m - 1,)) if not (broken < 0 and q < x0 + 5.4) and not (broken > 0 and q > x0 + L - 7.6)]: part(); pts = [(lx, y + d * .5, hz - .2), (lx + .2, y + d * .5, hz + 1.3), (lx + 1.8, y + d * .5, hz + 1.3), (lx + 2, y + d * .5, hz - .2)]; [rod(a, b, .36, RUSTP[1], 5) for a, b in zip(pts, pts[1:])]
     nx, nz = round(L * 2) - 2, round(hz * 2) - 1; F = lambda f: paint((x0 + .5, y - .06, .3), (.5, 0, 0), (0, 0, .5), nx, nz, f); T = lambda f: paint((x0 + .5, y + .5, hz + .06), (.5, 0, 0), (0, .5, 0), nx, round(d * 2) - 2, f)
     g = np.random.default_rng(v + 3)
     if v == 6:

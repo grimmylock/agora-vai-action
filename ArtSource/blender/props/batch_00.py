@@ -8,7 +8,6 @@ def crate(x0, x1, y, hi, v):                                            # first_
     for a in (m - w, m + w - 2): box(a, y - .4, 0, a + 2, y + d + .2, hz + .5, WOODP[2], bev=.3)
     for k in range(4): a = m - w + k * w / 2; plank(a + .1, y - .2, hz, a + w / 2 - .4, y + d, hz + 1)
     if v: box(m - 2.6, y - .2, hz * .42, m + 2.6, y + .2, hz * .42 + 2.6, hx('b8b094')); flat(m - 1.8, y - .2, hz * .42 + 1, m + 1.8, hz * .42 + 1.5, hx('4a4234'), .15)
-RUSTP = rgb('5d3a2a', '7a4a2e', '8f5a32', '6a4330')
 def barrel(x0, x1, y, hi, v):                                           # its paint is today's drum's, worn through to rust
     m = (x0 + x1) / 2; R = (x1 - x0) / 2 - .7; ry = .55; hz = hi - 2 * R * ry - 1; cy = y + R * ry + .5; paint = hx(('8a4430', '5f7046', '47606c', '4c4f4e', '', '7a4a2e', '85543a', '', '55717c', '8f5230', '', '45494a', '667a4e', '9a6c34', '7a4a2e', '4f6470')[v] or 'b8922e')
     r = random.Random(v); worn = {4: .1, 7: .14, 10: .12, 5: .6, 14: .6, 6: .35, 9: .35, 15: .4}.get(v, .2)
@@ -25,6 +24,7 @@ def barrel(x0, x1, y, hi, v):                                           # its pa
     else: lathe(m, cy, hz, [(R - .6, 0), (R - .6, .3), (0, .32)], tuple(q * .8 for q in paint) if v not in (4, 7, 10) else hx('7a6a54'), 20, ry); lathe(m + R * .4, cy - .8, hz + .3, [(1.1, 0), (1.1, .6), (0, .62)], hx('2c2420'), 8, .7)
 
 def barrier(m, y, L, hz, d, v, end=False):
+    if v in (4, 8, 12): m, L, e0, qq = m + (-2.6 if v == 8 else 2.6), L - 5.2, m + (1 if v == 8 else -1) * L / 2, 1 if v == 8 else -1
     """Preview's jersey barrier: a stepped concrete block, painted or worn as today's variant v. Its front is a sheet of 1/2 px cells, so the paint and the cracks follow the slope."""
     s = d / 9; prof = [(0, 0), (0, 2), (2.2, 4), (3.2, 12)]; k = hz / 12; pts = [(a * s, b * k) for a, b in prof]; ln = np.cumsum([0] + [math.dist(p, q) for p, q in zip(pts, pts[1:])]); nz = max(6, round(ln[-1] * 2)); nx = round(L * 2); T = np.linspace(0, ln[-1], nz + 1)
     Y, Z = np.interp(T, ln, [p[0] for p in pts]), np.interp(T, ln, [p[1] for p in pts]); X = m - L / 2 + np.arange(nx + 1) / 2; P = np.zeros((nz + 1, nx + 1, 3)); P[..., 0] = X; P[..., 1] = (y + Y)[:, None]; P[..., 2] = Z[:, None]
@@ -47,7 +47,7 @@ def barrier(m, y, L, hz, d, v, end=False):
         bm = bmesh.new(); vs = [bm.verts.new((a, y + q * s, b * k)) for q, b in [(0, 0), (0, 2), (2.2, 4), (3.2, 12), (5.8, 12), (6.8, 4), (9, 2), (9, 0)]]; bm.faces.new(vs if a < m else vs[::-1]); emit(bm, CONCP)
     if L > 14: box(m - 3.5, y - .3, 0, m + 3.5, y + 1, 1.8 * k * 1.2, hx('35342f'))
     if v in (4, 8, 12):                                                 # a corner broken off, the reinforcement bare
-        q = -1 if v != 8 else 1; e = m + q * L / 2; part(); [chunk(e - q * rnd.uniform(.5, 3.5), y + rnd.uniform(-.4, 1.4), 0, 3, 2.4, rnd.uniform(1.4, 2.6), [CONCP]) for _ in range(3)]; [rod((e - q * 1.5, y + d * .45, hz * f), (e + q * 1.8, y + d * .3, hz * f + g.uniform(-.6, 1.4)), .32, hx('8a4d2a'), 5) for f in (.45, .7, .92)]
+        e = m + qq * L / 2; core = rgb('77746a', '6a675e'); [(part(), chunk(e + qq * a, y + d * .5 + b, z, w, d * f, h, core, .22)) for a, b, z, w, f, h in ((.4, 0, 0, 5, .95, hz * .34), (.2, 0, hz * .3, 3.6, .6, hz * .4), (0, 0, hz * .62, 2.4, .42, hz * .34))]; part(); [(rod((e - qq, y + d * p, hz * f), (e + qq * u, y + d * p, hz * f + w), .36, RUSTP[1], 5), rod((e + qq * u, y + d * p, hz * f + w), (e + qq * (u + .5), y + d * p - .2, hz * f + w - 1.8), .36, RUSTP[2], 5)) for p, f, u, w in ((.5, .5, 3.6, .3), (.45, .78, 2.8, 1), (.4, .3, 4.2, -.2))]; [(part(), chunk(e0 - qq * a, y + b, 0, w, w * .8, w * .55, [CONCP])) for a, b, w in ((.6, .2, 3), (2.6, -.2, 2), (-.6, 2.4, 1.8))]
 def jersey(x0, x1, y, hi, v): barrier((x0 + x1) / 2, y, x1 - x0 - .5, hi - 4.2, 7, v)
 def lengthwise(m, y, L, hz, w, v):
     """The same block running away from you: XF turns it a right angle."""
@@ -56,35 +56,35 @@ def lengthwise(m, y, L, hz, w, v):
 def jersey_v(x0, x1, y, hi, v): lengthwise((x0 + x1) / 2, y, max(13.5, hi - 8.3), 8.3, 10.5, v)
 def jersey_c(x0, x1, y, hi, v): lengthwise((x0 + x1) / 2, y + 5, hi - 8.3 - 5, 8.3, 10.5, v); part(); barrier((x0 + x1) / 2, y, x1 - x0 - .5, 8.3, 7, v)
 
-def bags(x0, x1, y, hi, v, back=0):
-    m = (x0 + x1) / 2; h = (hi - 5) / 3 + .2; s = (1.5, -1.5)[v % 2]                                          # three bags a row, every row half a bag along, so a run of tiles joins up
+def sack_(x0, y0, z0, x1, y1, z1, tie=0):
+    """One filled bag: rounded, a touch flattened where the next lies on it, a seam; tie = -1 / 1 shows its tied end."""
+    part(); c = rnd.choice(SAND); soft(x0, y0, z0, x1, y1, z1, c, min((z1 - z0) * .46, 1.5), 3); seam = tuple(q * .72 for q in c)
+    if tie: xx = x0 if tie < 0 else x1; box(xx - .5, (y0 + y1) / 2 - .9, (z0 + z1) / 2 - .5, xx + .5, (y0 + y1) / 2 + .5, (z0 + z1) / 2 + .6, seam)
+def bags(x0, x1, y, hi, v, back=0):                                      # a course laid along the wall, the next one half a bag over, the top course set back a little
+    m = (x0 + x1) / 2; h = (hi - 4.6) / 3; s = 1.42
     for r_ in range(3):
-        for k in range(3): xa = m - 8.6 + k * 5.6 + (s if r_ == 1 else -s * .4) + rnd.uniform(-.3, .3); bag(xa, y + rnd.uniform(0, .5), r_ * h, xa + 6.3, y + 4.6 + rnd.uniform(0, .5), r_ * h + h + .5)
+        o = -8.55 + (s if (r_ + v) % 2 else -s) * .5 * 1.9; [sack_(m + o + k * 5.7 + .06, y + .25 * r_, r_ * h, m + o + (k + 1) * 5.7 - .06, y + 4.4 + .25 * r_, (r_ + 1) * h + .06) for k in range(3)]
 def bags_away(m, y, L, h, v):
+    n = max(2, round(L / 5.4)); b = L / n
     for r_ in range(3):
-        n = round(L / 5.6)
-        for c_ in (0, 1):
-            for k in range(n - 1, -1, -1): ya = y + k * L / n + (1.4 if (r_ + c_ + v) % 2 else 0); bag(m - 5.2 + c_ * 5.2, ya, r_ * h, m + .1 + c_ * 5.2, min(ya + L / n + .3, y + L + 1), r_ * h + h + .5)
+        for c_ in (0, 1): o = b * .45 * ((r_ + c_ + v) % 2); [sack_(m - 5.1 + c_ * 5.15 + .05, y + o + k * b + .1, r_ * h, m + c_ * 5.15 - .0, y + o + (k + 1) * b - .1, (r_ + 1) * h + .06) for k in range(n - 1, -1, -1)]
 def sand(x0, x1, y, hi, v): bags(x0, x1, y, hi, v)
 def sand_v(x0, x1, y, hi, v): bags_away((x0 + x1) / 2, y, hi - 9.5, 2.9, v)
-def sand_c(x0, x1, y, hi, v): bags_away((x0 + x1) / 2, y + 4, hi - 13.5, 2.9, v); bags(x0, x1, y, 13, v)
+def sand_c(x0, x1, y, hi, v): bags_away((x0 + x1) / 2, y + 5.2, hi - 14.4, 2.9, v); bags(x0, x1, y, 13, v)
+for f_ in (sand, sand_v, sand_c): f_.edge = .5
 
-RUB, RUB2, RIMR = rgb('4a4e52', '45494d'), rgb('5f6469', '585d62'), rgb('8a4d2a', '7a4326', '9c6236')
-def tyre(x, y, z, R=6.6, w=3.6, tilt=0., turn=0., hub=False, k=.66):
-    """A tyre: a tread cut in blocks, a shoulder, a sidewall, the hole through it (or a rusty wheel in it). Lying flat, or leaning by tilt toward turn."""
-    part(); r = R; prof = [(r * .56, 0), (r * .92, 0), (r, w * .22), (r, w * .78), (r * .92, w), (r * .60, w + .15), (r * .52, w * .8), (r * .5, .2)]; seg = 20
-    lathe(x, y, z, prof, lambda i, s: (RUB2 if (i == 2 and s % 2 == 0) or i == 4 else RUB), seg, k, tilt, turn); lathe(x, y, z, [(r * .52, w * (.55 if hub else .12)), (0, w * (.6 if hub else .13))], (lambda i, s: RIMR) if hub else hx('15171a'), seg, k, tilt, turn)
+WHEELS = rgb('8a8f92', '7f6a50', '5f7078', '9a9684')
 def tyres(x0, x1, y, hi, v):
-    m = (x0 + x1) / 2; W = x1 - x0; r = random.Random(v * 7 + 3); f = r.choice((-1, 1)); R = min(8.2, W / 2 - .6) if v in (0, 4, 10) else 6.7
-    def flat_stack(cx, cy, n, z=0, hub=None): [tyre(cx + r.uniform(-.8, .8), cy + r.uniform(-.3, .3), z + k * 4, R, 4.2, hub=hub == k) for k in range(n)]
-    lean = lambda cx, cy, z, t, a, hub=False: tyre(cx, cy, z, R, 3.4, t, a, hub)
-    if v in (0, 4): flat_stack(m, y + 3.8, 3 if v == 0 else 4)
-    elif v == 10: flat_stack(m - 1.2 * f, y + 3.8, 2); tyre(m + 2 * f, y + 4.4, 7, R)
-    elif v in (2, 3, 7, 12): [tyre(m + a, y + b, 0, R, hub=v == 3 and k == 0) for k, (a, b) in enumerate(((0, 9.5), (-7, 6), (7, 6.4), (0, 3.6)))]; (lean(m + f * 1.5, y + 6, 4.4, .35 * f, 0, v == 3) if v != 7 else None); (tyre(m, y + 6.4, 3.6, R) if v == 12 else None)
-    elif v in (6, 14): [tyre(m + a, y + b, 0, R) for a, b in ((-6.5, 6.4), (6.5, 6.2), (0, 3.6))]; lean(m - 2, y + 7, 4.6, .5, .4, v == 14); [box(m + q * (W / 2 - 2) - 1.8, y + 1.5, 0, m + q * (W / 2 - 2) + 1.8, y + 5, 2, RUSTP[1:3], jit=.7) for q in (-1, 1)]
-    elif v in (1, 13): flat_stack(m - 6 * f, y + 7, 2); flat_stack(m + 6 * f, y + 6, 1 if v == 1 else 2); lean(m + 1.5 * f, y + 3.4, 4.2, -.95 * f, .5 * f); (tyre(m, y + 8, 7, R) if v == 13 else None)
-    elif v in (5, 11): [tyre(m + a, y + b, 0, R) for a, b in ((-7, 6.6), (7, 6.6), (0, 8.4), (0, 3.6))]; tyre(m - 3.4, y + 7, 3.6, R); tyre(m + 3.6, y + 6.4, 3.6, R); lean(m, y + 6.6, 8, .5 * f, .2); (lean(m - 7 * f, y + 2.6, 4, 1.05 * f, .2) if v == 11 else None)
-    else: flat_stack(m - 6.4, y + 7, 3 if v == 15 else 2); flat_stack(m + 6.2, y + 7.6, 2, hub=1 if v == 9 else None); tyre(m, y + 3.8, 0, R, hub=v == 9); lean(m + 2.5, y + 4.4, 4.8, .55, .2, v == 9); (tyre(m - .5, y + 7.6, 9.6, R) if v == 8 else None)
+    """Old tyres, some with the wheel still in them. The stacks are stacked; every heap really fell (drop), so each lies on the one below."""
+    m = (x0 + x1) / 2; g = random.Random(v); R = 5.8; ring = discpts(R, 3.7); wh = {3: 1, 9: 2, 14: 1, 11: 1, 12: 1}.get(v, 0); N = {0: 3, 4: 4, 10: 3, 1: 3, 2: 5, 3: 5, 5: 6, 6: 4, 7: 4, 8: 7, 9: 5, 11: 7, 12: 6, 13: 5, 14: 4, 15: 7}[v]; T = lambda i: (ring, lambda: tyre3(R, 3.6, WHEELS[(v + i) % 4] if N - 1 - wh <= i < N - 1 or (wh and i == N - 1) else None, bald=(i + v) % 4 == 0)); up = lambda n: [T(i) + ((g.uniform(-.7, .7), g.uniform(-.6, .6), 1.9 + i * 3.7, (0, 0, g.uniform(0, 6))),) for i in range(n)]; W, D = 29, 27
+    if v in (0, 4): R = 7; ring = discpts(R, 4.3); items = [(ring, lambda i=i: tyre3(R, 4.2, None, i == 1), (g.uniform(-.7, .7), g.uniform(-.6, .6), 2.2 + i * 4.3, (0, 0, i))) for i in range(3 + (v == 4))]; drop(items, m, y, 18, 17, seed=v, frames=30); return
+    if v == 10: drop(up(2) + [T(2) + ((3.4, -1, 9.6, (0, .1, 0)),)], m - 1, y, 26, 18, seed=v, flat=True); return
+    lay = [T(i) for i in range(N)]; first = [(-6.2, 3.6), (6.2, 3.2), (.1, -6.8)]
+    if v in (8, 13, 15): base = [T(i) + ((-6.3 + g.uniform(-.4, .4), 2, 1.9 + i * 3.7, (0, 0, i)),) for i in range(3 if v != 13 else 2)]; lay = base + [(it[0], it[1]) + ((6 + g.uniform(-.6, .6), -2 + g.uniform(-1, 1), 2.2 + i * 4.4, (g.uniform(-.2, .2), g.uniform(-.3, .3), 0)),) for i, it in enumerate(lay[len(base):])]
+    else: lay = [(it[0], it[1]) + (((*first[i], 1.9, (0, 0, i)) if i < 3 else (g.uniform(-2, 2), g.uniform(-1, 3), 3.4 + (i - 2) * 4.6, (g.uniform(-.25, .25), g.uniform(-.35, .35), 0))),) for i, it in enumerate(lay)]
+    if v in (6, 14): sh = lambda: [box(-7 + k * 1.4, -4, -.3 + .35 * (k % 2), -5.6 + k * 1.4, 4, .2 + .35 * (k % 2), RUSTP[1 + k % 3]) for k in range(10)]; lay = [(corners(14, 8, 1), sh, (0, -1, .6, (0, 0, .25)))] + [(a_, b_, (c_[0], c_[1], c_[2] + 1.4, c_[3])) for a_, b_, c_ in lay]   # a sheet of roofing under them
+    drop(lay, m, y, W, D, seed=v, flat=v not in (9, 11, 15))
+tyres.edge = .5
 
 LK = ((hx('5f7078'), hx('6d7f87'), hx('54646c')), (hx('66694a'), hx('747755'), hx('5a5d41')))
 def locker(x0, x1, y, hi, v):

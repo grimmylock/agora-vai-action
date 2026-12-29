@@ -2,75 +2,88 @@
 import os; __file__ = os.path.abspath(__file__); exec(open(os.path.join(os.path.dirname(__file__), 'style.py')).read())
 CON = rgb('8f8c80', '7f7c71', '9b988b', '868377')
 KIND = 'c bw w s w cb b cs cw bw c w wall w m sb'.split()                   # what fell here: concrete, brick, wood, slabs, a piece of wall (today's sixteen)
-@heap
+OLDW = rgb('5f4630', '6b4b30', '7a5c40', '6f6350', '54402c')
+def crumbs(m, y, W, D, n, cols, k=.66): [(part(), hull([(p[0] + a, p[1] * k + b, p[2] + .5) for p in hullpts(w, w * .9, 1.)], rnd.choice(cols))) for a, b, w in ((m + rnd.uniform(-W / 2, W / 2), y + rnd.uniform(0, D * k * .5), rnd.uniform(1.2, 2.4)) for _ in range(n))]
+def brick_(half=False): return boxy(2.4 if half else 4.6, 2.3, 1.8, BRICKP, .15, .08)
+def plank_(L=None): L = L or rnd.uniform(8, 14); return boxy(L, 1.8, 1, OLDW, 0, .06)
+def slab_(): w, d = rnd.uniform(7, 9.5), rnd.uniform(5, 7); p = [(a * w / 2 * rnd.uniform(.7, 1), b * d / 2 * rnd.uniform(.7, 1), z) for a, b in ((-1, -1), (0, -1.1), (1, -1), (1.1, 0), (1, 1), (-.2, 1), (-1, .8)) for z in (-.9, .9)]; c = rnd.choice(CON); return p, lambda: (hull(p, c), rod((w * .4, 0, 0), (w * .4 + 2.2, .4, .3), .3, RUSTP[1], 5))
+def lump_(s=1.): return lumpy(rnd.uniform(4, 6.4) * s, rnd.uniform(3.4, 4.8) * s, rnd.uniform(2.4, 3.8) * s, CON)
+def bar_(): L = rnd.uniform(6, 10); return corners(L, .7, .7), lambda: (rod((-L / 2, 0, 0), (L * .2, 0, 0), .34, RUSTP[1], 5), rod((L * .2, 0, 0), (L / 2, .5, .5), .34, RUSTP[2], 5))
 def debris(x0, x1, y, hi, v):
-    m, W, D = (x0 + x1) / 2, x1 - x0 - 5, 10.5; H = hi - D - 5; k = KIND[v]; g = random.Random(v)
-    def brick(x, yy, z): slab(x, yy, z, rnd.choice((3.2, 4.4)), 2.6, 2, BRICKP, rnd.uniform(-1.4, 1.4), rnd.uniform(-.3, .3))
-    def conc(x, yy, z, s=1.): part(); chunk(x, yy, z - .6, rnd.uniform(3.6, 6.4) * s, rnd.uniform(3, 4.6) * s, rnd.uniform(1.8, 3) * s, CON)
-    def wood(x, yy, z): a = rnd.choice((.45, -.5, .2, -.25, .9, -.8)); slab(m + (x - m) * .5, yy, z + 1, rnd.uniform(11, 17), 1.5, 1.4, rgb('4a3424', '5f4630', '6b4b30', '7a5c40', '86603c', '6f6350'), a, rnd.uniform(-.3, .3), .15)
-    pick = {'c': [conc], 'b': [brick], 'w': [wood], 's': [conc], 'm': [conc, brick, wood], 'wall': [conc, brick, conc]}
-    kinds = pick.get(k) or [f for q in k for f in pick[q]]; n = {'b': 36, 'w': 20, 'bw': 34, 'c': 34, 's': 20, 'wall': 18}.get(k, 28)
-    if k in ('w', 'bw', 'cw'): pile(m, y + .6, W, D, H * .5, 10, lambda a, b, z, t: conc(a, b, z, .7) if k != 'bw' else brick(a, b, z))
-    if k == 'wall':                                                        # a stump of the wall still stands in it
+    """A fallen heap: what was dropped last lies on top. Broken concrete, bricks, beams, slabs of floor, in today's mix for each of the sixteen."""
+    m = (x0 + x1) / 2; k = KIND[v]; F = dict(c=lambda: lump_(), b=lambda: brick_(rnd.random() < .35), w=lambda: plank_(), s=lambda: slab_(), m=lambda: rnd.choice((lump_, brick_, plank_))())
+    mix_ = {'c': 'c' * 28, 'bw': 'b' * 40 + 'w' * 6, 'w': 'c' * 5 + 'w' * 18, 's': 'c' * 10 + 's' * 6 + 'b' * 4, 'cb': 'cbbcb' * 8, 'b': 'b' * 64, 'cs': 'c' * 14 + 's' * 3 + 'w' * 3 + 'c' * 3, 'cw': 'c' * 21 + 'w' * 5, 'wall': 'cbb' * 7, 'm': 'cbbw' * 8, 'sb': 'b' * 24 + 's' * 5 + 'w' * 2}[k]
+    items = [F[q]() for q in mix_] + [bar_() for _ in range(0 if k in ('w', 'b', 'bw') else 2)]; st = []; W, D = 28, 20
+    if k == 'wall': st += [(corners(11, 4, 24), (0, 3.6, 0), (0, 0, 0))]
+    crumbs(m, y, 22, D, 8, BRICKP if 'b' in k else CON); M = drop(items, m, y, W, D, seed=v, h0=3, gap=1.5, spread=.7, statics=st, box_=(20, 13) if k != 'wall' else (22, 15), frames=170)
+    if k == 'wall':
+        yy = y + (3.6 - 2 + D / 2) * .66
         for r_ in range(6):
-            for c_ in range(3 if r_ < 4 else 2): part(); box(m - 5 + c_ * 3.6 + (r_ % 2) * 1.4, y + 5, r_ * 2, m - 1.7 + c_ * 3.6 + (r_ % 2) * 1.4, y + 8.6, r_ * 2 + 1.8, rnd.choice(BRICKP), jit=.2, bev=.25)
-        box(m - 5.4, y + 8.6, 0, m + 6, y + 9.2, 10, CON, jit=.5)
-    pile(m, y + .6, W, D, H * (.55 if k == 'wall' else 1), n, lambda a, b, z, t: kinds[rnd.randrange(len(kinds))](a, b, z))
-    if 's' in k or v in (0, 5): [slab(m + a, y + 4 + b, H * c, 9, 6, 1.6, CON, r_, t_) for a, b, c, r_, t_ in ((-3, 2, .62, .3, .3), (4, 0, .4, -.4, -.35))]
-    for _ in range(7): part(); chunk(m + rnd.uniform(-W / 2, W / 2), y + rnd.uniform(.4, 2), 0, rnd.uniform(1.2, 2.2), 1.5, rnd.uniform(.8, 1.4), BRICKP if 'b' in k else CON)
-    if k != 'w':
-        for _ in range(3): a = m + rnd.uniform(-7, 7); part(); rod((a, y + 4, H * .5), (a + rnd.uniform(-4, 4), y + 3, H * .5 + rnd.uniform(4, 6)), .3, RUSTP[1], 5)
-RUSTP = rgb('5d3a2a', '7a4a2e', '8f5a32', '6a4330')
-@heap
+            for c_ in range(3): 
+                if (r_, c_) in ((5, 2), (5, 0), (4, 2)): continue
+                part(); a = m - 5.5 + c_ * 3.7 + (r_ % 2) * .8 - .4; box(a, yy, r_ * 2.05, a + 3.55, yy + 2.6, r_ * 2.05 + 1.9, rnd.choice(BRICKP), bev=.2)
+debris.edge = .5
 def rubble(x0, x1, y, hi, v):
-    W = x1 - x0; D = min(7, hi - 2.5); r = random.Random(v); n = 7 + v % 5; col = CON[:3] + rgb('77746a', '8d8472')
-    for i in range(n): s = r.choice((1, 1.3, 1.9)) if i < 4 else r.uniform(.5, .9); part(); chunk(x0 + 1.8 + (W - 3.6) * ((i * .618 + r.random() * .2) % 1), y + 1 + r.random() * (D - 1.5), 0, 3.4 * s, 2.4 * s, 1.05 * s, col)
-    if v in (0, 2, 3, 12, 15): slab(x0 + W * .45, y + 2, .8, 6, 1, .8, WOODP[2:], r.uniform(-.6, .6), .1, .1)
-    if v in (1, 5, 6): [slab(x0 + W * r.random(), y + 1.5 + r.random() * 2, 0, 3, 2, 1.6, BRICKP, r.uniform(-1, 1)) for _ in range(2)]
+    m = (x0 + x1) / 2; items = [lumpy(w, w * .8, w * .55, CON + rgb('77746a')) for w in (rnd.uniform(3.8, 5.4) if i < 3 else rnd.uniform(2, 3.4) for i in range(10 + v % 4))]
+    if v in (0, 2, 3, 12, 15): items.append(plank_(7))
+    if v in (1, 5, 6): items += [brick_(), brick_(True)]
+    crumbs(m, y, x1 - x0 - 1, 9, 4, CON); drop(items, m, y, x1 - x0 + 2, 11, seed=v, h0=1.2, gap=.8, spread=.72, box_=(15, 7.5))
+rubble.edge = .5
 
-STEELP = rgb('6a7075', '5c6267', '777d80'); CARP = dict(blue=rgb('4f6a78', '47606d'), rust=rgb('8a4d2a', '7a4326', '9c6236'), cream=rgb('b3aa90', 'a69d84'), green=rgb('5c6a48', '53603f'))
-def cardoor(x, y, z, c, rot=0., lean=.25):                                  # a car door on its edge: panel, window hole, handle
-    global XF
-    old = XF; ca, sa = math.cos(rot), math.sin(rot); XF = lambda q: (x + q.x * ca - (q.y + q.z * lean) * sa, y + q.x * sa + (q.y + q.z * lean) * ca, z + q.z); part()
-    box(-4.5, 0, 0, 4.5, 1.2, 5, c, bev=.4); [box(a, .1, 4.6, b, 1.1, 9, c) for a, b in ((-4.5, -3.6), (3.2, 4.2))]; box(-4.5, .1, 8.3, 4, 1.1, 9.2, c); box(-3.6, .5, 5, 3.2, .8, 8.4, hx('2c3a40')); box(1.6, -.4, 3.4, 3.6, 0, 4, STEELP[2]); XF = old
-def wheel(x, y, z, R=3.8, tilt=1.2, turn=-1.57): part(); lathe(x, y, z, [(R * .5, 0), (R, .1), (R, 2.4), (R * .6, 2.6), (R * .5, 1.8), (0, 1.8)], lambda i, k: rgb('4a4e52', '45494d')[k % 2] if i < 3 else RUSTP[1], 14, 1, tilt, turn)
-def engine_block(x, y, z): part(); box(x - 4, y, z, x + 4, y + 4, z + 4.4, STEELP, jit=.2, bev=.4); [cyl(x - 3 + k * 2, y + 2, z + 4.2, z + 5.4, .8, RUSTP[k % 3], 8) for k in range(4)]; [box(x - 3.4 + k * 1.9, y - .3, z + .8, x - 2.4 + k * 1.9, y, z + 3.2, hx('3a3f42')) for k in range(4)]; lathe(x + 4.6, y + 1.4, z + 2, [(1.7, 0), (1.7, .8), (0, .8)], STEELP[2], 12, 1, 1.57, -1.57)
+STEELP = rgb('6a7075', '5c6267', '777d80'); CARP = dict(blue=rgb('4f6a78', '47606d'), rust=rgb('8a5a42', '7d5038'), cream=rgb('b3aa90', 'a69d84'), green=rgb('5c6a48', '53603f')); WHL = rgb('8a8f92', '5f7078', '9a9684')
+def cardoor(c):                                                            # a car door lying on its side: pressed panel, window frame with a rag of glass, handle, the trim side dark
+    def f(): box(-4.6, -4.2, -.6, 4.6, 1, .6, c, bev=.4); [box(*p, -.45, *q, .45, c[1]) for p, q in (((-4.6, .8), (-3.7, 5)), ((3.4, .8), (4.4, 3.6)), ((-4.4, 4.2), (2.6, 5)))]; box(-3.7, 1, -.15, 1.4, 4.2, .1, hx('5c7278')); box(1.8, -.6, .5, 3.8, .1, 1, hx('b9bdb8')); box(-4.2, -2.6, .55, 4.2, -2.2, .75, hx('b9bdb8'))
+    return corners(9.2, 9.6, 1.4), f
+def washer():                                                              # a washing machine: white box, porthole, a knob panel
+    def f(): box(-3.4, -3, -3.6, 3.4, 3, 3.6, CARP['cream'], bev=.4); lathe(0, -3, -.6, [(2.3, 0), (2.3, .5), (1.7, .6), (1.6, .1), (0, .1)], lambda i, k: hx('b9bdb8') if i < 3 else hx('2f3d42'), 16, 1, math.pi / 2, -math.pi / 2); box(-3, -3.3, 2.1, 3, -3, 3.2, hx('8f8a78')); box(1.4, -3.6, 2.3, 2.2, -3.2, 3, hx('3a3d40'))
+    return corners(6.8, 6, 7.2), f
+def sheetm(c): w, d = rnd.uniform(6, 9), rnd.uniform(4, 6); return corners(w, d, .9), lambda: [box(-w / 2 + i * w / 6, -d / 2, -.3 + .35 * (i % 2), -w / 2 + (i + 1) * w / 6, d / 2, .15 + .35 * (i % 2), c[i % len(c)]) for i in range(6)]
+def pipe_p(c): L = rnd.uniform(7, 12); return corners(L, 1.6, 1.6), lambda: (lathe(-L / 2, 0, 0, [(.5, 0), (.85, 0), (.85, L), (.5, L)], c, 9, 1, math.pi / 2, 0), )
+def wheel_(p, R=4.6): return discpts(R, 3.1), lambda: tyre3(R, 3, p)
+def block_e():                                                             # an engine block: four bores in a flat deck, ribs, a pulley
+    def f(): box(-4.6, -2.2, -2.2, 4.6, 2.2, 2.2, STEELP, bev=.35); [lathe(-3.3 + k * 2.2, 0, 2.2, [(1, 0), (1, .1), (.8, .1), (.8, -.6), (0, -.6)], lambda i, k: hx('b4b8b2') if i < 2 else hx('17191b'), 12) for k in range(4)]; [box(-4 + k * 2.2, -2.6, -1.6, -2.8 + k * 2.2, -2.2, 1.4, STEELP[1]) for k in range(4)]; lathe(4.6, 0, -.4, [(1.7, 0), (1.7, .9), (.6, .9), (0, .9)], STEELP[2], 14, 1, math.pi / 2, 0)
+    return corners(9.6, 4.6, 4.6), f
 def scrap(x0, x1, y, hi, v):
+    """0 a breaker's heap (doors, a washing machine, wheels, roofing), 1 a cage of offcuts, 2 engines and wheels."""
     m, W = (x0 + x1) / 2, x1 - x0
-    if v == 1:                                                             # a wire cage of cans, plates and offcuts
-        d = 7; h = hi - d; pile(m, y + .8, W - 3, d - 1.6, 1, 16, lambda a, b, z, t: slab(a, b, rnd.uniform(0, h - 3), rnd.uniform(3, 5), 2.4, rnd.uniform(1.6, 3), rnd.choice((RUSTP, STEELP, CARP['blue'], CARP['cream'], CARP['green'])), rnd.uniform(-1, 1), rnd.uniform(-.6, .6), .3)); box(x0 + 1, y + 1, 0, x1 - 1, y + d - 1, h - 4, hx('4a3428'))
-        part(); bars = [x0 + .5 + k * (W - 1.4) / 5 for k in range(6)]; [box(a, y, 0, a + .8, y + .8, h, STEELP[1]) for a in bars]; [box(x0, y - .1, z, x1, y + .9, z + .8, STEELP[1]) for z in (.6, h * .5, h - .6)]
-        [box(a, y + .5, h - .8, a + .9, y + d, h, STEELP[1]) for a in (x0, x1 - .9)]; box(x0, y + d - .8, h - .8, x1, y + d, h, STEELP[1]); [slab(m + a, y + 4, h - 1, 5, 2.6, 2, c, r, .3) for a, c, r in ((-4, RUSTP, .5), (3, CARP['blue'], -.6), (0, CARP['cream'], .2))]; return
-    pile(m, y + 1, W - 5, 9, hi - 15, 20, lambda a, b, z, t: slab(a, b, z, rnd.uniform(4, 7), 3, rnd.uniform(1.4, 2.6), rnd.choice((RUSTP, STEELP, RUSTP)), rnd.uniform(-1.2, 1.2), rnd.uniform(-.5, .5), .3))
-    if v == 0: cardoor(m + 1, y + 7.4, 1.5, CARP['blue'], .12, .15); cardoor(m - 6, y + 1.2, 0, CARP['rust'], -.12); part(); box(m + 2, y + .6, 0, m + 9, y + 5, 7.4, CARP['cream'], bev=.7); box(m + 2.8, y + .3, 1, m + 8.2, y + .7, 6, CARP['cream'][1]); cyl(m + 5.5, y + .5, 2, 2.1, 1, STEELP[0]); wheel(m + 10, y + 1.4, 3.2)
-    else: engine_block(m - 4, y + 1.2, 1); engine_block(m + 5, y + 4, 3.5); wheel(m - 10, y + 1.6, 3.4); wheel(m + 10, y + 1.4, 3.2); [(part(), rod((m + a, y + 6, 6), (m + a + b, y + 6.5, 12), .9, RUSTP, 7)) for a, b in ((-6, -2), (-1, 2), (5, 3))]; part(); lathe(m + 1, y + .8, 1.6, [(1.6, 0), (1.6, 6), (0, 6)], RUSTP[2], 10, 1, 1.57, .2)
+    if v == 1:
+        h = hi - 7; c = [CARP['blue'], CARP['cream'], CARP['green'], RUSTP[1:3], STEELP]; items = [boxy(rnd.uniform(3, 6), rnd.uniform(2, 4), rnd.uniform(1, 3), c[i % 5], .2) if i % 3 else pipe_p(c[i % 5]) if i % 2 else sheetm(c[i % 5]) for i in range(24)]; drop(items, m, y + .8, W - 2.6, 9, seed=5, h0=2, gap=1.4, spread=.4, walls=60, k=.62)
+        part(); bars = np.linspace(x0 + .1, x1 - .9, 5); [box(a, y, 0, a + .8, y + .7, h, STEELP[0]) for a in bars]; [box(x0, y - .1, z, x1, y + .8, z + .8, STEELP[2]) for z in (.2, h * .5, h - .8)]; part(); [box(a, y + .7, h - .8, a + .8, y + 7, h, STEELP[2]) for a in (x0, x1 - .8)]; box(x0, y + 6.4, h - .8, x1, y + 7.1, h, STEELP[2]); return
+    r = [sheetm(RUSTP[1:4]), pipe_p(RUSTP[1]), sheetm(STEELP), pipe_p(STEELP[0]), sheetm(RUSTP[:3]), pipe_p(RUSTP[2])]
+    top = [cardoor(CARP['rust']) + ((-5.6, -2.4, 26, (.1, 0, .25)),), washer() + ((4.6, 1, 27, (0, .1, .2)),), wheel_(WHL[0]) + ((6, -4, 34, (.2, 0, 0)),), cardoor(CARP['blue']) + ((-3, 2.4, 36, (-.1, .1, -.3)),), wheel_(None) + ((-5.6, -3, 42, (0, 0, 0)),)] if v == 0 else [block_e() + ((-5.4, -2.6, 26, (0, 0, .12)),), block_e() + ((5.2, 2, 26, (0, 0, -.25)),), wheel_(WHL[1]) + ((6, -3, 33, (.1, 0, 0)),), wheel_(WHL[2]) + ((-6, 3, 33, (.2, 0, 0)),), block_e() + ((-.4, 1, 40, (.1, 0, .3)),)]
+    drop([(q[0], q[1], (a * .7, b * .7, 2 + 1.6 * i, (0, 0, c))) for i, (q, (a, b, c)) in enumerate(zip(r * 2, ((-7, 3, .2), (6, -4, -.3), (7, 4, .5), (-4, -6, .1), (0, 5, 1.2), (0, -3, -.6)) * 2))] + top, m, y, W + 6, 24, seed=v + 2, box_=(23, 17), frames=170)
+scrap.edge = .5
 
-BAGC = dict(k=rgb('3a3e42', '34383c'), g=rgb('3f5a42', '395239'), b=rgb('4c565e', '46505a'))
-def sack(x, y, z, s, c): lump(x, y, z + 2.6 * s, 3.9 * s, 3 * s, 3 * s, BAGC[c], .07); lathe(x + .3, y, z + 5 * s, [(1.1, 0), (.45, .8), (1.0, 2), (0, 1.7)], BAGC[c][0], 7)
-@heap
+BAGC = dict(k=rgb('43484d', '34383c'), g=rgb('46644a', '37503a'), b=rgb('56626b', '465058'))
+def sack(c, s=1.):                                                         # a filled bin bag: pleats running up to its knot, slumped wider at the foot
+    r, h = 4.3 * s, 6.2 * s; C = BAGC[c]; pr = [(0, -h / 2), (r * .82, -h / 2), (r, -h * .24), (r * .9, h * .08), (r * .52, h * .36), (.55, h * .5), (1.3, h * .5 + 1.5), (.5, h * .5 + 1.3)]; ang = [rnd.uniform(.93, 1.07) for _ in range(16)]
+    return [(q * math.cos(math.tau * k / 10), q * math.sin(math.tau * k / 10), z) for q, z in pr[1:5] for k in range(10)], lambda: lathe(0, 0, 0, pr, lambda i, k: C[1] if k % 4 == 0 and i in (2, 3, 4) else C[0] if i < 5 else tuple(q * 1.15 for q in C[0]), 16)
+def carton_(): w = rnd.uniform(5, 6.4); K = rgb('9a7a52', '8c6e49'); return corners(w, 4.6, 3.8), lambda: (box(-w / 2, -2.3, -1.9, w / 2, 2.3, 1.9, K[0], bev=.12), box(-.4, -2.35, -1.95, .4, 2.35, 1.95, hx('c0a878')), flat(-w / 2 + .6, -2.3, -.6, -w / 2 + 2, .6, hx('d0c8ae'), .06))
+def tin(c): return corners(1.5, 1.5, 2.1), lambda: lathe(0, 0, -1, [(0, 0), (.75, 0), (.75, .3), (.75, 1.7), (.75, 2), (0, 2)], lambda i, k: c if i == 2 else hx('b4b8b2'), 9)
+def bott(c): return corners(1.4, 1.4, 3.6), lambda: lathe(0, 0, -1.8, [(0, 0), (.7, 0), (.7, 2.1), (.3, 2.8), (.3, 3.6), (0, 3.6)], c, 9)
 def trash(x0, x1, y, hi, v):
-    m, W = (x0 + x1) / 2, x1 - x0; r = random.Random(v); c = 'kkb gkb gkk bbk kkk bkb gkg bkb'.split()[v]; f = 1 if v % 2 else -1; card = rgb('9a7a52', '8c6e49')
-    sack(m - 3.4 * f, y + 5.6, 0, 1.05, c[0]); sack(m + 3.8 * f, y + 5, 0, .95, c[1]); (sack(m - .2, y + 7.6, 1.6, .9, c[2]) if v in (1, 5, 6, 7) else None)
-    part(); box(m + 7 * f - 2.4, y + 2.4, 0, m + 7 * f + 2.4, y + 5.6, 3.6, card, jit=.3, rot=.25 * f); box(m + 7 * f - 1.8, y + 2.8, 3.4, m + 7 * f + 1.8, y + 5, 3.7, hx('4a3828'), rot=.25 * f)
-    if v in (3, 7): slab(m - 1, y + 2, .2, 8, 4, .5, card, .2, 0, .2)
-    for i in range(11): a = m + (r.random() - .5) * (W - 3); b = y + .6 + r.random() * 3; q = r.choice('can can paper jar bit'.split()); part(); {'can': lambda: rod((a, b, .7), (a + 1.5, b + r.uniform(-.6, .6), .7), .7, r.choice((STEELP[2], hx('8a4a40'), hx('5f7a82'), hx('94783a'))), 8), 'paper': lambda: box(a - 1.4, b - .8, 0, a + 1.4, b + .8, .25, rgb('c9c2aa', 'b8b198'), jit=.12, rot=r.uniform(-1, 1)), 'jar': lambda: rod((a, b, .7), (a + 1, b + 1.2, .7), .65, hx('5f7a6a'), 8), 'bit': lambda: chunk(a, b, 0, 1.8, 1.4, 1, card)}[q]()
+    m, W = (x0 + x1) / 2, x1 - x0; c = 'kkb gkb gkk bbk kkk bkb gkg bkb'.split()[v]; f = 1 if v % 2 else -1; T = rgb('8a4a40', '5f7a82', '94783a', '6b7a58')
+    items = [sack(c[0], 1.05) + ((-4.6 * f, 1.8, 3.6, (0, .1, 0)),), sack(c[1], .95) + ((4.4 * f, 1, 3.4, (.1, 0, 1)),), carton_() + ((8.4 * f, -6.6, 2.2, (0, 0, .3 * f)),)] + ([sack(c[2], .9) + ((.2, 3, 10, (.1, .1, 2)),)] if v in (1, 5, 6, 7) else []) + ([carton_() + ((-7 * f, -6.4, 2.2, (0, 0, -.3)),)] if v in (3, 7) else []) + [(tin(T[i % 4]) if i % 3 else bott(rgb('5f7a6a', '6e4a2a')[i % 2])) + ((rnd.uniform(-W / 2 + 2, W / 2 - 2), rnd.uniform(-10.4, -9.2), 1.4 + (i % 3) * 2.6, (1.4, rnd.uniform(-1, 1), rnd.uniform(0, 3))),) for i in range(7)]
+    [(part(), box(a, b, 0, a + 2.4, b + 1.3, .15, PAPER, rot=r)) for a, b, r in ((m + rnd.uniform(-W / 2 + 2, W / 2 - 4), y + rnd.uniform(0, 2.4), rnd.uniform(-.8, .8)) for _ in range(3))]; drop(items, m, y, W + 6, 25, seed=v, dish=.05)
+trash.edge = .5
 
-def logs(x0, x1, y, hi, v):
-    m, L = (x0 + x1) / 2, x1 - x0; r = random.Random(v); R = 2.25; mo = .5 if v in (2, 5, 7, 11, 15) else .1; f = 1 if v % 2 else -1; cut = L * r.uniform(.42, .58)
-    beam(x0 + .8, y + 5.6, R, L - 1.6, R, moss=mo); beam(x0, y + R, R, cut - .2, R, moss=mo); beam(x0 + cut + .2, y + R, R, L - cut - .2, R * r.uniform(.9, 1), moss=mo); beam(m - 7 + f * r.uniform(.6, 2), y + 3.9, 5.5, 14, R * .98, moss=mo)
+def logs(x0, x1, y, hi, v):                                              # two logs end to end, one behind, one lying in the groove between them
+    m, L = (x0 + x1) / 2, x1 - x0; r = random.Random(v); R = 2; mo = .4 if v in (2, 5, 7, 11, 15) else .06; f = 1 if v % 2 else -1; cut = L * r.uniform(.42, .58)
+    beam(x0 + .8, y + 6, R, L - 1.6, R - .03, moss=mo); beam(x0, y + R, R, cut - .2, R - .03, moss=mo); beam(x0 + cut + .2, y + R, R, L - cut - .2, R - .03, moss=mo); beam(m - 7.5 + f * r.uniform(.6, 2), y + 4, R + 3.5, 15, R - .03, moss=mo)
 def logs_v(x0, x1, y, hi, v):
-    m = (x0 + x1) / 2; r = random.Random(v); L = hi - 7.5; mo = .5 if v in (2, 5, 7, 11, 15) else .1
-    for a, q in ((-3, 0), (3, 1)): beam(m + a, y + (.0 if q == v % 2 else 1.2), 2.8, L - (.0 if q == v % 2 else 1.2), 2.8, math.pi / 2, moss=mo)
-    beam(m + r.uniform(-.5, .5), y + .8 + r.uniform(0, 1), 7.3, L - 1.6, 2.6, math.pi / 2, moss=mo)
-def logs_c(x0, x1, y, hi, v): logs_v(x0, x1, y + 4, hi - 4, v); logs(x0, x1, y, 13, v)
+    m = (x0 + x1) / 2; r = random.Random(v); L = hi - 7.5; mo = .4 if v in (2, 5, 7, 11, 15) else .06
+    for a, q in ((-2.85, 0), (2.85, 1)): beam(m + a, y + (0 if q == v % 2 else 1.2), 2.8, L - (0 if q == v % 2 else 1.2), 2.8, math.pi / 2, moss=mo)
+    beam(m, y + .8 + r.uniform(0, 1), 7.62, L - 1.6, 2.78, math.pi / 2, moss=mo)
+def logs_c(x0, x1, y, hi, v): logs_v(x0, x1, y + 8.2, hi - 8.2, v); logs(x0, x1, y, 13, v)
+for f_ in (logs, logs_v, logs_c): f_.edge = .5
 
-STRAW = rgb('a88a54', 'a08250', 'b09258', '987a4a')
-def bale(x, y, z, w, d, h, rot=0.):
-    part(); n = max(3, round(w / 2.4))                                      # pressed in flakes, two twines round it
-    for k in range(n): a = x - w / 2 + k * w / n; box(a, y, z, a + w / n - .12, y + d, z + h, rnd.choice(STRAW), jit=.22, bev=.4)
-    for q in (.27, .73): a = x - w / 2 + w * q; box(a, y - .25, z - .1, a + .5, y + d + .2, z + h + .3, hx('5a4a30'))
+STRAW = rgb('b0935e', 'a48854', 'bd9f68', '94794a')
+def bale(x0, x1, y0, d, z, h):
+    """A pressed bale: a squared block, its straws lying along it, two twines biting in."""
+    part(); soft(x0, y0, z, x1, y0 + d, z + h, STRAW[1], .8, 2); g = np.random.default_rng(int(x0 * 7 + z)); T = lambda U, V: (np.array(STRAW)[(np.kron(g.random((U.shape[0], U.shape[1] // 4 + 1)), np.ones((1, 4)))[:, :U.shape[1]] * 3.99).astype(int)], g.random(U.shape) < .8); nx = int((x1 - x0 - 1.2) * 2); paint((x0 + .6, y0 - .04, z + .6), (.5, 0, 0), (0, 0, .5), nx, int((h - 1.2) * 2), T); paint((x0 + .6, y0 + .6, z + h + .04), (.5, 0, 0), (0, .5, 0), nx, int((d - 1.2) * 2), T); [box(a, y0 - .12, z + .1, a + .5, y0 + d + .1, z + h + .12, hx('6a5636')) for a in (x0 + (x1 - x0) * .27, x0 + (x1 - x0) * .7)]
 def hay(x0, x1, y, hi, v):
-    m, W = (x0 + x1) / 2, x1 - x0; bale(m - W * .24, y + 1.6, 0, W * .44, 5.6, 5); bale(m + W * .24, y + 1, 0, W * .42, 5.6, 5); bale(m + .6, y + 2.2, 5, W * .46, 5.4, 5)
-    for _ in range(34): a = x0 + rnd.uniform(.5, W - .5); part(); b = y + rnd.uniform(0, 3); c = rnd.uniform(-1.3, 1.3); rod((a, b, .3), (a + math.cos(c) * 2.2, b + math.sin(c) * 1.2, rnd.uniform(.3, 1)), .3, rnd.choice(STRAW), 4)
+    m = (x0 + x1) / 2; bale(x0 + .6, m - .3, y + 1.4, 7, 0, 5.6); bale(m + .3, x1 - .6, y + 1.8, 7, 0, 5.6); bale(m - 6, m + 5.4, y + 2.4, 6.6, 5.6, 5.4)
+    for _ in range(22): a = rnd.uniform(x0, x1 - 2); part(True); b = y + rnd.uniform(0, 1.6); c = rnd.uniform(-.6, .6); rod((a, b, .2), (a + 2 * math.cos(c), b + math.sin(c), .2), .28, rnd.choice(STRAW), 4)
+hay.edge = .5
 SPEC = dict(debris=debris, rubble=rubble, scrap=scrap, trash=trash, logs=logs, logs_v=logs_v, logs_c=logs_c, haybale=hay)
 if __name__ == '__main__': batch(1, 'Street litter', SPEC, verdicts(1), zoom=2, only=sys.argv[2].split(',') if len(sys.argv) > 2 else None, extra=None if len(sys.argv) > 2 else lambda g: laid(g, [['p_logs_c_1', None, None, None, 'p_debris_0', None, 'p_debris_6'], ['p_logs_v_2', None, 'p_haybale_0', None, None, None, None], ['p_logs_3', 'p_logs_4', None, 'p_trash_0', None, 'p_rubble_1', 'p_scrap_0']]))

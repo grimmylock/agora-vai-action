@@ -28,6 +28,15 @@ def stretch(way, D):
         for u in (9.4, 16.6): part(); box(u, .5, H - .4, u + 1.6, W - .5, H + 2.1, hx('8a3a30')); box(u + .2, W / 2 - .7, H + 2.1, u + 1.4, W / 2 + .7, H + 2.3, STEEL[4])
         XF = None
     return f
+def bunk_end(head):
+    def f(x0, x1, y, hi, v):
+        """A bunk seen from its end: head = the pillows are at this end."""
+        m = (x0 + x1) / 2; w = 6.4; d = 9.5; fr = IRONW; top = rgb('565d60', '5d6467')
+        for q in (d - .9, 0):
+            part(); [box(m + s * w - .5, y + q, 0, m + s * w + .5, y + q + .9, 20, fr) for s in (-1, 1)]; [box(m - w, y + q, z, m + w, y + q + .9, z + .9, top) for z in (7.6, 19.1)]; [box(m - w, y + q + .2, z, m + w, y + q + .7, z + .7, fr) for z in (2, 13.4)]
+            if q:
+                for b, z in ((0, 2), (1, 13.4)): k_ = .74 if not b else 1; dm = lambda c: [tuple(e * k_ for e in t) for t in c]; part(); soft(m - w + .7, y + 1.1, z + .5, m + w - .7, y + d - 1, z + 2.7, dm(rgb('bdb69e', 'b6ae96')), .6, 2); part(); soft(m - w + .8, y + 1.2, z + 2.2, m + w - .8, y + d - 1.1, z + 3.4, dm(GREY_WOOL), .5, 2); part(); soft(m - w + 1.6, (y + 1.6) if head else (y + d - 4.4), z + 3, m + w - 1.6, (y + 4.6) if head else (y + d - 1.4), z + 4.6, dm(rgb('d8d4c3', 'cdc9b8')), .7, 3)
+    return f
 bi = was(bunk_iron); ce = was(cot_a)
-SPEC = dict(bed=was(bed_iron), bed2_e=plum(ce), bed2_w=flipped(plum(ce)), bed2_s=plum(was(cot_a_n)), bed2_n=bed_from_head, cot=was(cot_a_n), cot_e=ce, cot_w=flipped(ce), bunkbed=bi, bunkbed_e=turn_(bi, 20, 7, 90, .5, 1.6), bunkbed_w=turn_(bi, 20, 7, -90, .5, 1.6), hospbed_e=hosp('e', 8), hospbed_w=hosp('w', 8), hospbed_s=hosp('s', 14), hospbed_n=hosp('n', 13), stretcher_e=stretch('s', 13), stretcher_w=stretch('n', 13), stretcher_n=stretch('w', 6.4), stretcher_s=stretch('e', 6.4))
+SPEC = dict(bed=was(bed_iron), bed2_e=plum(ce), bed2_w=flipped(plum(ce)), bed2_s=plum(was(cot_a_n)), bed2_n=bed_from_head, cot=was(cot_a_n), cot_e=ce, cot_w=flipped(ce), bunkbed=bi, bunkbed_e=bunk_end(True), bunkbed_w=bunk_end(False), hospbed_e=hosp('e', 8), hospbed_w=hosp('w', 8), hospbed_s=hosp('s', 14), hospbed_n=hosp('n', 13), stretcher_e=stretch('s', 13), stretcher_w=stretch('n', 13), stretcher_n=stretch('w', 6.4), stretcher_s=stretch('e', 6.4))
 if __name__ == '__main__': batch(6, 'Beds', SPEC, verdicts(6), zoom=4, only=sys.argv[2].split(',') if len(sys.argv) > 2 else None)
