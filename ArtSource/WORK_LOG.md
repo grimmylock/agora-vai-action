@@ -9925,3 +9925,7 @@ Yan: "theres some clipping in some of them, others i found you just copied the s
 - **Clipping fixed one by one:** the mill's table and column, chest straps across the opening, the bunk's blankets through its posts, logs, sandbags, the cooler's grille and others.
 - **Rust** grows in patches over the paint, not in stripes, and not on glass or rubber.
 - Not a proof: apart from the heaps, clipping was checked by eye. Still marked "fix": see `maps/renders/props/README.md`. Nothing in the game, nothing in Unity, harness not run (no game code changed). `maps/renders/props/redone.png` shows the main redone ones.
+
+### Props in Blender, the weak ones, 2026-12-29 (branch `claude/blender-props`, pictures only)
+
+Yan: "fix the weak ones too". The 24 kinds (79 pictures) still marked "fix" were redone, each after working out from today's sprite what the thing is: overhead pipes, tractor, crab pots, watchtower, canopy, cables, seven machines built for one tile instead of squeezed, office chairs, the steel desk's sides, escalators, the open iron gate, and real backs (`steelback`, `woodback` in `style.py`) for lockers, cabinets, wardrobe, shelf, stove, counter, sink, toilet. `f.calm` keeps big plain surfaces quiet. `maps/renders/props/redone_2.png` shows them. By Claude's own marking all 804 are now "keep"; Yan has not judged them. Nothing in the game or in Unity; harness not run (no game code changed).

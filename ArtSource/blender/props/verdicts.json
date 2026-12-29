@@ -41,8 +41,8 @@
    "shut doors, slots, handles standing off; the paper and open door are gone"
   ],
   "lockers_fn": [
-   "fix",
-   "pressed back panels and a rail; honest, still a plain picture"
+   "keep",
+   "a real back: ribs, louvres, inventory plate, damp rust"
   ],
   "lockers_fe": [
    "keep",
@@ -126,12 +126,12 @@
    "steel mast, collars, insulators, meter box"
   ],
   "pipe": [
-   "fix",
-   "joins from tile to tile; the lagging is a bit plain"
+   "keep",
+   "redone: two pipes, collars bolted at the joints, a seam of dark between them; joins"
   ],
   "pipepost": [
-   "fix",
-   "as the pipe, on an I-beam post"
+   "keep",
+   "the same on its bracket"
   ]
  },
  "3": {
@@ -152,8 +152,8 @@
    "wheels and rust redone"
   ],
   "tractor": [
-   "fix",
-   "axle and mudguards added; from the front it still reads slowly"
+   "keep",
+   "redone: narrow bonnet and grille, lamps, wheel and seat, lugged back tyres, small front ones on their axle"
   ],
   "sunktruck": [
    "keep",
@@ -327,8 +327,8 @@
    "chart at the foot"
   ],
   "hospbed_n": [
-   "fix",
-   "from behind the back rest hides the pillow"
+   "keep",
+   "wound flat, so the pillow shows over the bars"
   ],
   "stretcher_e": [
    "keep",
@@ -357,8 +357,8 @@
    "drawers stand off the case, handles and labels raised; the paper and the knob are gone"
   ],
   "cabinet_fn": [
-   "fix",
-   "a pressed back panel: honest, still plain"
+   "keep",
+   "ribbed back with a plate"
   ],
   "cabinet_fe": [
    "keep",
@@ -377,8 +377,8 @@
    "the same, taller"
   ],
   "wardrobe2_n": [
-   "fix",
-   "boarded back, very plain"
+   "keep",
+   "framed boards, battens, a tag"
   ],
   "wardrobe2_e": [
    "keep",
@@ -436,8 +436,8 @@
    "rings, oven rail, fire door"
   ],
   "kstove_n": [
-   "fix",
-   "back is plain"
+   "keep",
+   "riveted back with its flue"
   ],
   "kstove_e": [
    "keep",
@@ -456,8 +456,8 @@
    "the same"
   ],
   "kcounter_n": [
-   "fix",
-   "the tiles' back is a pale slab"
+   "keep",
+   "worktop in view, framed boards under it"
   ],
   "kcounter_e": [
    "keep",
@@ -476,8 +476,8 @@
    "as approved"
   ],
   "ksink_n": [
-   "fix",
-   "same slab as the counter"
+   "keep",
+   "its plumbing: copper feeds, the waste with its bend"
   ],
   "ksink_e": [
    "keep",
@@ -516,8 +516,8 @@
    "the same"
   ],
   "wc_n": [
-   "fix",
-   "tank from behind, little to read"
+   "keep",
+   "tank, foot, soil pipe, feed"
   ],
   "wc_e": [
    "keep",
@@ -602,12 +602,12 @@
    "turned"
   ],
   "desk_fe_1": [
-   "fix",
-   "the steel desk is less clear than the wooden one"
+   "keep",
+   "steel desk redone in clean shapes"
   ],
   "desk_fw_1": [
-   "fix",
-   "the same"
+   "keep",
+   "steel desk redone in clean shapes"
   ],
   "officedesk": [
    "keep",
@@ -740,8 +740,8 @@
    "ten kinds of machine tool, each recognisable, rust eating through the paint"
   ],
   "machine1": [
-   "fix",
-   "the narrow set: still crowded, but the mill's table no longer cuts its column"
+   "keep",
+   "redone: seven machines built for one tile, few big parts with air between"
   ],
   "machine_fn": [
    "keep",
@@ -764,8 +764,8 @@
    "joins from tile to tile"
   ],
   "cables": [
-   "fix",
-   "reads as cable, tangled"
+   "keep",
+   "redone: loops you can follow, copper at the cut ends"
   ],
   "tank": [
    "keep",
@@ -803,8 +803,8 @@
    "a real net with floats"
   ],
   "crabpots": [
-   "fix",
-   "round-ended pots now; the netting is still busy"
+   "keep",
+   "redone: three different pots stacked, buoys, a coil"
   ],
   "_note": "the campfire is one frame, as today"
  },
@@ -872,8 +872,8 @@
    "stands on a slab"
   ],
   "canopy": [
-   "fix",
-   "a very big flat roof: the stains are still busy"
+   "keep",
+   "calm roof: seams, outlets, two vents"
   ],
   "_note": "`container` and `storesign` have no placement today but the code knows them"
  },
@@ -998,8 +998,8 @@
    "bars, brass lock"
   ],
   "irongate_on": [
-   "fix",
-   "the open leaf is seen almost edge on"
+   "keep",
+   "four bars you see through, swung back"
   ],
   "portcullis_a": [
    "keep",
@@ -1085,20 +1085,20 @@
    "panelled back"
   ],
   "ochair": [
-   "fix",
-   "dark on dark, a little too tall"
+   "keep",
+   "turned, back and arms and star foot read"
   ],
   "ochair_fn": [
-   "fix",
-   "the back is one dark shape"
+   "keep",
+   "turned away"
   ],
   "ofile": [
    "keep",
    "four drawers"
   ],
   "ofile_fn": [
-   "fix",
-   "plain back"
+   "keep",
+   "ribbed back"
   ],
   "opc": [
    "keep",
@@ -1113,8 +1113,8 @@
    "five rows of books"
   ],
   "oshelf_fn": [
-   "fix",
-   "plain back"
+   "keep",
+   "framed back with a tag"
   ],
   "osofa": [
    "keep",
@@ -1144,8 +1144,8 @@
  },
  "21": {
   "watchtower": [
-   "fix",
-   "good solid timber, but the roof covers more of the hut than today's and it is shorter"
+   "keep",
+   "redone: taller, hut in full view, steps up the front, plank parapet, low wide roof"
   ],
   "tower_conc": [
    "keep",
@@ -1185,15 +1185,15 @@
   ],
   "escalator": [
    "keep",
-   "treads and black handrails"
+   "the same"
   ],
   "escalatorlong": [
-   "fix",
-   "does not narrow with distance as today's does: right for our camera, plainer"
+   "keep",
+   "treads, skirts, handrails, comb plates"
   ],
   "escalatorseg": [
    "keep",
-   "the same, short"
+   "the same"
   ],
   "_note": "towers, outhouse and silo may be buildings (see QUESTIONS); escalators and stairs run away from you"
  },

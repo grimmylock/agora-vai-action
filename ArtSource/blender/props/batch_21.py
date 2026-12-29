@@ -5,20 +5,20 @@ def steps(x0, x1, y, z0, z1, n, c, w=2.6):                              # a flig
     for k in range(n): t = k / (n - 1); a = x0 + (x1 - x0) * t; z = z0 + (z1 - z0) * t; box(a - 2, y, z, a + 2, y + w, z + .8, c[k % len(c)])
     [rod((x0, q, z0 - .4), (x1, q, z1 - .4), .5, c[0], 6) for q in (y, y + w)]
 def watch(x0, x1, y, hi, v):
-    """A timber watchtower: four legs with crossed braces, two flights of steps, a railed deck, a plank hut under a pyramid roof."""
-    m = (x0 + x1) / 2; D = 16; Z = hi - D - 38; w = 20;
-    for q in (D - 2, 1):
-        part(); [rod((m + s * (w + 2.4), y + q, 0), (m + s * w, y + q, Z), 1.5, TIM[:2], 8) for s in (-1, 1)]; [box(m - w - 1.5, y + q - .8, z, m + w + 1.5, y + q + .8, z + 1.8, TIM[1]) for z in (3, Z * .5)]; [rod((m - s * (w + 1.6), y + q - .6, a), (m + s * w, y + q - .6, b), .8, TIM[3 if q > 5 else 2], 7) for s in (-1, 1) for a, b in ((4, Z * .5), (Z * .5 + 1, Z - 1))]
-        if q > 5: part(); steps(m + 13, m - 12, y + 7, 1, Z * .5, 12, TIM); steps(m - 12, m + 11, y + 7, Z * .5 + 1, Z, 12, TIM)
-    part(); [plank(m - w - 5 + k * (2 * w + 10) / 14, y - 2, Z, m - w - 5 + (k + 1) * (2 * w + 10) / 14 - .2, y + D + 1, Z + 1.6, TIM[k % 3]) for k in range(14)]; box(m - w - 5, y - 2.4, Z - 1.6, m + w + 5, y - 1.8, Z + 1.4, TIM[0]); z = Z + 1.6; a, b = m - w + 2, m + w - 2; part(); n = 12; [plank(a + k * (b - a) / n, y + 2, z, a + (k + 1) * (b - a) / n - .15, y + 3, z + 17, TIM[k % 3]) for k in range(n)]; box(a, y + 3, z, b, y + D - 1, z + 17, TIM[1])
-    part(); [(box(p, y + 1.6, z + 6, q, y + 2.1, z + 12.6, DK), [box(t, y + 1.3, z + 5.6, t + .8, y + 1.9, z + 13, TIM[2]) for t in (p - .6, (p + q) / 2 - .4, q - .2)], box(p - 1, y + 1, z + 5, q + 1, y + 2, z + 5.8, TIM[2])) for p, q in ((m - 11, m + 2),)]; part(); box(m + 7.6, y + 1.6, z, m + 13.6, y + 2.1, z + 13, DK); [box(p, y + 1.3, z, p + .9, y + 2, z + 13.6, TIM[2]) for p in (m + 7, m + 13.4)]
-    part(); [box(p, y - 2, z, p + 1.2, y - 1, z + 7, TIM[0]) for p in np.linspace(m - w - 5, m + w + 3.8, 7)]; [box(m - w - 5, y - 2.2, z + q, m + w + 5, y - 1.4, z + q + 1.2, TIM[2]) for q in (3, 6.4)]
-    e = z + 17; o = 4.5; Rm = 4; tiers = 5; A = lambda t: ((a - o) + (m - Rm - a + o) * t, (b + o) + (m + Rm - b - o) * t, y - 2.5 + (y + D / 2 - y + 2.5 - 1) * t, y + D + 3 + (D / 2 - D - 3 + 1) * t, e + 13 * t)
-    for k in range(tiers):                                                 # shingles in courses, each lapping the one below
-        p, q = A(k / tiers), A((k + 1.12) / tiers); part(); f = lambda c, L: [(c[0], c[2], c[4] + L), (c[1], c[2], c[4] + L), (c[1], c[3], c[4] + L), (c[0], c[3], c[4] + L)]; lo, up = f(p, 1.1), f(q, 0)
-        for i in range(4):
-            j = (i + 1) % 4; N = 12; P = np.array([[np.array(lo[i]) + (np.array(lo[j]) - np.array(lo[i])) * t for t in np.linspace(0, 1, N + 1)], [np.array(up[i]) + (np.array(up[j]) - np.array(up[i])) * t for t in np.linspace(0, 1, N + 1)]]); T = np.array([[rnd.choice(rgb('7a5238', '6b4630', '86603f')) for _ in range(N)]]); sheet(P, T, np.ones((1, N), bool)); P2 = np.array([P[0] - np.array((0, 0, 1.1)), P[0]]); sheet(P2, T * .7, np.ones((1, N), bool))
-    part(); box(m - 5, y + D / 2 - 2, e + 12.4, m + 5, y + D / 2 + 2, e + 14.4, TIM[1], bev=.4)
+    """A timber watchtower: four splayed legs braced at the back, a zigzag of steps up the front, a deck with a plank parapet, the hut with its window and door in full view, a low shingled roof with wide eaves."""
+    m = (x0 + x1) / 2; D = 10; w = 19; Z = hi - 40; LT, DKW = rgb('8a6844', '96734c'), rgb('523a26', '5e432c')
+    for q in (D - 1, 1):
+        part(); [rod((m + s * (w + 2.6), y + q, 0), (m + s * w, y + q, Z), 1.6 if q < 5 else 1.3, TIM[:2] if q < 5 else DKW, 8) for s in (-1, 1)]; [box(m - w - 1.6, y + q - .8, z, m + w + 1.6, y + q + .8, z + 2, TIM[1] if q < 5 else DKW[0]) for z in (2, Z * .5)]
+        if q > 5: [(part(), rod((m - s * (w + 1.6), y + q - .6, a), (m + s * w, y + q - .6, b), .75, DKW, 7)) for s in (-1, 1) for a, b in ((4, Z * .5), (Z * .5 + 2, Z - 1))]; part(); steps(m + 14, m - 11, y + 4.6, 1, Z * .5 - 1, 11, LT, 3); part(); box(m - 17, y + 4, Z * .5 - .4, m - 8, y + 8, Z * .5 + .8, LT[0]); part(); steps(m - 11, m + 13, y + 4.6, Z * .5 + 2, Z - 1, 11, LT, 3)
+    part(); [plank(m - w - 5 + k * (2 * w + 10) / 13, y - 1.6, Z, m - w - 5 + (k + 1) * (2 * w + 10) / 13 - .2, y + D + 1, Z + 1.6, TIM[k % 3]) for k in range(13)]; box(m - w - 5.4, y - 2.2, Z - 2, m + w + 5.4, y - 1.4, Z + 1.4, TIM[0]); z = Z + 1.6; a, b = m - w + 3, m + w - 3; H = 18; part(); n = 11; [plank(a + k * (b - a) / n, y + 1.6, z, a + (k + 1) * (b - a) / n - .2, y + 2.6, z + H, rgb('7a5638', '6e4c31', '84603f')[k % 3], .05) for k in range(n)]; box(a, y + 2.6, z, b, y + D, z + H, TIM[1])
+    part(); box(m - 11, y + 1.3, z + 7.4, m + 3, y + 1.8, z + 14.4, DK); [box(p, y + .9, z + 6.8, p + 1, y + 1.7, z + 15, LT[0]) for p in (m - 11.8, m - 4.5, m + 2.8)]; [box(m - 11.8, y + .9, q, m + 3.8, y + 1.7, q + 1, LT[1]) for q in (z + 6.6, z + 14.2)]; paint((m - 10, y + 1.25, z + 8.4), (.5, 0, 0), (0, 0, .5), 9, 10, lambda U, V: (np.array(hx('4c6066')), abs(U - V * .8 - .6) < .8)); part(); box(m + 7, y + 1.3, z, m + 13.4, y + 1.8, z + 14.4, DK); [box(p, y + .9, z, p + .9, y + 1.7, z + 15.2, LT[0]) for p in (m + 6.4, m + 13.1)]; box(m + 6.4, y + .9, z + 14.4, m + 14, y + 1.7, z + 15.4, LT[1])
+    part(); k_ = 15; [plank(m - w - 5 + k * (2 * w + 10) / k_, y - 2.2, z - .2, m - w - 5 + (k + 1) * (2 * w + 10) / k_ - .25, y - 1.6, z + 4.4, rgb('8c8570', '7f7864', '968e78')[k % 3], .05) for k in range(k_)]; part(); box(m - w - 5.4, y - 2.5, z + 4.3, m + w + 5.4, y - 1.4, z + 5.4, LT[1]); [(box(p, y - 1.6, z, p + 1, y - .6, z + 7.4, TIM[0]), box(p, y - 1.4, z + 6.6, p + 1, y + D, z + 7.6, TIM[2])) for p in (m - w - 5, m + w + 4)]
+    e = z + H - .4; o = 6.4; T_ = 5; SH = rgb('74513a', '684732', '7f5a40'); A = lambda t: (a - o + (m - 6 - a + o) * t, b + o + (m + 6 - b - o) * t, y - 1.4 + (D * .5 - .4) * t, y + D + 2 - (D * .5 - .4) * t, e + 11 * t)
+    for k in range(T_):
+        p, q = A(k / T_), A((k + 1.1) / T_); part(); cs = lambda c, L: [(c[0], c[2], c[4] + L), (c[1], c[2], c[4] + L), (c[1], c[3], c[4] + L), (c[0], c[3], c[4] + L)]; lo, up = cs(p, 1.2), cs(q, .2)
+        for i in range(4): i2 = (i + 1) % 4; N = 13 if i % 2 == 0 else 3; ln = lambda u, w_, t: np.array(u) + (np.array(w_) - np.array(u)) * t; P = np.array([[ln(lo[i], lo[i2], t) for t in np.linspace(0, 1, N + 1)], [ln(up[i], up[i2], t) for t in np.linspace(0, 1, N + 1)]]); T = np.array([[SH[(u * 2 + k) % 3] for u in range(N)]]); sheet(P, T, np.ones((1, N), bool)); sheet(np.array([P[0] - np.array((0, 0, 1.3)), P[0]]), T * .62, np.ones((1, N), bool))
+    part(); box(m - 7, y + D * .5 - .9, e + 10.6, m + 7, y + D * .5 + 1.2, e + 12.4, TIM[1], bev=.3)
+watch.calm = True
 def ctower(x0, x1, y, hi, v, open_=False):
     """A concrete guard tower on four legs with a steel stair; open = its shutters down, the gun showing. No model of anything."""
     m = (x0 + x1) / 2; D = 16; w = (x1 - x0) / 2 - 1.4; top = hi - D; Z = 50; ST = STEEL[1:4]
@@ -68,10 +68,17 @@ def stairs_(x0, x1, y, hi, v):                                          # concre
     for k in range(n): box(x0 + 2.6, y + k * run, 0, x1 - 2.6, y + (k + 1) * run + .2, (k + 1) * rise, CN[k % 2], jit=.04); box(x0 + 2.8, y + k * run - .1, (k + 1) * rise - .5, x1 - 2.8, y + k * run + .3, (k + 1) * rise + .05, CN[2])
     for a in (x0, x1 - 2.8): part(); [box(a, y - .4 + k * run, 0, a + 2.8, y + (k + 1) * run - .35, (k + 1) * rise + 2.6, CN[(k // 3) % 2], bev=.1) for k in range(n)]; box(a - .1, y - .8, 0, a + 2.9, y + 2.2, 5.4, CN[2], bev=.3)
 def escal(x0, x1, y, hi, v):
-    """An escalator, dead: ribbed steel treads climbing away, glass sides under black handrails, a comb plate at the foot."""
-    w = x1 - x0; L = hi - 10; n = max(4, round(L / 3.2)); rail = 1.6 if w < 14 else 2.4; rise = min(9, L * .2) / n; part()
-    for k in range(n): z = (k + 1) * rise; a = y + 2.4 + k * (L - 2.4) / n; box(x0 + rail, a, 0, x1 - rail, a + (L - 2.4) / n + .1, z, STEEL[2 + k % 2]); box(x0 + rail, a - .05, z - .7, x1 - rail, a + .7, z + .1, PAINTP if k in (0, n - 1) else hx('b8bfc2')); box(x0 + rail, a + (L - 2.4) / n - .7, z, x1 - rail, a + (L - 2.4) / n, z + .06, hx('33383b'))
-    part(); box(x0 + rail, y, 0, x1 - rail, y + 2.4, .6, STEEL[4]); [box(q, y + 1.4, .6, q + .5, y + 2.5, .85, STEEL[1]) for q in np.arange(x0 + rail + .4, x1 - rail - .4, 1)]
-    for a in (x0, x1 - rail): part(); m_ = 8; [box(a, y + 1 + k * (L - 1) / m_, 0, a + rail, y + 1 + (k + 1) * (L - 1) / m_, 4 + (k + .5) * rise * n / m_, STEEL[1 + k % 2]) for k in range(m_)]; part(); [box(a + .1, y + .4 + k * (L - .4) / m_, 4 + k * rise * n / m_, a + rail - .1, y + .4 + (k + 1) * (L - .4) / m_ + .1, 5.2 + k * rise * n / m_, hx('2a2c2f')) for k in range(m_)]
+    """An escalator, stopped: treads climbing away from you, each with its dark riser and a ribbed top, yellow lines on the first and last; steel skirts, glass panels in their posts, black handrails, a comb plate at either end."""
+    w = x1 - x0; L = hi - 10; n = max(4, round(L / 3)); rail = 1.8 if w < 14 else 2.6; rise = min(9, L * .2) / n; q = (L - 5) / n; T, RB, RS = hx('949ca0'), hx('798185'), hx('2f3538')
+    for k in range(n):
+        z = (k + 1) * rise; a = y + 2.6 + k * q; part(); box(x0 + rail, a, 0, x1 - rail, a + q + .1, z, T); box(x0 + rail, a - .06, z - rise - .5, x1 - rail, a, z - .3, RS, shade=False); part(True); [box(p, a + .5, z, p + .5, a + q, z + .05, RB, shade=False) for p in np.arange(x0 + rail + .5, x1 - rail - .4, 1)]
+        if k in (0, n - 1): part(True); box(x0 + rail, a, z, x1 - rail, a + .5, z + .1, PAINTP, shade=False)
+    zt = n * rise
+    for yy, z in ((y, .6), (y + 2.6 + n * q, zt + .1)): part(); box(x0 + rail, yy, 0, x1 - rail, yy + 2.5, z, hx('b0b6b8')); [box(p, yy + 1.2 if yy == y else yy + .2, z, p + .5, yy + 2.4 if yy == y else yy + 1.4, z + .05, hx('5c6468'), shade=False) for p in np.arange(x0 + rail + .5, x1 - rail - .4, 1)]
+    for s, a in ((-1, x0), (1, x1 - rail)):
+        i_ = a + rail - .9 if s < 0 else a; o_ = a if s < 0 else a + .9; mm = max(3, round(L / 7)); f = lambda t: (y + .4 + (L - .4) * t, zt * t)
+        for k in range(mm): (ya, za), (yb, zb) = f(k / mm), f((k + 1) / mm); part(); box(i_, ya, 0, i_ + .9, yb, 1.4 + (za + zb) / 2, hx('6a7276')); part(); box(o_, ya + .3, za, o_ + rail - .9, yb - .3, 4.2 + (za + zb) / 2, hx('56707a')); box(o_ - .05, ya, za, o_ + rail - .85, ya + .5, 4.6 + za, hx('9aa2a6'))
+        part(); [box(o_ - .2, ya, 4.4 + za, o_ + rail - .7, yb + .1, 5.6 + (za + zb) / 2, hx('26292c')) for (ya, za), (yb, zb) in ((f(k / 12), f((k + 1) / 12)) for k in range(12))]
+escal.calm = True
 SPEC = dict(watchtower=watch, tower_conc=ctower, tower_conc_open=lambda *a: ctower(*a, open_=True), tower_ruin=ruin, outhouse=outh, forge=forge, scrapthrone=throne, carlift=carlift, lamp=lamp3, stairs=stairs_, escalator=escal, escalatorlong=escal, escalatorseg=escal)
 if __name__ == '__main__': batch(21, 'Big structures', SPEC, verdicts(21), zoom=3, only=sys.argv[2].split(',') if len(sys.argv) > 2 else None)

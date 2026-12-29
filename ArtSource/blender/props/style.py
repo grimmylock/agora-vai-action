@@ -36,19 +36,21 @@ def shot(w, h):
             if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(MATS[k])
         scene.render.filepath = f'{TMP}/{k}.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(scene.render.filepath); got[k] = np.array(im.pixels[:], np.float32).reshape(ph, pw, 4)[::-1].copy(); bpy.data.images.remove(im)
     return got['col'][..., :3], got['nrm'][..., :3] * 2 - 1, got['pos'][..., 0], np.round(got['pos'][..., 1] * 100).astype(int), got['col'][..., 3] > .5
+CALM = False                                                           # f.calm: a big plain surface, worn only a little
 RUST_ON = 0.                                                            # a model's share of rust eating through its paint (f.rust = .3)
 def finish(col, n, z, ids, a, seed):
     h, w = a.shape; g = np.random.default_rng(seed); cell = lambda ch, cw: np.kron(g.random((h // ch + 2, w // cw + 2)), np.ones((ch, cw)))[:h, :w]
     wear = np.where(cell(2, 2) > .9, .86, 1.) * np.where(cell(14, 2) > .86, .88, 1.)
     if RUST_ON: q = field(w, h, 7, seed + 5) + .35 * (g.random((h, w)) - .5); lum = np.minimum(col.mean(2, keepdims=True) * .8 + .04, .36); col = np.where((q > np.quantile(q, 1 - RUST_ON))[..., None] & ~np.isin(ids, list(CLEAN))[..., None], lum * np.array((1.4, .84, .5)) * (1 + .3 * (g.random((h, w, 1)) - .5)), col)
-    if BLOTS: wear = wear * np.where(cell(6, 6) > .72, .84, 1.)
+    if CALM: wear = 1 - (1 - wear) * .35
+    if BLOTS and not CALM: wear = wear * np.where(cell(6, 6) > .72, .84, 1.)
     ids = np.where(a, ids, 0); back = np.where(a, (h - np.arange(h)[:, None]) / 2 - 2 * z, 1e6); edge = np.zeros_like(a)                 # how far behind (or below) a pixel lies: an edge is drawn on the nearer piece
     P, B = np.pad(ids, 1), np.pad(back, 1, constant_values=1e6)
     for sl in ((slice(0, -2), slice(1, -1)), (slice(2, None), slice(1, -1)), (slice(1, -1), slice(0, -2)), (slice(1, -1), slice(2, None))): edge |= a & (P[sl] != ids) & ((P[sl] == 0) | (B[sl] > back + EDGE))
     edge &= ~np.isin(ids, list(THIN)); col = col * wear[..., None]; col = np.where(edge[..., None], col * .55, col); return np.dstack([np.clip(col, 0, 1), a.astype(float)]), normals_png(n, a)
 def shadow(c, n, thin=None, reach=10):
     """The preview's: to the right and half as far down, up to 5 map px; darker right at the foot, so the thing sits on the floor. Under half opacity: bullets and light ignore it."""
-    a = c[..., 3] > .5; a0 = a; a = a & ~thin if thin is not None else a; h, w = a.shape; pa = np.pad(a, ((0, 6), (0, 10))); al = np.zeros(pa.shape); foot = np.nonzero(a.any(1))[0].max()
+    a = c[..., 3] > .5; a0 = a; a = a & ~thin if thin is not None else a; h, w = a.shape; pa = np.pad(a, ((0, 6), (0, 10))); al = np.zeros(pa.shape); foot = np.nonzero(a0.any(1))[0].max()
     rows = np.arange(pa.shape[0])[:, None]
     for k in range(1, reach): al = np.maximum(al, np.roll(np.roll(pa, k, 1), k // 2, 0) * .33 * (rows > foot - 46 + 3 * k))          # a tall thing's shadow thins out up its side
     for k in (1, 2): al = np.maximum(al, np.roll(pa, k, 0) * .46)
@@ -57,7 +59,8 @@ UP, SIDEW, DOWN = 26, 14, 6                                             # room r
 JOINED, CUT = set(), {}                                                         # forms that run on over the tile edge: cut there, no edge line, no baked shadow
 def prop(name, f, v=0):
     """One picture under today's name: same foot, same middle. -> (name, colour, normal, meta line as the atlas writes it)."""
-    global ID, XF, EDGE, RUST_ON
+    global ID, XF, EDGE, RUST_ON, CALM
+    CALM = getattr(f, 'calm', False)
     RUST_ON = getattr(f, 'rust', 0.)
     EDGE = getattr(f, 'edge', 2.); x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); clear(); rnd.seed(zlib.crc32(name.encode())); ID = 1; XF = None; THIN.clear(); CLEAN.clear()
     f(SIDEW + xs.min() / sc, SIDEW + (xs.max() + 1) / sc, DOWN + (h - ys.max() - 1) / sc, (ys.max() + 1 - ys.min()) / sc, v); XF = None
@@ -256,3 +259,25 @@ def fish_(x, y, z, a, L=5., belly=False):
     part(True); c, s = math.cos(a), math.sin(a); P = lambda u, w, h=0: (x + u * c - w * s, y + (u * s + w * c) * .75, z + h); O = ((.5, 0), (.36, .16), (.08, .22), (-.22, .1), (-.34, .04), (-.5, .17), (-.46, 0), (-.5, -.17), (-.34, -.04), (-.22, -.1), (.08, -.22), (.36, -.16)); bm = bmesh.new(); f = bm.faces.new([bm.verts.new(P(u * L, w * L, .5)) for u, w in O]); bm.normal_update(); (f.normal_flip() if f.normal.z < 0 else None); emit(bm, hx('b4c0c0'))
     for pts, col in ((((.36, .16), (.08, .22), (-.22, .1), (-.3, .02), (.3, .04)), '7c8e94'), (((.27, .1), (.23, .12), (.23, -.12), (.27, -.1)), '5e6e74')): bm = bmesh.new(); f = bm.faces.new([bm.verts.new(P(u * L, w * L, .56)) for u, w in pts]); bm.normal_update(); (f.normal_flip() if f.normal.z < 0 else None); emit(bm, hx(col))
     e = P(.38 * L, .03 * L, .6); box(e[0] - .25, e[1] - .25, e[2], e[0] + .25, e[1] + .25, e[2] + .05, hx('1c2224'), shade=False)
+def on_back(x0, x1, yb, z0, z1, f):
+    """paint() on a plane that looks away (+y), seen once the thing is turned round."""
+    paint((x1, yb, z0), (-.5, 0, 0), (0, 0, .5), int((x1 - x0) * 2), int((z1 - z0) * 2), f)
+def steelback(x0, x1, yb, z0, z1, c, label=True, vents=True, seed=0, damp=True):
+    """The back of a steel cabinet: a folded lip all round, two pressed ribs, rivets, louvres near the top, an inventory plate, damp rust along the foot."""
+    dk, lt = tuple(q * .72 for q in c), tuple(min(1, q * 1.22) for q in c); w = x1 - x0; h = z1 - z0; part(); box(x0, yb - .3, z0, x1, yb, z1, tuple(q * .9 for q in c)); part(); [box(*p, *q, c) for p, q in (((x0, yb - .1, z0), (x0 + 1, yb + .5, z1)), ((x1 - 1, yb - .1, z0), (x1, yb + .5, z1)), ((x0, yb - .1, z1 - 1), (x1, yb + .5, z1)), ((x0, yb - .1, z0), (x1, yb + .5, z0 + 1)))]
+    for t in (.3, .66): part(); box(x0 + 1.4, yb, z0 + h * t, x1 - 1.4, yb + .5, z0 + h * t + 1.1, lt); box(x0 + 1.4, yb, z0 + h * t - .5, x1 - 1.4, yb + .15, z0 + h * t, dk, shade=False)
+    if vents: [box(x0 + w * .24, yb, z1 - 2.6 - k * 1.1, x1 - w * .24, yb + .12, z1 - 2.1 - k * 1.1, hx('1f2528'), shade=False) for k in range(3)]
+    if label: part(); m = (x0 + x1) / 2; box(m - 1.8, yb, z0 + h * .45, m + 1.8, yb + .3, z0 + h * .45 + 2.4, hx('cfc8ae')); box(m - 1.2, yb + .3, z0 + h * .45 + 1.3, m + 1.2, yb + .35, z0 + h * .45 + 1.8, hx('4a4a40'), shade=False)
+    [box(q, yb + .4, z, q + .5, yb + .65, z + .5, hx('b9bdb8')) for q in (x0 + .3, x1 - .8) for z in (z0 + .5, z0 + h / 2, z1 - 1)]
+    if not damp: return
+    n = int((w - 2) * 2); f_ = field(n, 12, 4, seed + 3) + .3 * (np.random.default_rng(seed).random((12, n)) - .5); part(); on_back(x0 + 1, x1 - 1, yb + .05, z0 + 1, z0 + 7, lambda U, V: (np.array(RUSTP[1]), f_ - V * .11 > .42))
+def woodback(x0, x1, yb, z0, z1, c, frame_=None, tag=True, seed=0):
+    """The back of a wooden piece: a frame with rough boards let into it, one of them replaced in paler wood, two battens nailed across, a paper tag."""
+    fr = frame_ or c[-1]; g = random.Random(seed); w = x1 - x0; h = z1 - z0; n = max(3, round((w - 2) / 2.6)); q = (w - 2) / n; new = g.randrange(n); part(); box(x0 + .5, yb - .4, z0, x1 - .5, yb - .2, z1, hx('17110d'), shade=False)
+    for k in range(n): part(); box(x0 + 1 + k * q + .12, yb - .3, z0 + .4, x0 + 1 + (k + 1) * q - .12, yb, z1 - .4, hx('9a7a54') if k == new else tuple(v * g.uniform(.86, 1.1) for v in c[k % len(c)]), jit=.03)
+    part(); [box(*a, *b, fr) for a, b in (((x0, yb - .3, z0), (x0 + 1.1, yb + .5, z1)), ((x1 - 1.1, yb - .3, z0), (x1, yb + .5, z1)), ((x0, yb - .3, z1 - 1.2), (x1, yb + .5, z1)), ((x0, yb - .3, z0), (x1, yb + .5, z0 + 1.2)))]
+    for t in (.28, .68): part(); box(x0 + .9, yb, z0 + h * t, x1 - .9, yb + .7, z0 + h * t + 1.5, tuple(min(1, v * 1.2) for v in fr)); [box(x0 + 1 + (k + .5) * q - .25, yb + .7, z0 + h * t + .5, x0 + 1 + (k + .5) * q + .25, yb + .8, z0 + h * t + 1, hx('2a2622'), shade=False) for k in range(n)]
+    if tag: part(); a = x0 + w * .3; box(a, yb, z0 + h * .47, a + 2.6, yb + .25, z0 + h * .47 + 2.2, hx('cfc8ae')); box(a + .5, yb + .25, z0 + h * .47 + 1, a + 2, yb + .3, z0 + h * .47 + 1.5, hx('6a6450'), shade=False)
+def netting(o, du, dv, nu, nv, c, step=3):
+    """Netting over a dark inside: threads one picture px wide, every third one, so it stays a net at game size."""
+    paint(o, du, dv, nu, nv, lambda U, V: (np.where((((np.arange(nu)[None, :] % step == 0) | (np.arange(nv)[:, None] % step == 0)))[..., None], np.array(c), np.array(hx('2b251e'))), np.ones(U.shape, bool)))

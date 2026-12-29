@@ -130,13 +130,18 @@ def apc(x0, x1, y, hi, v):
     part(); box(12, W - 2.4, 7, 15, W - 2, 8.6, DARK); box(22, W - 2.6, 7, 23, W - 2.2, 8, DARK); box(44.4, 3, 6, 45.8, 5, 7.4, hx('b8b296')); box(44.4, W - 5, 6, 45.8, W - 3, 7.4, hx('b8b296')); XF = None
 
 def tractor(x0, x1, y, hi, v):
-    global XF
-    XF = stand(x0, x1, y + .4, 9, 's', 30, 15.); rusting(.2); c = rgb('8a4a3a', '7d4334', '945444')
-    for s in (0, 11.8): tyre_(7, s, 5.8, 5.8, 3.2, hub=PAINTS['ochre']); part(); [prism([(7 + 6.6 * math.cos(t), 5.8 + 6.6 * math.sin(t)), (7 + 6.6 * math.cos(t + .4), 5.8 + 6.6 * math.sin(t + .4)), (7 + 7.2 * math.cos(t + .4), 5.8 + 7.2 * math.sin(t + .4)), (7 + 7.2 * math.cos(t), 5.8 + 7.2 * math.sin(t))], s - .3, s + 3.5, c[0], 9) for t in np.arange(.5, 2.4, .4)]
-    part(); box(24.4, 2, 2.4, 25.6, 13, 3.6, STEEL[1]); [tyre_(25, s, 2.9, 2.9, 2.3, hub=PAINTS['ochre']) for s in (1, 11.7)]
-    part(); prism([(10, 4), (28, 4), (28.4, 9.4), (26, 10.4), (10, 11)], 4.8, 10.2, rusted(c, .25), 1.2); part(); [box(28.2, 5.4, z, 28.8, 9.6, z + .5, STEEL[0]) for z in (5, 6.2, 7.4, 8.6)]; [box(28.2, s, 8.4, 29.2, s + 1.4, 9.8, hx('c8c2a6')) for s in (3.6, 10)]
-    part(); prism([(1, 9), (12, 9), (12, 10.4), (9, 12), (2, 12)], 2.2, 12.8, rusted(c, .3), 1.6); part(); box(4, 5.4, 10, 6, 9.6, 14.5, hx('3a3430'), bev=.4); part(); rod((20, 9.4, 10), (20, 9.4, 16.5), .55, RUSTP, 7); part(); lathe(11.5, 7.5, 13, [(1.8, 0), (2, .3), (1.6, .3)], STEEL[1], 12, 1, -.5, 0); XF = None
-
+    """An old farm tractor from the front: a tall narrow bonnet with its radiator grille, a lamp on each side, two big lugged tyres far behind it, two small ones on the axle in front, the stack, the wheel and the seat above."""
+    m = (x0 + x1) / 2; yb = y + 7.4; c = rgb('8f4a3a', '824234'); dk = tuple(q * .6 for q in c[0]); OCH = hx('b8924a'); rusting(.13)
+    for s in (-1, 1):                                                      # the back wheels: we look at the tread, so the lugs are what is seen
+        a, b = sorted((m + s * 5.4, m + s * 9.6)); part(clean=True); lathe(a, yb + 2, 6.6, [(5.6, 0), (6.6, .7), (6.6, b - a - .7), (5.6, b - a)], hx('43474b'), 22, 1, math.pi / 2, 0)
+        for k in range(7):
+            t = -.35 + k * .29; z = 6.6 + 6.6 * math.sin(t); yy = yb + 2 - 6.6 * math.cos(t); part(True, clean=True); [rod(((a + b) / 2 + q * .1, yy - .3, z + .6), ((a + b) / 2 + q * 1.5, yy - .3, z - .4), .45, hx('767c81'), 5) for q in (-1, 1)]
+        part(); box(min(m + s * 4.6, m + s * 9.8), yb + .6, 13.2, max(m + s * 4.6, m + s * 9.8), yb + 4, 14, c[0], bev=.2)
+    part(); box(m - 5.6, yb + 1.4, 5.6, m + 5.6, yb + 2.8, 7.6, dk); part(); box(m - 4.4, yb - .6, 7, m + 4.4, yb + 3, 12, c[1], bev=.3); part(); soft(m - 2.4, yb + 2, 12, m + 2.4, yb + 3.4, 14.6, hx('5a4a3c'), .6, 2); part(); rod((m, yb, 12), (m, yb - .8, 14.4), .5, STEEL[2], 6); lathe(m, yb - 1.6, 14.4, [(2, 0), (2.7, 0), (2.7, .6), (2, .6)], hx('26282a'), 16, .7)
+    part(); box(m - 3.2, y + 1.2, 3.6, m + 3.2, yb, 11, c[0], bev=.5); part(); box(m - 2.9, y + .7, 3.4, m + 2.9, y + 1.4, 10.6, c[1], bev=.4); part(clean=True); box(m - 2.2, y + .5, 4.4, m + 2.2, y + .8, 9.6, hx('1e2022')); [box(q, y + .1, 4.4, q + .5, y + .6, 9.6, hx('c4bda6')) for q in np.floor(m * 2) / 2 + np.array((-1.5, -.5, .5, 1.5))]; part(); lathe(m, y + 1.8, 11, [(.8, 0), (.8, .8), (0, .9)], STEEL[3], 8); flat(m - 1.4, y + .6, 9.9, m + 1.4, 10.4, OCH, .1)
+    [(part(), rod((m + s * 3, y + 1.4, 9), (m + s * 4.4, y + 1, 9.6), .35, STEEL[2], 5), part(clean=True), lathe(m + s * 4.6, y + .6, 9.8, [(1.2, 0), (1.6, .8), (1.4, 1.1), (0, 1.1)], lambda i, k: hx('e4dcb8') if i == 2 else hx('8a9094'), 12, 1, math.pi / 2, -math.pi / 2)) for s in (-1, 1)]; part(); rod((m - 2, y + 5, 10.6), (m - 2, y + 5, 16.6), .6, RUSTP[1:3], 8); rod((m - 2, y + 5, 16.4), (m - 2.6, y + 4.6, 17.6), .6, RUSTP[1], 7)
+    part(); box(m - 6, y + 1.6, 2.4, m + 6, y + 2.8, 3.6, STEEL[1])
+    for s in (-1, 1): a, b = sorted((m + s * 5.6, m + s * 7.9)); part(clean=True); lathe(a, y + 2.2, 3, [(2.4, 0), (3, .5), (3, b - a - .5), (2.4, b - a)], hx('4c5155'), 16, 1, math.pi / 2, 0); part(True, clean=True); [box(a + .4, y - .8 + abs(k) * .12, 3 + k * 1.1 - .2, b - .4, y - .6 + abs(k) * .12, 3 + k * 1.1 + .3, hx('767c81')) for k in range(-2, 3)]
 def sunktruck(x0, x1, y, hi, v):
     """A lorry drowned to its bumper: cab, a bent hoop frame, sacks under canvas, and the water it stands in."""
     global XF

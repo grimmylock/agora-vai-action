@@ -3,9 +3,9 @@ import os; __file__ = os.path.abspath(__file__); exec(open(os.path.join(os.path.
 IRN, IRL = rgb('4f565b', '474e53'), rgb('6a7378', '626b70'); COLR = dict(a=hx('a83e38'), b=hx('c89a32'), c=hx('3f78b8')); BLACK = hx('14171a')
 def irongate(x0, x1, y, hi, v, on=False):                               # an iron gate between two posts, a brass lock; open = its leaf swung back
     H = hi - 4; part(); [box(a, y, 0, a + 2.4, y + 3.4, H, IRN, bev=.3) for a in (x0 + .2, x1 - 2.6)]; [box(a - .3, y - .3, H - .4, a + 2.7, y + 3.7, H + .8, IRL, bev=.3) for a in (x0 + .2, x1 - 2.6)]
-    def leaf(p, q):                                                        # from the hinge p to the free end q, on the floor
-        d = np.array(q) - np.array(p); n = 7; at = lambda t, z: (p[0] + d[0] * t, p[1] + d[1] * t, z); part(); [rod(at(0, z), at(1, z), .6, IRN, 6) for z in (1.2, H * .5, H - 1.4)]; [rod(at(k / n, .6), at(k / n, H - (1.4 if k % 7 else .8)), .45, RUSTP[1] if (k * 3 + v) % 5 == 0 else IRL[k % 2], 6) for k in range(n + 1)]; part(); c = at(.62, H * .5); box(c[0] - 1, c[1] - .7, c[2] - 1.2, c[0] + 1, c[1] + .5, c[2] + 1.2, hx('b8923e'), bev=.2)
-    leaf((x0 + 2.8, y + 1.6), (x1 - 2.8, y + 1.6)) if not on else leaf((x0 + 2.8, y + 1.6), (x0 + 8.4, y + 9))
+    def leaf(p, q, n=7):                                                        # from the hinge p to the free end q, on the floor
+        d = np.array(q) - np.array(p); at = lambda t, z: (p[0] + d[0] * t, p[1] + d[1] * t, z); part(); [rod(at(0, z), at(1, z), .6, IRN, 6) for z in (1.2, H * .5, H - 1.4)]; [rod(at(k / n, .6), at(k / n, H - (1.4 if k % n else .8)), .45, RUSTP[1] if (k * 3 + v) % 5 == 0 else IRL[k % 2], 6) for k in range(n + 1)]; part(); c = at(.62, H * .5); box(c[0] - 1, c[1] - .7, c[2] - 1.2, c[0] + 1, c[1] + .5, c[2] + 1.2, hx('b8923e'), bev=.2)
+    leaf((x0 + 2.8, y + 1.6), (x1 - 2.8, y + 1.6)) if not on else leaf((x0 + 3, y + 1.6), (x0 + 9.4, y + 6.4), 4)
 def portc(k):
     def f(x0, x1, y, hi, v, on=False):
         """A portcullis in its frame, a coloured plate over it that names its lever."""

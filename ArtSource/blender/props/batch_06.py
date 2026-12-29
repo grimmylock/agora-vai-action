@@ -15,8 +15,11 @@ def hosp(way, D):
         L, W = 26., 12.; XF = stand(x0 + .4, x1 - .4, y + .3, D, way, L, W); part()
         for u in (2, L - 2.6):
             for s in (.6, W - 1.4): box(u, s, 1.4, u + .7, s + .8, 5, TUBE); box(u - .2, s, 0, u + .9, s + .8, 1.5, hx('33363a'), bev=.3)
-        [box(.6, s, 4.6, L - .6, s + .8, 5.6, TUBE) for s in (.4, W - 1.2)]; part(); box(9, 1, 5.6, L - 1.2, W - 1, 7.6, LINEN, bev=.4); prism([(1.2, 5.6), (9.4, 5.6), (9.4, 7.6), (2, 11.4), (1.2, 10)], 1, W - 1, two('b0b2a8', 'a6a89e')); part(); prism([(2, 11.2), (6, 9.2), (6.4, 10.4), (2.6, 12.6)], 2.4, W - 2.4, two('e4e2d6', 'dad8cc')); part(); box(12.4, .7, 5.8, L - 1.6, W - .7, 8.1, PAD, bev=.4); box(10.8, .6, 6, 12.6, W - .6, 8.3, two('e0ded2', 'd6d4c8'), bev=.3)
-        for u, h in ((0, 12.4), (L - .9, 9.4)): part(); [box(u, s, 4, u + .9, s + .9, h, TUBE) for s in (.3, W - 1.2)]; box(u, .3, h - .9, u + .9, W - .3, h, TUBE); box(u + .2, 1.2, h - 4.4, u + .7, W - 1.2, h - 1.4, two('a4aca4', '9aa29a'))
+        [box(.6, s, 4.6, L - .6, s + .8, 5.6, TUBE) for s in (.4, W - 1.2)]; part(); box(9 if way != 'n' else 1.2, 1, 5.6, L - 1.2, W - 1, 7.6, LINEN, bev=.4)
+        if way == 'n': part(); soft(1.8, 1.8, 7.4, 7.4, W - 1.8, 9.8, two('ecebe0', 'e2e0d4'), .9, 3)
+        else: prism([(1.2, 5.6), (9.4, 5.6), (9.4, 7.6), (2, 11.4), (1.2, 10)], 1, W - 1, two('b0b2a8', 'a6a89e')); part(); prism([(2, 11.2), (6, 9.2), (6.4, 10.4), (2.6, 12.6)], 2.4, W - 2.4, two('e4e2d6', 'dad8cc'))
+        part(); box(12.4, .7, 5.8, L - 1.6, W - .7, 8.1, PAD, bev=.4); box(10.8, .6, 6, 12.6, W - .6, 8.3, two('e0ded2', 'd6d4c8'), bev=.3)
+        for u, h in ((0, 12.4 if way != 'n' else 8.8), (L - .9, 9.4)): part(); [box(u, s, 4, u + .9, s + .9, h, TUBE) for s in (.3, W - 1.2)]; box(u, .3, h - .9, u + .9, W - .3, h, TUBE); (box(u + .2, 1.2, h - 4.4, u + .7, W - 1.2, h - 1.4, two('a4aca4', '9aa29a')) if way != 'n' or u else [box(u + .2, q, 4.6, u + .7, q + .6, h - .6, TUBE) for q in np.linspace(2, W - 2.6, 4)])
         part(); box(L, 4, 6.4, L + .3, 8, 8.8, two('d8d2b8', 'cec8ae')); XF = None
     return f
 def stretch(way, D):

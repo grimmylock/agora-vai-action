@@ -59,15 +59,21 @@ def mast(x0, x1, y, hi, v):
     part(); rod((m, b, H - 6), (m, b, H), .7, STEEL[3], 8); box(m - 1.8, b - 2.3, 15, m + 1.8, b - 1.2, 19.5, rgb('6f7f87', '66757c'), bev=.25); flat(m - 1, b - 2.3, 16, m + 1, 18, PAINTP)
 
 def pipes_over(x0, x1, y, hi, v, legs=False):
-    """Two insulated pipes on brackets, running on from tile to tile: jackets of sheet metal in lengths, seams, clamps; rust, a red valve or an inspection collar as today."""
-    g0 = DOWN + (0 if legs else 0); m = (x0 + x1) / 2; z0 = (y - g0 if not legs else y - g0 + hi - 10) - 1.5; C = rgb('8b9296', '848b8f', '92999c'); r = random.Random(v)
-    if legs: part(); z0 = hi - 10 - 1.4; box(m - 1.6, g0 + 2, 0, m + 1.6, g0 + 4.4, z0 + 1, rgb('6a7075', '62686c')); box(m - .7, g0 + 1.8, .4, m + .7, g0 + 2.1, z0, hx('4e5458')); box(m - 5, g0 + 1.4, z0 - .4, m + 5, g0 + 5, z0 + .8, rgb('6a7075', '62686c')); box(m - 3, g0 + 1.2, 0, m + 3, g0 + 5, .8, CONCP)
-    for k, (yy, zz) in enumerate(((g0 + 6.4, z0 + 4.9), (g0 + 1.4, z0 + 3.2))):
-        part(); R = 2.3; cut = x0 + (5 if k else 10); seg = 14
-        for a, b, q in ((x0 - 4, cut, 0), (cut, x1 + 4, 1)): nn = int((b - a) * 2); hot = nn * r.uniform(.4, .6); lathe(a, yy, zz, [(R, 0), (R + .35, .1), (R + .35, .6)] + [(R, .7 + (b - a - .8) * u / nn) for u in range(nn + 1)], lambda i, s, q=q: RUSTP[r.randrange(1, 4)] if i > 2 and v in (1, 2, 4, 8, 9, 11, 15) and q == v % 2 and k == (v // 2) % 2 and abs(i - hot) + abs(s - seg * .62) * 1.6 < r.uniform(1.5, 5) else C[(s + q) % 3], seg, 1, math.pi / 2, 0)
-        if v in (6, 13): lathe(m - 2, yy, zz, [(R, 0), (R + .6, 0), (R + .6, 4), (R, 4)], rgb('4e5458', '565c60'), seg, 1, math.pi / 2, 0)
-        if v in (3, 10) and k == 0: part(); rod((m, yy, zz + 2), (m, yy, zz + 3.6), .5, STEEL[2]); lathe(m, yy, zz + 3.4, [(2.2, 0), (2.5, .4), (2.2, .8), (1.4, .8), (1.4, 0)], rgb('9a3f36', '8a3a30'), 14)
+    """Two pipes one above the other with air between them, carried on a bracket: sheet-metal lagging in lengths, a bright collar with bolts at every joint. They run on from tile to tile.
+    As today: rust under a joint (1 2 4 8 9 11 15), a sight box across both (6, 13), a red valve wheel behind the upper one (3, 10), moss on top (5)."""
+    g0 = DOWN; m = (x0 + x1) / 2; top = (hi if legs else y - g0 + hi) - 1.9; R = 2.05; r = random.Random(v); C, L_, DK = hx('8d959a'), hx('c0c6c8'), hx('23282c'); zs = (top - 7.7, top - 2.5)                                             # screen height of each pipe's middle
+    if legs: part(); box(m - 1.5, g0 + 1.4, 0, m + 1.5, g0 + 2.6, zs[0] - 2, rgb('8a8c84', '7f817a')); box(m - .5, g0 + 1.2, .8, m + .5, g0 + 1.5, zs[0] - 2, hx('5c5e58')); box(m - 3, g0, 0, m + 3, g0 + 3.6, 1, CONCP, bev=.2); part(); box(m - 5, g0 + .4, zs[0] - 3.6, m + 5, g0 + 3.4, zs[0] - 2.4, rgb('9a9c94', '8f9189'), bev=.15)
+    part(); [box(a, g0 + 2.4, zs[0] - 1.6, a + 1.2, g0 + 3, zs[1] - 1.4, hx('4a5054')) for a in (x0 + 1.6, x0 + 12.4)]
+    for k, zz in enumerate(zs):
+        o = 4 if k else 11; part(); lathe(x0 - 4, g0 + 1.4, zz - 1.4, [(R, 0)] + [(R, q * .5) for q in range(1, 49)], lambda i, s_: C, 18, 1, math.pi / 2, 0)
+        for a in (o, o - 8 if k == 0 else o + 8): part(); lathe(x0 + a - .6, g0 + 1.4, zz - 1.4, [(R, 0), (R + .4, .05), (R + .4, 1.15), (R, 1.2)], hx('a3abaf'), 18, 1, math.pi / 2, 0); [box(x0 + a - .25, g0 + 1.4 - R - .55, zz - 1.4 + q, x0 + a + .25, g0 + 1.4 - R - .3, zz - 1.4 + q + .5, DK, shade=False) for q in (-.9, .6)]
+        if v in (1, 2, 4, 8, 9, 11, 15) and (k == v % 2 or v == 4): a = x0 + (5 if k else 3.4 + v % 5); f_ = field(12, 7, 3, v + k) + .5 * (np.random.default_rng(v).random((7, 12)) - .5); part(); paint((a, g0 + 1.4 - R - .1, zz - 3), (.5, 0, 0), (0, 0, .5), 12, 7, lambda U, V: (np.where((f_ > .55)[..., None], np.array(RUSTP[2]), np.array(RUSTP[1])), f_ > .3 + .16 * abs(U - 2.6)))
+        if v == 5 and k: [lump(x0 + a, g0 + 1.4, zz + .5, 1.6, 1, .6, MOSSP, .2) for a in (3, 8, 13)]
+    if v in (3, 10): z = zs[1] - 1.6; part(); rod((m, g0 - .4, z), (m, g0 - 2.4, z), .8, hx('4a5358'), 8); part(); [rod((m + 2.5 * math.cos(p), g0 - 2.4, z + 2.5 * math.sin(p)), (m + 2.5 * math.cos(q), g0 - 2.4, z + 2.5 * math.sin(q)), .5, hx('b0423a'), 6) for p, q in zip(np.linspace(0, math.tau, 13), np.linspace(0, math.tau, 13)[1:])]; [rod((m - 2.3 * math.cos(p), g0 - 2.4, z - 2.3 * math.sin(p)), (m + 2.3 * math.cos(p), g0 - 2.4, z + 2.3 * math.sin(p)), .35, hx('b0423a'), 5) for p in (.8, 2.37)]
+    if v in (6, 13): part(); box(m - 2.4, g0 - 1.4, zs[0] - 3.4, m + 2.4, g0 + 2.6, zs[1] + 1, hx('4a5358'), bev=.25); [box(m - 1.5, g0 - 1.6, z, m + 1.5, g0 - 1.3, z + 2.6, hx('7f98a2')) for z in (zs[0] - 2, zs[1] - 2.2)]
+pl = lambda *a: pipes_over(*a, legs=True)
+for f_ in (pipes_over, pl): f_.calm = True
 fe, ft = lambda *a: fence(*a, end=True), lambda *a: fence(*a, torn=True)
 for f_ in (fence, fence_v, fe, ft): f_.reach = 5
-SPEC = dict(fence=fence, fence_end=fe, fence_torn=ft, fence_v=fence_v, block=block, block_v=block_v, block_c=block_c, barrierpole=boom, pole=mast, pipe=pipes_over, pipepost=lambda *a: pipes_over(*a, legs=True)); JOINED |= {'pipe', 'pipepost'}
+SPEC = dict(fence=fence, fence_end=fe, fence_torn=ft, fence_v=fence_v, block=block, block_v=block_v, block_c=block_c, barrierpole=boom, pole=mast, pipe=pipes_over, pipepost=pl); JOINED |= {'pipe', 'pipepost'}
 if __name__ == '__main__': batch(2, 'Fences and barriers', SPEC, verdicts(2), zoom=2, only=sys.argv[2].split(',') if len(sys.argv) > 2 else None, extra=None if len(sys.argv) > 2 else lambda g: laid(g, [['p_fence_v_0', None, None, None, None, 'p_block_c_0', None, 'p_pole_0', None, None], ['p_fence_0', 'p_fence_1', 'p_fence_torn_2', 'p_fence_end_0', None, 'p_block_v_3', None, None, 'p_barrierpole_0', None], ['p_pipe_0', 'p_pipepost_1', 'p_pipe_3', 'p_pipepost_6', None, 'p_block_0', None, 'p_block_13', None, None]]))

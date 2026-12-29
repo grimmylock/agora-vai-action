@@ -4,14 +4,13 @@ CB = ((hx('6f7f87'), hx('7c8c94'), hx('55646b')), (hx('6c704f'), hx('7a7e5c'), h
 def cabinet(x0, x1, y, hi, v, back=True):                                          # four drawers standing off a steel case, a label and a bar handle on each
     C, L, D = CB[v]; d = 5.4; hz = hi - d; x0 += .3; x1 -= .3; m = (x0 + x1) / 2; part(); box(x0, y + .5, .5, x1, y + d, hz, C); box(x0 - .1, y + .2, hz - .4, x1 + .1, y + d + .1, hz + .4, L, bev=.2); box(x0 + .3, y + .8, 0, x1 - .3, y + d - .3, .6, D); h = (hz - 1.6) / 4
     for i in range(4): z = 1 + i * h; part(); box(x0 + .5, y - .1, z + .2, x1 - .5, y + .6, z + h - .3, L, bev=.18); box(m - 1.8, y - .7, z + h * .32, m + 1.8, y - .1, z + h * .32 + .7, STEEL[4]); flat(m - 1.4, y - .12, z + h * .62, m + 1.4, z + h * .62 + 1, hx('c4bea6'), .12)
-    if not back: return
-    part(); box(x0 + .6, y + d, 1.4, x1 - .6, y + d + .3, hz - 1.4, L, bev=.12); box(x0 + .3, y + d + .1, hz * .5, x1 - .3, y + d + .55, hz * .5 + .9, D); [box(q, y + d + .1, z, q + .6, y + d + .6, z + .6, STEEL[4]) for q in (x0 + .9, x1 - 1.5) for z in (2, hz - 2.4)]
+    if back: steelback(x0 + .2, x1 - .2, y + d, .8, hz - .3, C, vents=False, seed=v)
 def wardrobe(x0, x1, y, hi, v):                                         # a country wardrobe: two panelled doors, a moulded top, a drawer below
     d = 5.6; hz = hi - d - .6; x0 += .7; x1 -= .7; m = (x0 + x1) / 2; W1, W2, W3 = WOODP[1], WOODP[2], hx('7a5636'); part(); [box(a, y + b, 0, a + 1.3, y + b + 1.3, 1.6, WOODP[0]) for a in (x0 + .2, x1 - 1.5) for b in (.3, d - 1.6)]; box(x0, y + .4, 1.2, x1, y + d, hz, W1); part(); box(x0 - .6, y - .3, hz - .2, x1 + .6, y + d + .3, hz + 1.2, W2, bev=.35)
     part(); box(x0 + .5, y - .05, 1.8, x1 - .5, y + .5, 4.2, W3, bev=.15); [box(a, y - .5, 2.7, a + .8, y, 3.3, hx('b8a468')) for a in (m - 3.4, m + 2.6)]
     for a, b in ((x0 + .4, m - .15), (m + .15, x1 - .4)): part(); box(a, y - .05, 4.7, b, y + .5, hz - .6, W2, bev=.15); q = (hz - 5.4) / 2; [(box(a + .9, y - .12, z, b - .9, y, z + q - 1.2, W1), box(a + 1.2, y - .3, z + .4, b - 1.2, y - .1, z + q - 1.6, W3, bev=.12)) for z in (5.4, 5.2 + q)]
     part(); [box(a, y - .6, hz * .5, a + .5, y, hz * .5 + 1.2, hx('b8a468')) for a in (m - .9, m + .4)]
-def wback(x0, x1, y, hi, v): backed(wardrobe, 5.6, WOODP[:3], hi - 6.4)(x0, x1, y, hi, v)
+def wback(x0, x1, y, hi, v): wardrobe(x0, x1, y, hi, v); woodback(x0 + .7, x1 - .7, y + 5.6, 1.2, hi - 6.4, [hx('6b4b30'), hx('5c402a'), hx('745236')], WOODP[2])
 def book_row(x0, x1, y, z, h):
     x = x0
     while x < x1 - .5:
