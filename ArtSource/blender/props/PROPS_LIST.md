@@ -138,13 +138,13 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | kegs | 5 / 5 | 1 | kegs |  |
-| [ ] | jars | 32 / 4 | 2 | jars |  |
-| [ ] | jukebox | 9 / 8 | 3 | jukebox, jukebox_e, jukebox_w |  |
-| [ ] | pooltable | 3 / 3 | 1 | pooltable |  |
-| [ ] | cooler | 45 / 10 | 1 | cooler |  |
-| [ ] | icechest | 4 / 4 | 1 | icechest |  |
-| [ ] | snackrack | 14 / 11 | 1 | snackrack |  |
+| [x] | kegs | 5 / 5 | 1 | kegs |  |
+| [x] | jars | 32 / 4 | 2 | jars |  |
+| [x] | jukebox | 9 / 8 | 3 | jukebox, jukebox_e, jukebox_w |  |
+| [x] | pooltable | 3 / 3 | 1 | pooltable |  |
+| [x] | cooler | 45 / 10 | 1 | cooler |  |
+| [x] | icechest | 4 / 4 | 1 | icechest |  |
+| [x] | snackrack | 14 / 11 | 1 | snackrack |  |
 
 ## Batch 12. Industrial
 

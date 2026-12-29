@@ -75,5 +75,12 @@
   "keep": 7,
   "fix": 5,
   "redo": 0
+ },
+ "11": {
+  "title": "Shop and bar extras",
+  "pictures": 10,
+  "keep": 10,
+  "fix": 0,
+  "redo": 0
  }
 }

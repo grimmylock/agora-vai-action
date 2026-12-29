@@ -9882,3 +9882,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 9, work and home** (pictures only): 20 pictures, 18 keep, 2 fix, 0 redo. `maps/renders/props/batch_09.png`.
 
 - **Props batch 10, shop, bar and market** (pictures only): 12 pictures, 7 keep, 5 fix, 0 redo. `maps/renders/props/batch_10.png`.
+
+- **Props batch 11, shop and bar extras** (pictures only): 10 pictures, 10 keep, 0 fix, 0 redo. `maps/renders/props/batch_11.png`.
