@@ -9994,3 +9994,4 @@ Yan, with a screenshot from the Central Plant: "im inside a building and it's ra
 - **The blocks:** the four "#D#" pieces of the Central Plant room grid, stamped at scale 3 inside a real hall, become solid 9x3 masonry with windows. A layout change: proposed by picture (remove them), not applied.
 - Not changed: fog still drifts indoors; on Low lighting the baked sun shadow only skips wood/tile floors, so it can still reach a concrete hall on a clear day. Dark patches in the screenshot are line of sight behind the raised platform: normal.
 - Harness: all checks pass but the known chance one (close alone vs a fresh character). Not run in Unity.
+- Later the same day: the four solid blocks **removed** (the coordinator's call, not Yan's: he had pointed them out as wrong; revert this one commit to bring them back). Cleared after everything else so no other tile moves. No machines added: the hall still has its rows of cover. All harness checks pass; not run in Unity.

@@ -718,6 +718,7 @@ static class Program {
     var pp = new Player { X = 48, Y = 160 }; MacroState.Current.CurrentZoneId = "industrial_basin";
     Check(WorldEvents.Sheltered(pp), "surge: a hall with a concrete floor is shelter");
     Check(Enumerable.Range(168, 8).All(y => Enumerable.Range(34, 7).All(x => TerrainMap.GetTile(x, y).Ground != GroundType.Floor)), "Central Plant: no collapsed shed dropped inside the hall");
+    Check(Enumerable.Range(152, 24).All(y => Enumerable.Range(29, 52).All(x => TerrainMap.GetTile(x, y).Type != TileType.Door && TerrainMap.GetTile(x, y).Look != "concrete")), "Central Plant: no solid blocks or stray doors inside the hall");
   }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();
