@@ -9813,5 +9813,6 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 
 ## Pallid Prowler built as a creature (2026-12-29, branch `claude/mutants3d`)
 
-- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels at today's size and twice as fine: `maps/renders/mutants3d/pallid_dog_model.png`, `pallid_dog_pixels.png`, notes in `LOG.md`.
-- One creature only, as a test of the method before the other mutants. Open: which pixel size. Not in the game, not run in Unity, harness not run (no game code changed).
+- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels: `maps/renders/mutants3d/pallid_dog_model.png`, notes in `LOG.md`.
+- One creature only, as a test of the method before the other mutants. Not in the game, not run in Unity, harness not run (no game code changed).
+- Then two looks to choose from, both twice as fine as today's pixels: filter plus rules (`pallid_dog_rules.png`) and an old console look with a flashlight (`pallid_dog_console.png`), after Yan: "look into how the silent hill 1 enemies were made, i like their aesthetic". The model had been inside out; fixed, with a check in `flesh.py`. Stills only; harness and Unity not run.

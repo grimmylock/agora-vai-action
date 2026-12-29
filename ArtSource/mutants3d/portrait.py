@@ -31,7 +31,17 @@ sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tr
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SPP; sc.cycles.use_denoising = PPU >= 8; sc.cycles.max_bounces = 4; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
 cd = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cd); sc.collection.objects.link(cam); sc.camera = cam; cd.type = 'ORTHO'; cd.clip_end = 500
 W, H = 52, 30
+MASK = os.environ.get('MASK')                                    # not a photograph but a map: which part each spot belongs to, its mark, its depth
+if MASK:
+    IDS = ['body', 'acid', 'teeth', 'eyes', 'nose', 'claws', 'gums', 'tongue']; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.cycles.pixel_filter_type = 'BOX'; sc.cycles.filter_width = .01
+    for i, nm in enumerate(IDS):
+        if nm not in bpy.data.objects: continue
+        m = bpy.data.materials.new('mask' + nm); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); e = n.new('ShaderNodeEmission'); u = n.new('ShaderNodeOutputMaterial'); l.new(e.outputs[0], u.inputs[0]); cx = n.new('ShaderNodeCombineXYZ'); cx.inputs[0].default_value = i
+        if MASK == 'id': z = n.new('ShaderNodeCameraData'); l.new(z.outputs['View Z Depth'], cx.inputs[1]); l.new(cx.outputs[0], e.inputs[0])
+        elif nm == 'body': a = n.new('ShaderNodeAttribute'); a.attribute_name = 'mark'; l.new(a.outputs['Color'], e.inputs[0])
+        else: l.new(cx.outputs[0], e.inputs[0]); cx.inputs[0].default_value = 0
+        o = bpy.data.objects[nm]; o.data.materials.clear(); o.data.materials.append(m)
 for v in VIEWS:
     yaw, el, at, w, h = dict(side=(0, 14, (0, 0, 10.4), W, H), tq=(-45, 14, (0, 0, 10.4), W, H), front=(-90, 14, (0, 0, 10.4), W, H), tqa=(45, 14, (0, 0, 10.4), W, H), back=(90, 14, (0, 0, 10.4), W, H), head=(-28, 8, (15.5, 0, 10.2), 17, 13))[v]; a = math.radians(-90 - yaw * -1 if False else -90 - yaw); e = math.radians(el); d = V((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
-    x = dict(side=(0, 5), tq=(-2, 12), front=(-13, 6), tqa=(-2, 12), back=(-9, 14), head=(0, 9))[v]; dn = M['body'].node_tree.nodes['depth']; dn.inputs['From Min'].default_value = 120 + x[0]; dn.inputs['From Max'].default_value = 120 + x[1]      # what is further off falls into shadow
-    a = math.radians(-90 + (-yaw)); d = V((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); cam.location = V(at) + d * 120; cam.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); rig.rotation_euler = (0, 0, math.radians(-yaw)); cd.ortho_scale = max(w, h); k = 3 if v == 'head' else 1; sc.render.resolution_x, sc.render.resolution_y = int(w * PPU * k), int(h * PPU * k); sc.render.filepath = f'{OUT}/{v}.png'; bpy.ops.render.render(write_still=True)
+    x = dict(side=(0, 5), tq=(-2, 12), front=(-13, 13), tqa=(-2, 12), back=(-9, 24), head=(0, 9))[v]; dn = None if MASK else M['body'].node_tree.nodes['depth']; dn and (setattr(dn.inputs['From Min'], 'default_value', 120 + x[0]), setattr(dn.inputs['From Max'], 'default_value', 120 + x[1]))      # what is further off falls into shadow
+    a = math.radians(-90 + (-yaw)); d = V((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))); cam.location = V(at) + d * 120; cam.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); rig.rotation_euler = (0, 0, math.radians(-yaw)); cd.ortho_scale = max(w, h); k = 3 if v == 'head' else 1; sc.render.resolution_x, sc.render.resolution_y = int(w * PPU * k), int(h * PPU * k); sc.render.filepath = f'{OUT}/{v}_{MASK}.exr' if MASK else f'{OUT}/{v}.png'; bpy.ops.render.render(write_still=True)

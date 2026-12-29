@@ -2,13 +2,16 @@
 
 Yan on the second version: "theres no detail, it looks worse than a ps1 game ... The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing".
 
-`pallid_dog_model.png`: the model itself, up close. `pallid_dog_pixels.png`: the same model as pixels, at today's size and twice as fine.
+`pallid_dog_model.png`: the model itself, up close. `pallid_dog_rules.png`: as pixels twice as fine, plain filter against filter plus rules. `pallid_dog_console.png`: the old console look.
 
 - **What it is:** a dog that has been starving for a long time. Built from the skeleton out: skull, spine, ribs, shoulder blades, hip bones, then wasted muscle, then one skin over all of it. The skin is too big for it and hangs in folds, with dirt in them. The acid comes from a swollen gland under the throat and has eaten its lips back to the gums and burnt its chin, chest and forelegs.
 - **How:** `ArtSource/mutants3d/pallid_dog/creature.py` (anatomy fused as soft volumes, `flesh.py`), `sculpt.py` (158 strokes of Blender's brushes), `portrait.py` (light and camera), `pixels.py` (pixels: 15 colours and black).
 - **Ribs, spine knobs and folds are fewer and wider than a real dog's** so that each lands on whole pixels.
 - Yan's six reference pictures (mutant dogs from other games) were used for anatomy and skin only; none of them is in the repo.
-- **Weak:** the eye is lost at game size; head-on the head melts into the body; the brushes add little on top of the anatomy.
+- **Filter plus rules** (Yan: "yes, try it on the pallid prowler, twice as fine"; `pixels_rules.py`): the model says what each spot is and every part has its own colours and rule: one lit pixel in a black socket for the eye, teeth kept apart, a light line beside a dark one for a rib, one dark line where a nearer part crosses a further one, acid without an outline. 15 colours and black. Runs by itself, so it would also work on a walk (flicker not tested).
+- **Old console look** (Yan: "look into how the silent hill 1 enemies were made, i like their aesthetic"; `old_console.py`): the same dog with a body of about 900 polygons, one 128 x 128 texture with the shadows and dirt painted in, light per corner, 15-bit colour with an ordered dither, no outline, optionally only a flashlight. The numbers are typical of the console in general, not taken from that game.
+- **Fault found and fixed:** the model's surface was inside out, so folds stood up as ridges and the brushes dug where they should add. `flesh.py` now refuses such a model.
+- **Weak:** in the console look the eye is lost and thin claws break up; from behind in the flashlight the light is only on one edge.
 - Stills of one creature. No walk, not in the game, not run in Unity, harness not run (no game code changed). The other mutants are still the second version below.
 
 # Mutants in 3D, second version (2026-12-29)

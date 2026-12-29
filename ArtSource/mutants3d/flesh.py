@@ -22,7 +22,8 @@ class Flesh:
         c = np.array(c, float); r = np.array([r] * 3 if np.isscalar(r) else r, float); sl, X = s._box(c, r.max() + 2.5 * k + .3); q = (X - c) @ (R if R is not None else np.eye(3)); m = np.linalg.norm(q / r, axis=-1); s._mix(sl, (m - 1) * r.min() if r.min() < .4 * r.max() else (m - 1) * m / (np.linalg.norm(q / r ** 2, axis=-1) + 1e-6), k, cut)
     def skin(s, name):
         g = openvdb.FloatGrid(1.0); g.copyFromArray(np.clip(s.F, -1, 1)); p, q = g.convertToQuads(isovalue=0.0) if not hasattr(g, 'convertToPolygons') else (lambda r: (r[0], r[-1]))(g.convertToPolygons(isovalue=0.0, adaptivity=0.0)); p = p * s.vox + s.lo
-        me = bpy.data.meshes.new(name); me.vertices.add(len(p)); me.vertices.foreach_set('co', p.astype(np.float32).ravel()); me.loops.add(len(q) * 4); me.loops.foreach_set('vertex_index', q.astype(np.int32)[:, ::-1].ravel()); me.polygons.add(len(q)); me.polygons.foreach_set('loop_start', np.arange(len(q), dtype=np.int32) * 4); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+        me = bpy.data.meshes.new(name); me.vertices.add(len(p)); me.vertices.foreach_set('co', p.astype(np.float32).ravel()); me.loops.add(len(q) * 4); me.loops.foreach_set('vertex_index', q.astype(np.int32).ravel()); me.polygons.add(len(q)); me.polygons.foreach_set('loop_start', np.arange(len(q), dtype=np.int32) * 4); me.update(calc_edges=True); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+        z = p[:, 2]; k = z > np.percentile(z, 97); nr = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('normal', nr); assert (nr.reshape(-1, 3)[k][:, 2] > 0).mean() > .5, 'the skin is inside out'
         return o
 def curve(pts, n=8):
     """Catmull-Rom through pts."""
