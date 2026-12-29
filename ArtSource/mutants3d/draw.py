@@ -28,6 +28,7 @@ def cells(P, view, T, W=56, H=32, foot=4, fine=8):
     K = int(fine / T); hh, ww = h // K, w // K; B = buf.reshape(hh, K, ww, K).swapaxes(1, 2).reshape(hh, ww, K * K); on = B >= 0; ids = np.where(on, P['id'][B], -1); G = dict(al=on.mean(-1), cov={nm: (ids == i).mean(-1) for i, nm in enumerate(IDS)}); G['Z'] = np.where(on, D[B], 0).sum(-1) / np.maximum(on.sum(-1), 1)
     sk = (ids == 0) | (ids == 8); k = np.maximum(sk.sum(-1), 1); mean = lambda q: np.where(sk, q[B], 0).sum(-1) / k
     for nm in ('trunk', 'tone', 'gap', 'even', 'sock', 'wound', 'green', 'cloth'): G[nm] = mean(P[nm])
+    if 'dirt' in P: G['dirt'] = mean(P['dirt'])
     nn = np.stack([mean(N[:, i]) for i in range(3)], -1); 
     # the hand lamp of ps1.py, for a fair comparison: held in front of the creature, a narrow beam aimed at its chest
     src = np.array((c, -s, 0)) * 27 + np.array((-s * math.cos(EL), -c * math.cos(EL), math.sin(EL))) * 34 + (0, 0, 15); to = src - p; to /= np.linalg.norm(to, axis=1, keepdims=True); ax = src - np.array((9., 0, 11)); ax /= np.linalg.norm(ax); G['beam'] = mean(np.clip((n * to).sum(1), 0, 1) ** .8 * np.clip((to @ ax - math.cos(math.radians(19))) / (1 - math.cos(math.radians(19))), 0, 1) ** .7)
@@ -56,12 +57,13 @@ def draw(G, T, view, L, cuts, ramps=None, eye=True):
     o = np.zeros((h, w, 3)); m = body.copy(); ci = G['cloth'] > .5
     for k, rm in (('skin', body & ~ci), ('cloth', body & ci)):
         if rm.any(): o[rm] = R[k][np.minimum(lev[rm], len(R[k]) - 1)]
-    if view in ('side', 'tq', 'front'): q = body & (G['green'] > .5) & (lev >= 3) & ~far; o[q] = GLAND[0]
+    if 'paint' in R: o[body] = R['paint'](G, T, I, body, g, side & lit, far, L[0] != 'day')[body]
+    if view in ('side', 'tq', 'front'): q = body & (G['green'] > .5) & (lev >= 3) & ~far; o[q] = R.get('gland', GLAND[0])
     wd = body & (G['wound'] > .5); o[wd] = SORE[(lit & (G['tone'] > .02))[wd].astype(int) * (np.abs(G['wound'][wd] - 1) < .2).astype(int)]; W_ = wd.copy()
     q = body & (G['sock'] > (.45 if fine else .6)); o[q] = R['skin'][0]
     q = cov['gums'] + cov['tongue'] > .3; o[q] = SORE[0]; m |= q; q = cov['claws'] > .3; o[q] = R['skin'][1]; m |= q; q = cov['nose'] > (.42 if 'skull' in R else .3 if fine else .4); o[q] = INK; m |= q
     if q.any() and fine and 'skull' not in R: y, x = np.argwhere(q)[0]; o[y, x] = R['skin'][3]
-    a = cov['acid'] > .20; up, dn = sh(a.astype(int), (-1, 0)), sh(a.astype(int), (1, 0)); sd = sh(a.astype(int), (0, 1)) + sh(a.astype(int), (0, -1)); k = np.where((sd == 2) & (up + dn == 2) | (dn == 0) & (up == 1) & (sd == 0), 2, 1); k[(cov['acid'] < .34) & (sd > 0)] = 0; o[a] = ACID[k[a]]; m |= a
+    a = cov['acid'] > .20; up, dn = sh(a.astype(int), (-1, 0)), sh(a.astype(int), (1, 0)); sd = sh(a.astype(int), (0, 1)) + sh(a.astype(int), (0, -1)); k = np.where((sd == 2) & (up + dn == 2) | (dn == 0) & (up == 1) & (sd == 0), 2, 1); k[(cov['acid'] < .34) & (sd > 0)] = 0; o[a] = R.get('acid', ACID)[k[a]]; m |= a
     t = (cov['teeth'] > (.24 if fine else .30)) & (cov['teeth'] >= .55 * cov['acid']); t &= ~(sh(t.astype(int), (0, -1)) > 0) | (np.arange(w) % 2 == 0); o[t] = R.get('bone', BONE[0]); m |= t; E = np.zeros((h, w), bool)
     for y, x in ([] if view == 'back' else G['eyes']):
         for d in nb4 + (((-1, -1), (-1, 1)) if fine else ()):

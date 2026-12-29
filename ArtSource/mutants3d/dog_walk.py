@@ -5,6 +5,10 @@ from draw import *
 # a walk: one foot after another, a second a cycle, like today's strips; the chase needs a run of its own
 FR = 8; MS = 125; DUTY = .66; STRIDE = 12.6 / DUTY; PHASE = dict(HL=0, FL=.75, HR=.5, FR=.25)
 BOB = (0, -1, -1, 0, 0, -1, -1, 0); NOD = (0, 1, 1, 0, 0, 1, 1, 0); UP = 1 / math.cos(EL)          # a stalking dog keeps its head level while the back dips
+def lumps(p, size):
+    q = p / size + 90; i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f); out = np.zeros(len(p))
+    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, f, 1 - f), axis=1)
+    return out * 1.3
 def srgb(c): return np.clip(c, 0, 1) ** (1 / 2.2)
 def normals(v, f): n = np.zeros_like(v); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); [np.add.at(n, f[:, k], fn) for k in range(4)]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 class Dog:
@@ -14,6 +18,7 @@ class Dog:
         for nm in parts: v = z[nm + '_v']; s.at[nm] = slice(off, off + len(v)); V_.append(v); F_.append(z[nm + '_f'] + off); I_.append(np.full(len(v), IDS.index(nm))); off += len(v)
         s.v, s.f, s.id = np.vstack(V_).astype(float), np.vstack(F_), np.concatenate(I_); full = lambda q, d=0.: np.concatenate([q, np.full(tot - len(q), d)]); b = s.at['body']; col = srgb(z['body_col']); lum = col @ (.3, .59, .11)
         s.a = dict(tone=full(lum * (.30 + .70 * z['body_ao'] ** 1.2)), gap=full(z['body_mark'][:, 0]), sock=full(z['body_mark'][:, 1]), wound=full(z['body_mark'][:, 2]), even=full(z['body_even']), green=full(((col[:, 1] - np.maximum(col[:, 0], col[:, 2]) > .035) & (s.v[b][:, 2] < 12) & (s.v[b][:, 2] > 7)).astype(float)), cloth=np.zeros(tot)); s.id_v = s.id
+        r = s.v[b]; s.a['dirt'] = full(.62 * lumps(r, 3.4) + .48 * lumps(r + 40, 1.6))                    # where the dirt lies: fixed to the skin
         s.a['trunk'] = full(z['body_w_trunk'].astype(float))
         for t in ('trunk', 'neck', 'head', 'FR', 'FL', 'HR', 'HL', 'tail'): s.W[t] = full(z['body_w_' + t].astype(float))
         for nm in parts:

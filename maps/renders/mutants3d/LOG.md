@@ -17,6 +17,8 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 
 **Side by side** (Yan: "im still unsure, do a side-by-side only the pallid prowler"): `pallid_compare.gif`, clean pixels left, PS1 right, the same walk and the same lamp (`dog_compare.py`): enlarged with the flashlight, the other four directions, daylight, and real size on the lab floor in both lights.
 
+**The mix** (Yan: "Try the mix"): third column of `pallid_compare.gif` (`mix.py`). Outline, eye, teeth and rib lines of the clean pixels; dirt painted into the skin, warmer tones and a fade that thins out at the edge of the light from the PS1 look. 15 colours and black. Trunk pixels that change colour from one frame to the next, averaged over the five directions: clean 9% under the lamp and 5% by day, PS1 40% and 26%, mix 10% and 3%. Pallid Prowler only.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).
