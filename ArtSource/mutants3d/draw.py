@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float)
 SKIN = hx('1b1719 383235 5c5452 857a71 aea290 d3c8b0 f1e9d3'); SORE = hx('4a1a1a 8c3b35'); ACID = hx('2e5c14 78d01c ccff4e'); GLAND = hx('8a9a48'); BONE = hx('e9dc9a'); INK, RIM = hx('0b0a0c 403d45')             # 15 colours and black
-IDS = ['body', 'acid', 'teeth', 'eyes', 'nose', 'claws', 'gums', 'tongue', 'cloth']; YAW = dict(side=0, tq=-45, front=-90, tqa=45, back=90); EL = math.radians(14); nb4 = ((0, 1), (0, -1), (1, 0), (-1, 0))
+IDS = ['body', 'acid', 'teeth', 'eyes', 'nose', 'claws', 'gums', 'tongue', 'cloth']; YAW = dict(side=0, tq=-45, front=-90, tqa=45, back=90); EL = math.radians(14); CAM = {}; nb4 = ((0, 1), (0, -1), (1, 0), (-1, 0))
 def sh(q, d): h, w = q.shape; return np.pad(q, 1)[1 + d[0]:1 + d[0] + h, 1 + d[1]:1 + d[1] + w]
 def groups(m, eight=True):
     lab = np.zeros(m.shape, int); n = 0; N = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1)] if eight else list(nb4)
@@ -20,8 +20,8 @@ def groups(m, eight=True):
     return lab, n
 def cells(P, view, T, W=56, H=32, foot=4, fine=8):
     """Splat the points on a fine grid, nearest wins, then gather them in cells of one pixel. T: pixels per art px."""
-    yaw = math.radians(YAW[view]); c, s = math.cos(yaw), math.sin(yaw); p = P['v']; X = p[:, 0] * c - p[:, 1] * s; Y = p[:, 0] * s + p[:, 1] * c; Zs = p[:, 2] * math.cos(EL) + Y * math.sin(EL); D = Y * math.cos(EL) - p[:, 2] * math.sin(EL)          # right, away, up on screen, depth
-    n = P['n']; nx = n[:, 0] * c - n[:, 1] * s; ny = n[:, 0] * s + n[:, 1] * c; N = np.stack([nx, n[:, 2] * math.cos(EL) + ny * math.sin(EL), -(ny * math.cos(EL) - n[:, 2] * math.sin(EL))], 1)                                                        # right, up, toward us
+    el = CAM.get(view, EL); yaw = math.radians(YAW[view]); c, s = math.cos(yaw), math.sin(yaw); p = P['v']; X = p[:, 0] * c - p[:, 1] * s; Y = p[:, 0] * s + p[:, 1] * c; Zs = p[:, 2] * math.cos(el) + Y * math.sin(el); D = Y * math.cos(el) - p[:, 2] * math.sin(el)          # right, away, up on screen, depth
+    n = P['n']; nx = n[:, 0] * c - n[:, 1] * s; ny = n[:, 0] * s + n[:, 1] * c; N = np.stack([nx, n[:, 2] * math.cos(el) + ny * math.sin(el), -(ny * math.cos(el) - n[:, 2] * math.sin(el))], 1)                                                        # right, up, toward us
     w, h = W * fine, H * fine; ix = np.floor((X + W / 2) * fine + 1e-4).astype(int); iy = np.floor((H - foot - Zs) * fine + 1e-4).astype(int); ok = (ix >= 0) & (ix < w) & (iy >= 0) & (iy < h) & (N[:, 2] > -.15); idx = np.flatnonzero(ok); idx = idx[np.argsort(-D[idx], kind='stable')]; buf = np.full(w * h, -1); buf[iy[idx] * w + ix[idx]] = idx; buf = buf.reshape(h, w)
     for _ in range(2):                                                 # close pinholes between points
         q = np.pad(buf, 1, constant_values=-1); near = np.stack([q[1:-1, :-2], q[1:-1, 2:], q[:-2, 1:-1], q[2:, 1:-1]], -1); hole = (buf < 0) & ((near >= 0).sum(-1) >= 3); buf[hole] = near[hole].max(-1)
@@ -30,12 +30,12 @@ def cells(P, view, T, W=56, H=32, foot=4, fine=8):
     for nm in ('trunk', 'tone', 'gap', 'even', 'sock', 'wound', 'green', 'cloth'): G[nm] = mean(P[nm])
     if 'dirt' in P: G['dirt'] = mean(P['dirt'])
     nn = np.stack([mean(N[:, i]) for i in range(3)], -1); 
-    # the hand lamp of ps1.py, for a fair comparison: held in front of the creature, a narrow beam aimed at its chest
-    src = np.array((c, -s, 0)) * 27 + np.array((-s * math.cos(EL), -c * math.cos(EL), math.sin(EL))) * 34 + (0, 0, 15); to = src - p; to /= np.linalg.norm(to, axis=1, keepdims=True); ax = src - np.array((9., 0, 11)); ax /= np.linalg.norm(ax); G['beam'] = mean(np.clip((n * to).sum(1), 0, 1) ** .8 * np.clip((to @ ax - math.cos(math.radians(19))) / (1 - math.cos(math.radians(19))), 0, 1) ** .7)
+    # the player's hand lamp: held in front of the creature, a narrow beam aimed at its chest
+    src = np.array((c, -s, 0)) * 27 + np.array((-s * math.cos(el), -c * math.cos(el), math.sin(el))) * 34 + (0, 0, 15); to = src - p; to /= np.linalg.norm(to, axis=1, keepdims=True); ax = src - np.array((9., 0, 11)); ax /= np.linalg.norm(ax); G['beam'] = mean(np.clip((n * to).sum(1), 0, 1) ** .8 * np.clip((to @ ax - math.cos(math.radians(19))) / (1 - math.cos(math.radians(19))), 0, 1) ** .7)
     G['eyes'] = []
     for q, d in P.get('eyes', []):                                   # an eye sits at its own centre, and shows while it looks our way
         x, y, z = q[0] * c - q[1] * s, q[0] * s + q[1] * c, q[2]
-        if (d[0] * s + d[1] * c) * math.cos(EL) - d[2] * math.sin(EL) < -.12: G['eyes'].append((int(math.floor((H - foot - z * math.cos(EL) - y * math.sin(EL)) * T + 1e-4)), int(math.floor((x + W / 2) * T + 1e-4))))
+        if (d[0] * s + d[1] * c) * math.cos(el) - d[2] * math.sin(el) < -.12: G['eyes'].append((int(math.floor((H - foot - z * math.cos(el) - y * math.sin(el)) * T + 1e-4)), int(math.floor((x + W / 2) * T + 1e-4))))
     G['N'] = nn / (np.linalg.norm(nn, axis=-1, keepdims=True) + 1e-6); return G
 FADE = dict(side=.0, tq=.30, front=.55, tqa=.22, back=.35)          # what is further from us sinks back
 LAMP = lambda d: ('lamp', np.array(d, float) / np.linalg.norm(d)); DAY = ('day', np.array((-.42, .80, .43)))

@@ -19,6 +19,13 @@ Yan: 'Go with "filter plus rules", and keep the outline. Take only the lighting 
 
 **The mix** (Yan: "Try the mix"): third column of `pallid_compare.gif` (`mix.py`). Outline, eye, teeth and rib lines of the clean pixels; dirt painted into the skin, warmer tones and a fade that thins out at the edge of the light from the PS1 look. 15 colours and black. Trunk pixels that change colour from one frame to the next, averaged over the five directions: clean 9% under the lamp and 5% by day, PS1 40% and 26%, mix 10% and 3%. Pallid Prowler only.
 
+**The mix is the look** (Yan: "The mix is the look: drop the other two"). Clean and PS1 previews and their scripts removed (in git history). Shadow in solid steps, thinner drool, bigger teeth. Legs, front/back and movement redone:
+- Cause of the slabs: the veins under the skin were tied to the trunk, so the skin over them stayed behind when a leg moved. Now every piece of flesh names its own bone (`creature.py`), and skin bends only at joints (`dog_walk.py`).
+- `python3 dog_walk.py <rig.npz>` checks it: over 8 frames bone length is off by 0.8% at most, thickness by 0.8%. Skin right at the shoulder and hip still folds (a crease in grey frame 5).
+- Front: legs and shoulders 1.4 px further out on each side, camera at 8 degrees. A higher camera (22, 32) was tried and made the column longer. The other views stay at 14.
+- Head nods, shoulder blades rise under load, drool and tail swing. Flicker: ribs 0-1% (three-quarter 11%), eye and wounds 0%.
+- `pallid_legs_grey.png`, `pallid_frames_lamp.png`, `pallid_frames_day.png`, `pallid_walk.gif` (real size). Waiting for Yan's approval of the legs before any other mutant.
+
 **Files:** `flesh.py` (anatomy), `pallid_dog/`, `wretch/` (creature, brushes), `export_rig.py`, `dog_walk.py`, `wretch_walk.py` (bones and gait), `draw.py` (pixels and light), `walk.py` (strips and the check), `scene.py`, `close.py`.
 
 **Weak:** head-on the dog's head covers one front leg; at today's pixel size the ribs drop to every other one and the Wretch's face loses its teeth; the scene's flashlight is an imitation of the game's. Walk only: no attacks, not in the game, not run in Unity, harness not run (no game code changed).

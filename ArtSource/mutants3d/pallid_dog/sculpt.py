@@ -3,6 +3,8 @@ xvfb-run -a -s "-screen 0 1600x1000x24" blender --factory-startup --no-window-fo
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../../gaunt3d')
 from clay import *
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shape import spread
 from mathutils.bvhtree import BVHTree
 IN, OUT = sys.argv[sys.argv.index('--') + 1:]
 def main(s):
@@ -11,7 +13,7 @@ def main(s):
     for o in b.objects: bpy.context.scene.collection.objects.link(o)
     o = bpy.data.objects['body']; was = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', was); tree = BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get())
     with s.ctx(): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode='SCULPT'); o.data.use_mirror_x = o.data.use_mirror_y = o.data.use_mirror_z = False; sc = bpy.context.tool_settings.sculpt; sc.use_symmetry_x = sc.use_symmetry_y = sc.use_symmetry_z = False; s.now = None
-    on = lambda pts: [tree.find_nearest(V(p))[0] for p in pts]
+    on = lambda pts: [tree.find_nearest(V(spread(p)))[0] for p in pts]
     def go_(br, pts, r, st, frm, minus=False): s.stroke(br, on(pts), r * 1.3, min(1, st * 1.15), frm=frm, minus=minus, steps=max(8, int(len(pts) * 6)))
     fold = lambda pts, r, frm: (go_('Crease Sharp', pts, r, .75, frm), go_('Draw', [V(p) + V((r * .9, 0, r * .25)) for p in pts], r * .8, .28, frm))     # a cut, and the roll of skin beside it
     rng = np.random.default_rng(3)
