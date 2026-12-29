@@ -1,7 +1,7 @@
 """Void Weaver, shape B: a cuttlefish hung on end: a finned mantle, a skirt that ripples, short arms round a dark mouth, pale eyes."""
-SPRITE = 'void_weaver/today.png'; CANVAS = (44, 46, 12); SIZE = 0.85; SCALE = .28; LINES = 1.2; TORN = False; LIMBS = []
-RAMPS = ('0e0c14 1a1628 241e34 322a48 463c60 5c5078 766a98 9082b0', '5c5078 766a98 9082b0 a89cc4 c0b6d6 d6cee6 e8e4f2 f4f2fa', '1a1628 241e34 322a48 463c60 5c5078 766a98 9082b0 a89cc4', '0e0c14 0e0c14 0e0c14 0e0c14 0e0c14 0e0c14 0e0c14 0e0c14', 'e0ecff e0ecff e0ecff e0ecff e0ecff e0ecff e0ecff e0ecff', '1a1628 241e34 322a48 463c60 5c5078 766a98 9082b0 a89cc4', '3c5cb0 5078d0 6a90ff 6a90ff 6a90ff 88a8ff a8c0ff c8d8ff')
-POSE = dict(mid=(0, 0, 10), core=[(0, 0, 11)]); WALK = dict(legs={}, step=0, lift=0, bob=.9, nod=0, frames=8, ms=125); SOFT = (('mantle', 'eyes'),)
+SIZE = .84; SPRITE = 'void_weaver/today.png'; CANVAS = (44, 46, 12); SCALE = .28; LINES = 1.2; TORN = False; LIMBS = []
+NEVER_FAR = (); INK = {0: '141617:3 241f34:60 3a3450:12 5a5078:38 7a70a0:12', 4: 'e0ecff:1', 6: '6a8aff:1', 3: '141617:1'}; TURN = 45; GRAIN = (2.6, .15)
+POSE = dict(mid=(0, 0, 10), core=[(0, 0, 11)]); WALK = None; SOFT = (('mantle', 'eyes'),)
 def body(m, P):
     c = V(*P['core'][0]); q = P.get('q', 0); m.tag = 'mantle'; loft(m, [(c[0] - 5.5, 0, c[2] + 6.5, .8, .8), (c[0] - 3.4, 0, c[2] + 4.8, 3.2, 3.0), (c[0] - .4, 0, c[2] + 1.8, 4.3, 3.9), (c[0] + 2.2, 0, c[2] - 1.4, 3.3, 3.0), (c[0] + 3.2, 0, c[2] - 3.0, 2.4, 2.0)], (0, .2), seg=16)
     for s in (-1, 1): m.tag = 'fin'; tube(m, [c + V(-5.0, s * 1.2, 6), c + V(-2.6, s * (5.2 + math.sin(math.tau * q) * .6), 3.6), c + V(.4, s * (6.2 + math.sin(math.tau * (q + .3)) * .7), .8), c + V(2.4, s * 3.2, -1.4)], [(.8, .5), (1.8, .6), (1.8, .6), (.8, .5)], (0, 1.9), seg=8, smooth=4)

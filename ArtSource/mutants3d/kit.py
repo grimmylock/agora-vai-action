@@ -10,6 +10,14 @@ import sharp as K
 HERE = os.path.dirname(os.path.abspath(__file__)); SPR = HERE + '/../../Assets/Resources/Sprites/Mutants/'
 P2 = math.pi / 2
 def ramps(*r): G.RAMP[:] = np.array([[hx(c) for c in x.split()] for x in r], float)          # HIDE BONE FLESH DARK EYE GORE HORN
+ELEV = 14                                                    # the drawings are seen from eye level; at 28 degrees we looked down on skulls and the feet stood on four lines
+def blot(p, size):
+    """Soft blotches in space, about -1..1, `size` px across and half that."""
+    out = np.zeros(len(p))
+    for k, w in ((size, .65), (size * .55, .45)):
+        q = p / k + 50; i = np.floor(q).astype(int); f = q - i; f = f * f * (3 - 2 * f)
+        for c in np.ndindex(2, 2, 2): j = i + c; h = np.sin(j @ (127.1, 311.7, 74.7)) * 43758.5453; out += w * ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, f, 1 - f), axis=1)
+    return out * 1.6
 def lerp(a, b, t): return V(*a) + (V(*b) - V(*a)) * t
 def ns(seed, amp=1.0, f=3):
     """Blotches along and round a shape."""
@@ -64,7 +72,7 @@ def gait(C, i, N):
         miss = max(miss, e if ph < duty else 0)
     for k, (ph, amp) in W.get('swing', {}).items(): d = amp * s(ph); J = C.POSE[k]; P[k] = [tuple(ride(J[0]))] + [tuple(ride(p) + V(d * f, 0, abs(d) * f * .15)) for p, f in zip(J[1:], (.45, .85, 1.0))]      # arms that hang and swing
     P['q'] = q; return P, miss
-def load(name): sp = importlib.util.spec_from_file_location(name, f'{HERE}/{name}/model.py'); C = importlib.util.module_from_spec(sp); C.__dict__.update({k: v for k, v in globals().items() if not k.startswith('__')}); sp.loader.exec_module(C); ramps(*C.RAMPS); k = getattr(C, 'SCALE', 1.0); G.FAR[:] = [28 * k, 30 * k]; G.LINE[0] = getattr(C, 'LINES', 1.0); G.MATS['ao'].node_tree.nodes['Ambient Occlusion'].inputs['Distance'].default_value = 14 * k; return C
+def load(name): sp = importlib.util.spec_from_file_location(name, f'{HERE}/{name}/model.py'); C = importlib.util.module_from_spec(sp); C.__dict__.update({k: v for k, v in globals().items() if not k.startswith('__')}); sp.loader.exec_module(C); ramps(*C.RAMPS) if hasattr(C, 'RAMPS') else None; k = getattr(C, 'SCALE', 1.0); G.FAR[:] = [28 * k, 30 * k]; G.LINE[0] = getattr(C, 'LINES', 1.0); G.MATS['ao'].node_tree.nodes['Ambient Occlusion'].inputs['Distance'].default_value = 14 * k; return C
 def refined(C, P, level=1):
     """body(P) with every face cut in four `level` times. -> corners, faces, (material, part, grain) a face, the piece each face belongs to"""
     G.rng = np.random.default_rng(3); m = Mesh(); C.body(m, P); me = bpy.data.meshes.new('b'); me.from_pydata(np.vstack(m.v).tolist(), [], m.f); a = me.attributes.new('src', 'INT', 'FACE'); a.data.foreach_set('value', np.arange(len(m.f)))
@@ -84,6 +92,7 @@ class Dressed:
     def __init__(s, C, path):
         s.C = C; s.v, s.f, s.a, s.tag = refined(C, C.POSE); s.d = None; s.flat = s.a.copy(); s.lv = {}; s.pal = K.palette(sprite(C)); s.T = K.table(s.pal); s.rest = K.outward(s.v, s.f, s.a[:, 1])
         for m, row in getattr(C, 'PICK', {}).items(): s.T[m] = [((s.pal - np.array(hx(c))) ** 2).sum(1).argmin() for c in row.split()]                 # a material's five levels named outright, still colours of the sprite
+        if hasattr(C, 'INK'): s.inks()
         if path != '-':
             z = np.load(path); assert z['base'].shape == s.v.shape and np.allclose(z['base'], s.v, atol=1e-2), 'sculpted on another body: run sculpt.py again'
             s.d = np.einsum('nij,nj->ni', frames(s.v, s.f), z['v'] - s.v); c = z['col'][s.f[:, 0]]; s.a = s.a.copy()
@@ -94,9 +103,32 @@ class Dressed:
                 else: s.a[on, 0] = mt; s.a[on, 2] = s.a[on, 2] * .5 + tone
     def pose(s, P):
         v, f, _, _ = refined(s.C, P); v = v if s.d is None else v + np.einsum('nij,ni->nj', frames(v, f), s.d); m = Mesh(); m.v, m.n, m.f, m.a, m.count = [v], [frames(v, f)[:, 0]], f.tolist(), s.a, len(v); return m
+    def inks(s):
+        """The drawing's own colours, and how much of it each one covers. INK: {material: 'hex:weight ...' dark to light}."""
+        ink = {m: [(hx(c.split(':')[0]), float(c.split(':')[1])) for c in r.split()] for m, r in s.C.INK.items()}; pal = [(3, 3, 4)]; s.T = np.zeros((7, 8), int); s.share = {}
+        for m, r in ink.items():
+            for c, _ in r: pal.append(tuple(c)) if tuple(c) not in pal else None
+            s.T[m] = [pal.index(tuple(r[min(k, len(r) - 1)][0])) for k in range(8)]; w = np.array([q for _, q in r]); s.share[m] = np.cumsum(w / w.sum())[:-1]
+        s.pal = np.array(pal, float); assert len(pal) <= 17, 'more than 16 colours and black'
+        c = s.v[s.f].mean(1); n = s.rest / (np.linalg.norm(s.rest, axis=1, keepdims=True) + 1e-9); s.mid = c; s.nrm = n; from mathutils.bvhtree import BVHTree; bvh = BVHTree.FromPolygons(s.v.tolist(), s.f.tolist()); g = np.random.default_rng(4); R = g.normal(size=(14, 3)); R /= np.linalg.norm(R, axis=1, keepdims=True); far = getattr(s.C, 'DEEP', 11.0); ao = np.empty(len(c))
+        for i in range(0, len(c), 4):                         # a face was cut in four: one answer for the four
+            hit = 0
+            for r in R: d = r if r @ n[i] > 0 else -r; h = bvh.ray_cast(c[i] + n[i] * .35, d, far)[3]; hit += 0 if h is None else 1 - h / far
+            ao[i:i + 4] = 1 - hit / len(R)
+        s.ao = ao; s.area = np.linalg.norm(s.rest, axis=1)
+    def light(s, yaw):
+        """Tone of every face, decided once on the resting body: light from above, dark where the body closes on itself, blotched hide; then the drawing's shares of dark and light laid over it."""
+        a = math.radians(yaw); n = s.nrm @ np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]).T; C = s.C; gr = getattr(C, 'GRAIN', (3.4, .5)); v = .62 * (n @ unit(V(-.45, -.35, .82))) + 1.0 * s.ao + np.array([getattr(C, 'GRAINS', {}).get(k, gr[1]) for k in range(7)])[s.flat[:, 0].astype(int)] * blot(s.mid, gr[0]) + .17 * s.flat[:, 2]; lv = np.zeros(len(v), int); see = s.area * np.maximum(0, -n[:, 1] * .97 + n[:, 2] * .25) * s.ao ** 2 + 1e-9; mt = s.flat[:, 0].astype(int)
+        for m, sh in s.share.items():
+            on = np.flatnonzero(mt == m)
+            if len(on) and len(sh): o = on[v[on].argsort()]; q = np.cumsum(see[o]); lv[o] = np.searchsorted(sh, q / q[-1])
+        return lv
     def sharp(s, m, d, w, h, pv):
         """The Gaunt's sharp pixel step (gaunt3d/sharp.py): light decided once at rest, whole patches, dark lines where pieces cross, far limbs a step down."""
-        yaw, C, k = DIRS[d][1], s.C, getattr(s.C, 'SCALE', 1.0)
+        yaw, C, k = DIRS[d][1], s.C, getattr(s.C, 'SCALE', 1.0); t = getattr(C, 'TURN', 0); yaw += {0: -t, 1: -t / 3, 3: t / 3, 4: t}.get(d, 0)      # TURN: drawn from the front, so its side view is turned toward us as in the drawing
+        if hasattr(C, 'INK'):
+            if d not in s.lv: s.lv[d] = s.light(yaw)
+            return K.draw(m.v[0] * getattr(C, 'SIZE', 1.0), s.f, s.flat[:, 0].astype(int), s.lv[d], s.tag, s.flat[:, 1], K.far_tags({t: C.POSE[j][0] for j, t, _, _ in C.LIMBS if j not in getattr(C, 'NEVER_FAR', ())}, yaw, k), yaw, w, h, pv, s.T, s.pal, line=getattr(C, 'LINES', 1.0), soft=getattr(C, 'SOFT', ()), elev=ELEV, tiny=1, farstep=getattr(C, 'FARSTEP', 1), ink=True)
         if d not in s.lv: s.lv[d] = K.bake(s.rest, s.f, s.flat, yaw)
         z = getattr(C, 'SIZE', 1.0); return K.draw(m.v[0] * z, s.f, s.flat[:, 0].astype(int), s.lv[d], s.tag, s.flat[:, 1], K.far_tags({t: C.POSE[j][0] for j, t, _, _ in C.LIMBS if j not in getattr(C, 'NEVER_FAR', ())}, yaw, k), yaw, w, h, pv, s.T, s.pal, line=getattr(C, 'LINES', 1.0) * z, soft=getattr(C, 'SOFT', ()))
 if __name__ == '__main__':

@@ -1,19 +1,18 @@
-"""Ward Wretch: a starved patient still in the gown. It was a person, so it stands, but folded over, head pushed out, arms too long, the mouth torn open black."""
-SPRITE = 'mutant_hd_ward_wretch.png'; CANVAS = (78, 100, 18); SCALE = .62; LINES = .9; TORN = False
-RAMPS = ('2a2a2e 38383c 444448 444448 626266 828286 a2a2a6 c4c4c8', '626266 828286 a2a2a6 b8b8bc c8c8cc d6d6da e4e4e8 f0f0f4', '1c1214 2a1a1c 3a2426 4c3032 603c3e 764c4e 8c5e60 a27274', '020203 030304 040405 050506 060607 070708 080809 09090a', 'a2a2a6 b8b8bc c8c8cc d6d6da e4e4e8 f0f0f4 f0f0f4 f0f0f4', '1c1214 2a1a1c 3a2426 4c3032 603c3e 764c4e 8c5e60 a27274', '1a1b17 2c2e27 42443a 5c5e50 787a68 949682 aeb09c c6c8b6')
-POSE = dict(mid=(0, 0, 28), torso=[(-1, 0, 25, 4.6, 3.6), (-2.5, 0, 32, 4.0, 3.2), (-2.5, 0, 39, 5.4, 4.2), (0, 0, 45, 6.0, 4.0), (3, 0, 48, 3.6, 3.0)], head=[(3, 0, 48.5), (8.5, 0, 53)],
-    FR=[(1.5, -6.2, 45), (-2, -10.5, 34), (7, -11.5, 24), (10, -11, 21)], FL=[(1.5, 6.2, 45), (3, 10.5, 34), (13, 11, 27), (16, 10, 25)], HR=[(-1, -3, 26), (3, -4, 14.5), (-4, -4, 4), (-1.5, -4, 1.1)], HL=[(-1, 3, 26), (6, 4, 15), (1.5, 4, 4), (4, 4, 1.1)])
-WALK = dict(legs=dict(HR=0, HL=.5), swing=dict(FR=(.5, 3.5), FL=(0, 3.5)), step=15, lift=2.6, bob=.8, roll=.5, nod=.9, sway=1.2, frames=8, ms=125)
-SOFT = (('head', 'face'), ('torso', 'neck'), ('neck', 'head'), ('gown', 'neck')); LIMBS = [(k, k, -1 if k[1] == 'R' else 1, (1.7, 1.2, .9)) for k in ('FR', 'FL', 'HR', 'HL')]; NEVER_FAR = ()
+"""Ward Wretch: the drawing is a face first: a long skull sunk in front of the shoulders, two black sockets, a mouth hanging open down to the chest. Then a stained gown, wide at the hips, and four limbs like sticks standing apart."""
+SPRITE = 'mutant_hd_ward_wretch.png'; FLIP = True; CANVAS = (76, 86, 14); SCALE = .7; LINES = .9; WALK = None; TORN = False; TURN = 55; GRAINS = {6: .13}; GRAIN = (3.0, .45)
+INK = {1: '39393b:3 4d4c4f:3 5f5e60:4 7e7d70:3 adafa9:4', 0: '030304:40 1f1f1b:30 39393b:60 4d4c4f:60 5f5e60:70 7e7d70:40 8e8d81:40 adafa9:22', 6: '030304:50 1f1f1b:50 31312a:120 44433a:90 545446:70 6f6e5d:80 8e8d81:60 989687:80', 3: '030304:1'}
+POSE = dict(mid=(0, 0, 30), FL=[(2, 7.4, 43.4), (4, 11, 33.6), (11, 12.6, 26), (13.6, 12.4, 22.6)], FR=[(-.5, -8, 45), (-3, -13, 34), (-3.5, -17, 24.5), (-2.5, -17.5, 21)], HL=[(1, 4.6, 17), (3.4, 6.4, 10), (.8, 8, 3.6), (2.4, 8.4, 1.2)], HR=[(-1, -4.6, 17), (.6, -9.4, 10), (-3.6, -14, 4), (-2, -15, 1.2)])
+SOFT = (('gown', 'hem'), ('gown', 'neck'), ('skull', 'jaw'), ('jaw', 'neck')); LIMBS = [(k, k, -1 if k[1] == 'R' else 1, (1.7, 1.2, 1.0)) for k in ('FR', 'FL', 'HR', 'HL')]; NEVER_FAR = ('FR', 'FL', 'HR', 'HL')
+STROKES = [('gown', 'crease', [(5, y, 34), (6.4, y * 1.3, 25), (6.6, y * 1.6, 16)], 1.5, .9, (1, y * .1, 0)) for y in (-5, -1.6, 2.4, 5.4)] + [('gown', 'crease', [(-4, y, 40), (-5.6, y, 28), (-6.4, y * 1.3, 17)], 1.6, .9, (-1, 0, 0)) for y in (-4, 0, 4)]
 def body(m, P):
-    T = [V(*r[:3]) for r in P['torso']]; h, u = (V(*q) for q in P['head'])
-    m.tag = 'gown'; loft(m, [(*(T[0] - V(-.5, 0, 6.5)), 7.4, 5.8), (*T[0], 6.4, 5.0), (*(T[1] + V(.2, 0, 0)), 5.0, 4.0), (*T[2], 6.2, 4.8), (*T[3], 6.6, 4.6), (*(T[4] - V(.8, 0, .6)), 4.0, 3.4)], lambda q, a: (HORN, -2.2 if False else (1.0 if math.sin(a * 5 + q * 4) > .3 else 0)) if not (.25 < q < .95 and math.sin(a) < -.9) else (0, 0), seg=22, smooth=5, up=(1, 0, 0))
-    g = np.random.default_rng(3); b = T[0] - V(-.5, 0, 6.2)
-    for i, a in enumerate(np.linspace(0, math.tau, 13)[:-1]): p = b + V(math.sin(a) * 5.2, math.cos(a) * 6.8, .6); tube(m, [p, p - V(0, 0, g.uniform(2, 5.5))], (1.9, .5), (HORN, 0), seg=6, new=False)                                              # a torn hem
-    for k, s in (('HR', -1), ('HL', 1)): m.tag = k; leg(m, P[k], (2.6, 2.4, 1.7, 1.7, 1.2, 1.2, 1.4), (0, 0)); paw(m, P[k][3], 1.2, s, 3, 2.8, 0)
+    g = np.random.default_rng(3); m.tag = 'gown'; loft(m, [(0, 0, 13.5, 9.8, 6.8), (0, 0, 19, 10.4, 7.2), (0, 0, 25, 8.8, 6.2), (-1.4, -.8, 32, 6.4, 4.8), (-1, -.4, 39, 7.6, 5.0), (.4, 0, 44.6, 7.6, 4.6), (2, .6, 48, 4.4, 3.4)], lambda q, a: (6, 1.7 * math.sin(a * 5 + q * 5) * (1 - q) + (1.2 if .55 < q < .95 else 0)), seg=26, smooth=5, up=(1, 0, 0))
+    m.tag = 'hem'; [tube(m, [(math.sin(a) * 6.4, math.cos(a) * 9.4, 15), (math.sin(a) * 6.6, math.cos(a) * 9.6, 14.4 - g.uniform(1.5, 4))], (2.2, .7), (6, -1.8), seg=6) for a in np.arange(16) * math.tau / 16]
+    for k, s in (('HR', -1), ('HL', 1)): m.tag = k; leg(m, P[k], (2.6, 2.4, 1.7, 1.7, 1.2, 1.1, 1.35), (0, .2)); paw(m, P[k][3], 1.1, s, 3, 3.0, 0, yaw=s * .35)
     for k, s in (('FR', -1), ('FL', 1)):
-        m.tag = k; J = P[k]; ball(m, J[0], (2.6, 2.2, 2.8), (HORN, 0)); leg(m, J, (2.0, 1.8, 1.35, 1.4, 1.0, 1.0, 1.3), (0, 0)); p, d = V(*J[3]), unit(V(.8, 0, -.7))
-        for t in (-1, 0, 1): q = p + V(t * .9, 0, -.6); tube(m, [q, q + d * 2.4 + V(t * .5, -s * .3, 0), q + d * 4.4 + V(-.3, -s * .5, 0)], (.75, .7, .4), (0, .2), seg=6, new=t == -1)
-    m.tag = 'neck'; tube(m, [T[4] - V(1, 0, 1), (T[4] + h) / 2 + V(1, 0, 0), h + V(3, 0, 1)], (2.4, 1.8, 1.7), (0, 0), seg=10, smooth=3)
-    m.tag = 'head'; c = lerp(h, u, .75) + V(0, 0, 2.6); ball(m, c, (4.6, 3.9, 4.6), (0, 1.0), seg=16); tube(m, [c + V(1.6, 0, -1.5), c + V(3.4, 0, -4.0), c + V(3.8, 0, -6.4)], [(3.1, 2.6), (2.7, 2.0), (2.0, 1.4)], (0, .3), seg=12, smooth=3, up=(1, 0, 0))
-    m.tag = 'face'; ball(m, c + V(5.0, 0, -3.6), (1.0, 1.5, 2.1), (3, 0), ax=(1, 0, .3), seg=10); [ball(m, c + V(3.7, s * 1.9, .9), (1.2, 1.35, 1.2), (3, 0), seg=8) for s in (-1, 1)]
+        m.tag = k + 's'; tube(m, [P[k][0], lerp(P[k][0], P[k][1], .5)], (3.4, 2.7), (6, .8), seg=10, smooth=2); ball(m, P[k][0], (3.0, 3.0, 3.2), (6, 1.4)); m.tag = k; leg(m, P[k], (2.0, 1.9, 1.4, 1.5, 1.05, 1.05, 1.5), (0, .3)); p = V(*P[k][3])
+        for t in (-1, 0, 1): tube(m, [p + V(t * .4, t * .5, 0), p + V(.8 + t * .9, t * 1.9, -2.6), p + V(1.2 + t * .8, t * 2.3, -5.4)], (.8, .7, .4), (0, .6), seg=5, smooth=2)
+    m.tag = 'neck'; tube(m, [(.4, 0, 46), (4, 0, 49), (5.6, 0, 52)], (3.6, 2.8, 2.8), (0, -1.6), seg=12, smooth=3)
+    n0 = len(m.v)
+    m.tag = 'skull'; ball(m, (6, 0, 56), (5.2, 4.7, 5.0), (1, 1.2), seg=20); m.tag = 'jaw'; loft(m, [(7, 0, 53, 4.2, 4.2), (8, 0, 49.5, 3.8, 3.7), (8.2, 0, 46, 3.4, 3.2), (8, 0, 43.8, 2.2, 2.2)], (1, -.4), seg=16, smooth=4, up=(1, 0, 0))
+    m.tag = 'sockets'; [ball(m, (9.9, s * 2.2, 54.2), (1.3, 1.6, 1.6), (3, 0), seg=9) for s in (-1, 1)]; m.tag = 'mouth'; ball(m, (10.9, 0, 48.6), (1.4, 2.2, 3.0), (3, 0), seg=12)
+    for a in m.v[n0:]: a += V(1.6, 1.2, -1.6)                          # the head hangs forward and to one side

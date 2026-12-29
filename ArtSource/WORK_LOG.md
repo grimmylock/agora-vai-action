@@ -9804,3 +9804,9 @@ Rough: walking toward or away the feet slide a little (the camera shortens the s
 - Verdicts: good: Gaunt, Pallid Prowler, Veil Prowler, Ferryman, Choir, Orderly swarmer. Needs work: Blind Maw, Dread Prowler, Blight Brute, the three Ward patients. Better in 2D: swarm rat, Hatchery, both Weavers.
 - Code: `ArtSource/mutants3d/` (`kit.py` shared tools, `<name>/model.py`, `sculpt.py`, `check.py`, `contact.py`) on top of `ArtSource/gaunt3d/`.
 - Not checked: nothing in Unity (cost per frame unknown), harness not run (no game code changed). Nothing built into the game.
+
+## Mutants in 3D, second version (2026-12-29, branch `claude/mutants3d`)
+
+- Yan: "the models do not reach the readability of the sprites yet", "you copied the overall shape but failed to consider what each sprite was and how it would adapt into a 3d model", "No walks yet".
+- All 14 mutants after the Gaunt (plus a second shape for each Weaver) rebuilt from their drawings: eye-level camera (14 degrees, was 28), joints on the drawing's measurements, front-drawn ones turned toward us, the drawing's colours in the drawing's proportions. Causes and fixes per mutant in `maps/renders/mutants3d/LOG.md`, before/after in `CONTACT.png`. The first version's walk GIFs are removed (outdated).
+- Still weak: Ward Crawler, Orderly swarmer, Void Weaver. The camera change needs Yan's yes. Stills only; not in the game, not run in Unity, harness not run (no game code changed).

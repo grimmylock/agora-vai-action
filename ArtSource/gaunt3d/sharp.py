@@ -39,10 +39,10 @@ def bake(rest_n, f, a, yaw):
 def far_tags(roots, yaw, k=1.0):
     """Limbs rooted on the side away from us (or behind, seen from the front): one step darker, all through a walk."""
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); mid = np.mean([r[:2] for r in roots.values()], axis=0) if roots else (0, 0); return {t for t, r in roots.items() if s * (r[0] - mid[0]) * .5 + c * (r[1] - mid[1]) > 3.0 * k}
-def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0, soft=()):
+def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0, soft=(), elev=float(__import__('os').environ.get('ELEV', 28)), tiny=2, farstep=1, ink=False):
     """One picture. soft: pairs of pieces that meet without a black line (ribs over flesh)."""
-    names = list(dict.fromkeys(tag.tolist())); tid = np.array([names.index(t) for t in names]); ti = {t: i for i, t in enumerate(names)}; tg = np.array([ti[t] for t in tag]); lv = np.where(np.isin(tag, list(far)) & (mt != EYE), np.maximum(lv - 1, 0), lv)
-    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); p = v @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T; a = math.radians(28); scr = np.stack([p[:, 0], p[:, 2] * math.cos(a) + p[:, 1] * math.sin(a), p[:, 2] * math.sin(a) - p[:, 1] * math.cos(a)], 1)
+    names = list(dict.fromkeys(tag.tolist())); tid = np.array([names.index(t) for t in names]); ti = {t: i for i, t in enumerate(names)}; tg = np.array([ti[t] for t in tag]); lv = np.where(np.isin(tag, list(far)) & (mt != EYE), np.maximum(lv - farstep, 0), lv)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); p = v @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T; a = math.radians(elev); scr = np.stack([p[:, 0], p[:, 2] * math.cos(a) + p[:, 1] * math.sin(a), p[:, 2] * math.sin(a) - p[:, 1] * math.cos(a)], 1)
     for o in list(sc.collection.objects):
         if o.type == 'MESH': bpy.data.meshes.remove(o.data)
     me = bpy.data.meshes.new('s'); me.from_pydata(scr.tolist(), [], f.tolist()); x = me.attributes.new('info', 'FLOAT_COLOR', 'FACE'); x.data.foreach_set('color', np.stack([mt * 8 + lv, tg, part, np.ones(len(f))], 1).astype(np.float32).ravel()); x = me.attributes.new('pos', 'FLOAT_COLOR', 'POINT'); z = scr[:, 2]; x.data.foreach_set('color', np.stack([z + 500, z * 0, z * 0, z * 0 + 1], 1).astype(np.float32).ravel()); sc.collection.objects.link(bpy.data.objects.new('s', me))
@@ -55,13 +55,13 @@ def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0
     def most(x, ok, weight=None):
         ks = np.unique(x[ok]) if ok.any() else np.array([0]); c = np.stack([((x == q) & ok).sum(-1) * (1 if weight is None else weight(q)) for q in ks], -1); return ks[c.argmax(-1)]
     piece = most(T_, on); mine = on & (T_ == piece[..., None]); boost = {BONE: 1.35, HORN: 1.2, EYE: 3.0, DARK: 1.2}; mat = most(key // 8, mine, lambda q: boost.get(int(q), 1)); mine &= key // 8 == mat[..., None]; lev = most(key % 8, mine); zz = np.where(mine, Z, 0).sum(-1) / np.maximum(mine.sum(-1), 1); pt = most(PT, mine)
-    idx = np.where(full, T[np.clip(mat, 0, 6), np.clip(lev, 0, 4)], -1); base = idx.copy(); nb = ((0, 1), (0, -1), (1, 0), (-1, 0)); S = lambda q, d, fill: np.pad(q, 1, constant_values=fill)[1 + d[0]:1 + d[0] + h, 1 + d[1]:1 + d[1] + w]
+    idx = np.where(full, T[np.clip(mat, 0, 6), np.clip(lev, 0, T.shape[1] - 1)], -1); base = idx.copy(); nb = ((0, 1), (0, -1), (1, 0), (-1, 0)); S = lambda q, d, fill: np.pad(q, 1, constant_values=fill)[1 + d[0]:1 + d[0] + h, 1 + d[1]:1 + d[1] + w]
     soft_ = {tuple(sorted((ti.get(x, -9), ti.get(y, -9)))) for x, y in soft}; cut = np.zeros((h, w), bool); shade = np.zeros((h, w), bool)
     for d in nb:
         qf, qp, qz, qt, qm = S(full, d, False), S(piece, d, -1), S(zz, d, -1e9), S(pt, d, -1), S(mat, d, -1); jump = qz - zz; other = qf & full & (qp != piece); lo, hi = np.minimum(qp, piece), np.maximum(qp, piece); so = np.zeros((h, w), bool)
         for x, y in soft_: so |= (lo == x) & (hi == y)
         cut |= other & ~so & (jump > .8 * line); shade |= other & so & (jump > .3 * line) & ~np.isin(mat, (BONE, HORN, EYE)); cut |= qf & full & (qp == piece) & (qt != pt) & (jump > 3.2 * line); cut |= qf & full & (qp == piece) & (qt == pt) & (jump > 13 * line)
-    cut &= mat != EYE; idx[shade] = T[np.clip(mat, 0, 6), 0][shade]; idx[cut] = 0
+    cut &= mat != EYE; idx[shade] = T[np.clip(mat, 0, 6), np.maximum(lev - 1, 0) if ink else 0][shade]; idx[cut] = 0
     # patches of one or two pixels go to the colour round them
     for _ in range(3):
         seen = np.zeros((h, w), bool); ch = 0
@@ -73,7 +73,7 @@ def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0
                     b = (comp[i][0] + d[0], comp[i][1] + d[1])
                     if 0 <= b[0] < h and 0 <= b[1] < w and not seen[b] and full[b] and idx[b] == q: seen[b] = True; comp.append(b)
                 i += 1
-            if len(comp) > 2 or mat[y, x] == EYE and base[y, x] == q or (len(comp) == 2 and mat[y, x] in (BONE, HORN)): continue
+            if len(comp) > tiny or mat[y, x] == EYE and base[y, x] == q or (len(comp) == 2 and mat[y, x] in (BONE, HORN)): continue
             r = {}
             for cy, cx in comp:
                 for d in nb:

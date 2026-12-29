@@ -6,7 +6,7 @@ def read(p): return np.array(Image.open(p).convert('RGBA')).astype(int)
 def look(s):
     global half, lone, body
     on = s[..., 3] > 0; cols.update(map(tuple, s[on][:, :3])); half += ((s[..., 3] > 0) & (s[..., 3] < 255)).sum(); q = np.pad(s, ((1, 1), (1, 1), (0, 0))); same = sum((np.roll(q, (dy, dx), (0, 1)) == q).all(-1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)[1:-1, 1:-1]; k = on & (s[..., :3].max(-1) > 24); body += k.sum(); lone += (k & (same == 0)).sum()
-for d in (0, 1, 2, 5, 6): look(read(f'{S}/{name}/c/low_{d}.png'))
+for d in (0, 1, 2, 5, 6): look(read(f'{S}/{name}/{"s" if os.path.exists(f"{S}/{name}_sculpt.npz") else "c"}/low_{d}.png'))
 if C.WALK:
     D = Dressed(C, '-'); N = C.WALK['frames']; g = np.random.default_rng(0); pick = g.choice(len(D.f), min(len(D.f), 30000), replace=False); Z = getattr(C, 'SIZE', 1); ms = [D.pose(gait(C, i, N)[0]).v[0] * Z for i in range(N)]
     for d in (0, 1, 2, 6):

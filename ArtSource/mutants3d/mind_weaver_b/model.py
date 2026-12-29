@@ -1,7 +1,7 @@
 """Mind Weaver, shape B: a bare brain on a dangling spine, tendrils hung like a jellyfish's, eyes in the stem. Thinner and stranger than A."""
-SPRITE = 'mind_weaver/today.png'; CANVAS = (40, 48, 12); SIZE = 0.95; SCALE = .28; LINES = 1.2; TORN = False; LIMBS = []
-RAMPS = ('17141a 2e2632 4a3c50 5e4c64 6c5878 846e90 9a84a8 b29cc0', '6c5878 846e90 9a84a8 b29cc0 c4b0d0 d4c4de e2d8ea f0eaf6', '2e2632 4a3c50 5e4c64 6c5878 846e90 9a84a8 b29cc0 c4b0d0', '17141a 17141a 17141a 17141a 17141a 17141a 17141a 17141a', 'b050f0 b860ff c468ff c468ff d898ff f0e0ff f0e0ff f0e0ff', '2e2632 4a3c50 5e4c64 6c5878 846e90 9a84a8 b29cc0 c4b0d0', 'a868c8 b878d8 c488e0 d098e8 dcaaf0 e6bcf4 f0d0f8 f8e4fc')
-POSE = dict(mid=(0, 0, 12), mantle=[(0, 0, 14)]); PICK = {0: '17141a 6c5878 6c5878 9a84a8 9a84a8', 4: 'c066ff c066ff c066ff f0e0ff f0e0ff'}; WALK = dict(legs={}, step=0, lift=0, bob=.9, nod=0, frames=8, ms=125); SOFT = (('brain', 'folds'), ('stem', 'eyes'))
+SPRITE = 'mind_weaver/today.png'; CANVAS = (40, 48, 12); SCALE = .28; LINES = 1.2; TORN = False; LIMBS = []
+NEVER_FAR = (); INK = {0: '141617:5 6b5a7a:68 9a86a8:24', 4: 'c06bff:4 f0e0ff:1', 6: 'a16ac9:1', 3: '141617:1'}; TURN = 45; GRAIN = (2.6, .3)
+POSE = dict(mid=(0, 0, 12), mantle=[(0, 0, 14)]); WALK = None; SOFT = (('brain', 'folds'), ('stem', 'eyes'))
 def body(m, P):
     c = V(*P['mantle'][0]); q = P.get('q', 0); m.tag = 'brain'; [ball(m, c + V(0, s * 2.4, 1), (5.4, 3.0, 3.8), (0, .2), seg=14) for s in (-1, 1)]; m.tag = 'folds'
     for s in (-1, 1): [tube(m, [c + V(x + 1.4, s * 1.2, 4.2 - abs(x) * .25), c + V(x, s * 3.8, 3.4 - abs(x) * .3), c + V(x - .8, s * 5.0, .8)], (.7, .9, .6), (0, 1.9), seg=6, smooth=3) for x in (-3, 0, 3)]
