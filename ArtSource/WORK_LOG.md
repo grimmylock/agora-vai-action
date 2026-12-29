@@ -9797,3 +9797,10 @@ Yan: "The walk works from the side, three-quarter and front, so keep it. The scu
 From behind (3 of the 8 views) he uses another crouch, `BACK` in `clips.py`: rump high and nearest, back sloping down, head behind the spikes, hands wide. Same bones, same steps. The low camera makes the other crouch look like a man from there. Cost: his stance changes when he turns away; fine for drawn strips, a live 3D model would have to blend it.
 The from-scratch sculpt (`sculpt.py`, `pixels.py`) is dropped, see c55999e5. `I_F_and_new.png`, `I_walk.gif`. CLAUDE.md rule 11 narrowed to creatures and 86 of the 95 Blender skills removed (Yan).
 Rough: walking toward or away the feet slide a little (the camera shortens the step). Only 5 of the 8 views drawn. No game files changed, no harness, no Unity.
+
+## Mutants in 3D, trial night (2026-12-29, branch `claude/mutants3d`)
+
+- What: the Gaunt got a sharp pixel step (Yan: "it lost the sharpness of today's sprite"), then 14 more mutants were modelled in 3D and drawn with it: five views each, a rough walk where they walk, two shapes for the Mind and Void Weaver. Start with `maps/renders/mutants3d/CONTACT.png`; verdicts, checks and questions in `LOG.md` next to it.
+- Verdicts: good: Gaunt, Pallid Prowler, Veil Prowler, Ferryman, Choir, Orderly swarmer. Needs work: Blind Maw, Dread Prowler, Blight Brute, the three Ward patients. Better in 2D: swarm rat, Hatchery, both Weavers.
+- Code: `ArtSource/mutants3d/` (`kit.py` shared tools, `<name>/model.py`, `sculpt.py`, `check.py`, `contact.py`) on top of `ArtSource/gaunt3d/`.
+- Not checked: nothing in Unity (cost per frame unknown), harness not run (no game code changed). Nothing built into the game.

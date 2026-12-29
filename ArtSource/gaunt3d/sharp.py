@@ -78,7 +78,7 @@ def draw(v, f, mt, lv, tag, part, far, yaw, w, h, pivot, T, pal, line=1.0, k=1.0
             for cy, cx in comp:
                 for d in nb:
                     b = (cy + d[0], cx + d[1])
-                    if 0 <= b[0] < h and 0 <= b[1] < w and full[b] and b not in comp: r[idx[b]] = r.get(idx[b], 0) + 1
+                    if 0 <= b[0] < h and 0 <= b[1] < w and full[b] and b not in comp and mat[b] != EYE: r[idx[b]] = r.get(idx[b], 0) + 1
             if r: g = max(r, key=r.get); ch += 1; [idx.__setitem__(b, g) for b in comp]
         if not ch: break
     edge = ~full & np.any([S(full, d, False) for d in nb], axis=0); out = np.zeros((h, w, 4), np.uint8); out[full] = np.c_[pal[idx[full]], np.full(full.sum(), 255)].astype(np.uint8); out[edge] = (*pal[0].astype(int), 255); return Image.fromarray(out, 'RGBA')

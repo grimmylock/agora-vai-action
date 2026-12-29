@@ -1,0 +1,18 @@
+gaunt|Gaunt|good|Clearly sharper with the new pixel step. A bit less crisp than today's from the side.
+blind_maw|Blind Maw|needs work|Side and three-quarter strong. Head-on the jaws don't read.
+pallid_prowler|Pallid Prowler|good|Reads from every side. Taller than today's and less starved.
+swarm|Swarm rat|better in 2D|Too few pixels: today's rat is clearer.
+veil_prowler|Veil Prowler|good|The best of the hounds. The back view is a dark column.
+dread_prowler|Dread Prowler|needs work|Good body. The quills clump into slabs, and today's face is meaner.
+blight_brute|Blight Brute|needs work|Lost the mass and rough skin. The chest mouth hangs too low and can't be seen from the side.
+ferryman|Ferryman|good|Lantern and low body read at once. Smoother than today's.
+choir|Choir|good|Fused bodies, mouths and spines read. Taller than today's.
+ward_wretch|Ward Wretch|needs work|Looks like a mannequin. The face and torn mouth only work in today's.
+ward_crawler|Ward Crawler|needs work|Good pose. Skin too smooth, and too human from behind.
+ward_hulk|Ward Hulk|needs work|Front is close. The side is narrow and the back is a plain grey lump.
+orderly|Orderly swarmer|good|Clearly a cockroach and sharper than today's. Close to a spider head-on.
+hatchery|Hatchery|better in 2D|It works, but it never turns, so 3D adds nothing.
+mind_weaver|Mind Weaver A|better in 2D|Octopus with a brain. Eyes only read head-on.
+mind_weaver_b|Mind Weaver B|better in 2D|Bare brain on a spine. Reads worse than A.
+void_weaver|Void Weaver A|better in 2D|Hood and two eyes: close to today's, not better.
+void_weaver_b|Void Weaver B|better in 2D|Upright cuttlefish. Too vague at this size.

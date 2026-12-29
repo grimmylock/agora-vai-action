@@ -20,7 +20,7 @@ def skin(mat=0, seed=1, amp=.8, f=3, tone=0, belly=0, back=0):
 def loft(m, rows, mat, smooth=5, seg=20, up=(0, 0, 1), grain=.7, new=True): r = np.array(rows, float); tube(m, r[:, :3], r[:, 3:5], mat, up=up, smooth=smooth, seg=seg, grain=grain, new=new)      # rows: x y z halfwidth halfheight
 def leg(m, J, R, mat, smooth=4, seg=10, grain=1.2):
     """One limb in one skin. J: 4 joints; R: thickness at root, muscle, knee, calf, ankle, shank, foot."""
-    a, b, c, d = J; pts = [a, lerp(a, b, .4), b, lerp(b, c, .38), c, lerp(c, d, .5), d]; tube(m, pts, np.array(R, float), mat, smooth=smooth, seg=seg, grain=grain)
+    a, b, c, d = J; pts = [a, lerp(a, b, .4), b, lerp(b, c, .38), c, lerp(c, d, .5), d]; d_ = V(*d) - V(*a); up = (0, 1, 0) if abs(d_[1]) < .6 * np.linalg.norm(d_) else (1, 0, 0); tube(m, pts, np.array(R, float), mat, up=up, smooth=smooth, seg=seg, grain=grain)      # measured from sideways, not from up: a leg swinging past the vertical must not spin in its skin
 def paw(m, p, r, side=0, n=3, L=3.0, claw=2.0, mat=0, clawmat=1, fan=.45, yaw=0, tone=0):
     p = V(*p)
     for i in range(n):
@@ -59,7 +59,8 @@ def gait(C, i, N):
         if ph < duty: x = st / 2 - st * ph / duty; z = 0; tilt = W.get('roll', .5) * (-x / st)
         else: u = (ph - duty) / (1 - duty); x = -st / 2 + st * u * u * (3 - 2 * u); z = W['lift'] * math.sin(math.pi * u); tilt = W.get('roll', .5) * (.5 + .9 * math.sin(math.pi * u) - u)
         P[k], e = reach(J, ride(J[0]), foot + V(x, 0, z), tilt)
-        if e > .2 and ph < duty: P[k], e = min((reach(J, ride(J[0]), foot + V(x, 0, z), t) for t in np.linspace(tilt - 1.3, tilt + 1.3, 27)), key=lambda r: r[1] + 0 * len(r))      # out of reach: the ankle gives, the foot stays on its mark
+        if e > .2 and ph < duty: P[k], e = min((reach(J, ride(J[0]), foot + V(x, 0, z), t) for t in np.linspace(tilt - 1.3, tilt + 1.3, 27)), key=lambda r: r[1])      # out of reach: the ankle gives, the foot stays on its mark
+        if e > .2 and ph < duty: r = ride(J[0]); to = foot + V(x, 0, z); k2 = min(1, (e + .3) / np.linalg.norm(to - r), 4 / np.linalg.norm(to - r)); P[k], e = min((reach(J, r + (to - r) * k2, to, t) for t in np.linspace(tilt - 1.3, tilt + 1.3, 27)), key=lambda r: r[1])      # and the shoulder slides after it, 4 px at most
         miss = max(miss, e if ph < duty else 0)
     for k, (ph, amp) in W.get('swing', {}).items(): d = amp * s(ph); J = C.POSE[k]; P[k] = [tuple(ride(J[0]))] + [tuple(ride(p) + V(d * f, 0, abs(d) * f * .15)) for p, f in zip(J[1:], (.45, .85, 1.0))]      # arms that hang and swing
     P['q'] = q; return P, miss
@@ -110,6 +111,6 @@ if __name__ == '__main__':
         low = {k: z[np.hypot(z[:, 0] - C.POSE[k][3][0], z[:, 1] - C.POSE[k][3][1]) < 5 * getattr(C, 'SCALE', 1) + 2][:, 2].min().round(1) for k in feet}; print(name, 'lowest points', low, 'overall %.1f' % z[:, 2].min()); assert all(abs(x) < 1 for x in low.values()), 'a foot is off the ground'
         for d in dirs: D.sharp(m, d, W, H, PV).save(f'{out}/low_{d}.png')
     else:
-        ps = [gait(C, i, N) for i in range(N)]; print(name, 'planted feet miss their mark by at most %.1f px' % max(e for _, e in ps)); ms = [D.pose(p) for p, _ in ps]
+        ps = [gait(C, i, N) for i in range(N)]; print(name, 'planted feet miss their mark by at most %.1f px' % max(e for _, e in ps), 'px a cycle %.1f' % (C.WALK['step'] / C.WALK.get('duty', .5) * getattr(C, 'SIZE', 1))); ms = [D.pose(p) for p, _ in ps]
         for d in dirs:
             strip = Image.new('RGBA', (W * N, H)); [strip.paste(D.sharp(m, d, W, H, PV), (i * W, 0)) for i, m in enumerate(ms)]; strip.save(f'{out}/walk_{d}.png')
