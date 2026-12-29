@@ -1,18 +1,7 @@
 """Batch 3, wrecks: cars, buses, the van, the armoured carrier, the tractor, the sunk truck. One car is modelled once (u = along it, s = across it) and stood side on or end on."""
 import os; __file__ = os.path.abspath(__file__); exec(open(os.path.join(os.path.dirname(__file__), 'style.py')).read())
-RUSTP = rgb('5d3a2a', '7a4a2e', '8f5a32', '6a4330'); TYR = rgb('3a3d40', '35383b'); DARK, GLASSD = hx('1d2023'), rgb('2f3d42', '35454a'); CHR = rgb('8b9296', '7e868a')
+TYR = rgb('3a3d40', '35383b'); DARK, GLASSD = hx('1d2023'), rgb('2f3d42', '35454a'); CHR = rgb('8b9296', '7e868a')
 PAINTS = dict(brown=rgb('8a6a4c', '826347'), grey=rgb('8a8c80', '828478'), burnt=rgb('5a5148', '524a42', '63564a'), rust=rgb('8a5a3a', '7d5034'), red=rgb('96504a', '8c4a44'), white=rgb('b4ae9c', 'aaa492'), blue=rgb('6f8a98', '68828f'), ochre=rgb('b8924a', 'ae8a45'), olive=rgb('6e7050', '676949'), tan=rgb('a39a7c', '9a9175'))
-def stand(x0, x1, y, D, way, L, W):
-    """Stand a thing L long and W wide in the box x0..x1, D deep: way 'e' = its nose to the right, 'w' to the left, 's' toward you, 'n' away."""
-    w = x1 - x0; F = {'e': lambda q: (x0 + q.x / L * w, y + D - q.y / W * D, q.z), 'w': lambda q: (x1 - q.x / L * w, y + D - q.y / W * D, q.z), 's': lambda q: (x0 + q.y / W * w, y + D - q.x / L * D, q.z), 'n': lambda q: (x1 - q.y / W * w, y + q.x / L * D, q.z)}[way]
-    f = lambda q: F(q); f.mirror = way in 'en'; return f
-def rusted(c, p=.2): return lambda *_: rnd.choice(RUSTP) if rnd.random() < p else rnd.choice(c)
-def prism(pts, s0, s1, col, cut=2.):
-    """An outline (u, z) drawn across from s0 to s1, in strips, so rust can sit in patches."""
-    n = max(1, round((s1 - s0) / cut)); bm = bmesh.new(); R = [[bm.verts.new((u, s0 + (s1 - s0) * k / n, z)) for u, z in pts] for k in range(n + 1)]
-    for a, b in zip(R, R[1:]):
-        for i in range(len(pts)): j = (i + 1) % len(pts); bm.faces.new((a[i], a[j], b[j], b[i]))
-    bm.faces.new(R[0][::-1]); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, col)
 def cells(o, du, dv, nu, nv, c, holes=(), p=.25, seed=0):
     """A panel of the body as cells: rust patches, bare holes. o, du, dv in (u, s, z)."""
     R = field(nu, nv, 5, seed); R2 = field(nu, nv, 3, seed + 9)

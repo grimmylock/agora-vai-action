@@ -26,5 +26,12 @@
   "keep": 26,
   "fix": 10,
   "redo": 0
+ },
+ "4": {
+  "title": "Stashes, closed and open",
+  "pictures": 17,
+  "keep": 16,
+  "fix": 1,
+  "redo": 0
  }
 }

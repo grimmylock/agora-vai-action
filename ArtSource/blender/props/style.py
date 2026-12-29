@@ -35,9 +35,11 @@ def shot(w, h):
             if o.type == 'MESH': o.data.materials.clear(); o.data.materials.append(MATS[k])
         scene.render.filepath = f'{TMP}/{k}.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(scene.render.filepath); got[k] = np.array(im.pixels[:], np.float32).reshape(ph, pw, 4)[::-1].copy(); bpy.data.images.remove(im)
     return got['col'][..., :3], got['nrm'][..., :3] * 2 - 1, got['pos'][..., 0], np.round(got['pos'][..., 1] * 100).astype(int), got['col'][..., 3] > .5
+RUST_ON = 0.                                                            # a model's share of rust eating through its paint (f.rust = .3)
 def finish(col, n, z, ids, a, seed):
     h, w = a.shape; g = np.random.default_rng(seed); cell = lambda ch, cw: np.kron(g.random((h // ch + 2, w // cw + 2)), np.ones((ch, cw)))[:h, :w]
     wear = np.where(cell(2, 2) > .9, .86, 1.) * np.where(cell(14, 2) > .86, .88, 1.)
+    if RUST_ON: q = field(w, h, 7, seed + 5) + .35 * (g.random((h, w)) - .5); lum = col.mean(2, keepdims=True); col = np.where((q > np.quantile(q, 1 - RUST_ON))[..., None], lum * np.array((1.4, .84, .5)) * (1 + .3 * (g.random((h, w, 1)) - .5)), col)
     if BLOTS: wear = wear * np.where(cell(6, 6) > .72, .84, 1.)
     ids = np.where(a, ids, 0); back = np.where(a, (h - np.arange(h)[:, None]) / 2 - 2 * z, 1e6); edge = np.zeros_like(a)                 # how far behind (or below) a pixel lies: an edge is drawn on the nearer piece
     P, B = np.pad(ids, 1), np.pad(back, 1, constant_values=1e6)
@@ -51,15 +53,16 @@ def shadow(c, n, thin=None, reach=10):
     for k in (1, 2): al = np.maximum(al, np.roll(pa, k, 0) * .46)
     al[:max(0, foot - 12)] = np.where(al[:max(0, foot - 12)] > .4, 0, al[:max(0, foot - 12)]); pa = np.pad(a0, ((0, 6), (0, 10))); al[pa] = 0; out = np.pad(c, ((0, 6), (0, 10), (0, 0))); out[..., 3] = np.where(pa, out[..., 3], al); out[~pa, :3] = 0; nn = np.pad(n, ((0, 6), (0, 10), (0, 0))); nn[~pa] = (.5, .5, 1, 1); return out, nn
 UP, SIDEW, DOWN = 26, 14, 6                                             # room round today's canvas while modelling; cut back to what is drawn
-JOINED = set()                                                         # forms that run on over the tile edge: cut there, no edge line, no baked shadow
+JOINED, CUT = set(), {}                                                         # forms that run on over the tile edge: cut there, no edge line, no baked shadow
 def prop(name, f, v=0):
     """One picture under today's name: same foot, same middle. -> (name, colour, normal, meta line as the atlas writes it)."""
-    global ID, XF, EDGE
+    global ID, XF, EDGE, RUST_ON
+    RUST_ON = getattr(f, 'rust', 0.)
     EDGE = getattr(f, 'edge', 2.); x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); clear(); rnd.seed(zlib.crc32(name.encode())); ID = 1; XF = None; THIN.clear()
     f(SIDEW + xs.min() / sc, SIDEW + (xs.max() + 1) / sc, DOWN + (h - ys.max() - 1) / sc, (ys.max() + 1 - ys.min()) / sc, v); XF = None
     W, H = w / sc + 2 * SIDEW, h / sc + UP + DOWN; col, nr, z, ids, a = shot(W, H); assert a.any(), name; assert not (a[0].any() or a[:, 0].any() or a[:, -1].any() or a[-1].any()), f'{name} runs off its canvas'
-    c, n = finish(col, nr, z, ids, a, zlib.crc32(name.encode()) % 9999); cut = name[2:].rsplit('_', 1)[0] in JOINED
-    if cut: q0, q1 = round((SIDEW + xs.min() / sc) * 2), round((SIDEW + (xs.max() + 1) / sc) * 2); c[:, :q0] = 0; c[:, q1:] = 0
+    c, n = finish(col, nr, z, ids, a, zlib.crc32(name.encode()) % 9999); form = name[2:].rsplit('_', 1)[0]; cut = form in JOINED
+    if cut: q0, q1 = round((SIDEW + xs.min() / sc) * 2), round((SIDEW + (xs.max() + 1) / sc) * 2); c[:, :q0 if CUT.get(form) != 'r' else 0] = 0; c[:, q1 if CUT.get(form) != 'l' else c.shape[1]:] = 0
     else: c, n = shadow(c, n, np.isin(ids, list(THIN)), getattr(f, 'reach', 10))
     px, py = round((pvx + .5) * 2 / sc - .5) + SIDEW * 2, round((pvy + .5) * 2 / sc - .5) + UP * 2
     ys, xs = np.nonzero(c[..., 3] > 0); a0, a1, b0, b1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; return name, c[a0:a1, b0:b1], n[a0:a1, b0:b1], (b1 - b0, a1 - a0, int(px - b0), int(py - a0), 1, 1, 0, 0, tall, 2)
@@ -81,7 +84,7 @@ def lathe(x, y, z, prof, col, seg=18, ry=1.0, tilt=0., turn=0.):
             q = [A[k % len(A)], A[(k + 1) % len(A)], B[(k + 1) % len(B)], B[k % len(B)]]; q = list(dict.fromkeys(q))
             if len(q) > 2: bm.faces.new(q); who.append((i, k))
     if tilt: bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(turn, 3, 'Z') @ Matrix.Rotation(tilt, 3, 'Y') @ Matrix.Rotation(-turn, 3, 'Z'))
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); bm.faces.index_update(); emit(bm, (lambda p: col(*who[p.index])) if callable(col) else col)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(x, y, z)); bm.faces.index_update(); emit(bm, (lambda p: col(*who[p.index])) if callable(col) and col.__code__.co_argcount != 1 else col)
 def paint(o, du, dv, nu, nv, f):
     """Paint, moss, rust or a crack on a flat face: from corner o, cells of du by dv (map px vectors). f(U, V) -> tone (nv, nu, 3), keep (nv, nu); U, V in map px from the corner."""
     o, du, dv = map(np.array, (o, du, dv)); I, J = np.meshgrid(np.arange(nu + 1), np.arange(nv + 1)); P = o + I[..., None] * du + J[..., None] * dv; U, V = np.meshgrid((np.arange(nu) + .5) * np.linalg.norm(du), (np.arange(nv) + .5) * np.linalg.norm(dv)); t, k = f(U, V)
@@ -142,3 +145,42 @@ def pile(m, y, W, D, H, n, item, low=0.):
     for i in range(n):
         a = i * 2.39996 + rnd.uniform(-.3, .3); r = math.sqrt((i + .5) / n) * .92; t = max(low, 1 - r * r); part(); item(m + math.cos(a) * r * W / 2, y + D / 2 + math.sin(a) * r * D / 2, t * H, t)
 def slab(x, y, z, w, d, h, col, rot=0., tilt=0., j=.35): part(); box(x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h, col, jit=j, rot=rot, tilt=tilt)
+RUSTP = rgb('5d3a2a', '7a4a2e', '8f5a32', '6a4330')
+def stand(x0, x1, y, D, way, L, W):
+    """Stand a thing L long and W wide in the box x0..x1, D deep: way 'e' = its nose to the right, 'w' to the left, 's' toward you, 'n' away."""
+    w = x1 - x0; F = {'e': lambda q: (x0 + q.x / L * w, y + D - q.y / W * D, q.z), 'w': lambda q: (x1 - q.x / L * w, y + D - q.y / W * D, q.z), 's': lambda q: (x0 + q.y / W * w, y + D - q.x / L * D, q.z), 'n': lambda q: (x1 - q.y / W * w, y + q.x / L * D, q.z)}[way]
+    f = lambda q: F(q); f.mirror = way == 'e'; return f
+def rusted(c, p=.2): return lambda *_: rnd.choice(RUSTP) if rnd.random() < p else rnd.choice(c)
+def prism(pts, s0, s1, col, cut=2.):
+    """An outline (u, z) drawn across from s0 to s1, in strips, so rust can sit in patches."""
+    n = max(1, round((s1 - s0) / cut)); bm = bmesh.new(); R = [[bm.verts.new((u, s0 + (s1 - s0) * k / n, z)) for u, z in pts] for k in range(n + 1)]
+    for a, b in zip(R, R[1:]):
+        for i in range(len(pts)): j = (i + 1) % len(pts); bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(R[0][::-1]); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, col)
+def was(f):
+    """A model from clinic.py / furniture.py, which knows no variants."""
+    return lambda x0, x1, y, hi, v: f(x0, x1, y, hi)
+def turn_(f, w, d, deg, k=.6, deep=1.5):
+    """The same solid turned where it stands. A front view shows a thing's depth foreshortened (first_preview.py's squash, .6): `deep` gives the depth back before the turn, k foreshortens
+    whatever then runs away from you. deg 90 = its front looks east, -90 west, 180 away from you; 40-65 keeps a part of the front in sight."""
+    def g(x0, x1, y, hi, v):
+        global XF
+        a = math.radians(deg); c, s = math.cos(a), math.sin(a); D = d * deep; P = [(px * c - py * s, px * s + py * c) for px in (-w / 2, w / 2) for py in (-D / 2, D / 2)]; low = min(q[1] for q in P); mx = (x0 + x1) / 2
+        XF = lambda q: (mx + (q.x - mx) * c - (q.y - y - d / 2) * deep * s, y + ((q.x - mx) * s + (q.y - y - d / 2) * deep * c - low) * k, q.z); f(mx - w / 2, mx + w / 2, y, hi, v); XF = None
+    return g
+def flipped(f):
+    def g(x0, x1, y, hi, v):
+        global XF
+        XF = lambda q: (x0 + x1 - q.x, q.y, q.z); XF.mirror = True; f(x0, x1, y, hi, v); XF = None
+    return g
+def backed(f, d, c, h, inset=1.):
+    """The same thing with a boarded back, for when it is turned away."""
+    def g(x0, x1, y, hi, v): f(x0, x1, y, hi, v); part(); n = 4; [plank(x0 + inset + k * (x1 - x0 - 2 * inset) / n, y + d - .3, 1, x0 + inset + (k + 1) * (x1 - x0 - 2 * inset) / n - .2, y + d + .25, h, c[k % len(c)], .06) for k in range(n)]
+    return g
+def sides(name, f, w, d, deg=90, k=.6, deep=1.5, east='_e', west='_w'): return {name + east: turn_(f, w, d, deg, k, deep), name + west: turn_(f, w, d, -deg, k, deep)}
+GLYPH = {'A': '010101111101101', 'D': '110101101101110', 'E': '111100110100111', 'I': '111010010010111', 'M': '101111111101101', 'N': '111101101101101', 'O': '111101101101111', 'P': '111101111100100', 'R': '110101110101101', 'S': '111100111001111', 'T': '111010010010010', 'U': '101101101101111', 'F': '111100110100100', 'L': '100100100100111', 'C': '111100100100111', ' ': '0' * 15}
+def letters(x, y, z, text, c):
+    """Painted capitals, 3 x 5 picture px each, starting at the left end x with their foot at z."""
+    n = len(text) * 4; K = np.zeros((5, n), bool)
+    for i, ch in enumerate(text): K[:, i * 4:i * 4 + 3] = np.array([q == '1' for q in GLYPH[ch]]).reshape(5, 3)[::-1]
+    paint((x, y, z), (.5, 0, 0), (0, 0, .5), n, 5, lambda U, V: (np.array(c), K))

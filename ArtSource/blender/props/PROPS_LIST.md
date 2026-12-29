@@ -52,14 +52,14 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | stash_footlocker | 46 / 31 | 2 | stash_footlocker, stash_footlocker_open | Taken + Furniture |
-| [ ] | stash_chest | 111 / 44 | 2 | stash_chest, stash_chest_open |  |
-| [ ] | stash_duffel | 84 / 38 | 4 | stash_duffel, stash_duffel_open |  |
-| [ ] | stash_toolbox | 17 / 14 | 2 | stash_toolbox, stash_toolbox_open |  |
-| [ ] | stash_cache | 62 / 32 | 2 | stash_cache, stash_cache_open |  |
-| [ ] | stash_safe | 28 / 23 | 2 | stash_safe, stash_safe_open |  |
-| [ ] | stash_pda | 8 / 8 | 2 | stash_pda, stash_pda_open |  |
-| [ ] | footlocker | 297 / 28 | 1 | footlocker | Furniture |
+| [x] | stash_footlocker | 46 / 31 | 2 | stash_footlocker, stash_footlocker_open | Taken + Furniture |
+| [x] | stash_chest | 111 / 44 | 2 | stash_chest, stash_chest_open |  |
+| [x] | stash_duffel | 84 / 38 | 4 | stash_duffel, stash_duffel_open |  |
+| [x] | stash_toolbox | 17 / 14 | 2 | stash_toolbox, stash_toolbox_open |  |
+| [x] | stash_cache | 62 / 32 | 2 | stash_cache, stash_cache_open |  |
+| [x] | stash_safe | 28 / 23 | 2 | stash_safe, stash_safe_open |  |
+| [x] | stash_pda | 8 / 8 | 2 | stash_pda, stash_pda_open |  |
+| [x] | footlocker | 297 / 28 | 1 | footlocker | Furniture |
 
 ## Batch 5. Seats and tables
 

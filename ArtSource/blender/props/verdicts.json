@@ -46,7 +46,7 @@
   ],
   "lockers_fe": [
    "keep",
-   "really turned 40 degrees, not squashed: doors, slots and handles read"
+   "really turned (52 degrees), not squashed: the doors, slots and handles read"
   ],
   "lockers_fw": [
    "keep",
@@ -155,22 +155,6 @@
    "fix",
    "seen end on: a bit boxy, the open doors are flat plates"
   ],
-  "wreck_3": [
-   "fix",
-   "burnt hatch from behind: dark on dark, reads slower than today's"
-  ],
-  "wreck_6": [
-   "fix",
-   "burnt hatch from behind: dark on dark, reads slower than today's"
-  ],
-  "wreck_11": [
-   "fix",
-   "burnt hatch from behind: dark on dark, reads slower than today's"
-  ],
-  "wreck_22": [
-   "fix",
-   "burnt hatch from behind: dark on dark, reads slower than today's"
-  ],
   "wreck_5": [
    "fix",
    "van torn in half, end on: the open half is a black square"
@@ -189,12 +173,628 @@
   ],
   "tractor": [
    "fix",
-   "front wheels read as legs"
+   "wheels and bonnet read, the seat behind is a lump"
   ],
   "sunktruck": [
    "keep",
    "cab, hoops, covered load, in its pool"
   ],
   "_note": "the water under the sunk truck is part of the picture, as today"
+ },
+ "4": {
+  "stash_footlocker": [
+   "keep",
+   "as approved"
+  ],
+  "stash_footlocker_open": [
+   "keep",
+   "as approved"
+  ],
+  "footlocker": [
+   "keep",
+   "as approved"
+  ],
+  "stash_chest": [
+   "keep",
+   "planked trunk, barrelled lid, iron straps"
+  ],
+  "stash_chest_open": [
+   "keep",
+   "lid up, a blanket, a tin, a bottle"
+  ],
+  "stash_duffel": [
+   "keep",
+   "canvas roll with webbing straps"
+  ],
+  "stash_duffel_open": [
+   "keep",
+   "unzipped, things showing"
+  ],
+  "stash_toolbox": [
+   "keep",
+   "shut and strapped"
+  ],
+  "stash_toolbox_open": [
+   "keep",
+   "trays swing out either side"
+  ],
+  "stash_cache": [
+   "keep",
+   "tied tarpaulin over crates"
+  ],
+  "stash_cache_open": [
+   "keep",
+   "the sheet thrown back"
+  ],
+  "stash_safe": [
+   "fix",
+   "the dial still reads as a small grey blob"
+  ],
+  "stash_safe_open": [
+   "keep",
+   "door swung, a shelf of papers and coins"
+  ],
+  "stash_pda": [
+   "keep",
+   "lit screen"
+  ],
+  "stash_pda_open": [
+   "keep",
+   "dead, cracked screen"
+  ]
+ },
+ "5": {
+  "armchair": [
+   "keep",
+   "as approved"
+  ],
+  "sofa": [
+   "keep",
+   "as approved"
+  ],
+  "sofa_e": [
+   "keep",
+   "really turned: back, seat and arm read as a sofa from its end"
+  ],
+  "sofa_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bench": [
+   "keep",
+   "as approved"
+  ],
+  "bench_e": [
+   "keep",
+   "end on, two planks"
+  ],
+  "bench_w": [
+   "keep",
+   "as the other side"
+  ],
+  "stool": [
+   "keep",
+   "as approved"
+  ],
+  "diningset": [
+   "keep",
+   "four chairs drawn up, plates, a candle"
+  ],
+  "cardtable": [
+   "keep",
+   "a round felt table and four stools, a hand of cards on it"
+  ],
+  "stafftable": [
+   "keep",
+   "white top, paper, two mugs, two chairs"
+  ]
+ },
+ "6": {
+  "bed": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_e": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_w": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_s": [
+   "keep",
+   "as approved"
+  ],
+  "cot": [
+   "keep",
+   "as approved"
+  ],
+  "cot_e": [
+   "keep",
+   "as approved"
+  ],
+  "cot_w": [
+   "keep",
+   "as approved"
+  ],
+  "bunkbed": [
+   "keep",
+   "as approved"
+  ],
+  "bed2_n": [
+   "keep",
+   "head toward you, bars in front of the pillow"
+  ],
+  "bunkbed_e": [
+   "fix",
+   "reads as a bunk from its end; the two levels are close in tone"
+  ],
+  "bunkbed_w": [
+   "fix",
+   "as the other side"
+  ],
+  "hospbed_e": [
+   "keep",
+   "back rest wound up, castors"
+  ],
+  "hospbed_w": [
+   "keep",
+   "as the other side"
+  ],
+  "hospbed_s": [
+   "keep",
+   "chart at the foot"
+  ],
+  "hospbed_n": [
+   "fix",
+   "from behind the back rest hides the pillow"
+  ],
+  "stretcher_e": [
+   "keep",
+   "pad, two straps, folding legs"
+  ],
+  "stretcher_w": [
+   "keep",
+   "as the other end"
+  ],
+  "stretcher_n": [
+   "keep",
+   "side on"
+  ],
+  "stretcher_s": [
+   "keep",
+   "side on"
+  ],
+  "_skip": [
+   "bedframe"
+  ],
+  "_note": "`bedframe` skipped: nothing in the code or the maps places it"
+ },
+ "7": {
+  "cabinet": [
+   "keep",
+   "drawers stand off the case, handles and labels raised; the paper and the knob are gone"
+  ],
+  "cabinet_fn": [
+   "fix",
+   "a pressed back panel: honest, still plain"
+  ],
+  "cabinet_fe": [
+   "keep",
+   "really turned, case and drawer fronts both in sight"
+  ],
+  "cabinet_fw": [
+   "keep",
+   "as the other side"
+  ],
+  "wardrobe": [
+   "keep",
+   "wood now: panelled doors, moulded top, drawer"
+  ],
+  "wardrobe2_s": [
+   "keep",
+   "the same, taller"
+  ],
+  "wardrobe2_n": [
+   "fix",
+   "boarded back, very plain"
+  ],
+  "wardrobe2_e": [
+   "keep",
+   "turned, doors in sight"
+  ],
+  "wardrobe2_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bookshelf": [
+   "keep",
+   "a real bookcase; the clinic keeps its own rack"
+  ],
+  "goodsshelf": [
+   "keep",
+   "as approved"
+  ],
+  "goodsshelf_e": [
+   "keep",
+   "turned, the goods show"
+  ],
+  "goodsshelf_w": [
+   "keep",
+   "as the other side"
+  ],
+  "bottleshelf": [
+   "keep",
+   "as approved"
+  ],
+  "bottleshelf_e": [
+   "keep",
+   "turned"
+  ],
+  "bottleshelf_w": [
+   "keep",
+   "as the other side"
+  ],
+  "boxstack": [
+   "keep",
+   "taped cartons and sacks on a pallet"
+  ],
+  "nightstand": [
+   "keep",
+   "drawer, door, a lamp you can see"
+  ],
+  "_note": "turned pieces are drawn a little wider than today's: check they clear their neighbours in the game"
+ },
+ "8": {
+  "stove": [
+   "keep",
+   "round belly, glowing door, kettle"
+  ],
+  "kstove_s": [
+   "keep",
+   "rings, oven rail, fire door"
+  ],
+  "kstove_n": [
+   "fix",
+   "back is plain"
+  ],
+  "kstove_e": [
+   "keep",
+   "turned"
+  ],
+  "kstove_w": [
+   "keep",
+   "turned"
+  ],
+  "kitchencounter": [
+   "keep",
+   "doors to the floor, pale top, tiles: a kitchen, not a desk"
+  ],
+  "kcounter_s": [
+   "keep",
+   "the same"
+  ],
+  "kcounter_n": [
+   "fix",
+   "the tiles' back is a pale slab"
+  ],
+  "kcounter_e": [
+   "keep",
+   "turned"
+  ],
+  "kcounter_w": [
+   "keep",
+   "turned"
+  ],
+  "kitchensink": [
+   "keep",
+   "the cupboard sink; the clinic keeps its washstand"
+  ],
+  "ksink_s": [
+   "keep",
+   "as approved"
+  ],
+  "ksink_n": [
+   "fix",
+   "same slab as the counter"
+  ],
+  "ksink_e": [
+   "keep",
+   "turned"
+  ],
+  "ksink_w": [
+   "keep",
+   "turned"
+  ],
+  "fridge": [
+   "keep",
+   "cream enamel, two doors, rust at the foot; no longer locker blue"
+  ],
+  "kfridge_s": [
+   "keep",
+   "the same"
+  ],
+  "kfridge_n": [
+   "keep",
+   "grille at the back"
+  ],
+  "kfridge_e": [
+   "keep",
+   "turned"
+  ],
+  "kfridge_w": [
+   "keep",
+   "turned"
+  ],
+  "toilet": [
+   "keep",
+   "pan, seat and tank in one piece"
+  ],
+  "wc_s": [
+   "keep",
+   "the same"
+  ],
+  "wc_n": [
+   "fix",
+   "tank from behind, little to read"
+  ],
+  "wc_e": [
+   "keep",
+   "side on: tank, seat, foot"
+  ],
+  "wc_w": [
+   "keep",
+   "as the other side"
+  ],
+  "washbasin": [
+   "keep",
+   "basin on its foot, mirror over it"
+  ],
+  "basin_s": [
+   "keep",
+   "deep bowl, foot, taps"
+  ],
+  "basin_n": [
+   "keep",
+   "from behind"
+  ],
+  "basin_e": [
+   "keep",
+   "side on"
+  ],
+  "basin_w": [
+   "keep",
+   "side on"
+  ],
+  "bathtub": [
+   "keep",
+   "long, straight-sided, claw feet"
+  ],
+  "bathtub2_s": [
+   "keep",
+   "the same"
+  ],
+  "bathtub2_n": [
+   "keep",
+   "from behind"
+  ],
+  "bathtub2_e": [
+   "keep",
+   "end on, reads as a bath"
+  ],
+  "bathtub2_w": [
+   "keep",
+   "end on"
+  ]
+ },
+ "9": {
+  "desk": [
+   "keep",
+   "as approved"
+  ],
+  "desk_s": [
+   "keep",
+   "as approved"
+  ],
+  "desk_n": [
+   "keep",
+   "a panelled back between two legs"
+  ],
+  "desk_fn": [
+   "keep",
+   "the same"
+  ],
+  "desk_e": [
+   "keep",
+   "turned: top, end and drawers read"
+  ],
+  "desk_w": [
+   "keep",
+   "turned"
+  ],
+  "desk_fe": [
+   "keep",
+   "turned"
+  ],
+  "desk_fw": [
+   "keep",
+   "turned"
+  ],
+  "desk_fe_1": [
+   "fix",
+   "the steel desk is less clear than the wooden one"
+  ],
+  "desk_fw_1": [
+   "fix",
+   "the same"
+  ],
+  "officedesk": [
+   "keep",
+   "as approved"
+  ],
+  "workbench": [
+   "keep",
+   "as approved"
+  ],
+  "weaponrack": [
+   "keep",
+   "as approved"
+  ],
+  "maptable": [
+   "keep",
+   "as approved"
+  ],
+  "radiotable": [
+   "keep",
+   "as approved"
+  ],
+  "noticeboard": [
+   "keep",
+   "as approved"
+  ],
+  "floorlamp": [
+   "keep",
+   "as approved"
+  ],
+  "plant": [
+   "keep",
+   "as approved"
+  ]
+ },
+ "10": {
+  "shopcounter": [
+   "keep",
+   "glazed front with goods, a till, a scale"
+  ],
+  "barcounter": [
+   "keep",
+   "as approved"
+  ],
+  "barcounter_n": [
+   "keep",
+   "the barman's side: shelves of bottles"
+  ],
+  "barcounter_e": [
+   "keep",
+   "end on"
+  ],
+  "barcounter_w": [
+   "keep",
+   "end on"
+  ],
+  "displaycounter": [
+   "keep",
+   "small wares under glass"
+  ],
+  "checkout": [
+   "keep",
+   "belt, till, tray"
+  ],
+  "stall_blue": [
+   "fix",
+   "the roof hides most of the goods"
+  ],
+  "stall_green": [
+   "fix",
+   "the same"
+  ],
+  "stall_ochre": [
+   "fix",
+   "the same"
+  ],
+  "stall_red": [
+   "fix",
+   "the same"
+  ],
+  "clothesrack": [
+   "fix",
+   "coats read as hanging cloth, not clearly as coats"
+  ],
+  "_skip": [
+   "hangbag"
+  ],
+  "_note": "`hangbag` skipped: nothing in the code or the maps places it"
+ },
+ "11": {
+  "kegs": [
+   "keep",
+   "staves and hoops, one on top"
+  ],
+  "jars": [
+   "keep",
+   "lit specimen jars, one broken in the first"
+  ],
+  "jukebox": [
+   "keep",
+   "arched case, lit tube, grille"
+  ],
+  "jukebox_e": [
+   "keep",
+   "turned"
+  ],
+  "jukebox_w": [
+   "keep",
+   "turned"
+  ],
+  "pooltable": [
+   "keep",
+   "cloth, pockets, balls, a cue"
+  ],
+  "cooler": [
+   "keep",
+   "half-looted bottles behind two doors"
+  ],
+  "icechest": [
+   "keep",
+   "two lids, a crate and a sack"
+  ],
+  "snackrack": [
+   "keep",
+   "plain packets, no brands"
+  ]
+ },
+ "12": {
+  "machine": [
+   "keep",
+   "ten kinds of machine tool, each recognisable, rust eating through the paint"
+  ],
+  "machine1": [
+   "fix",
+   "the narrow set: the same machines on one tile; the mills and presses are crowded"
+  ],
+  "machine_fn": [
+   "keep",
+   "the lathe from behind"
+  ],
+  "engine": [
+   "fix",
+   "vee block, heads, manifolds; hard to read at this size"
+  ],
+  "pipes": [
+   "keep",
+   "open ends toward you"
+  ],
+  "valve": [
+   "keep",
+   "red wheel, gauge"
+  ],
+  "floorpipe": [
+   "keep",
+   "joins from tile to tile"
+  ],
+  "cables": [
+   "fix",
+   "reads as cable, tangled"
+  ],
+  "tank": [
+   "keep",
+   "rings, ladder, rail, vent; rust in patches"
+  ],
+  "silo": [
+   "keep",
+   "ribbed sheet, hoops, ladder, hatch"
+  ],
+  "_note": "the silo may be a building (see QUESTIONS)"
  }
 }
