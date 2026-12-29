@@ -28,6 +28,9 @@ class Clay:
             if not bpy.context.sculpt_object.use_dynamic_topology_sculpting: bpy.ops.sculpt.dynamic_topology_toggle()
             s.detail(detail); s.now = None
     def detail(s, d): sc = bpy.context.tool_settings.sculpt; sc.detail_type_method = 'CONSTANT'; sc.detail_refine_method = 'SUBDIVIDE_COLLAPSE'; sc.constant_detail_resolution = d
+    def fine(s, d):
+        """The whole skin at one fine grain, so thin paint strokes have clay to land on."""
+        with s.ctx(): s.detail(d); bpy.ops.sculpt.detail_flood_fill()
     def end(s):
         with s.ctx():
             if bpy.context.sculpt_object and bpy.context.sculpt_object.use_dynamic_topology_sculpting: bpy.ops.sculpt.dynamic_topology_toggle()

@@ -3,7 +3,7 @@ python3.11 ArtSource/gaunt3d/pixels.py <in.blend> <out dir> [sides]"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gaunt import *
-KEY = [((0, 0, 0), HIDE, -.1), ((1, 1, 1), BONE, -.2), ((1, 0, 0), FLESH, -1.2), ((0, 1, 0), HORN, 0), ((0, 0, 1), GORE, -.4), ((1, 1, 0), DARK, 0), ((0, 1, 1), EYE, 0), ((1, 0, 1), HIDE, -1.7)]      # paint -> material, how much lighter or darker
+KEY = [((0, 0, 0), HIDE, -.1), ((1, 1, 1), BONE, -.2), ((1, 0, 0), FLESH, -1.2), ((0, 1, 0), HORN, 0), ((0, 0, 1), GORE, -.4), ((1, 1, 0), DARK, 0), ((0, 1, 1), EYE, 0), ((1, 0, 1), HIDE, -3.6), ((.214, .214, .214), HIDE, 3.2)]      # paint -> material, how much lighter or darker (the brush stores mid grey .5 as linear .214)
 def load(path):
     """Every sculpted part in one mesh, with its painted material a face, in art px."""
     with bpy.data.libraries.load(path) as (a, b): b.objects = a.objects
