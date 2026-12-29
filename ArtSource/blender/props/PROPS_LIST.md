@@ -112,15 +112,15 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | desk | 219 / 39 | 12 | desk, desk_e, desk_fe, desk_fn, desk_fw, desk_n, desk_s, desk_w | Furniture |
-| [ ] | officedesk | 98 / 24 | 1 | officedesk | Furniture |
-| [ ] | workbench | 81 / 26 | 1 | workbench | Furniture |
-| [ ] | weaponrack | 107 / 16 | 1 | weaponrack | Furniture |
-| [ ] | maptable | 68 / 23 | 1 | maptable | Furniture |
-| [ ] | radiotable | 49 / 22 | 1 | radiotable | Furniture |
-| [ ] | noticeboard | 91 / 28 | 1 | noticeboard | Furniture |
-| [ ] | floorlamp | 98 / 17 | 1 | floorlamp | Furniture |
-| [ ] | plant | 70 / 13 | 1 | plant | Furniture |
+| [x] | desk | 219 / 39 | 12 | desk, desk_e, desk_fe, desk_fn, desk_fw, desk_n, desk_s, desk_w | Furniture |
+| [x] | officedesk | 98 / 24 | 1 | officedesk | Furniture |
+| [x] | workbench | 81 / 26 | 1 | workbench | Furniture |
+| [x] | weaponrack | 107 / 16 | 1 | weaponrack | Furniture |
+| [x] | maptable | 68 / 23 | 1 | maptable | Furniture |
+| [x] | radiotable | 49 / 22 | 1 | radiotable | Furniture |
+| [x] | noticeboard | 91 / 28 | 1 | noticeboard | Furniture |
+| [x] | floorlamp | 98 / 17 | 1 | floorlamp | Furniture |
+| [x] | plant | 70 / 13 | 1 | plant | Furniture |
 
 ## Batch 10. Shop, bar and market
 
