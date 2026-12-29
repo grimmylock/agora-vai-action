@@ -40,5 +40,12 @@
   "keep": 13,
   "fix": 0,
   "redo": 0
+ },
+ "6": {
+  "title": "Beds",
+  "pictures": 19,
+  "keep": 16,
+  "fix": 3,
+  "redo": 0
  }
 }

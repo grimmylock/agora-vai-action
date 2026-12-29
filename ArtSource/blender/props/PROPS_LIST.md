@@ -77,12 +77,12 @@ Placements 0 = in the atlas but not placed by the map builder today: do it with 
 
 | Done | Prop | Placed / maps | Pictures | Forms | Exists |
 |-|-|-|-|-|-|
-| [ ] | bed | 78 / 18 | 5 | bed, bed2_e, bed2_n, bed2_s, bed2_w | Furniture |
-| [ ] | cot | 226 / 23 | 3 | cot, cot_e, cot_w | Furniture |
-| [ ] | bunkbed | 238 / 23 | 3 | bunkbed, bunkbed_e, bunkbed_w | Furniture |
+| [x] | bed | 78 / 18 | 5 | bed, bed2_e, bed2_n, bed2_s, bed2_w | Furniture |
+| [x] | cot | 226 / 23 | 3 | cot, cot_e, cot_w | Furniture |
+| [x] | bunkbed | 238 / 23 | 3 | bunkbed, bunkbed_e, bunkbed_w | Furniture |
 | [ ] | bedframe | 0 / 0 | 1 | bedframe |  |
-| [ ] | hospbed | 80 / 7 | 4 | hospbed_e, hospbed_n, hospbed_s, hospbed_w |  |
-| [ ] | stretcher | 14 / 5 | 4 | stretcher_e, stretcher_n, stretcher_s, stretcher_w |  |
+| [x] | hospbed | 80 / 7 | 4 | hospbed_e, hospbed_n, hospbed_s, hospbed_w |  |
+| [x] | stretcher | 14 / 5 | 4 | stretcher_e, stretcher_n, stretcher_s, stretcher_w |  |
 
 ## Batch 7. Storage furniture
 

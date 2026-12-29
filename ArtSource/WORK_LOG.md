@@ -9872,3 +9872,5 @@ Yan: "install all of these skills", "with ZERO EXCEPTION, always use these Blend
 - **Props batch 4, stashes, closed and open** (pictures only): 17 pictures, 16 keep, 1 fix, 0 redo. `maps/renders/props/batch_04.png`.
 
 - **Props batch 5, seats and tables** (pictures only): 13 pictures, 13 keep, 0 fix, 0 redo. `maps/renders/props/batch_05.png`.
+
+- **Props batch 6, beds** (pictures only): 19 pictures, 16 keep, 3 fix, 0 redo. `maps/renders/props/batch_06.png`.
