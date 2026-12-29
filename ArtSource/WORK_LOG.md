@@ -9996,3 +9996,15 @@ Yan's handoff (`ArtSource/blender/maps/HANDOFF_MAPS_2026-12-29.md`): "the scenar
 - Pictures: `maps/renders/village/` (`village_outside`, `village_inside`, `close_bunkhouse`, `close_bar`), drawn by the game's own renderer in a scratch copy of the code; the roofs were laid on afterwards by hand, today's too, because the 2x renderer draws roofs under the furniture (the game draws them over).
 - **Size, computed, not measured:** about 1.8 million picture px, 15 MB as textures with normals. The Unity figure Yan's handoff asks for needs the wiring first.
 - **Not done:** open doors, the brick house by the road, trees, bushes, tall grass and small ground marks (still old art); roofs that open when you walk in; walls that react to damage; loading and dropping a map's sheet; co-op check.
+
+### Bonfire Village in the game, behind the Blender switch, 2026-12-29 (branch `claude/blender-maps`)
+
+Yan: "Colocar vila no jogo" (put the village in the game), after the preview. Testing Ground > "BLENDER PROPS ON EVERY MAP", or the Bonfire Village entry (New look), now also gives the village its walls, doors, roofs and ground. Switch off: today's art.
+
+- **Sheet:** `skin_village` (2048 x 936, 334 pictures: 321 wall pieces, 8 roofs, 5 grounds), written by `ArtSource/blender/maps/pack_game.py`. The Tier 1 map wears it with `skin_clinic`; a map's own sheets load a step a frame and are now dropped when another map is chosen (`WorldArt.Skin.cs ChooseSkin`), Taken's too.
+- **Walls:** a kit. `KitSpr` hands out one of the interchangeable pieces for today's sprite, by position, so every player sees the same. All 47 shapes a wall can take are there, plus windows, doors shut and open, and shot-up walls. Only inside the village (`KitArea`). 684 walls and doors use 125 pictures.
+- **Ground:** `PlacedFloor`: dirt, grass, dark grass, mud and asphalt in the village and a few tiles round it, giving way to today's in ragged patches.
+- **Roofs:** `RoofView` can wear a picture (`Building.Dens`), found by the building's place and size. It opens only over the floor in sight, as Yan asked on 2026-12-07; the opened part is now the one that hides that floor on the screen. A building whose size changes falls back to today's roof.
+- **Checks:** harness: every wall shape is in the kit, each roof fits a real building. `SAMEPROPS=1 Tools/render/render.sh`: no old wall or door left in the village (doors shut and open), roofs open by the tile, props unmoved.
+- Co-op: the host's switch already rides the snapshot and a friend's map is built from it; nothing new to send.
+- **Still old art:** trees, bushes, tall grass, small ground marks, the brick house by the road, the guard post's roof (outside the village). **Not measured:** graphics memory in Unity (computed: about 15 MB of textures for the sheet, plus one texture per roof). Not run in Unity.

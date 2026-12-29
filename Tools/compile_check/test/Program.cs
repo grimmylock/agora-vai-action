@@ -5942,12 +5942,18 @@ static class Program {
     Check(patch.Count == 0, $"Blender props: each brings its own soft shadow, so the game's patch under it is a pixel; what lies flat today (cables, rubble, a wire fence) has none, so the flashlight throws no block of shadow off it ({string.Join(", ", patch.Take(6))})");
     var inside = skin.Where(f => f[0].StartsWith("w_at_")).Select(f => f[0].Split('_')).Select(q => (x: int.Parse(q[2]), y: int.Parse(q[3]))).ToList(); var floor = skin.Where(f => f[0].StartsWith("g_")).Select(f => f[0]).ToList();
     Check(floor.Count == 1 && floor[0] == $"g_kitchentile_at_{inside.Min(q => q.x)}_{inside.Min(q => q.y)}_{inside.Max(q => q.x) - inside.Min(q => q.x) + 1}_{inside.Max(q => q.y) - inside.Min(q => q.y) + 1}", $"Medic's House in Blender: its floor is laid inside its own walls only, no ground of the whole map is repainted ({string.Join(", ", floor)})");
+    var village = System.IO.File.ReadLines(res + "skin_village_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);   // Bonfire Village (ArtSource/blender/maps): walls from a kit, roofs and ground by place
+    var shapes = today.Where(n => n.StartsWith("w_plank_") && n.EndsWith("_0")).Select(n => n.Split('_')[2]).ToList();
+    var lacks = new[] { "house", "fence", "shack", "slab", "container" }.SelectMany(k => shapes.Select(m => $"w_{k}_{m}_0~0")).Concat(new[] { "house", "shack", "slab" }.SelectMany(k => new[] { "10", "5" }.SelectMany(m => new[] { "window", "door", "dooropen", "crack" }.Select(o => $"w_{k}_{m}_{o}~0")))).Where(n => !village.ContainsKey(n)).ToList();
+    Check(shapes.Count == 47 && lacks.Count == 0 && village.Where(v => v.Key.StartsWith("w_")).All(v => v.Value[3] == "32" && v.Value[4] == "88"), $"Bonfire Village in Blender: the wall kit has every shape a wall can take, on the walls' canvas (lacks: {string.Join(", ", lacks.Take(5))})");
     try {
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "bonfire_village"; TerrainMap.BuildTerrainForZone(Z);
       var at = new HashSet<string>(skin.Select(f => f[0]).Where(n => n.StartsWith("w_at_"))); var off = new List<string>(); int doors = 0, walls = 0;
       foreach (var n in at.Where(n => !n.EndsWith("_open"))) { var q = n.Split('_'); var t = TerrainMap.GetTile(int.Parse(q[2]), int.Parse(q[3]));
         if (t.Type == TileType.Door) { doors++; if (!at.Contains(n + "_open")) off.Add(n + " has no open picture"); } else if (t.Type == TileType.Solid && (t.Look == "stucco" || t.Look == "window")) walls++; else off.Add($"{n} is {t.Type} {t.Look}"); }
       Check(off.Count == 0 && doors == 1 && walls == 29, $"Medic's House in Blender: every wall picture sits on a wall of the real house, the door on its door ({walls} walls, {doors} door; off: {string.Join(", ", off.Take(5))})");
+      RoofView.Find(); var homes = village.Keys.Where(n => n.StartsWith("roof_at_")).ToList(); var none = homes.Where(n => { var q = n.Split('_').Skip(2).Select(int.Parse).ToArray(); return !RoofView.Buildings.Any(b => b.X0 - 1 == q[0] && b.Y0 - 1 == q[1] && b.W + 2 == q[2] && b.H + 2 == q[3]); }).ToList();
+      Check(homes.Count == 8 && none.Count == 0, $"Bonfire Village in Blender: each of {homes.Count} modelled roofs fits a real building (no house for: {string.Join(", ", none)})");
       foreach (bool on in new[] { true, false }) {
         Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = "bonfire_village"; EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7);
         WorldArt.Blender = on; var snap = Net.EncodeSnapshot();

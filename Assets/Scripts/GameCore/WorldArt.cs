@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _placeFloor = null; SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _kit.Clear(); _placeFloors = new PlacedFloor[32]; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -512,6 +512,7 @@ namespace GameCore
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
             if (PlaceSpr(x, y, false) is Spr pc && PlaceSpr(x, y, true) is Spr po) { closed = pc; open = po; }
+            else if (closed != null && open != null && KitSpr(closed, x, y) is Spr kc && KitSpr(open, x, y) is Spr ko) { closed = kc; open = ko; }
             if (closed == null || open == null || closed.S != open.S || closed.W != open.W || closed.H != open.H) return null;
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
@@ -648,6 +649,7 @@ namespace GameCore
                 }
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
+            if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
             if (s != null && !wall && PlaceProp(s, x, y) is Spr mine) { mine.Like = s.Like ?? s; s = mine; }
             if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
             if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
@@ -864,6 +866,12 @@ namespace GameCore
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
             foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
             PrimeFloors(tex, rockTex);
+            Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
+            {
+                float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
+                var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
+                return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
+            }
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -899,18 +907,14 @@ namespace GameCore
                             else
                             {
                                 if (!uni) g = GroundPx(gx, gy);
-                                var style = Styles[(int)g];
-                                var here = PlaceFloor((int)g, cx, cy); var s = here ?? tex[(int)g];
-                                c = style != null && !texFirst[(int)g] && here == null ? Procedural(style, (int)g, gx, gy)
-                                  : s != null ? TexFloor(s, gx, gy) : new Color32(60, 60, 56, 255);
+                                c = Bare((int)g, gx, gy);
                                 if (!uni && Soft(g))                            // 2026-11-11 (the world look-over: dark mud on pale sand met in a hard stair-step line): where two kinds of loose ground meet, a ragged fringe a few pixels wide of half-and-half pixels
                                 {
                                     int jx = (int)((H01(gx, gy, 71) - 0.5f) * 9f), jy = (int)((H01(gx, gy, 72) - 0.5f) * 9f);
                                     var g2 = GroundPx(gx + jx, gy + jy);
                                     if (g2 != g && Soft(g2))
                                     {
-                                        var st2 = Styles[(int)g2]; var s2 = tex[(int)g2];
-                                        var c2 = st2 != null && !texFirst[(int)g2] ? Procedural(st2, (int)g2, gx, gy) : s2 != null ? TexFloor(s2, gx, gy) : c;
+                                        var c2 = Bare((int)g2, gx, gy);
                                         c = Lerp(c, c2, H01(gx, gy, 73) < 0.5f ? 0.5f : 0.8f);
                                     }
                                 }

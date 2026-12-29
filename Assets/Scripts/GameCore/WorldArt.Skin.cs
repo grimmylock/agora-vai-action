@@ -12,9 +12,9 @@ namespace GameCore
         /// <summary>The choice: the Testing Ground's Blender entry (or, on a joined friend's machine, the host's snapshot).</summary>
         public static bool Blender;
         public const string SkinZone = "taken_tunnels";
-        /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the village's map with the Medic's House (clinic.py).</summary>
+        /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
-        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic") };
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village") };   // several sheets: joined with a +
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
         static string Wanted(string zone) { if (!Blender) return null; foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return ""; }
         private static string _worn, _asked;                             // what the map being drawn wears (set by Begin), and what it wanted (its files may be missing)
@@ -29,7 +29,7 @@ namespace GameCore
         public static bool ProbeNoNormalLights, ProbeNoSecondary, ProbeNoRockWalls, ProbeNoFloorNormals;
 
         private static Dictionary<string, Spr> _skin;
-        private static readonly Dictionary<string, Dictionary<string, Spr>> _skins = new Dictionary<string, Dictionary<string, Spr>>();   // each atlas read so far. ponytail: they stay loaded (32 MB for Taken); drop a map's own on leaving if more maps get one
+        private static readonly Dictionary<string, Dictionary<string, Spr>> _skins = new Dictionary<string, Dictionary<string, Spr>>();   // each atlas read so far; a map's own are dropped when the next map is chosen
 
         // the pictures the VIEW draws itself (the corridor's lamps, the card reader), Blender version: Resources/Sprites/Props/blender_<name>.bytes
         public static Texture2D OwnTexture(string name)
@@ -102,7 +102,7 @@ namespace GameCore
         public static bool LoadSkinStep(string zone)
         {
             string want = Wanted(zone); if (want == null) return false;
-            string next = !_skins.ContainsKey(Furniture) ? Furniture : want != "" && !_skins.ContainsKey(want) ? want : null;
+            string next = _skins.ContainsKey(Furniture) ? null : Furniture; if (want != "") foreach (var a in want.Split('+')) if (next == null && !_skins.ContainsKey(a)) next = a;
             if (next == null) return false;
             Step(next); return true;
         }
@@ -151,23 +151,65 @@ namespace GameCore
         private static void ChooseSkin(string zoneId)
         {
             string want = _asked = Wanted(zoneId);
-            var own = string.IsNullOrEmpty(want) ? null : LoadSkin(want); var all = want == null ? null : LoadSkin(Furniture);
+            Dictionary<string, Spr> own = null; var all = want == null ? null : LoadSkin(Furniture);
+            if (!string.IsNullOrEmpty(want)) foreach (var a in want.Split('+')) if (LoadSkin(a) is Dictionary<string, Spr> sheet) { own ??= new Dictionary<string, Spr>(); foreach (var kv in sheet) own[kv.Key] = kv.Value; }
             if (want != null && own == null) want = all == null ? null : "";
             if (want == _worn) return;
             _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
-            _skin = skin; _placeFloor = null;
+            _skin = skin; _kit.Clear(); _placeFloors = new PlacedFloor[32];
+            var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
+            foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
             if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
             {
                 var q = kv.Key.Split('_'); int n = q.Length; int I(int k) => int.Parse(q[n - k]);   // g_<ground>_at_<x>_<y>_<w>_<h>
-                _placeFloor = kv.Value; _pfGround = System.Array.IndexOf(GroundName, kv.Key.Substring(2, kv.Key.IndexOf("_at_") - 2)); _pfX = I(4); _pfY = I(3); _pfW = I(2); _pfH = I(1);
+                int g = System.Array.IndexOf(GroundName, kv.Key.Substring(2, kv.Key.IndexOf("_at_") - 2));
+                _placeFloors[g] = new PlacedFloor { S = kv.Value, X = I(4) * Px, Y = I(3) * Px, X1 = (I(4) + I(2)) * Px, Y1 = (I(3) + I(1)) * Px, Ragged = !GroundKinds.Indoor((GroundType)g) };
             }
         }
 
-        // A floor modelled for one house (the medic's kitchen tiles), named g_<ground>_at_<x>_<y>_<w>_<h>: that ground wears it inside those tiles and nowhere else on the map.
-        private static Spr _placeFloor; private static int _pfGround, _pfX, _pfY, _pfW, _pfH;
-        static Spr PlaceFloor(int g, int x, int y) => _placeFloor != null && g == _pfGround && x >= _pfX && y >= _pfY && x < _pfX + _pfW && y < _pfY + _pfH ? _placeFloor : null;
+        // A floor modelled for one place, named g_<ground>_at_<x>_<y>_<w>_<h> (tiles): that ground wears it inside those tiles and nowhere else on the map. A room's floor (the medic's kitchen tiles) ends at its
+        // walls; open ground (the village's dirt and grass) gives way to today's over the last few tiles in ragged patches, so there is no straight seam.
+        struct PlacedFloor { public Spr S; public int X, Y, X1, Y1; public bool Ragged; }
+        private static PlacedFloor[] _placeFloors = new PlacedFloor[32];   // by GroundType (there are 14)
+        /// <summary>How much of the place's own floor shows at a map pixel, 0..1.</summary>
+        static float PlacedAt(in PlacedFloor f, int gx, int gy, Lat ragged)
+        {
+            if (f.S == null || gx < f.X || gy < f.Y || gx >= f.X1 || gy >= f.Y1) return 0f;
+            if (!f.Ragged) return 1f;
+            int d = System.Math.Min(System.Math.Min(gx - f.X, f.X1 - 1 - gx), System.Math.Min(gy - f.Y, f.Y1 - 1 - gy));
+            return d >= 64 ? 1f : Mathf.Clamp01((d - 54f * ragged.At(gx, gy)) / 10f);
+        }
+
+        // ---- walls from a kit (ArtSource/blender/maps/kit.py): a few interchangeable pieces a shape, w_<set>_<key>_<kind>~<n>, instead of a picture a tile. Only Bonfire Village has been looked over so far.
+        static readonly (int X0, int Y0, int X1, int Y1) KitArea = (106, 244, 152, 290);
+        private static readonly Dictionary<(string, bool), Spr[]> _kit = new Dictionary<(string, bool), Spr[]>();   // today's picture (and whether it is a house's wall) -> the pieces that can stand for it; null = none
+        /// <summary>The kit's piece for a wall or door drawn today as s, or null. The game's plank wall is two things: a house of logs, and round the village a palisade.</summary>
+        static Spr KitSpr(Spr s, int x, int y)
+        {
+            if (_worn == null || TerrainMap.ZoneId != "perimeter" || x < KitArea.X0 || y < KitArea.Y0 || x > KitArea.X1 || y > KitArea.Y1) return null;
+            bool house = false;
+            if (_outside != null && s.Name.StartsWith("w_plank", System.StringComparison.Ordinal)) for (int dy = -1; dy <= 1 && !house; dy++) for (int dx = -1; dx <= 1; dx++) { var t = TileAt(x + dx, y + dy).Type; if (t != TileType.Solid && t != TileType.Door && t != TileType.DoorOpen && !_outside[(y + dy) * _w + x + dx]) { house = true; break; } }
+            Spr[] of; lock (_kit) if (!_kit.TryGetValue((s.Name, house), out of)) _kit[(s.Name, house)] = of = KitPieces(s.Name, house);
+            if (of == null) return null;
+            int n = of.Length, pick = (int)(H01(x, y, 77) * n); if (n > 2 && ((x + y) & 1) == 0 && pick == (int)(H01(x - 1, y, 77) * n)) pick = (pick + 1) % n;   // two alike side by side now and then, never three
+            return of[pick];
+        }
+        static Spr[] KitPieces(string name, bool house)
+        {
+            var q = name.Split('_'); if (q.Length < 4) return null; string kind = string.Join("_", q, 3, q.Length - 3);
+            string set = q[1] == "plank" ? house ? "house" : "fence" : q[1] == "metal" ? "shack" : q[1] == "slab" || q[1] == "container" ? q[1] : null; if (set == null) return null;
+            kind = kind == "window" || kind == "crack" || kind == "dooropen" ? kind : kind.Contains("door") || kind.StartsWith("x_") ? "door" : "0";
+            Spr[] All(string stem) { var l = new List<Spr>(); while (_skin.TryGetValue(stem + "~" + l.Count, out var p)) l.Add(p); return l.Count > 0 ? l.ToArray() : null; }
+            int mask = int.Parse(q[2].Split('c')[0]);
+            return All($"w_{set}_{q[2]}_{kind}") ?? (kind == "crack" ? null : kind == "0" ? null : All($"w_{set}_{((mask & 10) != 0 || mask == 0 ? 10 : 5)}_{kind}")) ?? All($"w_{set}_{q[2]}_0");   // openings and holes are modelled in straight walls
+        }
+
+        /// <summary>The roof modelled for a building (its outer walls' north-west tile and size), or null. Its pivot is that corner on the ground.</summary>
+        public static Spr RoofPic(int x, int y, int w, int h) => _worn != null && _skin.TryGetValue($"roof_at_{x}_{y}_{w}_{h}", out var s) ? s : null;
+        /// <summary>A roof picture's pixels, bottom row first (Unity's order).</summary>
+        public static Color32[] RoofPixels(Spr s) { var c = new Color32[s.W * s.H]; for (int j = 0; j < s.H; j++) for (int i = 0; i < s.W; i++) c[(s.H - 1 - j) * s.W + i] = At(s, i, j); return c; }
 
         /// <summary>A built wall or door modelled for its own place on the map (a house made as one model and cut a picture a tile), or null.</summary>
         static Spr PlaceSpr(int x, int y, bool open) => _worn != null && _skin.TryGetValue($"w_at_{x}_{y}" + (open ? "_open" : ""), out var s) ? s : null;

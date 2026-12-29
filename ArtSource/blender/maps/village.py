@@ -64,7 +64,7 @@ def roof(name):
         part(); box(min(e - d_ * 1, e + d_ * 9), yc - 6, 0, max(e - d_ * 1, e + d_ * 9), yc + 6, 1.4, WOODP[2])
         part(clean=True); lathe(e + d_ * 10.7, yc - 10, 13.6, [(0, 0), (1.3, .3), (1.5, 2.4), (.4, 3.4)], lambda i, k: hx('e8c87c') if i == 1 else hx('4a4f50'), 10, 1, 0, 0, False)
     col, nr, z, ids, al = shot(W, H); c, nn = finish(col, nr, z, ids, al, zlib.crc32(name.encode()) % 9999); save('roof_' + name, c, nn)
-    return dict(name=name, x=x0 * 16 - ox, foot=(y1 + 1) * 16 + oy, w=W, h=H, south=(y1 + 1) * 16)               # foot = the map row (px, y down) of the picture's bottom edge
+    return dict(name=name, x=x0 * 16 - ox, foot=(y1 + 1) * 16 + oy, w=W, h=H, at=f'roof_at_{x0}_{y0}_{x1 - x0 + 1}_{y1 - y0 + 1}', pvx=ox * 2, pvy=(H - oy - TDp) * 2)               # foot = the map row (px, y down) of the picture's bottom edge; pvx, pvy = its outer north-west corner on the ground, in picture px
 
 # ------------------------------------------------------------ the ground: seamless 256 px textures, one picture px a map px, as every floor
 G2 = 256

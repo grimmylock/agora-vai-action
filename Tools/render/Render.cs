@@ -112,6 +112,15 @@ static class RenderMain {
         var o2 = new System.Collections.Generic.HashSet<string>(seen[1]); foreach (var q in seen[0]) if (!o2.Contains(q)) Console.WriteLine($"  {z.Id}: off {q}");
         d += System.Math.Abs(seen[0].Count - seen[1].Count); if (d > 0) Console.WriteLine($"{z.Id}: {d} differ"); bad += d; all += seen[0].Count;
       }
+      {   // Bonfire Village: with the switch on no wall or door of today's art is left inside the wall round it, few different pictures, and every modelled roof found its house; a roof opens only over what is in sight
+        MacroState.Current.CurrentZoneId = "perimeter"; TerrainMap.BuildTerrainForZone("perimeter"); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); var pics = new System.Collections.Generic.HashSet<string>(); int walls = 0;
+        for (int open = 0; open < 2; open++) for (int y = 246; y <= 289; y++) for (int x = 108; x <= 151; x++) {
+          if (open == 1 && TerrainMap.GetTile(x, y).Type == TileType.Door) { TerrainMap.SetTileType(x, y, TileType.DoorOpen, TerrainMap.GetTile(x, y).Look); WorldArt.Refresh(x, y); }
+          if (WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_")) { walls++; pics.Add(st.Spr.Name); if (st.Spr.Nrm == null) { bad++; Console.WriteLine($"  village: {x},{y} still wears {st.Spr.Name}"); } } }
+        RoofView.Find(); int roofs = 0; foreach (var b in RoofView.Buildings) if (b.Dens > 0) { roofs++; int whole = 0, left = 0; foreach (var c in b.Px) if (c.a > 0) whole++; b.Open[0] = true; b.Moving = true; while (RoofView.Animate(b, 0.1f) && b.Moving) { } foreach (var c in b.Px) if (c.a > 0) left++; if (left == whole || left == 0) { bad++; Console.WriteLine($"  village: roof {b.X0},{b.Y0} does not open by the tile ({left} of {whole})"); } }
+        if (roofs != 8) { bad++; Console.WriteLine($"  village: {roofs} of 8 roofs found their house"); }
+        Console.WriteLine($"VILLAGE {walls} walls and doors in {pics.Count} pictures, {roofs} roofs");
+      }
       Console.WriteLine($"SAMEPROPS {all} pieces, {bad} differ"); return bad;
     }
     if (Environment.GetEnvironmentVariable("PROP_USE") == "1") {   // 2026-12-25: every prop drawing each zone really draws: family, zone, count, copies side by side -> prop_use.tsv

@@ -40,6 +40,8 @@ namespace GameCore
             public int Rooms;
             public SpriteRenderer Sr; public Texture2D Tex;
             public float Alpha = 1f;
+            // a roof modelled in Blender (WorldArt.RoofPic): a picture of its own size, Dens px a map px, its top left at (OX, OY) map px; Dens 0 = painted here, over the bounds and a tile more
+            public int Dens, OX, OY, PW, PH;
             public int W => X1 - X0 + 1;
             public int H => Y1 - Y0 + 1;
         }
@@ -279,6 +281,11 @@ namespace GameCore
 
         static void Paint(Building b)
         {
+            if (WorldArt.RoofPic(b.X0 - 1, b.Y0 - 1, b.W + 2, b.H + 2) is WorldArt.Spr pic)
+            {
+                b.Dens = pic.S; b.PW = pic.W; b.PH = pic.H; b.OX = (b.X0 - 1) * TerrainArt.Px - pic.PvX / pic.S; b.OY = (b.Y0 - 1) * TerrainArt.Px - pic.PvY / pic.S;
+                b.Px = WorldArt.RoofPixels(pic); b.Base = (Color32[])b.Px.Clone(); return;
+            }
             if (b.Style == Roof.Gable || b.Style == Roof.Hip || b.Style == Roof.Saw || b.Style == Roof.Slab) { PaintShaped(b); return; }
             int P = TerrainArt.Px, pw = b.TW, ph = b.TH;
             b.Px = new Color32[pw * ph];
@@ -524,13 +531,14 @@ namespace GameCore
             int P = TerrainArt.Px; var root = _root; float t0 = Time.realtimeSinceStartup;
             foreach (var b in Buildings)
             {
-                b.Tex = new Texture2D(b.TW, b.TH, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                int tw = b.Dens > 0 ? b.PW : b.TW, th = b.Dens > 0 ? b.PH : b.TH;
+                b.Tex = new Texture2D(tw, th, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
                 b.Tex.SetPixels32(b.Px); b.Tex.Apply();
                 var go = new GameObject($"Roof{b.Id}");
                 go.transform.SetParent(root, false);
-                go.transform.position = new Vector3(b.X0 - 1, -(b.Y0 - 1) + b.Lift / (float)P, 0f);       // top-left (margin cell), lifted to wall height
+                go.transform.position = b.Dens > 0 ? new Vector3(b.OX / (float)P, -b.OY / (float)P, 0f) : new Vector3(b.X0 - 1, -(b.Y0 - 1) + b.Lift / (float)P, 0f);       // top-left (margin cell), lifted to wall height
                 b.Sr = go.AddComponent<SpriteRenderer>();
-                b.Sr.sprite = Sprite.Create(b.Tex, new Rect(0, 0, b.TW, b.TH), new Vector2(0f, 1f), P, 0, SpriteMeshType.FullRect);
+                b.Sr.sprite = Sprite.Create(b.Tex, new Rect(0, 0, tw, th), new Vector2(0f, 1f), P * System.Math.Max(1, b.Dens), 0, SpriteMeshType.FullRect);
                 // just under the building's south wall: over everything inside, under everything in front of it
                 b.Sr.sortingOrder = SortOf(b);
                 if (Time.realtimeSinceStartup - t0 > 0.03f) { yield return null; t0 = Time.realtimeSinceStartup; }
@@ -589,6 +597,12 @@ namespace GameCore
                     if (f == t) continue;
                     f = Mathf.MoveTowards(f, t, step); b.Fade[i] = f; any = true; if (f != t) left = true;
                     float keep = 1f - f;
+                    if (b.Dens > 0)
+                    {   // a pitched roof: the part that hides this floor tile on the screen (a border tile also has the overhang beside it)
+                        int S = b.Dens, l = x == b.X0 ? 0 : (x * P - b.OX) * S, r = x == b.X1 ? b.PW : ((x + 1) * P - b.OX) * S, t0 = y == b.Y0 ? 0 : (y * P - b.OY) * S, bt = y == b.Y1 ? b.PH : ((y + 1) * P - b.OY) * S;
+                        for (int py = System.Math.Max(0, t0); py < System.Math.Min(b.PH, bt); py++) for (int q = System.Math.Max(0, l); q < System.Math.Min(b.PW, r); q++) { int k = (b.PH - 1 - py) * b.PW + q; var c = b.Base[k]; c.a = (byte)(c.a * keep); b.Px[k] = c; }
+                        continue;
+                    }
                     for (int py = 0; py < P; py++)
                         for (int pxl = 0; pxl < P; pxl++)
                         {
@@ -623,6 +637,11 @@ namespace GameCore
         public static void PaintInto(Color32[] px, Building b)
         {
             int P = TerrainArt.Px, W = _w * P, H = _h * P, pw = b.TW, ph = b.TH;
+            if (b.Dens > 0)
+            {
+                for (int y = 0; y < b.PH / b.Dens; y++) for (int x = 0; x < b.PW / b.Dens; x++) { var c = b.Px[(b.PH - 1 - y * b.Dens) * b.PW + x * b.Dens]; int gx = b.OX + x, gy = b.OY + y; if (c.a > 127 && gx >= 0 && gy >= 0 && gx < W && gy < H) px[(H - 1 - gy) * W + gx] = c; }
+                return;
+            }
             for (int y = 0; y < ph; y++)
                 for (int x = 0; x < pw; x++)
                 {
@@ -632,6 +651,6 @@ namespace GameCore
                     px[(H - 1 - gy) * W + gx] = c;
                 }
         }
-        public static int SortOf(Building b) => WorldArt.SortBase + (b.Y1 + 1) * TerrainArt.Px + TerrainArt.Px - 2;
+        public static int SortOf(Building b) => WorldArt.SortBase + (b.Y1 + 1) * TerrainArt.Px + TerrainArt.Px + (b.Dens > 0 ? 1 : -2);   // a modelled roof hangs over its south wall; whoever stands before that wall is still in front of it
     }
 }

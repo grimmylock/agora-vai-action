@@ -661,7 +661,7 @@ RU	RU
 # ---- Tier 2, "Taken" (the Garrison, the maze, the Gaunt) ----
 [TESTING GROUND] "Taken", the tunnels: find the lab door before they lose patience. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] "Taken", os túneis: ache a porta do laboratório antes que eles percam a paciência. Menu principal > Campo de Testes para voltar.
 Taken - BLENDER VERSION (same dungeon, new look)	Taken - VERSÃO BLENDER (mesma masmorra, visual novo)
-The Medic's House - BLENDER VERSION (Bonfire Village)	Medic's House - VERSÃO BLENDER (Bonfire Village)
+Bonfire Village - BLENDER VERSION (its houses, wall, ground and the Medic's House)	Bonfire Village - VERSÃO BLENDER (casas, muro, chão e a Medic's House)
 New look	Visual novo
 BLENDER PROPS ON EVERY MAP: {}	OBJETOS DO BLENDER EM TODOS OS MAPAS: {}
 Today's	Atual
