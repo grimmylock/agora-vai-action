@@ -14,7 +14,7 @@ class Model:
     def __init__(s, key, dense, grip):
         setup(); s.key = key; s.g = Gun(key); s.gx, s.gy = grip[0]*dense, grip[1]*dense
         s.raw = {}; s.traced = False      # traced: its outlines are already the drawing's own (live_pistols' skinned ones)
-        s.meta = {}; s.pivots = [0, 0, 0, 0]; s.drum = None; s.ink = False; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
+        s.meta = {}; s.loft = {}; s.mirror = None; s.wear = False; s.pivots = [0, 0, 0, 0]; s.drum = None; s.ink = False; s.skin = .85      # skin: faces at least this side-on show the drawing (low = its bevels and round parts too)
         # drum: (axis, crane) drawing heights of a revolver's cylinder
     def col(s, x, y, w=4, h=3): return s.g.colour(R(x, y, x+w, y+h))       # the drawing's colour round a spot
     def _done(s, name, group, tex, col): s.meta[name] = (group, tex, np.array(col, float))
@@ -58,6 +58,22 @@ class Model:
         for poly, spot in erase:                       # right-only levers: the left side shows plain metal there
             m = Image.new('1', (W, H)); ImageDraw.Draw(m).polygon(poly, fill=1); m = np.array(m)
             left[m] = s.col(*spot)
+        if s.mirror:      # lettering painted on the drawing's face: turn it round its own upright axis on the left side, or it reads backwards there
+            axis, y0, y1 = s.mirror; c = right[y0:y1].astype(int); red = (c[..., 0] > 40) & (c[..., 1] < .45*c[..., 0]) & on[y0:y1]
+            red = red & ndimage.binary_dilation(red & (c[..., 0] > 110), iterations=4)      # the lettering and its dim edge, not the wood's own dark grain
+            for y in np.nonzero(red.any(1))[0]:      # what is under it comes from along the same row, so the grip's ribs stay straight
+                gone, keep = np.nonzero(red[y])[0], np.nonzero(~red[y] & on[y0+y])[0]; left[y0+y, gone] = right[y0+y, keep[np.abs(keep[None]-gone[:, None]).argmin(1)]]
+            ys, xs = np.nonzero(red); left[y0+ys, 2*axis-xs] = right[y0+ys, xs]
+        if s.wear:      # a little wear: the metal's lit edges rubbed brighter, and a few short scratches
+            for n_, pic in enumerate((right, left)):
+                rng = np.random.default_rng(96+n_); c = pic.astype(int); lum = c @ np.array([30, 59, 11]) // 100
+                metal = on & (c[..., 2] >= c[..., 0]) & (c.max(2)-c.min(2) < 60) & (lum > 45)      # not the wood
+                edge = metal & (lum - np.roll(lum, 1, 0) > 14) & (rng.random(on.shape) < .22)
+                ys, xs = np.nonzero(metal)
+                for i in rng.choice(len(ys), 9, replace=False):
+                    for k in range(3):
+                        if metal[min(ys[i]+k, H-1), min(xs[i]+k, W-1)]: edge[min(ys[i]+k, H-1), min(xs[i]+k, W-1)] = True
+                pic[edge] = (pic[edge]*.6 + np.array([196, 204, 210])*.4).astype(np.uint8)
         dg = bpy.context.evaluated_depsgraph_get(); parts = []; swatches = []; bands = {}; feats = TOPS.get(s.key, [])
         for name, o in g.parts.items():
             group, tex, col = s.meta[name]
@@ -75,6 +91,9 @@ class Model:
             if tex and not thin and not s.ink and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
+                if name in s.loft:      # rounded all the way: the drawing wraps it, the front and back straps from a few pixels inside and a shade darker
+                    vs = [v.co.copy() for v in f.verts]; strap = abs(n.y) < .6; side = -1 if f.calc_center_median().y < 0 else -2
+                    tris.append((vs, -3, [v - Vector((5*np.sign(n.x), 0, 0)) for v in vs]) if strap else (vs, side)); continue
                 if name in bands and n.z > .45 and abs(n.y) <= s.skin: tris.append(([v.co.copy() for v in f.verts], name)); continue
                 if tex and abs(n.y) > (.8 if thin else .08 if name in s.raw and s.raw[name][0] == 'lathe' else s.skin): tris.append(([v.co.copy() for v in f.verts], -1 if n.y < 0 else -2)); continue
                 hi = 1.0 if s.ink else 1.35 if col.mean() < 60 else 1.14 if col.mean() < 100 else 1.06 if col.mean() < 150 else .94
@@ -86,6 +105,8 @@ class Model:
             bm.free(); parts.append((group, tris))
         per = W//4; AH = 2*H+4*((len(swatches)+per-1)//per); top = {}
         for name, (pic, lo, hi) in bands.items(): top[name] = (AH+1, pic, lo, hi); AH += len(pic)+2      # a spare row each side, so bands do not bleed
+        back = AH
+        if s.loft: AH += H
         atlas = np.zeros((AH, W, 4), np.uint8); atlas[..., 3] = 255; atlas[:H, :, :3] = right; atlas[H:2*H, :, :3] = left
         for i, c in enumerate(swatches): x, y = (i % per)*4, 2*H+(i//per)*4; atlas[y:y+4, x:x+4, :3] = c
         for y0, pic, lo, hi in top.values(): atlas[y0-1:y0+len(pic)+1, :, :3] = np.concatenate([pic[:1], pic, pic[-1:]])
@@ -93,9 +114,13 @@ class Model:
         def uv(co, sw):
             if isinstance(sw, str):
                 y0, pic, lo, hi = top[sw]; return ((co.x+W/2)/W, 1-(y0+.5+(hi-co.y)/(hi-lo+1e-6)*(len(pic)-1))/AH)
+            if sw == -3: return ((co.x+W/2)/W, 1-(back+H/2-co.z)/AH)
             if sw < 0: return ((co.x+W/2)/W, 1-((-sw-1)*H+H/2-co.z)/AH)
             return (((sw % per)*4+2)/W, 1-(2*H+(sw//per)*4+2)/AH)
-        out = [(group, np.array([(v.x-cx, v.y, v.z-cz, *uv(v, sw)) for vs, sw in tris for v in vs], np.float32)) for group, tris in parts]
+        if s.loft:      # the straps: the wood alone (no lettering, edge line or stud carried round), a shade darker
+            c = right.astype(int); wood = on & (c[..., 0] > c[..., 2]+15) & (c[..., 0] < 1.8*c[..., 1]) & (c @ np.array([30, 59, 11]) > 3000)
+            _, (iy, ix) = ndimage.distance_transform_edt(~wood, return_indices=True); atlas[back:, :, :3] = (right[iy, ix]*.72).astype(np.uint8)
+        out = [(group, np.array([(v.x-cx, v.y, v.z-cz, *uv(u, sw)) for vs, sw, *us in tris for v, u in zip(vs, us[0] if us else vs)], np.float32)) for group, tris in parts]
         Image.fromarray(atlas).save(OUT+f'live_{s.key}_atlas.bytes', 'PNG')
         p = s.pivots; piv = [p[0]-W/2-cx, H/2-p[1]-cz, p[2]-W/2-cx, H/2-p[3]-cz, *([H/2-v-cz for v in s.drum] if s.drum else (0, 0))]
         with open(OUT+f'live_{s.key}_mesh.bytes', 'wb') as f:

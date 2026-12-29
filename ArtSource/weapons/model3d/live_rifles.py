@@ -156,7 +156,7 @@ RIFLES = {
                           ('b trigger', (79, 34, 83, 38), 1.0, 2), ('b lower', (90, 32, 105, 41), 3.6), ('b bipod', (184, 32, 201, 68), 1.6), ('b charging handle', (96, 27, 107, 31), 6.4, 12), ('b magazine', (82, 14, 115, 28), 8.0, 11)],
 }
 DRUMS = {'TrintaEDoze': 21, 'Karusel5': 15.5}      # the height of the cylinder's axis
-BOXES = {'PL62Kobza': (115, 37), 'CorvanLMG': (110, 48), 'PL74': (119, 32)}      # where the box hangs: these drawings have none
+BOXES = {'PL62Kobza': (115, 35), 'CorvanLMG': (110, 48), 'PL74': (119, 32)}      # where the box hangs: these drawings have none
 
 def hang_box(g, key):
     """the Polovets' drawn ammo box, rows cut to length (nothing resampled), painted onto the gun's drawing where it is empty"""
@@ -182,6 +182,8 @@ def build(Model, key):
             if name == 'trigger': m.pivots[2:] = [(what[0]+what[2])/2, what[1]]
             if name == 'grip': gx, gy = max(x for x, _ in what), min(y for _, y in what)
     if gx is None: gx, gy = next((w[2]+4, w[1]+2) for n, w, *_ in RIFLES[key] if n == 'b trigger')      # no pistol grip: a pin in the wrist of the stock
-    m.ball('selector pin', gx, gy-6, 6.6, 1.3, (60, 62, 70))          # LEFT side only
+    pv = gy-6
+    while m.g.A[int(pv), int(gx)][3] <= 110 and pv < gy+4: pv += 1      # a short stock sits lower than that: the pin must not hang in the air
+    m.ball('selector pin', gx, pv, 6.6, 1.3, (60, 62, 70))          # LEFT side only
     if key in DRUMS: m.drum = (DRUMS[key], DRUMS[key])
     return m.export()
