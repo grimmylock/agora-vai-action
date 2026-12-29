@@ -31,15 +31,6 @@ def main(s):
             for x, h in ((-2.9, 6.15), (-2.3, 6.4), (-1.6, 6.45), (-.9, 6.3)): jobs['trunk'] += [(RIM, [(x, side * .7, h), (x + .35, side * .75, h - .1)], .09, (0, side, .6))]
             jobs['trunk'] += [(RAW, [(-3.6, side * .35, 5.0), (-3.3, side * .5, 5.6)], .16, (-.5, side, .1)), (RIM, [(-3.7, side * .3, 5.3), (-3.5, side * .45, 5.8)], .08, (-.6, side, .2))]
     on('trunk'); on_trunk()
-    ribs = [t for t in obs if t.startswith('ribs')]             # five a side, counted from the hip
-    for n, t in enumerate(ribs):
-        side = -1 if n < 5 else 1; k = n % 5; on(t)
-        if k < 3: continue                                      # the two in front leaned back over the third: Grab bends them forward, evenly
-        mid, low = ((.42, .62), (.80, 1.30))[k - 3]
-        a = snap(t, [(-1.7, side * 1.2, 5.75)])[0]; s.stroke('Grab', [a, a + V((mid, 0, 0))], .75, 1, frm=(0, side, 0), steps=10); a = s.feel((-1.75 + mid * .6, side * .4, 4.95), .5); s.stroke('Grab', [a, a + V((low - mid * .6, 0, 0))], .62, 1, frm=(0, side, 0), steps=10)
-    on('blades')
-    for side in (-1, 1):                                        # the blade's lower end cut back off the ribs
-        q = snap('blades', [(-.9, side * 1.4, 6.1), (-.5, side * 1.5, 5.8), (-.2, side * 1.45, 5.6)]); [s.stroke('Inflate/Deflate', q, .4, .7, frm=(0, side, .3), minus=True, steps=12) for _ in range(2)]; jobs['blades'].append((RAW, q, .34, (0, side, .3)))
     def stringy(t, J, side, thick):
         """Muscle in ropes: raised by Clay Strips, split by Crease, painted light beside dark; wrists and ankles filled; tears at the joints."""
         J = [V(p) for p in J]; f0 = (.2, side * .5, .8) if thick[0] < .4 else (0, side, .25)

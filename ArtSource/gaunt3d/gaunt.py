@@ -80,7 +80,7 @@ POSE = dict(
     wide=(6.0, 5.4, 5.6, 9.4, 12.4, 10.2, 4.0), deep=(4.4, 4.0, 4.0, 8.6, 11.8, 9.2, 3.8),           # half the trunk's width and depth, hips to neck
     spine=[(-35, 0, 45), (-37, 0, 53), (-31, 0, 64), (-18, 0, 71), (-6, 0, 67), (3, 0, 55)], neck=[(2, 0, 53), (12, 0, 50), (22, .5, 63)], head=(22.5, .5, 66.5), look=(1, .10, -.08), jaw=1.0,
     armR=[(-2, -12, 51), (-3, -30, 56), (16, -34, 34), (20, -31, 11)], reachR=(.55, -.15, -1),
-    armR2=[(-13, -8, 66), (-31, -21, 92), (-2, -31, 92), (14, -31, 77)], reachR2=(.25, .1, -1),
+    armR2=[(-5, -8, 67), (-25, -16, 99), (4, -27, 101), (16, -28, 84)], reachR2=(.25, .1, -1),
     armL=[(-2, 12, 51), (10, 30, 55), (32, 33, 34), (38, 30, 11)], reachL=(.55, .15, -1),
     legR=[(-35, -7, 45), (-28, -20, 30), (-53, -19, 19), (-49, -19, 2.6)], legL=[(-35, 7, 45), (-15, 18, 36), (-34, 16, 16), (-27, 16, 2.6)])
 
@@ -118,8 +118,8 @@ def hand(m, h, d, side, k, mat, fan):
         k1 = b + unit(d * .9 + sp * a * .75 * fan - cu * (.45 - c) * fan) * L * .42; k2 = k1 + unit(d + sp * a * .30 * fan + cu * .35 * fan) * L * .30
         tip = k2 + unit(d * .8 - sp * a * .15 * fan + cu * .6 * fan) * L * .20; end = tip + unit(d * .7 - sp * a * .3 * fan + cu * .9 * fan) * L * .22
         off = max(0, .3 - end[2]); k2[2] += off * .5; tip[2] += off; end[2] += off
-        tube(m, [b, k1, k2, tip], (.75, .9, .7, .6), mat, seg=8, smooth=2, grain=1.0)
-        tube(m, [tip, (tip + end) / 2 + d * .3, end], (.75, .6, .25), (HORN, .4), seg=5, new=False)
+        tube(m, [b, k1, k2, tip], (1.0, 1.1, 1.0, .95), mat, seg=8, smooth=2, grain=1.0)
+        tube(m, [tip, (tip + end) / 2 + d * .3, end + (end - tip) * .25], (1.15, 1.0, .5), (BONE, .4), seg=5, new=False)
 def leg(m, j, side, toe=0):
     h, k, a, b = (np.array(x, float) for x in j); sd = h[0] + side * 5; out = unit(k - (h + a) / 2)
     limb(m, h + V(0, 0, 2), k, [(0, 5.0), (.22, 5.7), (.45, 4.9), (.70, 2.9), (.90, 1.9), (1, 2.3)], torn(sd, 0, .22), bow=V(-1.5, side * .8, -1.0), up=(1, 0, 0), flat=.86)
@@ -131,7 +131,7 @@ def leg(m, j, side, toe=0):
         f = turn(side * .5) @ unit(V(math.cos(toe), t * .75, -math.sin(toe))); p = b + V(.6, t * 1.5, -.9)     # turned out
        
         tube(m, [p, p + f * L * .55 + V(0, 0, .9), p + f * L + V(0, 0, -.3)], (1.25, 1.05, .85), HIDE, seg=8, smooth=2)
-        q = p + f * L + V(0, 0, -.1); tube(m, [q, q + f * 2.2 + V(0, 0, .3), q + f * 4.4 + V(0, 0, -1.2)], (.95, .7, .2), (BONE, -.2), seg=6, new=False)
+        q = p + f * L + V(0, 0, -.1); tube(m, [q, q + f * 2.2 + V(0, 0, .3), q + f * 4.4 + V(0, 0, -1.2)], (1.25, 1.0, .5), (BONE, .2), seg=6, new=False)
 
 def turn(a, b=0):
     """Yaw a (+ = to its left) after pitch b (+ = nose down)."""
@@ -148,7 +148,7 @@ def body(P):
     if under[N // 2] @ V(1, 0, -1) < 0: under = -under
     C = S + under * (deep - 1.2)[:, None]
     def trunk(u, a):
-        rag = math.sin(a) - (.40 if u < .3 else .56) - .12 * math.sin(u * 37) - .08 * math.sin(u * 83)
+        rag = math.sin(a) - (.40 if u < .3 else .34) - .12 * math.sin(u * 37) - .08 * math.sin(u * 83)
         if rag > .1 or u < .12 or u > .94:                 # the back: hide drawn tight, creased down from the spine, split here and there
             rip = math.sin(a * 3 + u * 9) + math.sin(u * 19 + a * 2 + 1.3); crease = math.sin(u * 34 + abs(a - math.pi / 2) * 3.4)
             return (FLESH, .3) if rip > 1.72 else (HIDE, -2.6 if rip > 1.5 else -1.7 if crease < -.72 else .9 if crease > .7 else 0)
@@ -157,12 +157,11 @@ def body(P):
     m.tag = 'trunk'; tube(m, C, np.stack([wide - 1.0 * (t > .3), deep - 1.0 * (t > .3)], 1), trunk, up=-under, seg=28)
     m.tag = 'ribs'
     for side in (-1, 1):                                    # ribs, both flanks: from the spine round to the breastbone
-        for i, u in enumerate((.34, .44, .54, .64, .74)):
-            k = int(u * (N - 1)); w, d = wide[k] + .8, deep[k] + .8; c = C[k]; low = (-.45, -.95, -1.2, -1.3, -1.3)[i]
-            a = np.linspace(.68, low, 10); lean = (np.sin(np.linspace(0, math.pi, 10)) * -1.6 + np.linspace(2.0, -1.0, 10))[:, None] * T[k]
-            tube(m, c + np.outer(np.cos(a) * w * side, across[k]) - np.outer(np.sin(a) * d, under[k]) + lean, np.linspace(.95, 1.2, 10) if i else np.linspace(.85, .7, 10), lambda q, _: (BONE, .9 - 1.6 * q), up=T[k], seg=8, grain=.5)
+        for i, u in enumerate((.33, .45, .57, .69)):
+            k = int(u * (N - 1)); w, d = wide[k] + 1.0, deep[k] + 1.0; c = C[k]; a = np.linspace(.42, (-.7, -1.05, -1.15, -1.1)[i], 10); x = np.linspace(0, 1, 10)[:, None]
+            tube(m, c + np.outer(np.cos(a) * w * side, across[k]) - np.outer(np.sin(a) * d, under[k]) + x * (V(-1.2 + i * 2.6, 0, 0) + T[k] * 1.5), np.linspace(1.3, 1.05, 10), BONE, up=T[k], seg=8, grain=.3)
     m.tag = 'spikes'
-    for i, u in enumerate(np.linspace(.07, .96, 10)):        # spikes down the back, uneven, leaning either way: the back's own silhouette
+    for i, u in enumerate(np.linspace(.07, .90, 8)):        # spikes down the back, uneven, leaning either way: the back's own silhouette
         p, d = at(u); L = (7.0 + 5.5 * math.sin(math.pi * min(1, u * 1.05))) * (1, .75, 1.1, .85, 1.15, .8, 1.05, .7, .9, .6)[i]
         o = unit(-under[int(u * (N - 1))] * .35 + V(-.30, (.42, -.36, .16, -.46)[i % 4], 1)); side_ = (HIDE, .8)               # they stand up off the back, so they show from behind too
         ball(m, p, (2.0, 2.3, 1.6), side_, ax=d)
@@ -171,15 +170,15 @@ def body(P):
     for side in (-1, 1):
         p = V(*P['armR' if side < 0 else 'armL'][0]); m.tag = 'armR' if side < 0 else 'armL'
         ball(m, p + CH @ V(-.8, -side * 1.2, .3), (4.9, 4.3, 5.0), torn(side, .4, .4, .5))                      # the shoulder: the thickest part of the arm
-        m.tag = 'blades'; q = [p + CH @ c for c in (V(-17, -side * 6.0, 5), V(-14, -side * 3.5, 13), V(-8, side * .5, 13), V(-1, side * 2.0, 5))]     # shoulder blades: two bare plates standing up off the back
-        tube(m, q, [(1.4, .7), (3.3, .9), (3.0, 1.0), (1.3, .9)], lambda q, a: (BONE, -2.6 if .40 < q < .50 or q > .92 or q < .08 else -.6 + .7 * math.sin(a)), up=CH @ V(-.75, side * .5, .45), seg=10, smooth=4, grain=.7)
+        m.tag = 'blades'; q = [p + CH @ c for c in (V(-14, -side * 5.5, 13), V(-10, -side * 3.0, 17), V(-5, -side * .5, 14), V(-1, side * 1.0, 8))]     # shoulder blades: two bare plates standing up off the back
+        tube(m, q, [(1.0, .7), (2.1, .9), (2.0, 1.0), (1.0, .9)], lambda q, a: (BONE, -2.6 if .40 < q < .50 or q > .92 or q < .08 else -.6 + .7 * math.sin(a)), up=CH @ V(-.75, side * .5, .45), seg=10, smooth=4, grain=.7)
     m.tag = 'rags'
     for side in (-1, 1):                                    # the bare rim of the pelvis, and hide hanging in rags off the waist
         w = S[3]; side *= wide[5] / 5.4; tube(m, [w + V(-5, side * 3.5, 1), w + V(-1.5, side * 6.6, .5), w + V(3.5, side * 6.2, -4.5)], (.8, 1.05, .6), (BONE, -1.7), seg=6)
-        for x, y, z, L in ((2, 5.2, 1, 7), (5.5, 4.6, 0, 9), (8.5, 3.0, 0, 6)): q = w + V(x, side * y, z); tube(m, [q, q + V(-.6, 0, -L * .6), q + V(.4, 0, -L)], (1.3, .9, .35), FLESH, seg=6)
+        for x, y, z, L in ((5.5, 4.6, 0, 9),): q = w + V(x, side * y, z); tube(m, [q, q + V(-.6, 0, -L * .6), q + V(.4, 0, -L)], (1.3, .9, .35), FLESH, seg=6)
     m.tag = 'neck'; tube(m, P['neck'], [(3.9, 4.6), (2.3, 3.0), (2.1, 2.6)], lambda q, a: (FLESH, .6) if math.sin(a) < -.35 + .3 * math.sin(q * 17) else HIDE, smooth=5, seg=14, grain=1.3)
     N2 = spline(P['neck'], 4)
-    for i in (3, 5, 7): tube(m, [N2[i] + V(0, 0, 2.0), N2[i] + V(-1.6, 0, 4.4), N2[i] + V(-3.4, 0, 5.8)], (1.0, .7, .2), (BONE, -1.0), seg=6)     # the spikes run on up the neck
+    for i in (4,): tube(m, [N2[i] + V(0, 0, 2.0), N2[i] + V(-1.6, 0, 4.4), N2[i] + V(-3.4, 0, 5.8)], (1.0, .7, .2), (BONE, -1.0), seg=6)     # the spikes run on up the neck
     m.tag = 'armR'; arm(m, P['armR'], P['reachR'], -1, fan=P.get('fanR', 1)); m.tag = 'armL'; arm(m, P['armL'], P['reachL'], 1, 1.05, fan=P.get('fanL', 1))
     m.tag = 'arm3'; ball(m, V(*P['armR2'][0]) + CH @ V(0, .8, -.5), (4.0, 3.6, 4.0), torn(9, .4, .4, .7)); arm(m, P['armR2'], P['reachR2'], -1, .88)
     m.tag = 'legR'; leg(m, P['legR'], -1, P.get('toeR', 0)); m.tag = 'legL'; leg(m, P['legL'], 1, P.get('toeL', 0))
@@ -192,18 +191,19 @@ def head(m, o, f, gape):
     t = [(-3, -.4), (-.5, .5), (3.0, 1.3), (6.5, 1.1), (9.5, -.2), (14, -1.5), (18, -2.1), (20.5, -2.5)]; sz = [(2.8, 2.8), (5.0, 5.0), (6.5, 5.8), (6.7, 5.3), (4.4, 4.0), (3.2, 3.0), (3.0, 2.6), (2.0, 1.7)]
     def hole(q, a):                                          # eye sockets are painted on the bone, so they never stick out past the skull
         x = np.interp(q * (len(t) - 1), range(len(t)), [k[0] for k in t]); e = min(abs(a - .5), abs(a - math.pi + .5), abs(a - math.tau - .5))
-        k = ((x - 7.6) / 2.45) ** 2 + (e / .60) ** 2
+        k = ((x - 7.6) / 3.1) ** 2 + (e / .78) ** 2
         if k < 1: return DARK
         up_ = math.sin(a); seam = abs(up_ - .2 - .25 * math.sin(x * .9)) < .17 and x > 11 or abs(x - 3.2 - 1.2 * math.sin(a * 5)) < .5 or abs(a - math.pi / 2) < .16 and 0 < x < 12      # sutures and cracks
         return BONE, (-1.6 if k < 1.7 else 0) + (-2.6 if seam else 0) - (1.6 if 11 < x < 14.5 and -.9 < math.asin(max(-1, min(1, up_))) < -.15 else 0) - max(0, -up_) * .8 - (.9 if x < 1 else 0)
     tube(m, [at(x, 0, z) for x, z in t], np.array(sz) * (.8, 1), hole, up=u, seg=32, smooth=7, grain=.8)
     for s in (-1, 1):
-        ball(m, at(7.9, s * 5.7, 2.5), .55, EYE, new=False, seg=6)
+        ball(m, at(7.9, s * 5.9, 2.6), .95, EYE, new=False, seg=6)
         tube(m, [at(3.6, s * 5.2, 4.0), at(6.0, s * 4.9, 5.2), at(8.6, s * 2.6, 4.7)], (.7, .9, .5), (BONE, .9), seg=6, grain=.3)         # brow ridge
         ball(m, at(19.6, s * 1.5, -1.3), (1.9, .9, 1.1), DARK, ax=f)
-        for i, (x, L) in enumerate(((7.5, 2.0), (9.5, 2.6), (11.6, 2.2), (13.8, 3.0), (16, 2.4), (18, 4.4), (19.8, 2.8))):              # upper teeth, uneven
-            w = s * (3.7 - (x - 8) * .13); tube(m, [at(x, w, -3.0 - (x - 8) * .09), at(x + .3, w * .97, -4.0 - (x - 8) * .09 - L)], (.85, .3), (BONE, .3), seg=5, grain=.2, new=i == 0)
+        for i, (x, L) in enumerate(((8.2, 3.0), (11.6, 3.0), (15.0, 3.4), (18.4, 4.6))):              # upper teeth, uneven
+            w = s * (3.7 - (x - 8) * .13); tube(m, [at(x, w, -3.0 - (x - 8) * .09), at(x + .3, w * .97, -4.0 - (x - 8) * .09 - L)], (1.15, .6), (BONE, .3), seg=6, grain=.2, new=i == 0)
         tube(m, [at(6, s * 3.6, -3.0), at(13, s * 2.9, -3.7), at(19.5, s * 1.9, -4.0)], (.8, .7, .6), GORE, seg=6)                           # gums
+    m.tag = 'jaw'
     # the lower jaw: two long bones from the cheeks to a chin, hanging open; the gullet and gore between
     jf = f * math.cos(gape) - u * math.sin(gape); ju = u * math.cos(gape) + f * math.sin(gape); jt = lambda x, y, z: at(2.5, 0, -3.6) + (jf * x + r * y * 1.35 + ju * z) * K          # wider than the muzzle: head-on it is a mouth, not a beak
    
@@ -211,11 +211,12 @@ def head(m, o, f, gape):
     ball(m, at(5.5, 0, -4.5), (3.6, 3.0, 2.2), DARK, ax=f)
     for s in (-1, 1):
         tube(m, [jt(-1, s * 4.6, 1.5), jt(4, s * 5.0, -.2), jt(11, s * 4.3, -.6), jt(17, s * 2.9, -.2), jt(20, s * .8, .8)], [(.9, 1.5), (.9, 1.45), (.9, 1.25), (1.0, 1.15), (.9, .9)], lambda q, a: (BONE, -1.2 + .9 * q), up=ju, seg=10, smooth=2, grain=.9)
-        for i, x in enumerate((8, 10.6, 13.2, 15.8, 18.4)):
-            tube(m, [jt(x, s * (4.6 - x * .13), .8), jt(x, s * (4.6 - x * .12), (3.0, 2.4, 3.6, 2.8, 4.8)[i])], (.8, .3), (BONE, .3), seg=5, grain=.2, new=i == 0)
+        for i, x in enumerate((8.5, 12.0, 15.4, 18.6)):
+            tube(m, [jt(x, s * (4.6 - x * .13), .8), jt(x, s * (4.6 - x * .12), (3.0, 2.4, 3.6, 2.8, 4.8)[i])], (1.15, .6), (BONE, .3), seg=5, grain=.2, new=i == 0)
         tube(m, [at(1.5, s * 4.2, -2), jt(3, s * 4.0, 2.5), jt(7, s * 3.3, 1.4)], (1.0, .7, .5), GORE, seg=6)                    # torn cheek
     for x, y, L in ((9, 2.2, 7), (13, -1.6, 9), (17.5, .4, 6), (6, -2.8, 5), (3, 3.0, 8), (11, .2, 11)):                                                  # drips fall straight down
         p = jt(x, y, -1); tube(m, [p, p - V(0, 0, L * .6), p - V(0, 0, L)], (.65, .5, .55), (GORE, -.4), seg=5)
+    m.tag = 'antlers'
     # antlers: up and back, spread wide so they frame the face head-on; not quite a pair
     tone = lambda k, _: (HORN, -1.2 + 2.4 * k)
     for s, q, tip, whole in ((1, .70, -.42, True), (-1, .63, .02, False)):      # its left one is broken off short
@@ -227,6 +228,7 @@ def head(m, o, f, gape):
             tube(m, [a, b, c], (.75, .6, .1), tone, seg=6, smooth=3, new=False, grain=.8)
 
 # ------------------------------------------------------------ Blender: three data pictures of the model, then pixels are chosen here
+FAR, LINE = [28, 30], [1.0]                                # depth where far limbs start to sink back, and over how much; how big a step in depth draws a line (mutants3d/kit.py scales both to a creature)
 SS = 4; SIZE = 1.0                                         # as tall on screen as today's
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 1; sc.cycles.filter_width = .01; sc.cycles.use_denoising = False
@@ -268,7 +270,7 @@ def pixels(got, w, h):
     mine = (mt == win[..., None]) & on; cnt = np.maximum(mine.sum(-1), 1)
     avg = lambda a: (a * mine).sum(-1) / cnt
     z = avg(blk(got['pos'][..., :1])[..., 0]); z[~full] = -1e9; near_ = z[full].max() if full.any() else 0
-    s = 1.0 + 3.7 * avg(lit) + 3.4 * (avg(ao) - .55) + .95 * avg(info[..., 2] - 4) + np.array([.1, .15, .1, 0, 0, .1, .7])[win] - np.where(win == HIDE, 1.1, .7) * np.clip((near_ - 28 - z) / 30, 0, 1)      # far limbs sink back
+    s = 1.0 + 3.7 * avg(lit) + 3.4 * (avg(ao) - .55) + .95 * avg(info[..., 2] - 4) + np.array([.1, .15, .1, 0, 0, .1, .7])[win] - np.where(win == HIDE, 1.1, .7) * np.clip((near_ - FAR[0] - z) / FAR[1], 0, 1)      # far limbs sink back
     step = np.clip(np.rint(s), 0, 7).astype(int)
     pt = np.where(mine, part, 0).max(-1); pt[~full] = 0
     col = RAMP[win, step]; rgba = np.zeros((h, w, 4)); rgba[full] = np.c_[col[full], np.full(full.sum(), 255)]
@@ -280,10 +282,10 @@ def pixels(got, w, h):
                 if any(full[q] for q in nb): rgba[y, x] = (2, 2, 3, 255)
             elif win[y, x] == EYE: continue
             else:
-                over = [q for q in nb if full[q] and pt[q] != pt[y, x] and z[q] > z[y, x] + 1.3]
+                over = [q for q in nb if full[q] and pt[q] != pt[y, x] and z[q] > z[y, x] + 1.3 * LINE[0]]
                 if not over: continue
                 if win[y, x] in (FLESH, GORE): rgba[y, x, :3] = RAMP[win[y, x], max(0, step[y, x] - 2)]                    # under a rib or a tooth: just darker
-                elif max(z[q] for q in over) > z[y, x] + (1.3 if win[y, x] == BONE else 2.0): rgba[y, x, :3] = (4, 4, 6) if win[y, x] != BONE else RAMP[BONE, 0] * .5
+                elif max(z[q] for q in over) > z[y, x] + (1.3 if win[y, x] == BONE else 2.0) * LINE[0]: rgba[y, x, :3] = (4, 4, 6) if win[y, x] != BONE else RAMP[BONE, 0] * .5
     return Image.fromarray(np.rint(rgba).astype(np.uint8), 'RGBA')
 
 DIRS = [('right', 0), ('toward, right', -45), ('toward us', -90), ('toward, left', -135), ('left', 180), ('away, left', 135), ('away', 90), ('away, right', 45)]
