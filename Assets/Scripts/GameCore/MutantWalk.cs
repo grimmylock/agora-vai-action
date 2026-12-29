@@ -44,16 +44,24 @@ namespace GameCore
             var walk = UnitSprites.HDWalk(name);
             if (walk == null) return null;
             var run = m.IsAggroed ? UnitSprites.HDRun(name) : null;                // Yan, 2026-11-16: it RUNS once it has detected enemies (IsAggroed, which co-op mirrors get from the snapshot), WALKS while it has not
-            var frames = run ?? walk; float fs = Gaunt.Is(m) ? (Gaunt.IsElder(m) ? (m.IsAggroed ? Gaunt.ElderRunFrameSeconds : Gaunt.ElderWalkFrameSeconds) : m.IsAggroed ? Gaunt.RunFrameSeconds : Gaunt.WalkFrameSeconds) : run != null ? RunFrameSeconds : FrameSeconds;   // the Gaunt's legs were drawn for its own ground speed
+            var frames = run ?? walk; float fs = PictureSeconds(m, run != null);
+            int i = Picture(m, now, fs, frames.Length); return i < 0 ? null : frames[i];
+        }
+
+        /// <summary>Seconds a picture stays up (the Gaunt's legs were drawn for its own ground speed). `runs`: it has a quicker gait for the hunt.</summary>
+        public static float PictureSeconds(Mutant m, bool runs) => Gaunt.Is(m) ? (Gaunt.IsElder(m) ? (m.IsAggroed ? Gaunt.ElderRunFrameSeconds : Gaunt.ElderWalkFrameSeconds) : m.IsAggroed ? Gaunt.RunFrameSeconds : Gaunt.WalkFrameSeconds) : runs && m.IsAggroed ? RunFrameSeconds : FrameSeconds;
+        /// <summary>Which of the `count` walk pictures is up now, `fs` seconds each, or -1 (standing).</summary>
+        public static int Picture(Mutant m, float now, float fs, int count)
+        {
             State.TryGetValue(m, out var st);
-            float cycle = fs * frames.Length; bool walking = Active(now, st.start, st.lastSlide, cycle);
+            float cycle = fs * count; bool walking = Active(now, st.start, st.lastSlide, cycle);
             if (Rt.Sliding(m))
             {
                 if (!walking) st.start = now;                         // a new walk begins on its first picture
                 st.lastSlide = now; walking = true;
             }
             State[m] = st;
-            return walking ? frames[Mathf.Max(0, Mathf.FloorToInt((now - st.start) / fs)) % frames.Length] : null;
+            return walking ? Mathf.Max(0, Mathf.FloorToInt((now - st.start) / fs)) % count : -1;
         }
     }
 }

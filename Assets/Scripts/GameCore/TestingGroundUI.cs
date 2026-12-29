@@ -103,6 +103,7 @@ namespace GameCore
             }
             else
             {
+                list.Add(("<color=#ffb04a>TEST</color> NEW MODELS of the Pallid Prowler and the Gaunt (eight directions, lit by your flashlight): " + (LiveMutants.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveMutants.On ? "Turn off" : "Turn on", () => LiveMutants.On = !LiveMutants.On) }));   // 2026-12-29: until a new game or a load
                 foreach (var form in HoundArt.Table.Keys)   // 2026-12-18: your hound, any of the 16 forms (slot 1 / slot 2)
                 {
                     string f = form; bool mine = Hound.FormOf(p) == f;

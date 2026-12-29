@@ -10039,3 +10039,15 @@ Yan: "Put props in game". Testing Ground > "BLENDER PROPS ON EVERY MAP" (was "FU
 - **Known:** searched containers (locker, crate, cabinet, fridge...) do not show their open picture in the Blender version, as before with the furniture (`WorldArt.OpenOf` only cuts today's small pictures); growth does not creep over them; no answer yet on `QUESTIONS.md` (plaza fountain, long altar, square blots, shadow direction).
 - **Merged `realtime-proto` in** (newer Blender Taken, 3D weapons on by default). Both sides had changed how the sheets load: now every sheet, the props' too, is read a step a frame behind the loading screen (`WorldArt.LoadSkinStep(zone)`). Full harness on the merged code: 1 failure, "Density probe", which was there before this work.
 - Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.
+
+### New Pallid Prowler and Gaunt in the game, behind a switch, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "This look is approved for a test: no filter, no outline. Do these small fixes, then stop making new mutants ... Then put both in the game behind a Testing Ground switch, off by default: walk in all directions and today's attacks with the same hit times. Export the frames without painted light, plus normal maps, so the game's own flashlight lights them. The host's switch must also apply for a joined friend."
+
+- Testing Ground > Mutants > "NEW MODELS of the Pallid Prowler and the Gaunt". Off in every new or loaded game. `LiveMutants.cs` only picks pictures: movement, damage, hit times and hit shapes are today's.
+- The switch rides the snapshot in the byte that already carried the Blender props' switch (no extra bytes), so host and friend must run the same version.
+- While it is on, the lamps and the flashlight read normal maps, as with the Blender props: plain floors then dim a little sooner away from the lamp.
+- Not remade: scream, climbing out of the ground, death and corpse are still today's art. No separate run: the walk plays quicker in a hunt, so the feet slide.
+- A friend's machine does not know when a strike is for a hound, so there it turns to the nearest player.
+- `realtime-proto` was merged in first (nothing pushed there). Full harness on the merged code: ALL CHECKS PASSED (the new `LiveMutantChecks` among them).
+- Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.

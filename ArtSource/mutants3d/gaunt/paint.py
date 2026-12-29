@@ -8,9 +8,9 @@ P = part[f[T]]; x, y, h = p.T; n1, n2, n3, n4 = lumps(p, 4.2), lumps(p + 40, 1.9
 # light and shade of the skin itself; on a limb it runs in cords along the bone
 cord = np.zeros(len(p)); joint = np.full(len(p), 9.)
 for k in ('FR', 'FL', 'HR', 'HL', 'X'):
-    J = z['J_' + k]; mine = np.array([a.startswith(k) for a in P[:, 0]]) & limb; best = np.full(len(p), 1e9)
+    J = z['J_' + k]; mine = np.array([a.startswith(k) for a in P[:, 0]]) & limb; best = np.full(len(p), 1e9); torn = 9. if k == 'X' else 0.          # the arm over the back is whole
     for a, b in zip(J, J[1:]): d = (b - a) / np.linalg.norm(b - a); t = np.clip((p - a) @ d, 0, np.linalg.norm(b - a)); r = p - a - t[:, None] * d; q = np.linalg.norm(r, axis=1); m = mine & (q < best); best[m] = q[m]; cord[m] = lumps(r[m] * 2.1 + d * 40 + (p[m] @ d)[:, None] * .09, 1.0)
-    for i, c in enumerate(J[1:3]): m = mine; joint[m] = np.minimum(joint[m], np.linalg.norm(p[m] - c, axis=1) / ((2.6, 2.1)[i]) + .42 * n3[m] + .25 * n2[m])
+    for i, c in enumerate(J[1:3]): m = mine; joint[m] = np.minimum(joint[m], np.linalg.norm(p[m] - c, axis=1) / ((2.6, 2.1)[i]) + .42 * n3[m] + .25 * n2[m] + torn)
 v_ = (.62 + .11 * n2 + .10 * n3 + .05 * n4 + .13 * nrm[:, 2] + .24 * cord) * (.30 + .70 * ao ** 1.1)
 pick = lambda ramp, q, lo=0: ramp[np.clip(np.rint(q * 8.2 - .4), lo, 7).astype(int)]; C = pick(HIDE, v_ * 1.02); flesh = lambda q: pick(FLESH, q); bone = lambda q: pick(BONE, q)
 # the cage: bone ribs with dark flesh sunk between them, slanting down and back; flesh again where the belly should be
@@ -20,8 +20,8 @@ q = trunk & (x > -11.5 + n2) & (x <= -7.2) & (h < 35 + n2); C[q] = flesh(v_ * .8
 q = trunk & ((((x - 7.0) / 2.6) ** 2 + ((h - 40.2 + .5 * (x - 7)) / 2.5) ** 2 + .25 * n3 < 1) & (np.abs(y) > 2.4) | (((x + 14.6) / 1.7) ** 2 + ((h - 36.4) / 1.3) ** 2 + .3 * n3 < 1) & (np.abs(y) > 2.2)); C[q] = bone(v_ * 1.06)[q]
 sp = has('spines'); q = trunk & (sp > .22); C[q] = pick(HORN, .42 + .55 * sp + .1 * n3)[q]; q = trunk & (sp > .06) & (sp <= .22); C[q] = flesh(v_ * .8)[q]
 # hide torn at elbow, knee, wrist and hock: bone stands out of a red rim
-q = limb & (joint < .92); C[q] = flesh(v_ * .95)[q]; q = limb & (joint < .58); C[q] = bone(v_ * .98)[q]
-tear = limb & (lumps(p * (1, 1, .6) + 23, 2.6) > .86); C[tear] = flesh(v_)[tear]
+q = limb & (joint < .78); C[q] = flesh(v_ * .75)[q]; q = limb & (joint < .52); C[q] = bone(v_ * .86)[q]
+tear = limb & (np.array([a[0] != 'X' for a in P[:, 0]])) & (lumps(p * (1, 1, .6) + 23, 2.6) > .86); C[tear] = flesh(v_ * .85)[tear]
 cl = has('claws'); q = limb & (cl > .28); C[q] = pick(HORN, .50 + .40 * cl)[q]; q = limb & (cl > .8); C[q] = HIDE[1]
 # ---- the skull
 HO, HA, JO, OPEN = z['head'][:3], z['head'][3], z['head'][4:6], z['head'][6]; e = p - HO; X = e[:, 0] * math.cos(HA) + e[:, 2] * math.sin(HA); Z = -e[:, 0] * math.sin(HA) + e[:, 2] * math.cos(HA); a, b = X - JO[0], Z - JO[1]; jx, jz = a * math.cos(OPEN) + b * math.sin(OPEN) + JO[0], -a * math.sin(OPEN) + b * math.cos(OPEN) + JO[1]
@@ -31,7 +31,7 @@ eyes = z['eyes']; glow = np.zeros(len(p))
 for c in eyes: d = np.linalg.norm(p - c, axis=1); s = head & ~jaw & (np.sign(y) == np.sign(c[1])) & (d < 1.75 + .2 * n3); C[s] = (9, 7, 9); s = s & (d < .46); C[s] = (214, 222, 190); glow[s] = 1
 q = head & ~jaw & (X > 13.4) & (X < 16.4) & (Z > .55) & (Z < 1.35) & (np.abs(y) > .35); C[q] = BONE[1]          # the long hollow of the nose
 inner = z['inner'][f[T]].any(1) & ~z['tips'][f[T]].any(1); mouth = head & inner; C[mouth] = flesh(.50 + .16 * n3 - .30 * np.clip(1 - np.linalg.norm(p - z['throat'], axis=1) / 3.4, 0, 1))[mouth]
-along = np.where(jaw, jx, X); point = np.clip(np.where(jaw, (jz + 1.35) / 1.05, (.55 - Z) / 1.15), 0, 1); row = head & ~inner & np.where(jaw, (jx > 7.6) & (jx < 16.0) & (jz > -1.35), (X > 8.4) & (X < 16.9) & (Z < .55)); tooth = np.abs((along / 1.28 + .5 * jaw) % 1 - .5) < .42 * (1 - .62 * point); C[row] = FLESH[2]; q = row & tooth; C[q] = BONE[7]
+along = np.where(jaw, jx, X); point = np.clip(np.where(jaw, (jz + 1.35) / 1.05, (.55 - Z) / 1.15), 0, 1); row = head & ~inner & np.where(jaw, (jx > 9.2) & (jx < 16.4) & (jz > -1.5), (X > 8.4) & (X < 16.9) & (Z < .55)); tooth = np.abs((along / 1.28 + .5 * jaw) % 1 - .5) < .42 * (1 - .62 * point); C[row] = FLESH[2]; q = row & tooth; C[q] = BONE[7]
 iw = (w * z['inner'][f[T]]).sum(1); q = mouth & (iw < .26); C[q] = FLESH[1]; q = q & tooth; C[q] = BONE[6]
-q = head & jaw & ~row & ~inner & (n2 + .5 * n3 > .35); C[q] = FLESH[5]; hinge = head & (np.linalg.norm(np.stack([X - 7.4, Z + 1.7], 1), axis=1) < 1.7 + .4 * n3) & ~inner; C[hinge] = flesh(v_ * 1.1)[hinge]
+sinew = head & (np.abs(np.arctan2(Z + 1.2, X - 4.6) + .45) < .16 + .10 * n3) & (X > 5.2) & (X < 8.6) & ~inner & ~row; C[sinew] = flesh(v_ * 1.05)[sinew]          # one torn cord across the hinge; the jaw itself is bone, joined to the skull
 save(C, glow, eyes)

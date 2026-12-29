@@ -21,6 +21,7 @@ for i, t in enumerate(uv):
 on = np.flatnonzero(own >= 0); T = own[on]; w = W[on]; p = (v[f[T]] * w[..., None]).sum(1); tri = v[f]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(v); [np.add.at(vn, f[:, k], fn) for k in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True); nrm = (vn[f[T]] * w[..., None]).sum(1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
 tree = BVHTree.FromPolygons(v.tolist(), f.tolist()); r = np.random.default_rng(5).normal(size=(40, 3)); r /= np.linalg.norm(r, axis=1, keepdims=True); ao = np.zeros(len(p))
 for i, (q, n) in enumerate(zip(p, nrm)): s = np.where((r @ n)[:, None] < 0, -r, r); k = s @ n; b = Vector(q + n * .12); ao[i] = sum(c for d, c in zip(s, k) if tree.ray_cast(b, Vector(d), 7.)[0] is None) / k.sum()
+if os.environ.get('FLAT'): nrm = np.zeros_like(nrm) + (0, 0, .25); ao = .40 + .60 * ao          # for the game: no light painted in, only a soft dark where he folds; its own lamps do the rest
 def save(C, glow, eyes, **more):
     """C: colour a texel, glow: how much of it shines by itself."""
     col = np.zeros((N * N, 3)); col[on] = C; gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1); Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **{**z, "eyes": np.array(eyes)}, uv=uv, tex=shape(col), glow=shape(gl)[..., 0], **more); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')

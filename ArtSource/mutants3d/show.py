@@ -2,7 +2,7 @@
 python3 show.py <dog_walk|gaunt_walk> <strips dir> <painted.npz> <out dir> <name>      (from the repo root)      walk_<light>.gif, four.png, stills_<light>.png"""
 import sys, math, os
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import importlib
 from render import TILE as U, VIEWS, shot, frame
@@ -14,6 +14,20 @@ player = game(Image.open(R + 'armor_atlas_x2.png').convert('RGBA').crop((32, 32,
 def beam(x, y, px, py): dx, dy = (px - x) / U, (y - py) / U; r = np.hypot(dx, dy) + .05; a = np.abs(np.arctan2(dy, dx)); return np.clip(1.25 - a / math.radians(36), 0, 1) ** 1.2 * np.clip(1.25 - r / 8.5, 0, 1) * np.clip(r * 1.6, 0, 1)
 def dim(im, k): a = np.array(im).astype(float); a[..., :3] *= np.array(k); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 def shadow(im, x, y, w, a=100): q = 4; d = Image.new('L', (int(w * 2 + 8) * q, int(w * .7 + 8) * q)); ImageDraw.Draw(d).ellipse((4 * q, 4 * q, d.width - 4 * q, d.height - 4 * q), fill=a); d = d.resize((d.width // q, d.height // q), 1); im.paste((0, 0, 0), (int(x - d.width / 2), int(y - d.height / 2)), d)
+LIMBS = [k for k in ('FR', 'FL', 'HR', 'HL')]; _feet = {}
+def feet(v, i):
+    """Where each hand and foot is on the ground on screen, from the point under him, and how high it is held."""
+    if (v, i) not in _feet:
+        P = body.pose(i); yaw, el = map(math.radians, VIEWS[v]); out = []
+        for k in LIMBS: q = P[[p == k + '3' for p in body.part]]; m = q.mean(0); out.append(((m[0] * math.cos(yaw) - m[1] * math.sin(yaw)) * U / 32, -(m[0] * math.sin(yaw) + m[1] * math.cos(yaw)) * math.sin(el) * U / 32, q[:, 2].min()))
+        _feet[v, i] = out
+    return _feet[v, i]
+def under(im, v, i, x, y):
+    """His shadow: a soft one across the ground between his feet, and a dark one under each foot that stands."""
+    f = feet(v, i % FR); xs, ys = [a[0] for a in f], [a[1] for a in f]; cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2; q = 4; w, h = 300, 160; d = Image.new('L', (w * q, h * q)); rx, ry = (max(xs) - min(xs)) / 2 + (12 if BIG else 9), (max(ys) - min(ys)) / 2 + (8 if BIG else 6); e = ImageDraw.Draw(d)
+    e.ellipse(((w / 2 - rx) * q, (h / 2 - ry) * q, (w / 2 + rx) * q, (h / 2 + ry) * q), fill=55)
+    for fx, fy, up in f: r = (11 if BIG else 7) * (1 - min(up, 5) / 9); e.ellipse(((w / 2 + fx - cx - r) * q, (h / 2 + fy - cy - r * .45) * q, (w / 2 + fx - cx + r) * q, (h / 2 + fy - cy + r * .45) * q), fill=int(125 * (1 - min(up, 5) / 6)))
+    d = d.filter(ImageFilter.GaussianBlur(5)).resize((w, h), 1); im.paste((0, 0, 0), (round(x + cx - w / 2), round(y + cy - h / 2)), d)
 def scene(w, h, light, px, py, mx, my, dogs):
     """dogs: (view, frame, x, y of the ground under him)"""
     g = ground(w, h); X, Y = np.meshgrid(np.arange(w) + .5, np.arange(h) + .5); lamp = light == 'lamp'
@@ -22,7 +36,7 @@ def scene(w, h, light, px, py, mx, my, dogs):
     for y, what in sorted([(py + .42 * U, 'player'), (my, 'maw')] + [(d[3], d) for d in dogs], key=lambda t: t[0]):
         if what == 'player': shadow(im, px + 14, y, 22); p = dim(player.transpose(0), (.62, .60, .53) if lamp else (1, 1, 1)); im.paste(p, (int(px + 14 - U / 2), int(y - U * .97)), p)
         elif what == 'maw': k = .25 + .75 * float(beam(mx, my, px, py)); shadow(im, mx, y, 44); p = dim(maw, (k, k * .96, k * .86) if lamp else (1, 1, 1)); im.paste(p, (int(mx - p.width / 2), int(y - p.height + 3)), p)
-        else: v, i, x, y = what; shadow(im, x, y, dict(side=60, front=46, back=46).get(v, 56) if BIG else dict(side=44, front=20, back=20).get(v, 34), 60 if BIG else 72); s = strips[v, light].crop((i % FR * W, 0, i % FR * W + W, H)); k = min(1, .22 + 1.0 * float(beam(x, y - 12, px, py))) if lamp else 1; s = s if k == 1 else dim(s, (k, k, k));  im.paste(s, (round(x - W / 2), round(y - H + FOOT)), s)
+        else: v, i, x, y = what; under(im, v, i, x, y); s = strips[v, light].crop((i % FR * W, 0, i % FR * W + W, H)); k = min(1, .22 + 1.0 * float(beam(x, y - 12, px, py))) if lamp else 1; s = s if k == 1 else dim(s, (k, k, k));  im.paste(s, (round(x - W / 2), round(y - H + FOOT)), s)
     return im
 PATH = dict(side=((1.7, 2.75), (1, 0), 'side'), tq=((1.9, 2.0), (.707, .5), 'three-quarter'), front=((3.1, 1.5), (0, 1), 'toward us'), tqa=((1.9, 3.5), (.707, -.5), 'three-quarter, away'), back=((3.1, 3.5), (0, -1), 'away')); PW, PH, LAPS = 6 * U, 4 * U, 3
 if __name__ == '__main__':

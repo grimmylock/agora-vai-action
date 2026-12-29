@@ -10,14 +10,16 @@ angle = lambda q: math.atan2(q[2], q[0]); near0 = lambda a: (a + math.pi) % (2 *
 def turn(e, a): c, s = np.cos(a), np.sin(a); return np.stack([e[..., 0] * c - e[..., 2] * s, e[..., 1], e[..., 0] * s + e[..., 2] * c], -1)          # in the plane he walks in
 class Dog:
     canvas = (136, 92, 20); spill = (np.array((190, 255, 80)) / 255.) ** 2.2 * .55          # his picture's size at 77 px a tile; the light that spills from an eye
+    act = None          # what the body does on top of standing (ATTACKS): forward, low, pitch, step (forefeet), head: hx, hz, hp (pitch), hr (roll), jaw (closes)
     neck = np.array((9.0, 0, 14.5)); yaw = math.radians(9); aside = -1.0
     def __init__(s, path): z = dict(np.load(path)); s.z = z; s.v, s.f, s.part, s.hinge = z['v'], z['f'], z['part'], z['hinge']; s.J = {k: z['J_' + k] for k in LEGS}; s.L = {k: [np.linalg.norm((j[i + 1] - j[i])[[0, 2]]) for i in range(3)] for k, j in s.J.items()}
-    def trunk(s, p, i, still): return turn(p - HIP, PITCH + (0 if still else .012 * wave(2 * i, .1))) + HIP + (0, 0, LOW + (0 if still else .30 * wave(2 * i, .62)))
+    def trunk(s, p, i, still): a = s.act or {}; return turn(p - HIP, PITCH + a.get('pitch', 0) + (0 if still else .012 * wave(2 * i, .1))) + HIP + (a.get('fwd', 0), 0, LOW + a.get('low', 0) + (0 if still else .30 * wave(2 * i, .62)))
     def bones(s, k, i, still=False):
         """Where the joints of leg k are in frame i, and how far each bone has turned from rest: upper, lower, foot bone, paw."""
         j = s.J[k]; fore = k[0] == 'F'; ph = DUTY / 2 if still else (i / FR + PHASE[k]) % 1; L1, L2, L3 = s.L[k]; mid = j[3][0] + (.6 if fore else 0); toe = np.array((1.9, 0, -j[3][2])); st = ph < DUTY
         if st: u = ph / DUTY; gx, lift = mid + STEP * (.5 - u), 0; load = math.sin(math.pi * u); phi = .30 - .75 * u if fore else .30 - .78 * u; paw = -.9 * max(0, (u - .72) / .28) ** 1.3
         else: u = (ph - DUTY) / (1 - DUTY); e = u * u * (3 - 2 * u); b = math.sin(math.pi * u); gx, lift = mid + STEP * (e - .5), (2.9 if fore else 2.6) * b; load = 0; phi = (-.45 * (1 - u) + .30 * u - (.6 if fore else .35) * b) if fore else (-.48 * (1 - u) + .30 * u - .25 * b); paw = -.9 * (1 - u) ** 1.5 - .35 * b
+        if fore and s.act: gx += s.act.get('step', 0)
         d = np.array((gx, j[3][1], lift)) + (toe[0], 0, 0) - turn(toe, paw) * (1, 0, 1); ride = (1.5 * load - .3) if fore else 0; go = 1.8 * (gx - mid) / STEP if fore else 0; a = s.trunk(j[0], i, still) + (go, 0, ride); best = None
         def knee(c, r, M, a): x = (L1 ** 2 - L2 ** 2 + M * M) / (2 * M); h = math.sqrt(max(0, L1 ** 2 - x * x)); w = r / M; b = a + w * x + np.array((-w[2], 0, w[0])) * (-1 if fore else 1) * h; return b, angle(b - a)
         for g in np.linspace(0, 1.2, 49):                                 # lean the foot bone until the two upper bones reach it at their own length, the thigh or upper arm within a dog's range
@@ -25,6 +27,7 @@ class Dog:
                 c = d + np.array((-math.sin(q), 0, math.cos(q))) * L3; r = (c - a) * (1, 0, 1); M = np.linalg.norm(r)
                 if abs(L1 - L2) + .1 < M < (L1 + L2) * .985 and abs(near0(knee(c, r, M, a)[1] - angle(j[1] - j[0]))) < (.75 if fore else .55): best = (c, r, M); break
             if best: break
+        if best is None and s.act: c = d + np.array((-math.sin(phi), 0, math.cos(phi))) * L3; r = (c - a) * (1, 0, 1); r *= min(1, (L1 + L2) * .985 / np.linalg.norm(r)); best = (a + r, r, np.linalg.norm(r)); d = a + r - np.array((-math.sin(phi), 0, math.cos(phi))) * L3; d[1] = j[3][1]          # in a lunge a foot may leave the ground
         assert best, f'{k} cannot reach in frame {i}'
         c, r, M = best; b = knee(c, r, M, a)[0]; new = np.array([a, b, c, d]); new[:, 1] = j[:, 1]; return new, [near0(angle(new[n + 1] - new[n]) - angle(j[n + 1] - j[n])) for n in range(3)] + [paw], np.array((go, 0, ride))
     def pose(s, i, still=False, v=None, part=None, hinge=None):
@@ -32,11 +35,24 @@ class Dog:
         v, part, hinge = (s.v, s.part, s.hinge) if v is None else (v, part, hinge); out = s.trunk(v, i, still); W = lambda k, a: 0 if still else wave(k * i, a)
         for n in np.unique(part):
             m = part == n
-            if n in ('neck', 'head', 'jaw'): w = .4 if n == 'neck' else 1; c, sn = math.cos(s.yaw * w), math.sin(s.yaw * w); e = turn(v[m] - s.neck, PITCH * (1 - w) + w * (.05 + .035 * W(2, .25))); out[m] = np.stack([e[:, 0] * c + e[:, 1] * sn, -e[:, 0] * sn + e[:, 1] * c, e[:, 2]], 1) + s.trunk(s.neck, i, still) + (.6 * w, s.aside * w, w * (.9 + .55 * W(2, .15)))
+            if n in ('neck', 'head', 'jaw'):
+                w = .4 if n == 'neck' else 1; A = s.act or {}; c, sn = math.cos(s.yaw * w * (1 - A.get('aim', 0))), math.sin(s.yaw * w * (1 - A.get('aim', 0))); q_ = v[m]
+                if n == 'jaw' and A.get('jaw'): H = s.z['head']; o = H[:3] + (H[4] * math.cos(H[3]) - H[5] * math.sin(H[3]), 0, H[4] * math.sin(H[3]) + H[5] * math.cos(H[3])); q_ = turn(q_ - o, A['jaw']) + o
+                e = turn(q_ - s.neck, PITCH * (1 - w) + w * (.05 + A.get('hp', 0) + .035 * W(2, .25))); hr = w * A.get('hr', 0); e = np.stack([e[:, 0], e[:, 1] * math.cos(hr) - e[:, 2] * math.sin(hr), e[:, 1] * math.sin(hr) + e[:, 2] * math.cos(hr)], 1); out[m] = np.stack([e[:, 0] * c + e[:, 1] * sn, -e[:, 0] * sn + e[:, 1] * c, e[:, 2]], 1) + s.trunk(s.neck, i, still) + (w * (.6 + A.get('hx', 0)), s.aside * w, w * (.9 + A.get('hz', 0) + .55 * W(2, .15)))
             elif n in ('bL', 'bR'): out[m] += s.bones('F' + n[1], i, still)[2]
             elif n[:4] == 'tail': e = np.clip((-13.6 - v[m][:, 0]) / 5, 0, 1); out[m] += np.stack([-2.2 * e, e * (1.3 + 1.4 * W(1, 0)), 1.2 * e * e], 1)
             elif n[:2] in LEGS: k = n[:2]; b = int(n[2]); new, th, _ = s.bones(k, i, still); h = hinge[m]; a = np.where(h, (th[b - 1] + th[b]) / 2 if b else 0, th[b] if b else th[0]); out[m] = turn(v[m] - s.J[k][b], a) + new[b]
         return out
+# today's attacks, picture by picture (MutantAttackData: the same number of pictures, the same times; the hit falls on the picture named). Between the ones given the body moves evenly.
+ATTACKS = dict(
+    bite=(10, 5, {0: dict(fwd=-.8, low=-.3), 2: dict(fwd=-2.6, low=-1.3, hx=-1.8, hz=.5, hp=.10, aim=1), 3: dict(fwd=-2.2, low=-1.2, hx=-1.6, hz=.9, hp=.22, jaw=-.14, aim=1), 4: dict(fwd=2.0, low=-.5, step=3, hx=2.0, hz=.6, hp=.16, jaw=-.16, aim=1), 5: dict(fwd=4.6, low=-.3, step=5.5, hx=3.4, hz=-.4, hp=-.06, jaw=.78, aim=1), 6: dict(fwd=4.4, low=-.6, step=5.5, hx=2.8, hz=-.6, hr=.34, jaw=.84, aim=1), 7: dict(fwd=3.0, low=-.7, step=5, hx=1.6, hz=-.2, hr=-.34, jaw=.80, aim=1), 8: dict(fwd=1.4, step=2, jaw=.4)}),
+    bite2=(12, 7, {0: dict(fwd=-1, low=.2), 1: dict(fwd=-2.4, low=.4, pitch=.10, hx=-1.6, hz=2.2, hp=.24, aim=1), 3: dict(fwd=-.6, low=1.0, pitch=.20, step=2, hx=-.6, hz=3.6, hp=.34, jaw=-.12, aim=1), 5: dict(fwd=2.6, low=.8, pitch=.16, step=5, hx=1.6, hz=3.2, hp=.20, hr=.3, jaw=-.18, aim=1), 6: dict(fwd=4.0, low=0, pitch=.04, step=6, hx=3.0, hz=1.0, hp=-.08, hr=.45, jaw=-.05, aim=1), 7: dict(fwd=5.2, low=-1.0, pitch=-.04, step=6.5, hx=3.2, hz=-1.6, hp=-.30, hr=.55, jaw=.80, aim=1), 8: dict(fwd=4.6, low=-1.2, pitch=-.04, step=6.5, hx=2.0, hz=-1.6, hp=-.24, hr=-.45, jaw=.84, aim=1), 9: dict(fwd=3.0, low=-.8, step=5, hx=1.0, hz=-.8, hr=.3, jaw=.8, aim=1), 10: dict(fwd=1.6, step=2.5, jaw=.4)}),
+    spit=(8, 4, {0: dict(fwd=-.6, hz=.6), 2: dict(fwd=-2.0, low=-.4, pitch=.08, hx=-2.2, hz=2.6, hp=.40, jaw=.55, aim=1), 3: dict(fwd=-2.4, low=-.6, pitch=.10, hx=-2.6, hz=3.0, hp=.46, jaw=.5, aim=1), 4: dict(fwd=1.6, low=-.2, step=1, hx=3.0, hz=.8, hp=.10, jaw=-.16, aim=1), 5: dict(fwd=1.4, low=-.3, step=1, hx=2.6, hz=.4, hp=.02, jaw=-.12, aim=1), 6: dict(fwd=.6, hx=1.0, jaw=.1)}))
+def attack(kind, i, table=None):
+    """What the body does in picture i of an attack."""
+    n, _, keys = (table or ATTACKS)[kind]; K = {-1: {}, n: {}, **keys}; a = max(q for q in K if q <= i); b = min(q for q in K if q >= i); t = 0 if a == b else (i - a) / (b - a); A, B = K[a], K[b]
+    def of(D, E, k): return np.asarray(D[k] if k in D else (*E[k][:3], 0) if isinstance(E[k], tuple) else 0, float)          # a limb not named stays where it was
+    return {k: of(A, B, k) * (1 - t) + of(B, A, k) * t for k in {*A, *B}}
 Body = Dog
 def check(d):
     """Against the resting body, every leg bone in every frame: its length, and how thick the leg is at two places along it."""

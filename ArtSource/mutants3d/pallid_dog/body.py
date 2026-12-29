@@ -42,14 +42,14 @@ throat = hring(-.4, 2.7, (1.5, 2.3), (2.3, .3), (1.5, -1.9), -2.6); skull = hrin
 cheek = hring(3.6, 2.5, (1.0, 2.1), (1.95, -.3), (1.4, -1.8), -2.1)                              # the corner of the mouth is as far back as the eye
 loft(T[-1], throat); loft(throat, skull, (0, 7)); loft(skull, cheek, (1, 6))
 for s in (1, -1):                                                                                # an eye sits in a hollow under the brow
-    pit = put(H(3.0, .95 * s, 1.2), 'head'); i, j = (1, 2) if s > 0 else (7, 6); q = [skull[i], skull[j], cheek[j], cheek[i]]; [face(q[k], q[(k + 1) % 4], pit) for k in range(4)]
+    pit = put(H(3.4, 1.0 * s, 1.35), 'head'); i, j = (1, 2) if s > 0 else (7, 6); q = [skull[i], skull[j], cheek[j], cheek[i]]; [face(q[k], q[(k + 1) % 4], pit) for k in range(4)]
 for a, b, s in ((0, 1, 1), (0, 7, -1)):                                                          # an ear grows out of the skin between spine and side
     tip = put(H(-.7, 3.7 * s, 3.8), 'head'); q = [throat[a], throat[b], skull[b], skull[a]]; [face(q[i], q[(i + 1) % 4], tip) for i in range(4)]
-gape = put(H(4.4, 0, -.9), 'head'); OPEN = math.radians(-52); JO = np.array((3.2, -.5))
+gape = put(H(4.0, 0, -.9), 'head'); OPEN = math.radians(-60); JO = np.array((3.2, -.5))
 def J(x, y, h): d = np.array((x, h)) - JO; return H(JO[0] + d[0] * math.cos(OPEN) - d[1] * math.sin(OPEN), y, JO[1] + d[0] * math.sin(OPEN) + d[1] * math.cos(OPEN))
-# the roof and the tongue bulge past the lips: that is what glows
-up = [[cheek[0], cheek[1], cheek[2], gape, cheek[6], cheek[7]]] + [[put(H(x, 0, t), 'head'), put(H(x, y1, h1), 'head'), put(H(x, y2, h2), 'head'), put(H(x, 0, p), 'head'), put(H(x, -y2, h2), 'head'), put(H(x, -y1, h1), 'head')] for x, t, y1, h1, y2, h2, p in ((5.2, 1.75, .85, 1.45, 1.5, -.35, -1.0), (8.0, 1.5, .85, 1.25, 1.35, -.45, -.9))]
-dn = [[cheek[2], cheek[3], cheek[4], cheek[5], cheek[6], gape]] + [[put(J(x, y1, h1), 'jaw'), put(J(x, y2, h2), 'jaw'), put(J(x, 0, b), 'jaw'), put(J(x, -y2, h2), 'jaw'), put(J(x, -y1, h1), 'jaw'), put(J(x, 0, f), 'jaw')] for x, y1, h1, y2, h2, b, f in ((5.2, 1.35, -.4, .95, -1.7, -1.95, .45), (7.7, 1.05, -.35, .7, -1.35, -1.5, .25))]
+# roof and tongue sunk behind the lips: an open, dark mouth
+up = [[cheek[0], cheek[1], cheek[2], gape, cheek[6], cheek[7]]] + [[put(H(x, 0, t), 'head'), put(H(x, y1, h1), 'head'), put(H(x, y2, h2), 'head'), put(H(x, 0, p), 'head'), put(H(x, -y2, h2), 'head'), put(H(x, -y1, h1), 'head')] for x, t, y1, h1, y2, h2, p in ((5.2, 1.75, .85, 1.45, 1.55, -.35, .1), (8.0, 1.5, .85, 1.25, 1.4, -.45, -.1))]
+dn = [[cheek[2], cheek[3], cheek[4], cheek[5], cheek[6], gape]] + [[put(J(x, y1, h1), 'jaw'), put(J(x, y2, h2), 'jaw'), put(J(x, 0, b), 'jaw'), put(J(x, -y2, h2), 'jaw'), put(J(x, -y1, h1), 'jaw'), put(J(x, 0, f), 'jaw')] for x, y1, h1, y2, h2, b, f in ((5.2, 1.55, -.4, 1.05, -1.7, -1.95, -.35), (7.9, 1.3, -.35, .85, -1.35, -1.5, -.35))]
 for L in (up, dn): [loft(a, b) for a, b in zip(L, L[1:])]
 INNER.update([gape] + [r[3] for r in up[1:]] + [r[5] for r in dn[1:]])
 nose = put(H(8.7, 0, .8), 'head'); chin = put(J(8.2, 0, -.8), 'jaw')

@@ -5922,6 +5922,46 @@ static class Program {
     Check(hip > tight * 2f, $"Varga: fanning is far looser than aiming ({hip:0.0} against {tight:0.0} degrees before the kick)");
     Rt.On = false; Rt.Reset();
   }
+  static void LiveMutantChecks(FakeLink link) {      // 2026-12-29: the Pallid Prowler and the Gaunt from their new models, behind the Testing Ground's switch (LiveMutants.cs, ArtSource/mutants3d/export_game.py)
+    string res = "../../Assets/Resources/Sprites/Mutants/live/"; var hook = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; string zone = MacroState.Current.CurrentZoneId;
+    (int w, int h) Png(string f) { var b = new byte[24]; using (var q = System.IO.File.OpenRead(f)) q.Read(b, 0, 24); return ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19], (b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]); }
+    // the hit falls on these pictures (dog_walk.py and gaunt_walk.py, ATTACKS)
+    var hits = new[] { ("Pallid Prowler", "bite", 1, new[] { 5 }), ("Pallid Prowler", "bite2", 2, new[] { 7 }), ("Pallid Prowler", "spit", 4, new[] { 4 }), ("Gaunt", "stab", 12, new[] { 4, 10 }), ("Gaunt", "swipe", 7, new[] { 7, 8 }) };
+    try {
+      foreach (var name in new[] { "Pallid Prowler", "Gaunt" }) {
+        string at = res + LiveMutants.Key(name); var pics = LiveMutants.Parse(System.IO.File.ReadAllText(at + ".txt"), out int tile, out int sheets); var size = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}.bytes")).ToArray(); var nsize = Enumerable.Range(0, sheets).Select(i => Png($"{at}_{i}_n.bytes")).ToArray();
+        Check(tile == 80 && pics.All(q => q.Sheet < sheets && q.X >= 0 && q.Y >= 0 && q.X + q.W <= size[q.Sheet].w && q.Y + q.H <= size[q.Sheet].h && q.X % 2 == 0 && q.Y % 2 == 0) && Enumerable.Range(0, sheets).All(i => nsize[i].w * 2 == size[i].w && nsize[i].h * 2 == size[i].h && size[i].w <= 2048 && size[i].h <= 2048), $"New mutants: {name}'s {pics.Count} pictures lie on their sheets, each sheet with normals at half its size");
+        var want = new Dictionary<string, int> { ["stand"] = 1, ["walk"] = UnitSprites.WalkFrames }; foreach (var h in hits.Where(h => h.Item1 == name)) want[h.Item2] = MutantAttack.Anim(name, h.Item2) is ElderClips.ComboAnim c ? c.Clip.Cells : MutantAttack.Anim(name, h.Item2).Frames;
+        Check(pics.Count == 8 * want.Values.Sum() && want.All(kv => Enumerable.Range(0, 8).All(d => pics.Where(q => q.Clip == kv.Key && q.Dir == d).Select(q => q.Index).OrderBy(i => i).SequenceEqual(Enumerable.Range(0, kv.Value)))), $"New mutants: {name} has every picture of {string.Join(", ", want.Keys)} in all eight directions");
+      }
+      Check(Enumerable.Range(0, 8).All(d => LiveMutants.DirOf(UnityEngine.Mathf.Cos(d * UnityEngine.Mathf.PI / 4f), -UnityEngine.Mathf.Sin(d * UnityEngine.Mathf.PI / 4f), -1) == d) && LiveMutants.DirOf(1f, -0.5f, 0) == 0 && LiveMutants.DirOf(1f, -0.7f, 0) == 1, "New mutants: a direction on the map picks its picture, and does not flicker at the border");
+      var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); UnityEngine.Time.time = 500f;
+      Mutant Make(string n, int x, int y) { var m = new Mutant(n, x, y, n == "Gaunt" ? MutantDatabase.Get("tier3", "Gaunt") : MutantDatabase.Get("tier1", "PallidProwler")) { IsAggroed = true }; EncounterState.Enemies.Add(m); return m; }
+      LiveMutants.On = false; var off = Make("Pallid Prowler", px + 1, py); Check(!LiveMutants.Pick(off, "Pallid Prowler", UnityEngine.Time.time, out _, out _, out _) && LiveMutants.Frame(off, "Pallid Prowler", UnityEngine.Time.time) == null && LiveMutants.ShadowWidth(off) == 0f, "New mutants: with the switch off it is today's art");
+      EncounterState.Enemies.Remove(off); LiveMutants.On = true; var late = new List<string>();
+      foreach (var (n, kind, code, cells) in hits) {
+        var a = MutantAttack.Anim(n, kind); var at = a is ElderClips.ComboAnim ca ? ca.Contacts : new[] { a.ContactMs };
+        for (int k = 0; k < at.Length; k++) {
+          var m = Make(n, px + 1, py); MutantAttack.Mirror(m, code, 0f, -1, 0, UnityEngine.Time.time); float hit = UnityEngine.Time.time + at[k] / 1000f;
+          bool on = LiveMutants.Pick(m, n, hit + 0.002f, out string clip, out int dir, out int i), before = LiveMutants.Pick(m, n, hit - 0.004f, out _, out _, out int j); if (!on || !before || clip != kind || dir != 4 || i != cells[k] || j == cells[k]) late.Add($"{n} {kind} {at[k]} ms: {clip} {dir} {i}, just before {j}");
+          EncounterState.Enemies.Remove(m); } }
+      Check(late.Count == 0, $"New mutants: at every hit of today's attacks the striking picture has just come up, turned to the player ({string.Join("; ", late)})");
+      { var m = Make("Gaunt", px, py + 3); bool stand = LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out string clip, out int dir, out _) && clip == "stand" && dir == 2; Gaunt.ForcePose(m, "scream", 1f); bool scream = !LiveMutants.Pick(m, "Gaunt", UnityEngine.Time.time, out _, out _, out _); Check(stand && scream, "New mutants: a Gaunt below you stands looking up at you; for its scream it goes back to today's pictures"); m.Hp = 0; }
+      { var m = Make("Pallid Prowler", px + 5, py); m.IsAggroed = false; var seen = new HashSet<string>(); int dir = -1; LiveMutants.Pick(m, "Pallid Prowler", UnityEngine.Time.time, out _, out _, out _); for (int i = 0; i < 40; i++) { UnityEngine.Time.time += 1f / 60f; m.Y = py + 1 + i / 20; Rt.SetSlide(m, 0f, (i % 20) / 20f - 1f); Rt.SetOffset(m, 0f, (i % 20) / 20f - 1f); LiveMutants.Pick(m, "Pallid Prowler", UnityEngine.Time.time, out string clip, out dir, out int k); seen.Add(clip + k); } Rt.ReleaseSlide(m); Check(dir == 6 && seen.Count(q => q.StartsWith("walk")) >= 4, $"New mutants: walking down the screen it shows its front, legs moving (direction {dir}, {seen.Count} pictures)"); }
+      // co-op: the host's switch decides, both ways, at no cost in bytes
+      LiveMutants.On = false; Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); int plain = 0; bool agree = true;
+      foreach (bool on in new[] { false, true }) foreach (bool props in new[] { false, true }) {
+        Net.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); LiveMutants.On = on; WorldArt.Blender = props; var snap = Net.EncodeSnapshot(); if (plain == 0) plain = snap.Length; var back = Net.DecodeSnapshot(snap); bool ok = back.Live == on && back.Blender == props && snap.Length == plain && back.Players.Count == Player.All.Count; if (!ok) Console.WriteLine($"  {on} {props}: {back.Live} {back.Blender} {snap.Length} {plain} {back.Players.Count} {Player.All.Count}"); agree &= ok;
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); LiveMutants.On = !on; Net.OnSnapshot(snap); agree &= LiveMutants.On == on && WorldArt.Blender == props; }
+      Check(agree, $"New mutants: a joined friend gets the host's switch, on and off, beside the props' own ({plain} bytes either way)");
+      // loading: one sheet a frame, only while the switch is on
+      Net.Reset(); link.Id = 0; WorldArt.Blender = false; var reset = typeof(LiveMutants).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); reset.Invoke(null, null); int reads = 0, most = 0, frames = 0;
+      UnityEngine.Resources.Hook = (q, ty) => { string f = "../../Assets/Resources/" + q; if (!q.StartsWith("Sprites/Mutants/live/")) return hook?.Invoke(q, ty); if (System.IO.File.Exists(f + ".txt")) return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(f + ".txt") }; if (System.IO.File.Exists(f + ".bytes")) { reads++; return new UnityEngine.TextAsset { bytes = new byte[1] }; } return null; };
+      LiveMutants.Step(); bool idle = reads == 0; LiveMutants.On = true; for (int i = 0; i < 40; i++) { int had = reads; LiveMutants.Step(); most = System.Math.Max(most, reads - had); if (reads > had) frames++; }
+      Check(idle && most == 1 && frames == 6 && LiveMutants.ShadowWidth(off) >= 0f, $"New mutants: nothing is read while off; on, one sheet a frame ({frames} frames)");
+      GameBootstrap.StartNewGame(null, null, false); Check(!LiveMutants.On, "New mutants: off again in a new game");
+    } finally { UnityEngine.Resources.Hook = hook; LiveMutants.On = WorldArt.Blender = false; Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
+  }
   static void HouseSkinChecks(FakeLink link) {      // 2026-12-28: the Medic's House's Blender version (WorldArt.Skin.cs, ArtSource/blender/clinic.py)
     string res = "../../Assets/Resources/Sprites/"; const string Z = "perimeter";
     var today = new HashSet<string>(System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')[0]));
@@ -9562,7 +9602,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); LiveMutantChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

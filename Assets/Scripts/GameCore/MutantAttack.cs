@@ -70,6 +70,8 @@ namespace GameCore
         public static bool Playing(Mutant m) => m != null && States.TryGetValue(m, out var s) && s.Kind != null;
         /// <summary>2026-11-23 (the trailer renderer): which attack clip a mutant is in and when it began (game time).</summary>
         public static bool ClipOf(Mutant m, out string kind, out float start) { kind = null; start = 0f; if (m == null || !States.TryGetValue(m, out var st) || st.Kind == null) return false; kind = st.Kind; start = st.Start; return true; }
+        /// <summary>Whom the strike it is playing is for, when that is not a player (a hound); null otherwise, and always on a friend's machine.</summary>
+        public static ICombatant OtherTarget(Mutant m) => m != null && States.TryGetValue(m, out var s) && s.Kind != null ? s.Other : null;
         public static string KindOf(Mutant m) => m != null && States.TryGetValue(m, out var s) ? s.Kind : null;
 
         // ---- pure helpers (tested in the harness) ----

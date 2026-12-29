@@ -27,28 +27,31 @@ def limb(name, J, radii, extra, start, hand):
     J = [A(*j) for j in J]; JOINT[name] = [j.tolist() for j in J]; D = [unit(b - a) for a, b in zip(J, J[1:])]; R = [ring(J[0] + D[0] * 1.6, D[0], radii[0], name + '0')]
     for k in range(len(D)):
         if k in extra: R.append(ring(J[k] + (J[k + 1] - J[k]) * .42, D[k], extra[k], name + str(k)))
-        if k + 1 < len(D): R.append(ring(J[k + 1], D[k] + D[k + 1], radii[k + 1], name + str(k + 1))); HINGE.update(R[-1])
+        if k + 1 < len(D):
+            R.append(ring(J[k + 1], D[k] + D[k + 1], radii[k + 1], name + str(k + 1))); HINGE.update(R[-1]); fold = D[k] - D[k + 1]; more = min(1 / math.sqrt(max(.05, (1 + D[k] @ D[k + 1]) / 2)), 1.9) - 1
+            if np.linalg.norm(fold) > .2:                                      # a sharp fold is cut on the slant, so the elbow comes to a point instead of ending flat
+                for v in R[-1]: q = A(*v.co) - J[k + 1]; v.co = J[k + 1] + q + unit(fold) * (q @ unit(fold)) * more
     bridge(start, R[0]); [loft(p, q) for p, q in zip(R, R[1:])]; wide, thick, ways = hand; e = J[-1]; last = name + str(len(D)); fwd = unit(A(*(sum(A(*w[1]) for w in ways) / len(ways) - e))); s = unit(np.cross((0, 0, 1), fwd)); u = np.cross(fwd, s); n = len(ways); row = [s * wide * (1 - 2 * i / n) for i in range(n + 1)]; top = [put(e + q + u * thick, last) for q in row]; low = [put(e + q - u * thick, last) for q in row]; bridge(R[-1], top + low[::-1])
     for i, (_, knuckle, tip) in enumerate(ways):                              # a finger grows out of the end of the palm, bends once and ends in a claw
         q = [top[i], top[i + 1], low[i + 1], low[i]]; k = A(*knuckle); f = unit(A(*tip) - k); s2 = unit(np.cross((0, 0, 1), fwd)); u2 = unit(np.cross(f, s2)); r = thick * .72; m = [put(k + s2 * r + u2 * r, last), put(k - s2 * r + u2 * r, last), put(k - s2 * r - u2 * r, last), put(k + s2 * r - u2 * r, last)]; loft(q, m); t = put(A(*tip), last); CLAWS.add(t); [face(m[j], m[(j + 1) % 4], t) for j in range(4)]
 def fingers(e, spread, reach, lift, tip, z): return [(0, (e[0] + reach * (1 - .12 * abs(i)), e[1] - i * -spread * 1.0, e[2] + lift), (e[0] + tip * (1 - .14 * abs(i)), e[1] + i * spread * 1.75, z)) for i in (1, 0, -1)]
 for s in (1, -1):
-    n = 'L' if s > 0 else 'R'; i = (1, 2, 3) if s > 0 else (7, 6, 5); e = (22.6, s * 16.4, 3.0)
-    limb('F' + n, [(8.4, s * 4.4, 37.4), (5.6, s * 15.6, 41.0), (20.0, s * 16.2, 7.2), e], [2.9, 2.0, 1.25], {0: 2.1, 1: 1.75}, hole(8, i), (2.2, .95, fingers(e, 2.3, 3.6, 1.0, 7.8, .1)))
-    e = (-18.0, s * 13.4, 2.0); limb('H' + n, [(-16.0, s * 3.6, 32.0), (-9.0, s * 14.6, 34.5), (-22.5, s * 13.2, 11.5), e], [3.6, 2.2, 1.35], {0: 3.0, 1: 1.8}, hole(0, i), (2.0, .95, fingers(e, 2.0, 2.8, .5, 5.8, .1)))
+    n = 'L' if s > 0 else 'R'; i = (1, 2, 3) if s > 0 else (7, 6, 5); e = (20.2, s * 16.2, 3.0)
+    limb('F' + n, [(8.4, s * 4.4, 37.4), (-2.6, s * 14.0, 27.6), (17.6, s * 16.0, 7.2), e], [2.9, 2.0, 1.25], {0: 2.1, 1: 1.75}, hole(8, i), (2.2, .95, fingers(e, 2.3, 3.6, 1.0, 7.8, .1)))
+    e = (-18.0, s * 13.4, 2.0); limb('H' + n, [(-16.0, s * 3.6, 32.0), (-9.0, s * 14.2, 29.0), (-22.5, s * 13.2, 11.5), e], [3.6, 2.2, 1.35], {0: 3.0, 1: 1.8}, hole(0, i), (2.0, .95, fingers(e, 2.0, 2.8, .5, 5.8, .1)))
 e = A(6.6, -14.6, 50.4); limb('X', [(3.4, -3.4, 41.0), (-13.5, -9.0, 53.0), (3.4, -14.0, 54.6), e], [2.3, 1.8, 1.15], {0: 1.9, 1: 1.5}, hole(6, (0, 7, 6)), (2.0, .9, [(0, e + (3.4, 2.6, -1.4), e + (4.6, 3.6, -7.0)), (0, e + (3.9, 0, -1.2), e + (5.8, 0, -7.6)), (0, e + (3.4, -2.6, -1.4), e + (4.4, -3.8, -6.6))]))
 # ---- a deer's skull: x from the back of the head to the nose, h up from the mouth line
 HO, HA = A(19.2, 0, 35.6), math.radians(-21)
 def H(x, y, h): return HO + (x * math.cos(HA) - h * math.sin(HA), y, x * math.sin(HA) + h * math.cos(HA))
 def hring(x, top, blade, wide, low, bottom): return [put(H(x, 0, top), 'head')] + [put(H(x, y, h), 'head') for y, h in (blade, wide, low)] + [put(H(x, 0, bottom), 'head')] + [put(H(x, -y, h), 'head') for y, h in (low, wide, blade)]
-back = hring(.2, 4.6, (2.4, 3.9), (3.4, 1.0), (1.9, -1.8), -2.4); brow = hring(4.2, 5.7, (3.2, 5.3), (4.3, 1.8), (2.1, -1.2), -1.9); cheek = hring(8.0, 3.8, (1.5, 3.3), (2.5, -.3), (1.6, -2.0), -2.4); loft(T[-1], back); loft(back, brow, (0, 7)); loft(brow, cheek, (1, 6)); eyes = []
+back = hring(.2, 4.6, (2.4, 3.9), (3.4, 1.0), (2.2, -2.4), -3.2); brow = hring(4.2, 5.7, (3.2, 5.3), (4.3, 1.8), (2.4, -2.6), -3.6); cheek = hring(7.6, 3.9, (1.6, 3.4), (2.6, -.2), (2.0, -2.9), -3.6); loft(T[-1], back); loft(back, brow, (0, 7)); loft(brow, cheek, (1, 6)); eyes = []
 for s in (1, -1): pit = put(H(6.2, .9 * s, 2.3), 'head'); i, j = (1, 2) if s > 0 else (7, 6); q = [brow[i], brow[j], cheek[j], cheek[i]]; [face(q[k], q[(k + 1) % 4], pit) for k in range(4)]; eyes.append(H(6.2, 1.0 * s, 2.3))
-gape = put(H(8.4, 0, -1.0), 'head'); OPEN = math.radians(-50); JO = np.array((6.8, -.8))
+gape = put(H(9.0, 0, -1.4), 'head'); OPEN = math.radians(-33); JO = np.array((5.6, -1.0))
 def J(x, y, h): d = np.array((x, h)) - JO; return H(JO[0] + d[0] * math.cos(OPEN) - d[1] * math.sin(OPEN), y, JO[1] + d[0] * math.sin(OPEN) + d[1] * math.cos(OPEN))
 up = [[cheek[0], cheek[1], cheek[2], gape, cheek[6], cheek[7]]] + [[put(H(x, 0, t), 'head'), put(H(x, y1, h1), 'head'), put(H(x, y2, h2), 'head'), put(H(x, 0, p), 'head'), put(H(x, -y2, h2), 'head'), put(H(x, -y1, h1), 'head')] for x, t, y1, h1, y2, h2, p in ((11.4, 3.1, 1.1, 2.6, 1.9, -.6, -.8), (16.2, 2.3, .95, 1.9, 1.5, -1.1, -.8))]
-dn = [[cheek[2], cheek[3], cheek[4], cheek[5], cheek[6], gape]] + [[put(J(x, y1, h1), 'jaw'), put(J(x, y2, h2), 'jaw'), put(J(x, 0, b), 'jaw'), put(J(x, -y2, h2), 'jaw'), put(J(x, -y1, h1), 'jaw'), put(J(x, 0, f), 'jaw')] for x, y1, h1, y2, h2, b, f in ((10.8, 1.8, -.4, 1.2, -2.5, -2.8, -.1), (16.2, 1.3, -.2, .9, -1.8, -2.1, -.2))]
+dn = [[cheek[2], cheek[3], cheek[4], cheek[5], cheek[6], gape]] + [[put(J(x, y1, h1), 'jaw'), put(J(x, y2, h2), 'jaw'), put(J(x, 0, b), 'jaw'), put(J(x, -y2, h2), 'jaw'), put(J(x, -y1, h1), 'jaw'), put(J(x, 0, f), 'jaw')] for x, y1, h1, y2, h2, b, f in ((10.8, 2.0, -.5, 1.4, -2.9, -3.3, -.3), (16.6, 1.35, -.2, .95, -1.9, -2.2, -.2))]
 for L in (up, dn): [loft(a, b) for a, b in zip(L, L[1:])]
-INNER.update([gape] + [r[3] for r in up[1:]] + [r[5] for r in dn[1:]]); nose = put(H(17.6, 0, .2), 'head'); chin = put(J(17.0, 0, -.9), 'jaw')
+INNER.update([gape] + [r[3] for r in up[1:]] + [r[5] for r in dn[1:]]); nose = put(H(17.6, 0, .2), 'head'); chin = put(J(17.5, 0, -.9), 'jaw')
 for e, c in ((up[-1], nose), (dn[-1], chin)): [face(e[i], e[(i + 1) % 6], c) for i in range(6)]
 # ---- antlers, out of the skin of the skull: the right one whole, the left one snapped off
 HORN = set()
