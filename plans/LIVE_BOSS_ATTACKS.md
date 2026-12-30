@@ -29,18 +29,9 @@ Yan: "see how we'll go about doing boss and mutant ranged and animated attacks, 
 
 Needs: his own body and paint (older, taller, long-necked), about eight poses, the mouth point.
 
-## Elder Gaunt (second)
+## Elder Gaunt (first; replaced by Yan's own brief, 2026-12-31)
 
-| Move | Rules today | What the body does |
-|-|-|-|
-| Claw combos of 2, 3, 4 | contacts per clip | the little Gaunt's stab and swipe, chained; each blow from another arm |
-| Echo | a second swipe a second later | nothing on the body: a claw trail left hanging where it will hit |
-| Bone rake | three lanes, one after another | both long arms sunk in the floor, dragged toward him; one jerk per lane |
-| Boulder charge | a marked lane | down on all arms like a bull, head under, antlers first; hits the wall and folds |
-| Double ring | inside, then outside | rears to full height, both fists down; stays down for the second ring |
-| The call | mini-gaunts rise | the scream that is already live, then the arm snaps out |
-
-Needs: a scale and an older paint on the Gaunt that exists; about five new poses. The cheapest boss to do.
+His own body, not the little one scaled up. Steps: grey body, OK, paint, OK, the wind-ups of all moves side by side in black, then movement. The moves and their poses are in Yan's brief (WORK_LOG, "the Elder Gaunt begins"); the rules, times and marks of `GauntBoss.cs` do not change.
 
 ## The rest, by what the code can carry
 
@@ -50,14 +41,7 @@ Needs: a scale and an older paint on the Gaunt that exists; about five new poses
 - **Grinder**: his long body is already bent by code (`GrinderBody.cs`); he needs a head, not a new system.
 - **Ordinary mutants with something to throw**: the Pallid's spit is done. The Blight Brute's boulder, slam and swipe are next, when he goes live.
 
-## Order I would take
+## Decided by Yan, 2026-12-31
 
-1. Blight Brute live (boulder throw: the first real "pick up, wind up, release").
-2. Elder Gaunt (reuses the most).
-3. Pallid Elder (needs his own body, and the mouth point).
-4. Then one boss at a time, grey body, paint, movement, as now.
-
-## For Yan to decide
-
-- May shots leave from the real mouth, also when he faces up or down? (Changes where they are born by up to half a tile; speed and damage stay.)
-- Is the order right, or the Pallid Elder before the Elder Gaunt?
+- Shots may leave from the real mouth, also when he faces up or down (born up to half a tile elsewhere; speed and damage stay).
+- The Elder Gaunt first, then the Pallid Elder. The Blight Brute's movement waits.
