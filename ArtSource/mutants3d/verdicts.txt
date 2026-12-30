@@ -1,0 +1,15 @@
+blind_maw|Blind Maw|good|The drawing is a mouth on four columns; I gave it an ordinary snout.|Head a third of its length, jaws split wide, pale teeth in two bands, skinless pink head.
+pallid_prowler|Pallid Prowler|good|Stood too high, and the glow was a dot.|Trailing hind leg, ribs and spine, jaw full of glow, far legs in shadow.
+veil_prowler|Veil Prowler|good|Was leaping; the drawing stands still. Smooth coat.|Long straight legs, ragged back, mostly black, one red eye.
+dread_prowler|Dread Prowler|good|Mane was one slab, face was blank.|Separate quills, tuft on the flank, scarred head with burning eyes, belly lost in black.
+blight_brute|Blight Brute|good|I gave it a head. It has none: the face is the mouth in its chest.|No head, boulder arm standing on its fingers, crown of stalks, seen from the front as drawn.
+ferryman|Ferryman|good|I built a salamander with a tail. It is a drowned thing under slack skin.|Bald hood with hollow eyes, rags, flat hands, no tail. The lantern hangs beside the face.
+choir|Choir|good|Read as a spiky shell on legs.|Holes with lips, cavern in the flank, pale arm, limbs for spines, a crowd of human legs.
+ward_wretch|Ward Wretch|good|Built from the side, so its face was hidden.|Turned to us as drawn: long skull hung forward, sockets, open mouth, gown, one hand reaching.
+ward_crawler|Ward Crawler|needs work|Small head, body strung out.|Oversized head, folded crouch, hand thrown forward. Still weak: the near leg is a lump.
+ward_hulk|Ward Hulk|good|A grey man with an apron. The cloth is the body.|All sheet, belly in rolls, torn hem, no neck, one round hole for a mouth.
+orderly|Orderly swarmer|needs work|An ordinary cockroach on the floor.|Reared up, forelegs raised, pale belly, wing cases like a coat. Still odd head-on.
+hatchery|Hatchery|good|A hill with yellow buttons.|Three things as drawn: ribbed skirt, ring of big sacs, one shut egg.
+swarm|Swarm rat|good|Head and tail too long, eye flashing.|Low hump, nose at the ground, one red eye.
+mind_weaver|Mind Weaver A|good|Eyes lost.|Domed brain, big lit eyes, short tendrils.
+void_weaver|Void Weaver A|needs work|Close already, washed out.|Hood over a dark bell. The eyes are still weaker than the drawing.

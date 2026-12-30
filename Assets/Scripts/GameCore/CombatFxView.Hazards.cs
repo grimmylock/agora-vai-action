@@ -86,6 +86,7 @@ namespace GameCore
             tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
             return _cracks[v, steps] = Sprite.Create(tex, new Rect(0, 0, Mathf.Min(tex.width, steps * 8), tex.height), new Vector2(0f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
         }
+        internal static Sprite CrackSprite(int v, int steps) => Crack(v, steps);          // (the floor a small Gaunt breaks: LiveGaunt.Floor.cs)
         static void Unlit(SpriteRenderer sr)
         {
 #if UNITY_5_3_OR_NEWER

@@ -140,6 +140,7 @@ namespace GameCore
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
+            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
@@ -313,6 +314,7 @@ namespace GameCore
             bool sensing = !EncounterState.InCombat && EncounterState.Enemies.Exists(e => Vision.Senses(player, e));
             _playerAlert.gameObject.SetActive(sensing);
             if (sensing) _playerAlert.transform.position = Above(_playerMarker);
+            LiveMutants.Step();
             Lurker.Glows();                                                          // 2026-12-16: the Ferrymen's lanterns light the water (Vision.Glows)
             for (int i = 0; i < EncounterState.Enemies.Count; i++)
             {
@@ -983,6 +985,7 @@ namespace GameCore
             bool up = u.IsAlive() || _fx.DeathPending(u);
             if (!up && group != null) group.sortingOrder -= 24;   // 2026-12-08 (Yan's screenshot: a dead mutant drew over the player standing on it): a corpse lies under the living, whatever its row
             ApplyUnitArt(marker, u, up, fallback);
+            if (up && LiveMutants.Settle(u, out float lsx, out float lsy, out float lst)) { marker.transform.position += new Vector3(lsx * TileWorldSize, -lsy * TileWorldSize, 0f); marker.transform.localRotation = Quaternion.Euler(0f, 0f, lst); }   // the new models: the foot on the ground stays there
             if (u is Player tp && Emplacement.Elevated(tp) && Emplacement.GunOf(tp) != Emplacement.GunOf(Player.Current)) marker.color = new Color(1f, 1f, 1f, 0f);   // inside the solid tower cabin: only the one up on it sees him
             if (held) marker.transform.rotation = Quaternion.Euler(0f, 0f, 80f);   // lying in the jaws, held between the teeth (not standing up over the head)   // Boss 3: pulled under the water in the tail's grip
             var aim = AimPoint(u, marker);
@@ -1001,6 +1004,7 @@ namespace GameCore
             bool down = _motion.Ragdolled(u);
             _motion.SyncStains(u, marker, !down);
             UnitShadow(marker, !down, u);
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
@@ -1459,8 +1463,9 @@ namespace GameCore
         {
             var art = UnitSprites.For(unit);
             if (alive && unit is Mutant am0) MutantDeath.Mark(am0);                   // so a fall seen from the start plays, and a corpse first seen lying does not replay
+            Sprite live3D = null;                                                    // 2026-12-29: the new models' pictures (LiveMutants), already turned the right way: never mirrored
             Sprite walkArt = null;                                                   // 2026-11-11: a walking mutant with a walk strip plays it (MutantWalk), same size and pivot as its stand-still sprite
-            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = Hound.Frame(wm, Time.time) ?? Lurker.Frame(wm) ?? ChoirSong.Frame(wm) ?? Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
+            if (art != null && alive && unit is Mutant wm && !(unit is HumanEnemy) && !BrainBoss.Is(wm) && !BossFrame.Is(wm)) { string wn = wm.Db?.Name ?? wm.Name; if (art == UnitSprites.HD(wn)) walkArt = (live3D = LiveMutants.Frame(wm, wn, Time.time)) ?? Hound.Frame(wm, Time.time) ?? Lurker.Frame(wm) ?? ChoirSong.Frame(wm) ?? Gaunt.Frame(wm) ?? MutantAttack.Frame(wm, wn, Time.time) ?? MutantWalk.Frame(wm, wn, Time.time) ?? Gaunt.Idle(wm); }
             else if (art != null && !alive && Gaunt.Is(unit as Mutant)) walkArt = Gaunt.DeathFrame((Mutant)unit);
             else if (art != null && !alive && unit is Mutant dm && !(unit is HumanEnemy) && art == UnitSprites.HD(dm.Db?.Name ?? dm.Name)) walkArt = Lurker.DeathFrame(dm) ?? ChoirSong.DeathFrame(dm) ?? MutantDeath.Frame(dm, dm.Db?.Name ?? dm.Name);   // the other HD mutants' fall (MutantDeath)
             marker.sprite = walkArt != null ? walkArt : art != null ? art : (_spriteBeing != null ? _spriteBeing : GetWhiteSprite());
@@ -1475,7 +1480,7 @@ namespace GameCore
             if (unit is Mutant hm && !(unit is HumanEnemy) && !BrainBoss.Is(hm) && !BossFrame.Is(hm) && art != null && art == UnitSprites.HD(hm.Db?.Name ?? hm.Name))
             {
                 // they're drawn facing right: turn toward you in a fight, toward where they walk otherwise (kept between moves)
-                marker.flipX = UnitSprites.Flipped(hm);                                              // (UnitSprites.Flipped: toward you in a fight, toward where it walks otherwise, the Brute's throw toward its target; the hit shape reads the same)
+                marker.flipX = live3D == null && UnitSprites.Flipped(hm);                                              // (UnitSprites.Flipped: toward you in a fight, toward where it walks otherwise, the Brute's throw toward its target; the hit shape reads the same)
                 float cloak = MutantAttack.CloakFade(hm, Time.time); live.a = 1f - 0.7f * cloak;       // the Veil Prowler's shimmer (no cloaked cell at this size), now faded in and out over 0.35 s
                 int dis = MutantAttack.DissolveIndex(cloak);
                 if (dis >= 0 && walkArt == null && hm.Db?.Name == "Veil Prowler") { var ds = UnitSprites.HDFx("veil_prowler_dissolve", 6, new Vector2(0.5f, 16f / 37f)); if (ds != null) marker.sprite = ds[dis]; }   // a pixel-noise dissolve on the stand pose

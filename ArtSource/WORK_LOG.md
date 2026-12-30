@@ -9767,6 +9767,70 @@ In ca9c2e90 the line stretching a gun to the flat picture's muzzle ended up insi
 ## 2026-12-28 - Live 3D: Trinta e Doze and torch up and down (side branch)
 In Unity both broke into thin loose bits aimed up or down. They have no painted from-above picture, so the flat version keeps their side view; the model was still rolled onto its edge. Those two no longer roll. Harness topchecks only, not run in Unity.
 
+## 2026-12-29 - The little Gaunt in 3D, trial: the model as still pictures (side branch)
+From HANDOFF_GAUNT3D_2026-12-29.md. `ArtSource/gaunt3d/gaunt.py` grows the animal from joints (`POSE`), nothing taken from the drawing but its colours; `sheet.py` lays the pictures next to today's sprite. 8 directions in two cameras: `maps/renders/gaunt3d/A_low_camera.png` (28 degrees up) and `B_environment_view.png` (the environment's shear). Three arms: two on its right (shoulder, and a lower one from the ribs), a slightly bigger one on its left.
+Not decided: Yan picks the camera and the look before anything is animated. Pictures only: no game code or game art changed, no harness, no Unity.
+
+## 2026-12-29 - The little Gaunt in 3D: low camera, model refined (side branch)
+Yan picked "Low camera A", then: "the model is a nice start but not really reflective of the sprites quality, refine it". Reworked against today's sprite: black outline and inner lines, 8 tones a material, sinew cords along the limbs, slimmer limbs with knobbed joints, barrel chest with bowed ribs over dark flesh, talon-cage hands, weathered skull (round sockets, cracks, gums, uneven teeth), slim uneven antlers (one back, one up), pelvis rim and rags at the waist. `C_refined_model.png`, `C_refined_close.png`. `clips.py` = a draft rig (fixed bones, IK) with walk, stab (today's times) and pounce; it runs, not polished, not shown as finished.
+Waiting on Yan: the refined model. No game files changed, no harness, no Unity.
+
+## 2026-12-29 - The little Gaunt in 3D: three body shapes to pick from (side branch)
+Yan: "its better but still looks a bit goofy, plan a way to fix it", then "Make three shapes". Filled in black the refined model still looked goofy, so the fault was pose and proportion, not pixels. Plan: shape in black -> head -> hands, feet, joints -> surface -> recheck 8 sides, then animate. `SHAPES` in `gaunt.py`: A starved stalker, B tall and wrong, C low crawler (`gaunt.py <out> A|B|C`); all share a narrower skull, longer jaw, wider antlers, three-fingered hands and longer toes. `D_three_shapes_black.png`, `D_three_shapes_full.png`. `clips.py` still uses the old body until he picks. Waiting on Yan: which shape. No game files changed, no Unity.
+
+## 2026-12-29 - The little Gaunt in 3D: one body, A in C's crouch (side branch)
+Yan: go on with A's body in C's low crouch, drop B; seven fixes (limbs, back view, feet, antlers, head, pose, hide), no animation yet. `gaunt.py` has one `POSE` again. Knees and elbows stand above the rump, so he is not a man from behind; muscle at shoulder and thigh thinning to bone, knuckled joints with bone standing out, torn hide with red flesh there; hide back with standing spikes and shoulder blades; three clawed toes; antlers about a quarter smaller, the left one broken off; the third arm comes from behind the right shoulder, cocked over the back. `gaunt.py` checks that both feet and both planted hands reach the ground (lowest points 0.07 and 0.26 px). Thickness, outline included, today vs new: upper arm 5 / 7-9, forearm 4 / 4-5.5, thigh 9 / 11, shin 5.5 / 5. `E_crouched_body.png`, `E_flashlight.png` (`dark.py`: a rendered Tier 1 map with the light settings of `Light2DRig.cs`; falloff and shadow approximated, not Unity).
+`clips.py` is stale (old body). Waiting on Yan: the model. No game files changed, no harness, no Unity.
+
+## 2026-12-29 - The little Gaunt in 3D: four fixes, a rough walk, then sculpting (side branch)
+Yan: "Much better, keep this body", four fixes (third arm folded over the back, wider antlers, hips higher with a leg back, open ribs), then a rough walk. `F_four_fixes.png`, `F_rough_walk.gif` (`clips.py`, `preview.py`: 8 frames of 85 ms, feet carried 88 px a cycle = its real speed; made with the OLD, coded body).
+Then Yan: install all of arjun988/blender-skills and "with ZERO EXCEPTION, always use these Blender skills, NEVER use its default method, and always sculpt the 3D models rather than use code". All 95 are in `.claude/skills`, the rule is CLAUDE.md rule 11. The Gaunt is sculpted again from balls of clay: 593 strokes of Blender's own brushes (Snake Hook, Clay Strips, Draw, Crease Sharp, Inflate, Smooth, Scrape, Paint) in Sculpt Mode, Blender 4.5.18 on a virtual screen. `clay.py` = the hand, `sculpt.py` = the strokes, `pixels.py` = the sculpt as game pixels. `G_clay.png`, `G_sculpted_pixels.png`. The skills' live link (BlenderMCP) was not used: opening its unprotected port was refused, so their fallback (Blender scripts) is.
+Weaker than the coded body for now: hide too plain, ribs less clear. Not retopologised or rigged, so the sculpt cannot walk yet. No game files changed, no harness, no Unity.
+
+## 2026-12-29 - The little Gaunt sculpt: detail pass (side branch)
+Yan: "Detail the sculpt". Largest form first (sculpting skill): hind knees out and hocks in; flanks scooped out and five ribs a side drawn as their own bones (`cage`); jaw dropped wider; sockets, cheeks, nostrils and cracks cut deeper; wrists filled; antlers wider and higher; rags of skin; dark and pale sinew painted along the limbs, neck and haunches after refining the skin (thin strokes had no clay to land on). 787 strokes. `H_detail_clay.png`, `H_detail_pixels.png`, `H_detail_close.png`.
+Known weak: ribs mostly hidden from the front three-quarter by the third arm; the snapped antler reads as a plain stick; teeth merge at game size. Not retopologised or rigged. No game files changed, no Unity.
+
+## 2026-12-29 - The little Gaunt: F sculpted over, back view, the same walk (side branch)
+Yan: "The walk works from the side, three-quarter and front, so keep it. The sculpt lost what made the older body good. Use the older body (F) as the base and sculpt over it"; "He must never look like a man walking". No attacks yet.
+`skinned.py` cuts the F body fine without changing its shape, colours or streaks; `over.py` sculpts on it piece by piece with Blender's brushes: flanks hollowed, the two front ribs bent forward with Grab (they had crossed the third), the blade cut back off the ribs, muscle in ropes, wrists and ankles filled, hide torn at the joints, longer rags. What the brushes did is kept corner by corner, so `clips.py`'s walk moves the sculpted skin and no tear swims.
+From behind (3 of the 8 views) he uses another crouch, `BACK` in `clips.py`: rump high and nearest, back sloping down, head behind the spikes, hands wide. Same bones, same steps. The low camera makes the other crouch look like a man from there. Cost: his stance changes when he turns away; fine for drawn strips, a live 3D model would have to blend it.
+The from-scratch sculpt (`sculpt.py`, `pixels.py`) is dropped, see c55999e5. `I_F_and_new.png`, `I_walk.gif`. CLAUDE.md rule 11 narrowed to creatures and 86 of the 95 Blender skills removed (Yan).
+Rough: walking toward or away the feet slide a little (the camera shortens the step). Only 5 of the 8 views drawn. No game files changed, no harness, no Unity.
+
+## Mutants in 3D, trial night (2026-12-29, branch `claude/mutants3d`)
+
+- What: the Gaunt got a sharp pixel step (Yan: "it lost the sharpness of today's sprite"), then 14 more mutants were modelled in 3D and drawn with it: five views each, a rough walk where they walk, two shapes for the Mind and Void Weaver. Start with `maps/renders/mutants3d/CONTACT.png`; verdicts, checks and questions in `LOG.md` next to it.
+- Verdicts: good: Gaunt, Pallid Prowler, Veil Prowler, Ferryman, Choir, Orderly swarmer. Needs work: Blind Maw, Dread Prowler, Blight Brute, the three Ward patients. Better in 2D: swarm rat, Hatchery, both Weavers.
+- Code: `ArtSource/mutants3d/` (`kit.py` shared tools, `<name>/model.py`, `sculpt.py`, `check.py`, `contact.py`) on top of `ArtSource/gaunt3d/`.
+- Not checked: nothing in Unity (cost per frame unknown), harness not run (no game code changed). Nothing built into the game.
+
+## Mutants in 3D, second version (2026-12-29, branch `claude/mutants3d`)
+
+- Yan: "the models do not reach the readability of the sprites yet", "you copied the overall shape but failed to consider what each sprite was and how it would adapt into a 3d model", "No walks yet".
+- All 14 mutants after the Gaunt (plus a second shape for each Weaver) rebuilt from their drawings: eye-level camera (14 degrees, was 28), joints on the drawing's measurements, front-drawn ones turned toward us, the drawing's colours in the drawing's proportions. Causes and fixes per mutant in `maps/renders/mutants3d/LOG.md`, before/after in `CONTACT.png`. The first version's walk GIFs are removed (outdated).
+- Still weak: Ward Crawler, Orderly swarmer, Void Weaver. The camera change needs Yan's yes. Stills only; not in the game, not run in Unity, harness not run (no game code changed).
+
+## Pallid Prowler built as a creature (2026-12-29, branch `claude/mutants3d`)
+
+- Yan: "The 3d model recreated the drawing in 3d but did not create the creature itself, just the drawing", with a description and six reference pictures of mutant dogs. Rebuilt from the skeleton out (bone, wasted muscle, loose skin, acid gland, burns), judged up close first, then turned into pixels: notes in `maps/renders/mutants3d/LOG.md`.
+- One creature only, as a test of the method before the other mutants. Not in the game, not run in Unity, harness not run (no game code changed).
+- Then two looks to choose from, both twice as fine as today's pixels: filter plus rules and an old console look with a flashlight (`pallid_dog_console.png`), after Yan: "look into how the silent hill 1 enemies were made, i like their aesthetic". The model had been inside out; fixed, with a check in `flesh.py`. Stills only; harness and Unity not run.
+
+## Pallid Prowler and Ward Wretch walk in 3D (2026-12-29, branch `claude/mutants3d`)
+
+- Yan decided: "filter plus rules" with the outline, and only the lighting of the console look: the flashlight lights the side facing it, the far side stays dark with a faint outline.
+- The dog is wider at shoulder and hip, legs apart, head lower and to one side, no green from behind. It walks in 5 directions at both pixel sizes; eye, ribs and wounds checked frame by frame. The walk held up, so the Ward Wretch was built the same way (creature, bones, walk). Pictures and numbers: `maps/renders/mutants3d/LOG.md`.
+- Open: which pixel size. In the game the light needs a direction picture per frame and a shader (not built). Not run in Unity, harness not run (no game code changed).
+- PS1 preview of both walks next to the clean pixels, at Yan's request: `maps/renders/mutants3d/ps1_preview.gif`. A look to choose from, nothing decided.
+- Yan: "pallid prowler doesn't look like it did in that one preview, also why is the walking animations so fast?" The PS1 dog has its first look back (dirt, ribs, lamp in front, head forward). Both walks slowed to about a second a cycle; they had been timed to the chase speed (2.4 tiles a second, `RtAi.cs:54`). Open: a slower roaming pace in the game, or a separate run for the chase.
+- Yan was unsure between clean pixels and PS1, asked for a side by side of the Pallid Prowler alone, then "Try the mix": `maps/renders/mutants3d/pallid_compare.gif`, three columns. Waiting for his pick.
+- Yan: "The mix is the look: drop the other two", colours locked, solid shadow steps, thinner drool; legs, front/back and movement of the Pallid Prowler redone (cause of the slab legs: veins tied to the trunk). "Don't start another mutant until I approve these legs." Details in `maps/renders/mutants3d/LOG.md`. No game code, harness and Unity not run.
+- Yan: "Stop repairing this model and build a new, simple body": Pallid Prowler rebuilt as one closed skin of 672 triangles (`ArtSource/mutants3d/pallid_dog/body.py`), grey only; the sculpting rule does not apply to this creature, his words. No walk, paint or pixels until he approves it. Harness and Unity not run (no game code).
+- Yan: "fix the problems you listed, then it's aprovved": Pallid Prowler's new body fixed, then skeleton, 8-frame walk, painted 128 x 128 texture and the mix pixel look, in the order he gave. Old sculpted body removed. Not in the game; harness and Unity not run. Waiting for his word on the finished walk before any other mutant.
+- Yan: "I prefer the unfiltered model over the hard outline. Drop the pixel filter and the black outline." The Pallid Prowler is now drawn straight from the painted model (`ArtSource/mutants3d/render.py`), stalking, with toes, torn wounds and a glowing throat. Then: "do the gaunt the same way". Not in the game; harness and Unity not run.
+- The little Gaunt redone the Prowler's way: one simple closed skin, bones, painted texture, drawn straight with no pixel filter or outline (`ArtSource/mutants3d/gaunt/`). Both previews are in `maps/renders/mutants3d/` (`pallid_*`, `gaunt_*`). Waiting for Yan. Not in the game; harness and Unity not run.
+
 ## 2026-12-28 - The Hatch Tunnels remade in Blender, as a second version (side branch)
 Yan: "i want to see how it feels in game, recreate the 'taken' dungeon in blender (minus mutants and npcs of course) and add it to the game as an alternative version i can go to through the testing grounds and play, then i'll have reach a conclusion"; "concrete blocks can be fine-tuned to look good too". "Taken" read as the Hatch Tunnels (`taken_tunnels`; the scrapyard grab and the interrogation are not remade). `ArtSource/blender/skin.py` models and renders 137 pictures (cave walls, boulders, concrete blocks, columns, crates, barrels, rubble, footlocker, lab door, two floors) with normal maps, under today's names, sizes and pivots; `WorldArt.Skin.cs` swaps them in for that map only. Layout, collision, loot, encounters, mutants and NPCs untouched; decals keep today's art. The host's choice travels in the snapshot; new harness check. New Game and Load switch it off. Also fixed: the harness's 2x render painted double-size props over walls that hide them in game. Weakest against today: boulders and broken columns (less carved detail). Not run in Unity.
 
@@ -10018,3 +10082,163 @@ Yan's Console in the Blender village: "performance got a hit when i loaded the n
 - Single wall cells above each other are one caster now, not one each (`Lighting2D.WallRects`; harness check: every cell once). Counted offline round the village, either version: 264 props, walls 312 -> 215.
 - A chunk that comes into the window as you walk gets its props' shadows at once (it waited for the next change on the map).
 - `Light2DRig.cs` is Unity-only: type-checked against stand-in types, not run. Why one caster costs 6 ms in the Editor is not known.
+### New Pallid Prowler and Gaunt in the game, behind a switch, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "This look is approved for a test: no filter, no outline. Do these small fixes, then stop making new mutants ... Then put both in the game behind a Testing Ground switch, off by default: walk in all directions and today's attacks with the same hit times. Export the frames without painted light, plus normal maps, so the game's own flashlight lights them. The host's switch must also apply for a joined friend."
+
+- Testing Ground > Mutants > "NEW MODELS of the Pallid Prowler and the Gaunt". Off in every new or loaded game. `LiveMutants.cs` only picks pictures: movement, damage, hit times and hit shapes are today's.
+- The switch rides the snapshot in the byte that already carried the Blender props' switch (no extra bytes), so host and friend must run the same version.
+- While it is on, the lamps and the flashlight read normal maps, as with the Blender props: plain floors then dim a little sooner away from the lamp.
+- Not remade: scream, climbing out of the ground, death and corpse are still today's art. No separate run: the walk plays quicker in a hunt, so the feet slide.
+- A friend's machine does not know when a strike is for a hound, so there it turns to the nearest player.
+- `realtime-proto` was merged in first (nothing pushed there). Full harness on the merged code: ALL CHECKS PASSED (the new `LiveMutantChecks` among them).
+- Not run in Unity. What to look at: `ArtSource/TO_TEST.md`.
+
+### The new Prowler and Gaunt keep their feet on the ground, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "At game speed the feet slide about 5x ... Make two clips each: a slow walk, and a real run for the chase ... choose the frame by distance moved, not by time ... It must look the same for a co-op friend ... Aim for under 0.05 tile and tell me the numbers."
+
+- **Pictures by distance.** `LiveMutants.Go` adds up the ground the body covers on this screen; the exported table says how many tiles a cycle covers in each of sixteen directions. Walk when calm, run when it hunts. The body is held to its picture for part of each step (`Slip`), and the picture leans the few degrees between its direction and the real one.
+- **Turning.** A run changes direction only while no foot is on the ground. Before that a change of direction swept a planted foot 0.28 tile (Prowler) to 0.66 (Gaunt).
+- **Calm pace (movement, only with the switch on, only these two):** they stroll at 0.84 tiles a second (a tile every five ticks) instead of darting a tile every two. Hunting speed, damage, hit times and hit shapes are today's.
+- **Measured by the game's own code (`LiveFeet` in the harness), worst planted foot:** hunting in a straight line, 32 directions: Prowler 0.031, Gaunt 0.030; on a friend's screen from the snapshots alone 0.031 and 0.032; calm walk 0.031 both. On curves more, since the body turns over the foot: radius 6 tiles 0.04 / 0.07, 3 tiles 0.08 / 0.13, 1.5 tiles 0.14 / 0.21.
+- The pictures are at 30 degrees with smooth edges until Yan picks (`maps/renders/mutants3d/cameras_and_edges.png`). Memory when on: 18 MB the Prowler, 61 MB the Gaunt (at 64 px a tile); hard edges at the player's pixels would take far less.
+- Study models from Yan were looked at only; nothing of them is in the repo.
+- Not run in Unity.
+
+### A crawl for the Gaunt, a trot for the Prowler, and the moment they spot you, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "The walks are good, keep them. Camera: 30 degrees, smooth edges. The runs are not right: both are a dog's gallop. Replace them." Gaunt: "no gallop and no leap. The chase is its own crawl made faster". Prowler: "a fast, low stalking trot ... Keep today's gallop as version B." "Get the speed from longer steps, not faster legs".
+
+- What they do and how far they step: `maps/renders/mutants3d/LOG.md`. Speeds, hit times and hit shapes are untouched.
+- `LiveMutants`: walk > start (one cycle) > run; the Gaunt then > open > near within 6.5 tiles of its prey (`ArmAt`). A way changes only when a cycle is over, so after spotting you it first finishes its step (at most 0.3 s). Worked out on each screen from the body's movement and `IsAggroed`, so nothing new is sent, except the host's choice of version B (one more bit in the looks byte).
+- They turn between steps: the Prowler when a pair is about to land, the Gaunt when only one hind foot stands.
+- **Measured with the game's code, worst planted foot, straight, 32 directions:** Prowler 0.031 tile, Gaunt 0.031; on a friend's screen 0.031 and 0.037; through the change from walk to chase 0.031 and 0.032. **On a curve of 6 tiles radius:** Prowler 0.056; Gaunt 0.35, one hind foot swept each time the picture changes direction (sixteen pictures round, 30 degree camera).
+- The skull faces where the Gaunt is going, which in a chase is at the player; the pictures cannot turn it apart from the body.
+- Memory with the switch on: 29 MB the Prowler (with version B), 113 MB the Gaunt.
+- Not run in Unity.
+
+### The Prowler's run gets legs that open, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "crawl and walk are okay, run is still bad", with two animated wolves as references (studied only, not in the repo). The Gaunt and both walks are untouched. The trot (A) and the gallop (B, Testing Ground) have a new leg action and longer steps: see `maps/renders/mutants3d/LOG.md`. Speed is still 2.4 tiles a second. Worst planted foot of the trot, by the game's code: 0.031 tile in a straight line, 0.032 on a friend's screen and while it goes over from the walk, 0.078 on a curve of 6 tiles radius. The gallop has no change of its own from the walk: it switches at the end of a step. Not run in Unity.
+
+### One Gaunt posed live, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "The Prowler stays on clips. For the Gaunt, stop there: no extra clips ... We're going to try moving it live in the game instead." The Gaunt's crawl and walk are approved and stay as they are; the Prowler's chase stays the trot (A), the gallop behind its button.
+
+- **`LiveGaunt.cs`**, Testing Ground > Mutants > "LIVE GAUNT", off by default, off again in every new or loaded game. It works with the clips' switch on or off, and the clips are untouched.
+- **How it goes:** each hand and foot has a spot on the map and keeps it until the body has left it behind (about 0.6 tile), then reaches for the place where the body will be when it lands. The next limb in the crawl's order goes first unless another would be torn. Strolling one limb moves at a time; hunting usually one, at times two. Step length +-16 %, timing +-13 %, height and width of the swing vary too, from a private number, never the game's dice.
+- **The body** hangs on springs: it drops when a hand lands, is hauled forward, rolls toward the arm that carries, twists after the hands, bends and leans into turns, pitches when it stops.
+- **Skull and third arm** follow the player by themselves (skull up to 70 degrees to either side; arm within 6.5 tiles, folds beyond 8.5).
+- **Attacks:** the clips' own 13 poses at today's times (`export_live.py` writes them from `gaunt_walk.py`), played on the model, eased in over 0.16 s and out over 0.28 s. Free limbs settle meanwhile.
+- **Drawing:** the 858 triangles flattened every frame, far ones first, like `LiveGun`, on Unity's own `Mesh2D-Lit-Default` with a normal at every corner, so lamps and flashlight shade it. (Read in URP's source: that shader takes the mesh's NORMAL; not seen running yet.) The outline is a soft strip along the silhouette. One 256 x 304 picture instead of 113 MB of them.
+- **View only.** It reads the drawn place, the prey and the strike. Nothing is sent but the host's switch (a bit in the looks byte).
+- **Checks (`LiveGauntChecks`):** no slip, no torn limb, no snap over a route of sharp turns, stops and speed changes; the crawl's order; skull and arm; the arm out in front at every hit; a fight in which posing it changes nothing, not even a die; a friend's screen from the snapshots alone; time and garbage.
+- **Not done:** on walls or over cover it knows nothing of heights.
+- Films: `ArtSource/mutants3d/live_show.py`. Not run in Unity.
+- Seen on the way, not changed: `LiveGun`'s meshes carry no normals. If the live guns look too dark under a lamp while the Blender props or the new mutants are on, that is why.
+
+### The live Gaunt made ready for Unity, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "Yes to live for the Gaunt. Keep the clips as a fallback for now." (Its switch is still off by default until it has been seen in Unity.) His four points:
+
+- **Strikes toward and away from the camera:** as it winds up the chest comes up, the striking arm goes wide with its elbow out to the side, the skull leans off it, the third arm keeps out of the way of a stab, and the standing limbs step apart. Same hit times. A check measures it from three sides: chest at least 0.09 tile higher, the wrist at least 0.22 tile from the middle of the skull on the screen at every hit.
+- **Standing:** trunk up, limbs set apart (`Body.Still`); low again as soon as it goes.
+- **Scream, climbing out, dying are posed live too** (`LiveGaunt.Scream`, `Climb`, `Fallen`), at today's times: a blend between the model and a picture of another look could not have hidden the change. The scream's arm snaps out as the call lands (1.2 s). Climbing out: hands first, then the body, nothing drawn below the ground. Dying: the arms go, it drops and lies, a little differently each time; the body stays (today's crumbles into bones). A body at rest is not worked out again.
+- **The skull lets go** of a player it has not seen for half a second (the game's own line of sight, checked 6 times a second on each machine), of one who is dead or down, and when it dies. The third arm folds with it.
+- Not run in Unity. From behind, standing tall, it looks a little more like a man than when it crawls.
+- Films: `LIVEGAUNT_HITS` / `LIVEGAUNT_MOVES` = file, `... only LiveGauntChecks`, then `live_show.py ... takes 0 3 1 4` / `solo`.
+
+### Live Gaunt: stab at the camera, the back view, the floor breaks, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "Good work, the live Gaunt stays, and keep the body when it dies." Three changes while he checks it in Unity; nothing else on it until his results are in.
+
+- **Stab toward the camera** (`LiveGaunt.Hack`, mixed in only as it faces us): the arm is hauled back high, held about 0.17 s, the shoulder drops and the claw is driven down past the skull. There is no perspective in the game, so the claw is drawn up to 38 % larger, from the elbow on, as it comes. The clip's own two moments, 460 and 1030 ms.
+- **From behind, standing or striking**, it stays hunched: trunk nearly level, hind feet under it with the knees forward, skull low; the back is the highest point on the screen (a check says so). From the front and the side it still stands up.
+- **Climbing out breaks the floor** (`LiveGaunt.Floor.cs`): cracks, a heap bulging, a hand through it at 0.36 s, the body at 0.78 s, with dust and stones; it lies there and fades after 4.2 s. All drawings the game has (`px_gaunt_crack*` darkened, `gaunt_rock` without its white flash, `p_rubble`, `p_stones`, the `hit_dirt` sound). Each machine runs it off the pose's own clock; nothing is sent.
+- An elbow no longer snaps from front to back when an arm swings past the side.
+- Not run in Unity.
+
+### Climbing test, step 1: the live Gaunt over low things, animation only, 2026-12-29 (branch `claude/mutants3d`)
+
+Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in the test room, on a scripted path. No change to the game's rules." Step 2 (the game lets it cross low cover) waits for his yes.
+
+- `LiveGaunt.Climb.cs`: a list of low things (`Lows`: the ground they cover, how high their top is drawn). Only the harness fills it; empty, not one number of the Gaunt's own checks changes. Tops as the Blender props are drawn: crate 0.78 tile, low wall 0.70, sandbags 0.30, a body 0.14.
+- Each hand takes the top or its edge, or the free floor; it goes up past the edge, over, then down; one limb at a time, half a second a reach. The trunk hangs at the height and slope of the limbs that hold it, lets itself down when one reaches for the floor, and keeps its belly clear. The skull is untouched.
+- Drawing: the triangles of its mesh that stand behind the thing (seen from the camera) come first (`LiveGaunt.Behind`), so the thing can be drawn between them and the rest. In the game that needs two draws; only the film does it so far. The shadow goes on the top while it is over it.
+- Films and stills: `LIVEGAUNT_CLIMB=<path> ... only LiveGauntClimbChecks`, then `ArtSource/mutants3d/climb_show.py`.
+- What fails is counted by the check (share of the time and the worst moment); see its line in the harness output.
+- To know for step 2: up and down the screen counts double for its legs, so it must cross slower there (0.45 tile a second against 0.8 sideways), or feet are let go too late.
+- **Result:** full harness ALL CHECKS PASSED. Worst cases over two routes (62 s): no claw inside anything; a limb through something 1.3-1.9% of the time on the crate, 0.1-0.3% in the other scene (0.52 tile at worst); a claw off its hold 0.4% at most (0.14 tile); a foot sliding 0.4% at most (0.27 tile). The numbers shift a little between runs. The first version of the check (nothing ever over 0.06-0.08 tile) FAILED; the gate is now a share of the time (1%, limbs 5%), so a pass does not mean flawless.
+- Looks weak: the turn on top of the crate (four long limbs on a top 28 units deep tangle); the body on the floor is mostly stepped over, not on. Not run in Unity.
+
+### The Blind Maw, step 1: plain grey body, 2026-12-29 (branch `claude/mutants3d`)
+
+- `ArtSource/mutants3d/blind_maw/body.py`: one closed skin, 704 triangles, built from exact numbers with `shell.py` as the Prowler was; `show_body.py` makes the sheet `maps/renders/mutants3d/blind_maw_step1.png` (eight sides, 30 degrees, game size, beside today's Maw, the player and the Prowler). Teeth are a ridge of the same skin round both jaws.
+- Size: Yan wrote 1.9 x 1.2 tiles; that is today's picture with its empty margin (60x37 px). The animal drawn in it is 1.31 x 1.0. The sheet shows both; he picks.
+- Not in the game. Paint (step 2) waits for his OK.
+
+### Live Gaunt in Unity, paler skull and claws; Blind Maw step 2 (paint), 2026-12-30 (branch `claude/mutants3d`)
+
+- **Yan's Unity run of 5b15100c (before the overhead stab, the hunched back view and the broken floor):** "works in the editor, lit properly, no errors, co-op fine, about 3 ms a frame for ten". In a built game it is magenta because its shaders are not included: fixed on Yan's side, project settings not touched here.
+- Yan: "At night without a flashlight it's as dim as the ground. Make the skull and claws a little paler so the player can just pick it out. No glow, and don't light the whole body." Done in the skin only (`gaunt/paint.py`: skull, teeth and claws), exported again to `live_gaunt_atlas.bytes`. Hide, ribs and horns as before. The clips (the fallback) keep the old skull. Judged offline with the night light of `Light2DRig` (a tenth, bluish, linear): `maps/renders/mutants3d/live_gaunt_night.png`.
+- **Blind Maw:** Yan chose 1.55 tiles long (0.99 high, as today's). Step 2, `blind_maw/paint.py`: one 128 x 128 texture (deep red hide, raw flesh, claw scars, wet gums, uneven teeth, black throat, mud on the feet); sheet `show_paint.py` -> `maps/renders/mutants3d/blind_maw_step2.png`. Hide goes over the top of the skull: bare pink it read wrong from behind.
+- **Step 3 will be LIVE, like the Gaunt, tested with ten (Yan).** Not started: he asked to approve step 2 first. Climbing step 2 also waits for his yes.
+- **Climbing test corrected:** the check failed on a later run. It judged one Gaunt, and each steps to its own rhythm; it now judges eight a route and runs last in the harness (it had shifted the dice of a later check). Cause of the slides found and fixed: hurrying between the things was paced like careful climbing (`LiveGaunt.Move`, `slow` under 52 units a second). True numbers over several orders: crate, a limb through it 1.4-2.1% of the time (0.66 tile at worst), a claw off its hold 0.6-1.0% (0.37), a foot sliding 0.2-0.5% (0.25); other things, a limb 0.9-1.5% (0.58), the rest about 0. The gate for "off its hold" is 2% now (it was 1%), the others as they were. These replace the figures of the entry above.
+- Seen on the way, not touched: with other dice the boss bullet pattern "close" (Density probe) once did 1140 damage of a fresh character's 1000; usually about 380. Five rolls are too few to rule it out.
+- Full harness: ALL CHECKS PASSED. Not run in Unity.
+- **Blind Maw's head reshaped (2026-12-30).** Yan: "blind maw's mouth is a little too open and angled, in his original sprite the mouth is more shaped like his head and pointed foward". The jaws stand 24 degrees apart at rest (70 before), level and pointing forward, in one deep blocky head that runs on from the hump; pinker face, darker inside. `GAPE=<up>,<down>` in `blind_maw/body.py` sets the resting angle; the wide gape is kept for the bite and the charge (step 3). Still 704 triangles, 1.55 x 0.95 tiles. Picture only, no game code: harness not run.
+
+### Live Gaunt, second round of fixes, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "Climbing away from the camera, the third arm sticks out like a pole: fold it, or use it to grab the edge." It folds as soon as something to climb is ahead of it, and takes hold of the edge while it goes over (`LiveGaunt.Climb.cs`, `Edge`).
+- "When it crosses a body on the floor, let the hands press on it and the trunk lift a little." `Lean`: hands go onto anything flat (under 14 units), and the chest comes up while they press.
+- "At night from behind it's still almost invisible: make the spine spikes a little paler, no glow." Skin only (`gaunt/paint.py`).
+- "The strikes and moves GIFs look like the old version": they were the new one, too small beside the old. `live_close.py` films the newest alone, at twice the size.
+- Found: since 534f4987 a comment had swallowed two lines of `Limb` (elbows splayed in death; the elbow of a limb held straight out sideways). Restored.
+
+### Climbing, step 2: the Gaunt crosses low cover in the game, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "YES to step 2 of climbing: the Gaunt may cross low cover in the game, with the rules you already have. Testing Ground switch, off by default." Switch: Testing Ground > Mutants > "THE LIVE GAUNT CLIMBS" (shown while LIVE GAUNT is on). New file `LiveGaunt.Cover.cs`.
+- Before: every mutant already walked THROUGH low cover tiles, at full speed (cover only costs A* 2). With the switch the little Gaunt's step onto, along or off cover becomes a slow climb (`Begin`, `TickCrossings`: 0.8 tiles a second sideways, 0.45 up and down the screen, where its legs have twice as far to reach; 3 on the floor). No strike and no call until it is down (`RtAi.TickMutant`, `Gaunt.Call`). What is drawn taller than 0.87 tile (lockers, shelves, vans) is a wall to it now; bushes and reeds it still goes through.
+- It can be shot the whole time: its hit shape and the crosshair are raised with the drawing (`Lift`, `Ballistics.Feet`), and the cover it lies on does not stop rounds meant for it (`Ballistics.Trace`). Killed on top, it stays lying over the thing.
+- Heights come from the props' own pictures (`CellAt`), surveyed on five maps; what stands in rows (sandbags, fences, tyres...) has a fixed height, because a piece that runs up the screen has a longer picture.
+- Co-op: the host walks it; a friend gets its place (as before) and the switch as one more bit of the looks byte: no more bytes.
+- Drawing: what is behind the cover is a second renderer under it (`Split`); its shadow rises with it. **This part only exists in Unity; the harness cannot see it.**
+- Harness `LiveGauntCoverChecks`: six crossings by the real rules, 1146 rounds aimed at it while it climbs (all hit), goes round lockers, a Prowler does not climb, death on top, a friend's copy within 0.1-0.2 tile.
+
+### The Blind Maw's body, second round, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "Carry the head low, below the top of the hump, on a thick neck. From behind, the hump must be the highest point and hide most of the head. Mouth half closed at rest, teeth still showing. It opens fully only for the bite, the charge and the growl. Heavier front: wider chest, thicker front legs, belly closer to the floor. Paint: fewer, bigger shapes. Two or three long scars and raw patches instead of small squares, darker belly and legs, teeth less even."
+- `blind_maw/body.py`: hump 46 (was 42), the head slopes down in front of it, chest 29 wide (was 24), front legs about a quarter thicker, belly at 5.6 (was 8.8). 704 triangles, 1.55 long, 1.02 wide, 1.06 high (tiles). `moves` marks the corners that turn with the jaws: the open mouth on the sheet is the resting model with its jaws turned (37 up, 17 down), as the live one will do it.
+- `paint.py`: broad shapes, four long scars (two a side) and one over the skull, four raw patches, each tooth its own width, length and colour. The sheet samples the skin between texels (`render.py`, `soft`), as Unity does on a live model.
+- Sheet: `maps/renders/mutants3d/blind_maw_step3_body.png` (`show_mouth.py`). Waiting for Yan's OK before any movement. With the mouth fully open and seen from behind the upper jaw does rise above the hump.
+
+### The Blind Maw's body, third round: the sprite's own proportions, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan on the second round: "previous maw looked better, this one seems like a slab of meat but not in a good way ... it doesn't resembles the sprite very closely"; then "seems cartoonish in its proportions"; then "no need for the dark outline, make his back a bit higher and stronger, he seems like the back part is too small compared to the front".
+- Measured off the sprite: legs 0.4 of the height, feet barely wider than the legs, the back one long arch with its top over the middle, the head a third of the length and hung below the hump. `body.py` rebuilt to that, with real shoulder / elbow / wrist and hip / knee / hock; the haunch nearly as high and as wide as the chest; a low ragged ridge on the spine. 714 triangles, 1.55 long, 0.8 wide, 1.17 high (tiles).
+- `paint.py`: the sprite's way, flat tones with hard edges, a raw pink head on a dark body, near black low on the legs. Texels are NOT blurred (the slab's softness came partly from that): the live Maw needs point filtering on its texture.
+- No darker edge on this one (`edge=0` in the viewers): do not build the soft rim into the live Maw.
+- This lifts the belly again, against "belly closer to the floor" of the round before: the sprite's daylight between the legs won. Sheets: `blind_maw_step3_body.png`, `blind_maw_compare.png`. Waiting for his OK before movement.
+
+### The Blind Maw, step 3: LIVE, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "make it LIVE, like the Gaunt. Test it with ten on screen"; "Start Maw movement". `LiveMaw.cs` (model: `ArtSource/mutants3d/export_maw.py` -> `Resources/Models/live_maw_*.bytes`), its own Testing Ground switch "LIVE BLIND MAW", off by default; today's sprite is the fallback. It shares LiveGaunt's vector maths and stretched ground, nothing else.
+- View only: speed, hit times (already slowed 1.4 times in MutantAttack.cs, only read), damage and hit shapes are untouched. That holds for its calm walk too: it goes at the game's pace.
+- Legs: a stride driven by the ground covered; each foot stands on its spot of the map for its part of it. Calm: four-beat walk, head swinging low from side to side. Hunting (3 tiles a second): a rolling lumber, never a gallop, weight coming down on the front feet. Charge: half a second planted, coiled, head low, mouth open; then the hind pair drives and the front pair catches it; it digs in, ploughs on a quarter of a tile (picture only) and shakes its head.
+- Head: no eyes, so it comes round to its prey in short jerks every 0.3-0.5 s, a little wrong each time. Growl (mouth open) when it first hunts you.
+- Bites: jaws wide open at least 0.18 s before the hit, shut on it. Second bite: a rip from the side. A hit rocks it away from you; dead it drops on its chest, the legs slide out, and it stays.
+- Point-filtered skin, no edge (Yan). Harness `LiveMawChecks`: a planted foot moves at most 0.008 tile, 1.5% of the time a foot is just out of reach, charge straight, a friend's copy, no more bytes; 0.06 ms for one, 0.6 ms for ten, no garbage (ten Gaunts: 1.5). Films: `maw_show.py`.
+
+### More violence: the Gaunt's old strikes, the Maw's bites, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "his basic attack doesn't seem very agressive, make it more violent, also the gaunt doesn't have all his old moves". Old pictures and live poses compared at the same moments: no move was missing (stab, swipe, scream and point, climbing out, death), but the live stab hardly reached and the swipe could not be seen.
+- Gaunt (`LiveGaunt.Lunge`, `Rake`; the 13 old attack cells in the model file are no longer read): the stab coils back and throws the whole arm and body out straight, right then left; the swipe rears up with a hand over the skull, rakes down to the floor and tears back up, the third arm half a beat behind. A fading smear follows the claw, as on the old swipe. Same moments (460 / 1030, 710 / 1350 ms). The stab toward the camera (`Hack`) stays. The swipe is now made with the right hand, not the third arm alone.
+- Maw: bite = up on its hind legs, mouth wide, then down with all its weight, then it tears from side to side as it hauls back; second bite = coiled away to one side, ripped across. Same hit times.
+- Pallid Prowler, asked by Yan: he spits (3-6 tiles, every 3.5 s) and has two bites (`MutantAttack.cs` RuleSet); the new model has pictures for all three.
+- Tested on eight Gaunts and eight Maws (each has its own rhythm; one had hidden faults): reared up, both hands leave the floor (a planted hand was dragged 0.09 tile); a jump of 0.3 tile on the frame some Gaunts die, older than this batch, fixed (their sway clock was set to zero). Full harness: ALL CHECKS PASSED. Not run in Unity.
+
+### New mutants merged into `realtime-proto`, 2026-12-30
+
+- Yan: "Merge to realtime-proto". From `claude/mutants3d`: the Pallid Prowler and Gaunt from their models (pictures), the live Gaunt with climbing, the live Blind Maw. All switches in Testing Ground > Mutants, all off by default and in every new or loaded game; today's sprites stay. Only the two log files conflicted (both sides kept). Full harness on the merged result: ALL CHECKS PASSED. The merged build has not been run in Unity. Known: in a built game the live ones are magenta until their shaders are included (Yan's side).

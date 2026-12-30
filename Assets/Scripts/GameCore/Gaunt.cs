@@ -124,7 +124,7 @@ namespace GameCore
 
         /// <summary>Begins the call: it plants itself and screams; the call lands CallEffectAt later (Tick), unless it dies first.</summary>
         public static void Call(Mutant g, Player target)
-        {
+        { if (LiveGaunt.Climbing(g)) return;          // not from the top of a crate: it is asked again when it is down
             var s = Of(g); float now = Time.time;
             s.NextCall = now + System.Math.Max(Kit(g).every, CallTotal + 2f);
             ForcePose(g, "scream", CallTotal);

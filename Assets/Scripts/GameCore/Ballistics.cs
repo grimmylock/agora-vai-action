@@ -20,7 +20,7 @@ namespace GameCore
         public const float BodyTiles = 1.0f;                // a standing human, in tiles (feet to crown): the 32 px armour sprite is exactly a tile tall (2026-11-14; was 0.82, from the old 16 px sprite with two empty rows)
         /// <summary>2026-12-15 (Yan: "every single boss still only gets hit in the little red dummy at the bottom of the sprite"): the ground line of a body's HIT model, tiles under its position. A man's or old-atlas sprite is drawn with its feet half a tile under the tile's middle (FeetBelow); a creature boss's Pixel Lab
         /// clips are pivoted ON their lowest ink row (BossArt.Frames), so its drawn feet ARE the tile's middle. Its hit shape sat half a tile too low: the crown could not be hit and a crosshair on the upper body read as "no body" (a chest-height round, i.e. its feet).</summary>
-        public static float Feet(ICombatant u) => u is HumanEnemy hb && BossArt.HitKey(hb) is string k ? BossArt.FeetOf(k) : u is Mutant wm && (WeaverBoss.Is(wm) || BossFrame.Is(wm)) ? -MotherHollow.LiftOf(wm) : u is Mutant gm && Gaunt.Is(gm) ? FeetBelow * Gaunt.ArtScale : FeetBelow;   // the Gaunts' pictures are drawn at ArtScale about the pivot, feet included   // the Mind Weaver is a Mutant but pivoted on her tail end like a creature boss (HitProfiles 'Mind Weaver' starts at the pivot)
+        public static float Feet(ICombatant u) => u is HumanEnemy hb && BossArt.HitKey(hb) is string k ? BossArt.FeetOf(k) : u is Mutant wm && (WeaverBoss.Is(wm) || BossFrame.Is(wm)) ? -MotherHollow.LiftOf(wm) : u is Mutant gm && Gaunt.Is(gm) ? FeetBelow * Gaunt.ArtScale - LiveGaunt.Lift(gm) : FeetBelow;   // the Gaunts' pictures are drawn at ArtScale about the pivot, feet included   // the Mind Weaver is a Mutant but pivoted on her tail end like a creature boss (HitProfiles 'Mind Weaver' starts at the pivot)
         public const float FeetBelow = 0.5f;                // a unit's feet (the sprite's bottom row) sit this far under its tile position (was 0.44)
         public const float LowCover = 0.55f;                // a low wall / sandbags / a tipped desk: waist high
         public const float LightCover = 0.42f;
@@ -276,7 +276,7 @@ namespace GameCore
                 best = u; bestT = t; bestPart = part; bestSide = side;
             }
             if (shields && Shield.Cross(shooter, x0, y0, dx, dy, range, h, out float shT, out var shP) && shT < bestT) { best = shP; bestT = shT; bestPart = "Shield"; bestSide = 0f; }   // riot shield: the round stops on the plate
-            float stop = best != null ? bestT : range;
+            float stop = best != null ? bestT : range; float lift = best is Mutant && LiveGaunt.Climbs ? LiveGaunt.Lift(best) : 0f;
             // walk the tiles the line crosses up to the body (or the end of its reach)
             int lastX = (int)System.Math.Floor(x0), lastY = (int)System.Math.Floor(y0);
             const float step = 0.1f;
@@ -299,6 +299,7 @@ namespace GameCore
                 if (ac <= 0 || shooter != null && System.Math.Abs(tx - shooter.X) <= 1 && System.Math.Abs(ty - shooter.Y) <= 1) continue;   // open ground, or cover right next to the shooter: fired over
                 float top = ac >= 3 ? HighCover : ac >= 2 ? LowCover : LightCover;
                 if (h > top) continue;                       // over it
+                if (lift > 0.05f && (h + lift * t / bestT > top || System.Math.Abs(tx - best.X) <= 1 && System.Math.Abs(ty - best.Y) <= 1)) continue;          // a Gaunt climbing it: the round goes up to where it is drawn, and what it lies on does not cover it
                 hit.CoverX = tx; hit.CoverY = ty;
                 if (Materials.Pierced(Materials.At(tx, ty)) && hit.Through > 0.3f) { hit.Through *= Materials.ThroughDamage; continue; }
                 stop = t; hit.Cover = true; break;

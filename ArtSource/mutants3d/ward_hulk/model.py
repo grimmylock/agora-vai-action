@@ -1,0 +1,20 @@
+"""Ward Hulk: a giant of a patient, all of him inside a filthy sheet: the cloth is the body, pulled tight over a belly in rolls and torn off at the knee. The head has no neck, sunk in front of the chest, and the lower half of the face is one round black hole."""
+SPRITE = 'mutant_hd_ward_hulk.png'; FLIP = True; CANVAS = (96, 92, 16); SCALE = .8; LINES = 1.0; WALK = None; TORN = False; TURN = 50; GRAINS = {6: .12}; GRAIN = (4.2, .3); DEEP = 13.0
+INK = {1: '31312a:4 39393b:3 4d4c4f:4 5f5e60:4 8e8d81:1', 0: '030304:200 1b1d17:70 31312a:90 39393b:60 4d4c4f:60 5f5e60:90 8e8d81:16 adafa9:14', 6: '1b1d17:60 31312a:120 44433a:235 545446:170 6f6e5d:220 7e7d70:120 8e8d81:115 989687:235', 3: '030304:1'}
+POSE = dict(mid=(0, 0, 28), FR=[(-1, -14.5, 43), (-3, -20.5, 32), (0, -22, 22), (1.5, -22, 18.5)], FL=[(0, 14.5, 43), (3, 20.5, 32), (8, 21.5, 23), (10, 21.5, 19.5)], HR=[(-1, -8, 18), (0, -12, 11), (-2, -15, 4), (.5, -16, 2)], HL=[(0, 8, 18), (2.6, 12, 11), (.4, 14, 4), (3, 15, 2)])
+SOFT = (('sheet', 'back'), ('sheet', 'chest'), ('hem', 'skirt'), ('skull', 'trap')); LIMBS = [(k, k, -1 if k[1] == 'R' else 1, (3.6, 3.0, 2.5)) for k in ('FR', 'FL', 'HR', 'HL')]; NEVER_FAR = ('FR', 'FL', 'HR', 'HL')
+STROKES = [('roll', 'crease', [(12, -9, 31), (15.4, 0, 30), (12, 9, 31)], 1.6, .9, (1, 0, 0)), ('skirt', 'crease', [(9, -7, 20), (12, 0, 16), (9, 7, 20)], 1.8, .9, (1, 0, 0)), ('sheet', 'crease', [(-9, -8, 40), (-11, 0, 37), (-9, 8, 40)], 1.8, .9, (-1, 0, 0)), ('sheet', 'crease', [(-10, -9, 30), (-12, 0, 27), (-10, 9, 30)], 1.8, .9, (-1, 0, 0))]
+def body(m, P):
+    g = np.random.default_rng(8); cloth = lambda q, a: (6, .8 * math.sin(a * 6 + q * 3)); up = (1, 0, 0)
+    m.tag = 'skirt'; loft(m, [(0, 0, 14, 15.6, 11.6), (0, 0, 18, 14.4, 11), (0, 0, 24, 13, 10)], cloth, seg=30, smooth=5, up=up); m.tag = 'hem'
+    for a in np.arange(26) * math.tau / 26: L = g.uniform(1, 5.5); c = V(math.sin(a) * 11, math.cos(a) * 15, 15); tube(m, [c, c + V(0, 0, -1.2 - L * .5), c + V(0, 0, -1.6 - L)], (2.0, 1.4, .5), (6, .6), seg=6)
+    m.tag = 'sheet'; loft(m, [(0, 0, 22, 14.6, 10.5), (0, 0, 30, 15.8, 12), (-1, 0, 38, 15.6, 11), (-1.6, 0, 45, 14, 8.6), (-1, 0, 49, 9, 6)], cloth, seg=30, smooth=6, up=up)
+    m.tag = 'roll'; ball(m, (3.4, 0, 28.6), (12.4, 14.6, 7.2), (6, .4), seg=26); m.tag = 'chest'; ball(m, (3, 0, 40), (9.4, 13, 6.4), (6, 1.2), seg=22)
+    m.tag = 'rent'; ball(m, (12.8, -5.5, 23.4), (1.8, 2.6, 1.2), (0, 2.6), seg=8); m.tag = 'back'; [ball(m, (-9.4, s * 5.6, 40), (3.4, 5, 5.4), (6, .9), seg=12) for s in (-1, 1)]
+    for k, s in (('HR', -1), ('HL', 1)): m.tag = k; leg(m, P[k], (5.0, 4.6, 3.6, 3.2, 2.6, 2.5, 2.8), (0, -1.4)); paw(m, P[k][3], 2.4, s, 3, 3.4, 0, tone=-.8)
+    for k, s in (('FR', -1), ('FL', 1)):
+        J = [V(*q) for q in P[k]]; m.tag = k + 's'; ball(m, J[0], (6.2, 5.6, 6.6), (6, 1.0), seg=16); tube(m, [J[0], lerp(J[0], J[1], .55), J[1] - V(0, 0, .5)], (5.8, 5.4, 4.6), cloth, seg=14, smooth=3); [tube(m, [J[1] + V(math.cos(a) * 3.8, math.sin(a) * 3.8, .6), J[1] + V(math.cos(a) * 3.9, math.sin(a) * 3.9, -2.4 - (i % 3) * 1.2)], (1.6, .5), (6, -1), seg=5) for i, a in enumerate(np.arange(8) * math.tau / 8)]
+        m.tag = k; leg(m, P[k], (4.6, 4.4, 3.4, 4.0, 3.2, 3.0, 3.4), (0, .4)); p = J[3]; ball(m, p - V(-.4, 0, 1.8), (3.6, 3.2, 3.6), (0, .3), seg=12); [tube(m, [p + V(2.2, t * 1.7, -2.6), p + V(3.0, t * 1.7, -5.4), p + V(1.2, t * 1.5, -7)], (1.3, 1.15, .8), (0, .5), seg=6, smooth=2) for t in (-1, 0, 1)]
+    m.tag = 'trap'; ball(m, (1.4, 0, 47), (6.6, 10.4, 5), (0, -.6), seg=18)
+    m.tag = 'skull'; loft(m, [(9, 0, 42.6, 4.6, 4), (8, 0, 46, 8.0, 7.2), (7, 0, 51.5, 8.8, 8.4), (6.6, 0, 57.6, 8.4, 8.0), (6, 0, 61.6, 5.6, 5.4), (6, 0, 62.8, 2.2, 2.2)], (1, .8), seg=24, smooth=5, up=up)
+    m.tag = 'visor'; [ball(m, (12.5, s * 3.9, 55.2), (2.2, 3.4, 2.0), (3, 0), seg=10) for s in (-1, 1)]; m.tag = 'hole'; ball(m, (12.4, 0, 47), (4.0, 5.6, 5.8), (3, 0), seg=18); m.tag = 'rim'; [ball(m, V(12.0, math.cos(a) * 6.4, 47 + math.sin(a) * 6.6), (1.6, 1.4, 1.4), (1, -.4), seg=6) for a in np.arange(14) * math.tau / 14]; m.tag = 'gleam'; [ball(m, (9 , s * 5.6, 60.4), (1.6, 1.0, 1.4), (0, 4), seg=6) for s in (-1, 1)]
