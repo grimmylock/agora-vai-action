@@ -10154,3 +10154,13 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - "At night from behind it's still almost invisible: make the spine spikes a little paler, no glow." Skin only (`gaunt/paint.py`).
 - "The strikes and moves GIFs look like the old version": they were the new one, too small beside the old. `live_close.py` films the newest alone, at twice the size.
 - Found: since 534f4987 a comment had swallowed two lines of `Limb` (elbows splayed in death; the elbow of a limb held straight out sideways). Restored.
+
+### Climbing, step 2: the Gaunt crosses low cover in the game, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "YES to step 2 of climbing: the Gaunt may cross low cover in the game, with the rules you already have. Testing Ground switch, off by default." Switch: Testing Ground > Mutants > "THE LIVE GAUNT CLIMBS" (shown while LIVE GAUNT is on). New file `LiveGaunt.Cover.cs`.
+- Before: every mutant already walked THROUGH low cover tiles, at full speed (cover only costs A* 2). With the switch the little Gaunt's step onto, along or off cover becomes a slow climb (`Begin`, `TickCrossings`: 0.8 tiles a second sideways, 0.45 up and down the screen, where its legs have twice as far to reach; 3 on the floor). No strike and no call until it is down (`RtAi.TickMutant`, `Gaunt.Call`). What is drawn taller than 0.87 tile (lockers, shelves, vans) is a wall to it now; bushes and reeds it still goes through.
+- It can be shot the whole time: its hit shape and the crosshair are raised with the drawing (`Lift`, `Ballistics.Feet`), and the cover it lies on does not stop rounds meant for it (`Ballistics.Trace`). Killed on top, it stays lying over the thing.
+- Heights come from the props' own pictures (`CellAt`), surveyed on five maps; what stands in rows (sandbags, fences, tyres...) has a fixed height, because a piece that runs up the screen has a longer picture.
+- Co-op: the host walks it; a friend gets its place (as before) and the switch as one more bit of the looks byte: no more bytes.
+- Drawing: what is behind the cover is a second renderer under it (`Split`); its shadow rises with it. **This part only exists in Unity; the harness cannot see it.**
+- Harness `LiveGauntCoverChecks`: six crossings by the real rules, 1146 rounds aimed at it while it climbs (all hit), goes round lockers, a Prowler does not climb, death on top, a friend's copy within 0.1-0.2 tile.

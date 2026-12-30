@@ -207,7 +207,7 @@ namespace GameCore
             var grid = GameServices.RequireGrid();
             int dx = System.Math.Sign(tx - X), dy = System.Math.Sign(ty - Y);
             if (dx == 0 && dy == 0) return false;
-            if (System.Math.Max(System.Math.Abs(tx - X), System.Math.Abs(ty - Y)) <= 40 && grid.CheckLineOfSight(X, Y, tx, ty))
+            if (System.Math.Max(System.Math.Abs(tx - X), System.Math.Abs(ty - Y)) <= 40 && grid.CheckLineOfSight(X, Y, tx, ty) && !(LiveGaunt.Climbs && LiveGaunt.Walled(this, tx, ty)))
             {
                 var c = Pathfinding.FirstStep(X, Y, tx, ty);
                 if (StepTo(grid, c.x, c.y)) { _walk = null; return true; }

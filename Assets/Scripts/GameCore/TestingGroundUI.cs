@@ -105,6 +105,7 @@ namespace GameCore
             {
                 list.Add(("<color=#ffb04a>TEST</color> NEW MODELS of the Pallid Prowler and the Gaunt (lit by your flashlight): " + (LiveMutants.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveMutants.On ? "Turn off" : "Turn on", () => LiveMutants.On = !LiveMutants.On) }));
                 list.Add(("<color=#ffb04a>TEST</color> LIVE GAUNT (posed every frame instead of playing pictures): " + (LiveGaunt.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveGaunt.On ? "Turn off" : "Turn on", () => LiveGaunt.On = !LiveGaunt.On) }));
+                if (LiveGaunt.On) list.Add(("<color=#ffb04a>TEST</color> THE LIVE GAUNT CLIMBS over low cover (slowly, no attacks up there): " + (LiveGaunt.Climbs ? "ON" : "OFF"), new (string, System.Action)[] { (LiveGaunt.Climbs ? "Turn off" : "Turn on", () => LiveGaunt.Climbs = !LiveGaunt.Climbs) }));
                 if (LiveMutants.On) list.Add(("<color=#ffb04a>TEST</color> The Prowler's chase: " + (LiveMutants.Gallop ? "B, the gallop" : "A, the stalking trot"), new (string, System.Action)[] { (LiveMutants.Gallop ? "Trot" : "Gallop", () => LiveMutants.Gallop = !LiveMutants.Gallop) }));   // 2026-12-29: until a new game or a load
                 foreach (var form in HoundArt.Table.Keys)   // 2026-12-18: your hound, any of the 16 forms (slot 1 / slot 2)
                 {

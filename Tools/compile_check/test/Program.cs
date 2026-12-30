@@ -619,6 +619,7 @@ static class Program {
     Tier5SpreadChecks();
     Tier6SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
+    LiveGauntCoverChecks(new FakeLink());
     LiveGauntClimbChecks(null);   // last too: its sixteen Gaunts would shift the dice of the checks after it
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -6048,6 +6049,47 @@ static class Program {
     public (float x, float y) Watched => Scene == 0 ? (Way == 1 && _rest > 0f ? (6.5f + 3.2f * (float)System.Math.Cos(_rest * 2.2f), 3.4f + 2.3f * (float)System.Math.Sin(_rest * 2.2f)) : (10.4f, 5.6f)) : (6.3f, 3.4f);
     public void Go(float dt) { T += dt; if (Done) return; if (_rest > 0f) { _rest -= dt; if (_rest <= 0f && ++Way >= Ways[Scene].Length) Done = true; return; } var (wx, wy, rest) = Ways[Scene][Way]; float dx = wx - X, dy = wy - Y, d = (float)System.Math.Sqrt(dx * dx + dy * dy); if (d < 0.02f) { _rest = rest; return; }
       bool near = Things[Scene].Any(o => X > o.X0 - 1.2f && X < o.X1 + 1.2f && Y > o.Y0 - 0.95f && Y < o.Y1 + 0.95f); float pull = (float)System.Math.Sin(T * 3.4f), steep = (float)System.Math.Sqrt(dx * dx + 3.2f * dy * dy) / d, v = near ? 0.80f * (0.55f + 0.9f * pull * pull) / steep : 2.2f, step = System.Math.Min(d, v * dt); X += dx / d * step; Y += dy / d * step; } }
+  // 2026-12-30, climbing step 2 (Yan): the real rules. A Gaunt hunts a player behind a row of low cover: without the switch it goes through as before; with it, slowly over the top, no strike up there, shot all the while, and a friend's copy does the same.
+  static void LiveGauntCoverChecks(FakeLink link) {
+    var hook = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; const float dt = 1f / 60f;
+    Player p = null; int px = 0, py = 0;
+    Mutant Set(float gx, float gy, float x, float y, string kind = "Gaunt") { p = Arena(out px, out py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; MutantAttack.Reset(); LiveGaunt.On = true; LiveGaunt.Forget(); var g = new Mutant(kind, px, py, kind == "Gaunt" ? MutantDatabase.Get("tier3", "Gaunt") : MutantDatabase.Get("tier1", "PallidProwler")) { IsAggroed = true }; Place(g, px + gx, py + gy); Rt.ReleaseSlide(g); Place(p, px + x, py + y); EncounterState.Enemies.Add(g); EncounterState.InCombat = true; RtAi.Chase(g); return g; }
+    void Wall(string look, TileType type, int dx, int from, int to) { for (int y = from; y <= to; y++) TerrainMap.SetTileType(px + dx, py + y, type, look); }
+    void Step(Mutant g) { UnityEngine.Time.time += dt; UnityEngine.Time.deltaTime = dt; p.Hp = p.MaxHp; Mutant.ChaseSearches = 2; Pathfinding.NewFrame(); LiveGaunt.TickCrossings(dt); RtAi.TickMutant(g, p); Rt.Glide(dt); CombatFx.Pending.Clear(); }
+    try {
+      UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, hook, ty); UnityEngine.Time.time = 3000f; float[] took = new float[2]; string bad = "";
+      foreach (bool on in new[] { false, true }) foreach (var (look, type) in new[] { ("sandbags", TileType.HardCover), ("crate", TileType.ScatterCover), ("block", TileType.HardCover) }) foreach (bool down in new[] { false, true }) {
+        var g = down ? Set(0.5f, -3.5f, 0.5f, 3.5f) : Set(-3.5f, 0.5f, 3.5f, 0.5f); LiveGaunt.Climbs = on; if (down) for (int x = -4; x <= 4; x++) TerrainMap.SetTileType(px + x, py, type, look); else Wall(look, type, 0, -4, 4);
+        int up = 0, struckUp = 0, shots = 0, hits = 0, off = 0, struck = 0; float high = 0f, moved = 0f, over = 0f, fast = 0f, start = UnityEngine.Time.time; var last = Ballistics.Pos(g);
+        for (int i = 0; i < 60 * 14 && struck == 0; i++) {
+          Step(g); LiveGaunt.PoseNow(g, UnityEngine.Time.time); var at = Ballistics.Pos(g); float d = (float)System.Math.Sqrt((at.x - last.x) * (at.x - last.x) + (at.y - last.y) * (at.y - last.y)); last = at; bool climbs = LiveGaunt.Climbing(g); if (MutantAttack.Playing(g)) { if (climbs) struckUp++; else struck++; }
+          if (climbs) { up++; moved += d; over += dt; fast = System.Math.Max(fast, d / dt); high = System.Math.Max(high, LiveGaunt.Lift(g)); }
+          if (climbs && i % 6 == 0) foreach (float part in new[] { 0.35f, 0.7f }) {          // the crosshair on what is drawn, from where the player stands and from beside the row
+            float feet = at.y + Ballistics.Feet(g), my = feet - part * Ballistics.MutantHeight(g), h = Ballistics.AimHeight(g, my); foreach (var (sx, sy) in new[] { Ballistics.Pos(p), (px + 3.5f, py + 3.5f), (px - 3.5f, py + 3.5f) }) { float dx = at.x - sx, dy = at.y - sy, l = (float)System.Math.Sqrt(dx * dx + dy * dy); shots++; if (Ballistics.Trace(p, sx, sy, dx / l, dy / l, 20f, h, EncounterState.Enemies).Unit == g) hits++; } }
+        }
+        took[on ? 1 : 0] += UnityEngine.Time.time - start; string what = $"{look}{(down ? ", down the screen" : "")}";
+        if (struck == 0) bad += $"{what} ({(on ? "climbs" : "as before")}): never got to him; "; if (!on && up > 0) bad += $"{what}: climbs with the switch off; ";
+        if (on) { Console.WriteLine($"  Cover, {what}: over it in {over:0.0} s, {moved / System.Math.Max(over, 0.01f):0.00} tiles a second (at most {fast:0.0}), lifted {high:0.00} tile, {hits} of {shots} rounds hit it"); if (up < 30 || struckUp > 0 || high < 0.15f || fast > 1.4f || hits < shots * 0.97f) bad += $"{what}: {up} frames up, {struckUp} striking, lift {high:0.00}, fastest {fast:0.0}, {hits}/{shots} hit; "; }
+      }
+      Check(bad == "", $"Gaunt over low cover: slow, no strikes, shot all the while, and it strikes when it is down ({took[0] / 6f:0.0} s to reach him before, {took[1] / 6f:0.0} s climbing) {bad}");
+      { var g = Set(-3.5f, 0.5f, 3.5f, 0.5f); LiveGaunt.Climbs = true; Wall("lockers", TileType.HardCover, 0, -3, 3); bool through = false, struck = false; LiveGaunt.Forget(); for (int i = 0; i < 60 * 25 && !struck; i++) { Step(g); through |= LiveGaunt.Climbing(g); struck |= MutantAttack.Playing(g); bool on = TerrainMap.GetTile(g.X, g.Y).Look == "lockers"; if (on) through = true; }
+        Check(!through && struck, $"Gaunt: what is too tall to climb it goes round (through {through}, reached him {struck})"); }
+      { var g = Set(-3.5f, 0.5f, 3.5f, 0.5f, "Pallid Prowler"); LiveGaunt.Climbs = true; Wall("sandbags", TileType.HardCover, 0, -4, 4); bool climbs = false; for (int i = 0; i < 60 * 6; i++) { Step(g); climbs |= LiveGaunt.Climbing(g) || LiveGaunt.Crosses(g); } Check(!climbs && LiveGaunt.Lift(g) == 0f, "No other mutant climbs"); }
+      { // killed on top: it stays there, lying over it
+        var g = Set(-3.5f, 0.5f, 3.5f, 0.5f); LiveGaunt.Climbs = true; Wall("sandbags", TileType.HardCover, 0, -4, 4); for (int i = 0; i < 60 * 8 && LiveGaunt.Lift(g) < 0.35f; i++) { Step(g); LiveGaunt.PoseNow(g, UnityEngine.Time.time); } g.Hp = 0; for (int i = 0; i < 180; i++) { UnityEngine.Time.time += dt; LiveGaunt.TickCrossings(dt); Rt.Glide(dt); LiveGaunt.PoseNow(g, UnityEngine.Time.time); } Check(!LiveGaunt.Crosses(g) && LiveGaunt.TrunkOf(g).rise > 0.1f, $"Gaunt killed on the sandbags: it lies over them ({LiveGaunt.TrunkOf(g).rise:0.00} tile up)"); }
+      if (Environment.GetEnvironmentVariable("LIVEGAUNT_COVER") is string film) {          // for climb_show.py, scene 2: the hunt over a row of crates by the game's own rules, and the blow when it is down
+        var g = Set(-4.6f, 1.2f, 2.6f, 1.2f); LiveGaunt.Climbs = true; Wall("crate", TileType.ScatterCover, 0, 0, 2); LiveGaunt.Scripted.Clear(); for (int y = 0; y < 3; y++) LiveGaunt.Scripted.Add(new LiveGaunt.Low { X0 = px, X1 = px + 1, Y0 = py + y + 0.02f, Y1 = py + y + 0.395f, Top = 0.78f }); var mesh = new UnityEngine.Mesh();
+        using var w = new System.IO.BinaryWriter(System.IO.File.Create(film)); int until = 60 * 12; for (int i = 0; i < until; i++) { Step(g); if (i % 6 == 0) CombatFx.Pending.Clear(); LiveGaunt.PoseNow(g, UnityEngine.Time.time, i % 3 == 0 ? mesh : null); if (MutantAttack.Playing(g)) until = System.Math.Min(until, i + 150); var at = Rt.Centre(g); var pp = Rt.Centre(p); if (i % 3 == 0) Shoot(w, g, mesh, pp.x - px + 6f, pp.y - py + 2f, at.x - px + 6f, at.y - py + 2f, true, LiveGaunt.Climbing(g) ? "climbing" : MutantAttack.Playing(g) ? "strikes" : "hunts"); }
+        LiveGaunt.Scripted.Clear();
+      }
+      { // a friend: his copy goes over the same thing at the same time
+        var g = Set(-3.5f, 0.5f, 3.5f, 0.5f); Wall("sandbags", TileType.HardCover, 0, -4, 4); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); LiveGaunt.Climbs = false; int plain = Net.EncodeSnapshot().Length; LiveGaunt.Climbs = true; int with = Net.EncodeSnapshot().Length; var snaps = new List<byte[]>(); var host = new List<(float x, float y, float rise)>();
+        for (int i = 0; i < 60 * 7; i++) { Step(g); LiveGaunt.PoseNow(g, UnityEngine.Time.time); var at = Ballistics.Pos(g); host.Add((at.x, at.y, LiveGaunt.TrunkOf(g).rise)); if (i % 3 == 0) snaps.Add(Net.EncodeSnapshot()); }
+        Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); LiveGaunt.Climbs = LiveGaunt.On = false; LiveGaunt.Forget(); UnityEngine.Time.time += 100f; float far = 0f, gap = 0f, high = 0f, top = 0f; int n = 0;
+        for (int i = 0; i < 60 * 7; i++) { UnityEngine.Time.time += dt; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(dt); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => e.Db?.Name == "Gaunt"); if (copy == null || !LiveGaunt.PoseNow(copy, UnityEngine.Time.time) || i < 20) continue; n++; var at = Ballistics.Pos(copy); if (host[i].rise > 0.1f) far = System.Math.Max(far, System.Math.Abs(at.x - host[i].x) + System.Math.Abs(at.y - host[i].y)); float rise = LiveGaunt.TrunkOf(copy).rise; gap = System.Math.Max(gap, System.Math.Abs(rise - host[i].rise)); high = System.Math.Max(high, rise); top = System.Math.Max(top, host[i].rise); }
+        Console.WriteLine($"  Cover, a friend's copy: at most {far:0.00} tile from the host's, its trunk up {high:0.00} ({top:0.00} on the host), at most {gap:0.00} apart"); Check(LiveGaunt.Climbs && n > 300 && plain == with && high > 0.15f && System.Math.Abs(high - top) < 0.12f && far < 0.3f, $"Co-op: a friend sees the same crossing ({n} frames, no more bytes: {plain} and {with})"); }
+    } finally { UnityEngine.Resources.Hook = hook; LiveGaunt.On = LiveGaunt.Climbs = false; LiveGaunt.Forget(); MutantAttack.Reset(); Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
+  }
   static void LiveGauntClimbChecks(FakeLink link) {
     var hook = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; string film = Environment.GetEnvironmentVariable("LIVEGAUNT_CLIMB");
     try {
@@ -6055,7 +6097,7 @@ static class Program {
       for (int scene = 0; scene < 2; scene++) {
         float claw = 0f, limb = 0f, air = 0f, slip = 0f, stretch = 0f, jump = 0f, high = 0f; string at0 = "", at1 = "", at2 = "", at3 = "", at4 = ""; int inside = 0, through = 0, loose = 0, slid = 0, torn = 0, off = 0, n0 = 0; bool done = true; float took = 0f;
         for (int who = 0; who < 8; who++) {          // each Gaunt steps to its own rhythm: eight of them, judged together
-        var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); LiveGaunt.On = true; LiveGaunt.Forget(); UnityEngine.Time.time = 200f; float ox = px - 6f, oy = py - 3f; LiveGaunt.Lows.Clear(); foreach (var o in ClimbRoute.Things[scene]) LiveGaunt.Lows.Add(new LiveGaunt.Low { X0 = o.X0 + ox, X1 = o.X1 + ox, Y0 = o.Y0 + oy, Y1 = o.Y1 + oy, Top = o.Top });
+        var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); LiveGaunt.On = true; LiveGaunt.Forget(); UnityEngine.Time.time = 200f; float ox = px - 6f, oy = py - 3f; LiveGaunt.Scripted.Clear(); foreach (var o in ClimbRoute.Things[scene]) LiveGaunt.Scripted.Add(new LiveGaunt.Low { X0 = o.X0 + ox, X1 = o.X1 + ox, Y0 = o.Y0 + oy, Y1 = o.Y1 + oy, Top = o.Top });
         var r = new ClimbRoute(scene); var m = new Mutant("Gaunt", px, py, MutantDatabase.Get("tier3", "Gaunt")) { IsAggroed = true }; EncounterState.Enemies.Add(m); using var w = film != null && who == 0 ? new System.IO.BinaryWriter(System.IO.File.Create(film + scene + ".bin")) : null;
         var at = new (float x, float y)[4]; var was = new bool[4]; var a = new float[1536]; var b = new float[1536]; var c = new float[1536]; int na = 0, nc = 0;
         for (int i = 0; !r.Done && i < 6000; i++) { UnityEngine.Time.time += dt; r.Go(dt); Place(m, ox + r.X, oy + r.Y); var (tx, ty) = r.Watched; Place(p, ox + tx, oy + ty); LiveGaunt.PoseNow(m, UnityEngine.Time.time, w != null && i % 2 == 0 ? mesh : null); n0++; var d = LiveGaunt.Depth(m); string here = $"{r.T:0.00}s {r.Name}, Gaunt {who + 1}";
@@ -6068,8 +6110,8 @@ static class Program {
         Console.WriteLine($"  Climbing test, scene {scene}, eight Gaunts, {took:0} s each: a claw inside something {Share(inside, claw, at0)}; a limb through something {Share(through, limb, at1)}; a claw off its hold {Share(loose, air, at2)}; a foot sliding {Share(slid, slip, at4)}; all limbs off the ground {off} times; trunk raised {high:0.00} tile; sharpest move {jump / 32f:0.00} ({at3})");
         Check(done && off == 0 && inside < n0 * 0.01f && through < n0 * 0.05f && loose < n0 * 0.02f && slid < n0 * 0.01f && high > (scene == 0 ? 0.8f : 0.3f), $"Climbing test {scene}: it climbs with its claws on something: hardly ever in it, beside it in the air, or sliding");
       }
-      LiveGaunt.Lows.Clear(); Check(!typeof(LiveGaunt).Assembly.GetTypes().Any(t => t.Namespace == "GameCore" && t.Name == "ClimbRoute"), "Climbing test: nothing of it is in the game");
-    } finally { UnityEngine.Resources.Hook = hook; LiveGaunt.Lows.Clear(); LiveGaunt.On = false; EncounterState.Enemies.Clear(); UnityEngine.Time.time = t0; Rt.On = rt; }
+      LiveGaunt.Scripted.Clear(); Check(!typeof(LiveGaunt).Assembly.GetTypes().Any(t => t.Namespace == "GameCore" && t.Name == "ClimbRoute"), "Climbing test: nothing of it is in the game");
+    } finally { UnityEngine.Resources.Hook = hook; LiveGaunt.Scripted.Clear(); LiveGaunt.On = false; EncounterState.Enemies.Clear(); UnityEngine.Time.time = t0; Rt.On = rt; }
   }
   static void LiveGauntChecks(FakeLink link) {
     var hook = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; string film = Environment.GetEnvironmentVariable("LIVEGAUNT");

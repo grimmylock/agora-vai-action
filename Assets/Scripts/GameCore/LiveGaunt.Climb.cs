@@ -1,5 +1,5 @@
-// 2026-12-29 TEST, step 1 (Yan: "the live Gaunt crawling over objects ... ANIMATION ONLY, in the test room, on a scripted path"): the ground has a height. `Lows` is filled only by the test (harness, LiveGauntClimb);
-// while it is empty nothing here does anything and the Gaunt goes as before. The game's rules know nothing of it: no path crosses cover yet (step 2 waits for Yan).
+// 2026-12-29 (Yan: "the live Gaunt crawling over objects"): the ground has a height, and hands, trunk, drawing order go by it. This is the look only; the game's rules for it are in LiveGaunt.Cover.cs. While there is nothing low
+// round it (`Lows` is empty) nothing here does anything and the Gaunt goes as before.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +9,7 @@ namespace GameCore
     {
         /// <summary>A low object: the ground it covers on the map (tiles, y down) and how far above that ground its top is DRAWN (tiles up the screen).</summary>
         public struct Low { public float X0, Y0, X1, Y1, Top; }
-        public static readonly List<Low> Lows = new List<Low>();
+        public static readonly List<Low> Scripted = new List<Low>(); static List<Low> Lows = Scripted;          // Scripted: the harness's own things; Lows: those of the Gaunt being worked on (LiveGaunt.Cover.cs, Around)
         /// <summary>The same box in the space it is posed in (LiveGaunt: up and down the screen counts double, and a height is drawn shortened by the camera).</summary>
         static void Box(Low o, out float x0, out float y0, out float x1, out float y1, out float top) { x0 = o.X0 * Unit; x1 = o.X1 * Unit; y0 = -o.Y1 * Unit / Sin; y1 = -o.Y0 * Unit / Sin; top = o.Top * Unit / Cos; }
         static float HeightAt(float x, float y) { float h = 0f; for (int i = 0; i < Lows.Count; i++) { Box(Lows[i], out float x0, out float y0, out float x1, out float y1, out float top); if (x >= x0 && x <= x1 && y >= y0 && y <= y1) h = Mathf.Max(h, top); } return h; }
@@ -99,10 +99,10 @@ namespace GameCore
             return false;
         }
         /// <summary>For the film: how many of the mesh's corners (its first ones) belong to triangles that stand behind a low object; how high the ground under its middle is drawn; and, for the checks, the worst a claw or a limb goes into an object.</summary>
-        public static int Behind; public static float TopUnder(Mutant m) => Bodies.TryGetValue(m, out var b) ? HeightAt(b.X, b.Y) * Cos / Unit : 0f;
+        public static int Behind; public static float TopUnder(Mutant m) => Bodies.TryGetValue(m, out var b) ? (At(b) ? HeightAt(b.X, b.Y) : 0f) * Cos / Unit : 0f;          static bool At(Body b) { Lows = Scripted.Count > 0 ? Scripted : Climbs ? b.Near2 : Nothing; return true; }
         public static (float claw, float limb, float air) Depth(Mutant m)
         {
-            float claw = 0f, limb = 0f, air = 0f; if (!Bodies.TryGetValue(m, out var b)) return default;
+            float claw = 0f, limb = 0f, air = 0f; if (!Bodies.TryGetValue(m, out var b)) return default; At(b);
             for (int k = 0; k < Limbs; k++)
             {
                 var o = b.Joint[k]; var tip = World(b, (b.Claw[k] + o[3]) * 0.5f); tip.z = World(b, b.Claw[k]).z; float h = HeightAt(tip.x, tip.y); claw = Mathf.Max(claw, h - tip.z); if (!b.Feet[k].Up) air = Mathf.Max(air, tip.z - h);

@@ -67,7 +67,7 @@ namespace GameCore
         public static bool Ready => Get() != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _model = null; _tried = false; Forget(); }
+        static void Reset() { On = Climbs = false; Scripted.Clear(); Lows = Scripted; Cells.Clear(); Crossings.Clear(); _model = null; _tried = false; Forget(); }
         public static void Forget() { Bodies.Clear(); }
 
         static Model Get()
@@ -98,10 +98,10 @@ namespace GameCore
         sealed class Body
         {
             public float At = -9f, X, Y, Px, Py, Vx, Vy, Fast, Yaw, Turn, Hunt, Open, Look, Nod, SinceLift, Life; public bool Set, Near; public int Next, Steps, Seed; public readonly Foot[] Feet = new Foot[Limbs];
-            public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend, Rise, Slope;
+            public readonly List<Low> Near2 = new List<Low>(); public int NearX = -1, NearY = -1; public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend, Rise, Slope;
             public string Kind; public float Struck = -9f, ActAt = -9f, Weight; public Act Now, From; public float FromWeight;
             public readonly P[] V = new P[512], N = new P[512]; public readonly P[][] Joint = { new P[4], new P[4], new P[4], new P[4], new P[4] };
-            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, Hook, HookX, HookY, HookZ, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
+            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, NearAt = -9f, Hook, HookX, HookY, HookZ, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
         }
         static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
 
@@ -124,7 +124,7 @@ namespace GameCore
         {
             if (!Bodies.TryGetValue(m, out var b)) { if (Bodies.Count > 40) Bodies.Clear(); Bodies[m] = b = new Body { Seed = CombatantUtil.StableId(m) & 0xffff }; }
             if (b.Set && now == b.At) { b.Quick = 0f; return b; }
-            var (cx, cy) = Rt.Centre(m); float x = cx * Unit, y = -cy * Unit / Sin, dt = now - b.At; b.Has = LiveMutants.Prey(m, cx, cy, out float px, out float py); if (b.Has) { b.Px = px * Unit; b.Py = -py * Unit / Sin; b.Prey = Mathf.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)); }
+            var (cx, cy) = Rt.Centre(m); Around(b, m, cx, cy, now); float x = cx * Unit, y = -cy * Unit / Sin, dt = now - b.At; b.Has = LiveMutants.Prey(m, cx, cy, out float px, out float py); if (b.Has) { b.Px = px * Unit; b.Py = -py * Unit / Sin; b.Prey = Mathf.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)); }
             if (b.Has && m.IsAggroed && m.IsAlive() && (b.LookAt > b.Life || b.Life - b.LookAt > 0.15f)) { b.LookAt = b.Life; if (Sees(cx, cy, px, py)) b.SeenAt = b.Life; }
             float jump = Mathf.Abs(x - b.X) + Mathf.Abs(y - b.Y) * Sin;
             if (!m.IsAlive())
@@ -296,10 +296,11 @@ namespace GameCore
         {
             float t = now - b.Died, slide = Ease((t - 0.12f) / 0.65f); b.Fall = Mathf.Clamp01((t - 0.04f) / 0.42f); b.Fall *= b.Fall; b.Life = 0f; b.Turn = 0f; float bounce = t > 0.46f ? Mathf.Exp(-(t - 0.46f) * 9f) * Mathf.Abs(Mathf.Sin((t - 0.46f) * 15f)) * 2.2f : 0f, side = (b.Seed & 1) == 0 ? 1f : -1f;
             b.Up.X = Mathf.Lerp(b.Up.X, bounce, b.Fall); b.Roll.X = Mathf.Lerp(b.Roll.X, side * 0.30f, b.Fall * 0.2f + 0.8f * Ease((t - 0.2f) / 0.5f)); b.Pitch.X = 0.20f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.6f)); b.Twist.X = Mathf.Lerp(b.Twist.X, side * -0.12f, slide); b.Bend.X = Mathf.Lerp(b.Bend.X, side * 3f, slide); b.Fwd.X *= 1f - slide; b.Side.X *= 1f - slide;
+            float rx = 9f * Mathf.Cos(b.Yaw), ry = 9f * Mathf.Sin(b.Yaw), rest = Mathf.Max(HeightAt(b.X, b.Y), Mathf.Max(HeightAt(b.X + rx, b.Y + ry), HeightAt(b.X - rx, b.Y - ry))); b.Rise.X = Mathf.Lerp(b.Rise.X, rest, b.Fall); b.Slope.X *= 1f - b.Fall; b.Hook = 0f;          // dead on top of something it lies over it
             b.Look = Mathf.Lerp(b.Look, side * 0.55f, slide * 0.3f); b.Nod *= 1f - slide; b.Open = Mathf.Max(0f, 1f - t * 4f) * b.Open;
             for (int k = 0; k < Limbs; k++)
             {
-                ref var f = ref b.Feet[k]; f.Up = false; float s1 = k % 2 == 0 ? -1f : 1f, odd = Mathf.Sin(b.Seed * 1.7f + k * 2.3f); var hip = Turned(m.J[k][0], b.Yaw); float ang = b.Yaw + s1 * (k < 2 ? 0.75f + 0.35f * odd : 2.15f + 0.3f * odd), far = (k < 2 ? 41f : 31f) * (0.92f + 0.08f * odd);
+                ref var f = ref b.Feet[k]; f.Up = false; f.Z = HeightAt(f.X, f.Y); float s1 = k % 2 == 0 ? -1f : 1f, odd = Mathf.Sin(b.Seed * 1.7f + k * 2.3f); var hip = Turned(m.J[k][0], b.Yaw); float ang = b.Yaw + s1 * (k < 2 ? 0.75f + 0.35f * odd : 2.15f + 0.3f * odd), far = (k < 2 ? 41f : 31f) * (0.92f + 0.08f * odd);
                 float tx = b.X + hip.x + Mathf.Cos(ang) * far, ty = b.Y + hip.y + Mathf.Sin(ang) * far, e = Ease((t - 0.12f - 0.05f * k) / 0.6f); f.X = Mathf.Lerp(f.FromX, tx, e); f.Y = Mathf.Lerp(f.FromY, ty, e); f.Yaw = f.FromYaw + Wrap(ang - f.FromYaw) * e;
             }
         }
@@ -355,7 +356,7 @@ namespace GameCore
             ref var f = ref b.Feet[k]; bool front = k < 2; float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), ox = f.X - b.X, oy = f.Y - b.Y; var home = Home(m, k, b); var spot = new P(ox * c + oy * s, -ox * s + oy * c, j[3].z); if (f.Up) spot.y += (j[3].y > 0f ? 1f : -1f) * (front ? 11f : 6f) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(f.T)) * b.Swing[k];          // it swings out round the body, not under its own shoulder
             float heel = 0f, lean = 0f, lift = 0f; spot.z += f.Z; if (b.Climb < 1f) spot.z -= (front ? 26f : 34f) * (1f - Ease((b.Climb - (front ? 0.16f + 0.13f * (k % 2) : 0.54f + 0.10f * (k % 2))) / 0.22f));          // climbing out: one hand, the other, then the feet
             if (!f.Up) { float u = Mathf.Clamp01(0.5f - (spot.x - home.x) / 40f); heel = 0.75f * Mathf.Pow(Mathf.Max(0f, (u - 0.74f) / 0.26f), 1.3f); lean = 0.22f - 0.5f * u; f.Heel = heel; f.Lean = lean; }
-            if (b.Fall > 0f) { heel *= 1f - b.Fall; lean *= 1f - b.Fall; spot.z = Mathf.Lerp(spot.z, 1.6f, b.Fall); }
+            if (b.Fall > 0f) { heel *= 1f - b.Fall; lean *= 1f - b.Fall; spot.z = Mathf.Lerp(spot.z, 1.6f + f.Z, b.Fall); }
             else if (f.Up) { float u = Mathf.Clamp01(f.T), arc = Mathf.Sin(Mathf.PI * u); lift = f.Lift * arc; heel = f.Heel * Mathf.Pow(1f - u, 1.4f) + 0.35f * arc; lean = f.Lean * (1f - u) + 0.22f * u - 0.25f * arc; }
             var turn = M.Sz(Wrap(f.Yaw - b.Yaw)); var paw = turn * M.Sy(heel); var tip = new P(front ? 7.7f : 5.7f, 0f, 0.1f - j[3].z); var d = spot + new P(0f, 0f, lift) + turn * tip - paw * tip;
             var shank = turn * (M.Sy(front ? heel * 0.6f - lean * 0.5f : -lean) * (j[2] - j[3])); var e = d + shank; var r = e - a; float tight = Ease((20f - r.Length) / 12f); tight = b.Tight[k] = b.Fresh ? tight : b.Tight[k] + (tight - b.Tight[k]) * b.Quick;
@@ -393,7 +394,7 @@ namespace GameCore
             P p; if (item >= 0) p = (b.V[m.F[item * 3]] + b.V[m.F[item * 3 + 1]] + b.V[m.F[item * 3 + 2]]) * (1f / 3f); else { int e = -1 - item; p = (b.V[m.Edge[e * 4]] + b.V[m.Edge[e * 4 + 1]]) * 0.5f; }
             return Hidden(p.x * c - p.y * s + b.X, p.x * s + p.y * c + b.Y, p.z);
         }
-        static void Build(Body b, Model m, UnityEngine.Mesh mesh)
+        static void Build(Body b, Model m, UnityEngine.Mesh mesh, Skin skin = null)
         {
             float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw); int nv = m.V.Length, nf = m.F.Length / 3, n = 0; var F = m.F; var E = m.Edge;
             bool floor = b.Climb < 1f || b.Fall > 0f;          // half in the ground, or lying on it: nothing is drawn under it
@@ -425,11 +426,15 @@ namespace GameCore
                 Uvs[vn] = Uvs[vn + 1] = new Vector2(u0, vv); Uvs[vn + 2] = Uvs[vn + 3] = new Vector2(u1, vv); int p1 = 1, p2 = 2; if (ex * oy - ox * ey > 0f) { p1 = 2; p2 = 1; }
                 Tris[tn++] = vn; Tris[tn++] = vn + p1; Tris[tn++] = vn + p2; Tris[tn++] = vn + 3; Tris[tn++] = vn + p2; Tris[tn++] = vn + p1; vn += 4;
             } }
-            mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, Uvs, 0, vn); mesh.SetTriangles(Tris, 0, tn, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
+            int cut = 0; if (skin != null)          // in the game what stands behind the cover is a piece of its own, drawn before the cover
+            {
+                cut = Behind; if (cut > 0) { if (skin.BackMesh == null) { skin.BackMesh = new UnityEngine.Mesh(); skin.BackMesh.MarkDynamic(); } var back = skin.BackMesh; back.Clear(); back.SetVertices(Verts, 0, vn); back.SetNormals(Norms, 0, vn); back.SetUVs(0, Uvs, 0, vn); back.SetTriangles(Tris, 0, cut, 0, false); back.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f)); } skin.Cut = cut;
+            }
+            mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, Uvs, 0, vn); mesh.SetTriangles(Tris, cut, tn - cut, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
         }
 
         // ---- in the scene ----
-        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; }
+        sealed class Skin { public GameObject Go, Back; public MeshRenderer R, BackR; public UnityEngine.Mesh Mesh, BackMesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; public int Cut; }
         static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
         /// <summary>Whether this one is drawn live now: the little Gaunt, alive or fallen.</summary>
         public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && !(u is HumanEnemy) && (m.Db?.Name ?? m.Name) == Gaunt.Name && !Gaunt.IsElder(m) && (Gaunt.Pose(m) is string p ? p == "scream" || p == "rise" : true) && Get() != null;
@@ -437,7 +442,7 @@ namespace GameCore
         public static void Show(ICombatant u, SpriteRenderer marker, float tile, bool dying)
         {
             bool on = Drawn(u); Skins.TryGetValue(marker, out var s); if (!on && s == null) return;
-            marker.enabled = !on; if (!on) { if (s.Go != null && s.Go.activeSelf) s.Go.SetActive(false); return; }
+            marker.enabled = !on; if (!on) { if (s.Go != null && s.Go.activeSelf) s.Go.SetActive(false); if (s.Back != null && s.Back.activeSelf) s.Back.SetActive(false); return; }
             var model = Get();
             if (s == null || s.Go == null)
             {
@@ -446,11 +451,20 @@ namespace GameCore
             }
             if (!s.Go.activeSelf) s.Go.SetActive(true);
             if (dying && s.Lying != u) { }          // the blow that killed it is still on its way: it holds as it is
-            else if (s.Lying != u) using (Perf.Sec("live gaunt")) { var b = Tick((Mutant)u, model, Time.time); Pose(b, model); Build(b, model, s.Mesh); s.Lying = b.Died >= 0f && Time.time - b.Died > 2.5f ? (Mutant)u : null; }          // (a body that has come to rest is not worked out again)
+            else if (s.Lying != u) using (Perf.Sec("live gaunt")) { var b = Tick((Mutant)u, model, Time.time); Pose(b, model); Build(b, model, s.Mesh, s); s.Lying = b.Died >= 0f && Time.time - b.Died > 2.5f ? (Mutant)u : null; }          // (a body that has come to rest is not worked out again)
             if (Bodies.TryGetValue((Mutant)u, out var up)) { if (up.Climb >= 1f) up.Broke = false; else if (!up.Broke) { up.Broke = true; var gr = marker.GetComponent<UnityEngine.Rendering.SortingGroup>(); BrokenFloor.Begin(marker.transform.position + new Vector3(0f, -LiveMutants.Ground * tile, 0f), tile, up.Seed, Gaunt.PoseMs((Mutant)u) / 1000f, gr != null ? gr.sortingOrder : marker.sortingOrder); } }
             float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.localRotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
-            var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID;
+            var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; Split(s, (Mutant)u, marker, use); s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID;
             if (s.Lit != null && marker.color != s.Tint) { s.Tint = marker.color; s.Lit.SetColor("_White", s.Tint); }          // rage, a cast shadow over it, fading out of sight: the picture's own tint
+        }
+        /// <summary>At low cover: all of it that is not behind the cover is drawn over it, the rest (Build's first triangles) under it, on a renderer outside the marker's sorting group.</summary>
+        static void Split(Skin s, Mutant m, SpriteRenderer marker, UnityEngine.Material use)
+        {
+            bool at = false; int under = 0, over = 0; if (Climbs && Bodies.TryGetValue(m, out var b) && b.Near2.Count > 0 && (b.Rise.X > 1.5f || s.Cut > 0)) { Orders(b, out under, out over); at = over != 0; }
+            if (at) { var g = marker.GetComponent<UnityEngine.Rendering.SortingGroup>(); if (g != null && g.sortingOrder <= over) g.sortingOrder = over + 1; else if (g == null && marker.sortingOrder <= over) marker.sortingOrder = over + 1; }
+            bool show = at && s.Cut > 0; if (!show) { if (s.Back != null && s.Back.activeSelf) s.Back.SetActive(false); return; }
+            if (s.Back == null) { s.Back = new GameObject("LiveGauntBehind"); s.Back.transform.SetParent(marker.transform.parent, false); s.Back.AddComponent<MeshFilter>().sharedMesh = s.BackMesh; s.BackR = s.Back.AddComponent<MeshRenderer>(); s.Back.AddComponent<LiveGun.OwnMesh>().Mesh = s.BackMesh; }
+            if (!s.Back.activeSelf) s.Back.SetActive(true); if (s.BackR.sharedMaterial != use) s.BackR.sharedMaterial = use; var t = s.Go.transform; s.Back.transform.position = t.position; s.Back.transform.rotation = t.rotation; s.Back.transform.localScale = t.lossyScale; s.BackR.sortingLayerID = marker.sortingLayerID; s.BackR.sortingOrder = under - 1;
         }
         /// <summary>How much wider than a man's its ground shadow is (before the view scales the marker); 0 = not drawn this way.</summary>
         public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(2.4f, 1.8f, s * s) * Mathf.Clamp(b.Climb * 1.6f - 0.3f, 0.15f, 1f) / Gaunt.ArtScale; }

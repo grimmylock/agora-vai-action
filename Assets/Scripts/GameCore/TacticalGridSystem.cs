@@ -19,6 +19,7 @@ namespace GameCore
         public const float Diagonal = 1.5f;
         public float StepCost(ICombatant unit, int fx, int fy, int tx, int ty)
         {
+            if (LiveGaunt.Climbs && LiveGaunt.Blocked(unit, tx, ty)) return float.PositiveInfinity;
             bool diag = fx != tx && fy != ty;
             if (diag && (!CanEnterTile(tx, fy) || !CanEnterTile(fx, ty))) return float.PositiveInfinity;
             return BaseCost(unit, fx, fy, tx, ty) * (diag ? Diagonal : 1f);
@@ -62,6 +63,8 @@ namespace GameCore
 
             float cost = GetMoveCost(unit, newX, newY);
             if (float.IsInfinity(cost)) return false;   // a diagonal through a wall corner
+
+            if (LiveGaunt.Climbs && LiveGaunt.Begin(unit, newX, newY)) return true;                  // onto low cover or off it: it climbs, and is there when it gets there
 
             if (TerrainMap.GetTile(newX, newY).Type == TileType.Door)
             {

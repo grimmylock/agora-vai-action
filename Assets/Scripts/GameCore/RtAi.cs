@@ -65,6 +65,7 @@ namespace GameCore
             float now = Time.time;
             if (m.StatusEffects.Prone || Hive.Is(m)) return;                                              // 2026-12-17: a hatchery never moves or strikes (Hive.cs)
             if (Gaunt.Busy(m)) return;                                                                     // a Gaunt mid-call stands and screams
+            if (LiveGaunt.Climbing(m)) { if (!LiveGaunt.Crosses(m)) LiveGaunt.StepOff(m, p, s.Flee); return; }          // on low cover: over it and down, no strikes
             if (GauntBoss.Rally(m) is (int rx, int ry))                                                    // 2026-12-27: the Elder's call: he walks to the middle of his cavern and stands there (no claws)
             {
                 if ((m.X, m.Y) == (rx, ry)) return;
@@ -212,6 +213,7 @@ namespace GameCore
         {
             var s = Of(m); float now = Time.time;
             if (m.StatusEffects.Prone || Gaunt.Busy(m)) return;
+            if (LiveGaunt.Climbing(m)) { if (!LiveGaunt.Crosses(m)) LiveGaunt.StepOff(m, foe, false); return; }
             if (MutantAttack.Update(m, null, now, ref s.NextShot)) return;   // a bite at another squad plays out (MutantAttack.BiteAt below)
             if (!CombatantUtil.IsAdjacent(m, foe) && !m.IsInEngageRange(foe) && Rt.WalkFreeTo(m, foe, Speed(m) / (m.StatusEffects.Wound == "Leg" ? 1.7f : 1f), FreeStop)) { s.Free = true; s.NextStep = now + 1f / Speed(m); }
             else if (now >= s.NextStep)

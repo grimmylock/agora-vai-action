@@ -64,11 +64,12 @@ namespace GameCore
         // one axis at a time so walls, cover and bodies stop that axis (as MoveBy); its tile (X, Y) is wherever its middle is. Held from the glide while it does (the glide would ease every small move into a lag).
         static readonly Dictionary<ICombatant, float> WalkedAt = new Dictionary<ICombatant, float>();
         public static (float x, float y) Centre(ICombatant c) { var (ox, oy) = Offset(c); return (c.X + 0.5f + ox, c.Y + 0.5f + oy); }
-        static bool OpenFor(ICombatant u, int x, int y) => x == u.X && y == u.Y || TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, u) == null;
+        static bool OpenFor(ICombatant u, int x, int y) => x == u.X && y == u.Y || TerrainMap.CanEnterTile(x, y) && TerrainMap.UnitAt(x, y, u) == null && !LiveGaunt.Blocked(u, x, y);
         /// <summary>Moves its middle by (nx, ny) * len; true if it got anywhere. Stuck: back to tile steps (released to the glide).</summary>
         public static bool WalkFree(Mutant u, float nx, float ny, float len)
         {
             var (x, y) = Centre(u); bool moved = false;
+            if (LiveGaunt.Climbs && LiveGaunt.Begin(u, Mathf.FloorToInt(x + nx * 0.45f), Mathf.FloorToInt(y + ny * 0.45f))) return true;          // onto low cover: it climbs (LiveGaunt.Cover.cs)
             SetSlide(u, 0f, 0f);   // a glide still running is folded into where it stands (SetOffset below), and held
             float x2 = x + nx * len; int tx = Mathf.FloorToInt(x2);
             if (Mathf.Abs(nx * len) > 1e-4f && OpenFor(u, tx, u.Y)) { x = x2; u.X = tx; moved = true; }
@@ -78,12 +79,14 @@ namespace GameCore
             if (moved) WalkedAt[u] = Time.time; else ReleaseSlide(u);
             return moved;
         }
+        /// <summary>Puts its middle there (its tile is set by the caller), without a glide: a walk in small steps.</summary>
+        public static void PutFree(Mutant u, float x, float y) { SetSlide(u, 0f, 0f); SetOffset(u, x - u.X - 0.5f, y - u.Y - 0.5f); WalkedAt[u] = Time.time; }
         /// <summary>A straight line to tile (tx, ty) from where it stands. No while a tile step is still sliding in (it is drawn on another tile than it holds): walking free then would drag it
         /// back to that tile and undo the step, every step, for good - the Hulk flickering behind the morgue's doorway (Yan, 2026-12-27).</summary>
         public static bool ClearWalk(Mutant u, int tx, int ty)
         {
             var (ux, uy) = Centre(u);
-            return Mathf.FloorToInt(ux) == u.X && Mathf.FloorToInt(uy) == u.Y && GameServices.Grid != null && GameServices.Grid.CheckLineOfSight(u.X, u.Y, tx, ty);
+            return Mathf.FloorToInt(ux) == u.X && Mathf.FloorToInt(uy) == u.Y && GameServices.Grid != null && GameServices.Grid.CheckLineOfSight(u.X, u.Y, tx, ty) && !(LiveGaunt.Climbs && LiveGaunt.Walled(u, tx, ty));
         }
         /// <summary>Walks toward `t` at `speed` tiles a second this frame when it has a clear line to it, stopping `stop` tiles from its middle; true if it walked.</summary>
         public static bool WalkFreeTo(Mutant u, ICombatant t, float speed, float stop)
@@ -1031,7 +1034,7 @@ namespace GameCore
             Gaunt.Tick();                                                          // the Gaunt: its call, and the ones it drove when it falls
             Gunplay.Fly(Time.deltaTime);                                           // RT 8: bullets fly
             Explosions.Tick();                                                     // thrown grenades: in the air, then the fuse
-            Mutant.ChaseSearches = 2; Pathfinding.NewFrame();
+            Mutant.ChaseSearches = 2; Pathfinding.NewFrame(); LiveGaunt.TickCrossings(Time.deltaTime);
             Hound.TickAll();                                                       // 2026-12-18: hounds that were away come back
             using (Perf.Sec("rt.enemies")) foreach (var e in EncounterState.Enemies.ToList())
             {
