@@ -10334,3 +10334,13 @@ Yan: "Wall faces, wall tops and floor need three clearly different tones on all 
 - **Picture memory, computed (width x height x 8 bytes), not measured in Unity, without the 17.3 MB of props every map loads:** smuggler 3.0, cave 3.5, cavern 3.5, cut 5.0, mine 5.7, pump 10.4, bunker / tunnel / lab / crusher / electric 10.8, dock and shelter 11.2, plaster 10.1 MB.
 - **Today's art is better where:** the catwalks of the Depths (today's deck is closed, the new grating is open and small things on it are harder to see); the drilled rock of the Loading Annex still looks a little like corrugated sheet; the floor of the Secret Cave shows a stronger crack pattern than today's plain earth.
 - Pictures: `maps/renders/maps_day_2026-12-30/` (whole maps, today beside new), `maps/renders/readable_2026-12-30/` (people on every floor, day and flashlight). Offline renders of the game's own code, not Unity.
+
+### What is each room for? The list, and Secret Lab Alpha redrawn as pictures, 2026-12-30
+
+Yan: "STOP CONVERTING NEW MAPS... In many maps you can't tell what a room is for, and props are scattered without logic... New art on the same layout doesn't fix that."
+
+- **The list:** `ArtSource/ROOM_AUDIT.md`, every dungeon room by room, the building plans, the carved buildings, worst first, and what was not looked at. Nothing changed for it.
+- **Root cause found:** `Furnish.Apply` runs last over every map, swaps lab pieces by a hash and moves what stands mid-room to a wall. A map with a room plan of its own has to be left out of it.
+- **Secret Lab Alpha, proposal, NOT in the game:** `ArtSource/plans/secret_lab_alpha_v2.py` (19 rooms, own checks: locks in order, every free tile reached, nothing in a doorway, every cable and pipe end on something, the brain's cover count as today). New pieces in `ArtSource/blender/maps/lab_fit.py`, exact shapes, no credits: server racks, generator set, operating table, showers, junction box, turnstile, feed tank, cable channels and pipes that join by tile. Pictures: `maps/renders/rooms_2026-12-30/`, drawn by a scratch copy of the game's own code.
+- **Stays:** the vat (37,9) and its room's bounds, the airlock, the brain's door, the server badge door, the hole in the wall. **Moves:** Security Locker (67,23) -> (60,23); Fuse Crate (4,4) -> (4,11); Generator Switch (4,41) -> (3,38); the storage terminal one tile (65 -> 66,37); the labs' badge door (22,20) -> (23,20); the two power doors labs-brain (25-26,12) -> (25-26,14); the brain room loses three tiles at each corner; its cover, same number of each kind, stands in other spots.
+- Waiting for Yan's OK before anything is built.
