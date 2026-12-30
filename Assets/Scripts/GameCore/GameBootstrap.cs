@@ -128,7 +128,7 @@ namespace GameCore
         {
             Survival.Stop();                                                       // a new game is never a survival run (Survival.Begin turns it on)
             TestingGround.Session = false;                                         // TestingGround.Start sets it again after this
-            WorldArt.Blender = LiveMutants.On = LiveMutants.Gallop = LiveGaunt.On = LiveGaunt.Climbs = false;                             // the Blender version and the new mutants are Testing Ground choices
+            WorldArt.Blender = LiveMutants.On = LiveMutants.Gallop = LiveGaunt.On = LiveGaunt.Climbs = LiveMaw.On = false;                             // the Blender version and the new mutants are Testing Ground choices
             spec = spec ?? new CharacterSpec();
             SaveSystem.CharacterId = SaveSystem.WorldId = null;   // RT 7x: a new slot is made at the end (none for the Testing Ground)
             GameState.Current = new GameState();

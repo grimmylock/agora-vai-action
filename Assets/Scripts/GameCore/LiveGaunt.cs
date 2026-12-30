@@ -19,14 +19,14 @@ namespace GameCore
         static readonly int[] Order = { 3, 1, 2, 0 };                   // HL, FL, HR, FR
 
         // ---- a little vector maths of its own (floats only, nothing on the heap) ----
-        struct P
+        internal struct P
         {
             public float x, y, z; public P(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
             public static P operator +(P a, P b) => new P(a.x + b.x, a.y + b.y, a.z + b.z); public static P operator -(P a, P b) => new P(a.x - b.x, a.y - b.y, a.z - b.z); public static P operator *(P a, float k) => new P(a.x * k, a.y * k, a.z * k);
             public float Dot(P b) => x * b.x + y * b.y + z * b.z; public P Cross(P b) => new P(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
             public float Length => Mathf.Sqrt(x * x + y * y + z * z); public P One { get { float l = Length + 1e-9f; return new P(x / l, y / l, z / l); } }
         }
-        struct M
+        internal struct M
         {
             public float a, b, c, d, e, f, g, h, i;
             public static M I => new M { a = 1f, e = 1f, i = 1f };
@@ -89,7 +89,7 @@ namespace GameCore
         }
 
         // ---- one Gaunt: where its hands and feet stand and how its body hangs ----
-        struct Spring
+        internal struct Spring
         {
             public float X, V;
             public void Go(float to, float hz, float damp, float dt) { float w = 6.2831853f * hz; V += ((to - X) * w * w - 2f * damp * w * V) * dt; X += V * dt; }
@@ -112,8 +112,8 @@ namespace GameCore
         static float Duty(float v) => Mathf.Lerp(0.76f, 0.50f, Mathf.Clamp01((v - 30f) / 160f));                 // how much of the time it stands: strolling one limb moves at a time, at full speed the steps overlap
         /// <summary>Nothing solid between it and him, by the game's own line of sight, on whichever machine draws it.</summary>
         static bool Sees(float x, float y, float px, float py) { var grid = GameServices.Grid; return grid == null || grid.CheckLineOfSight(Mathf.FloorToInt(x), Mathf.FloorToInt(y), Mathf.FloorToInt(px), Mathf.FloorToInt(py)); }
-        static float Wrap(float a) { a = Mathf.Repeat(a + Mathf.PI, 2f * Mathf.PI); return a - Mathf.PI; }
-        static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
+        internal static float Wrap(float a) { a = Mathf.Repeat(a + Mathf.PI, 2f * Mathf.PI); return a - Mathf.PI; }
+        internal static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
         /// <summary>Chance of its own (the game's dice must not feel that it is drawn): -1..1.</summary>
         static float Odd(Body b, int salt) { uint h = (uint)(b.Seed * 73856093 ^ b.Steps * 19349663 ^ salt * 83492791); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return (h & 0xffff) / 32767.5f - 1f; }
         /// <summary>Where a hand or foot belongs under it. Standing they are set apart, and wider still while it strikes, so that its shape stays clear from every side.</summary>
@@ -147,7 +147,7 @@ namespace GameCore
             b.Away = Ease((Mathf.Sin(b.Yaw) - 0.25f) / 0.40f);
             for (int k = 0; k < Limbs; k++) { var h = Turned(Home(model, k, b), b.Yaw); b.Feet[k] = new Foot { X = x + h.x, Y = y + h.y, Yaw = b.Yaw }; }
         }
-        static P Turned(P p, float yaw) { float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); return new P(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
+        internal static P Turned(P p, float yaw) { float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); return new P(p.x * c - p.y * s, p.x * s + p.y * c, p.z); }
 
         static void Move(Body b, Mutant m, Model model, float x, float y, float dt)
         {

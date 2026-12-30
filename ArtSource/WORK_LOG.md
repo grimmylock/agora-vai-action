@@ -10179,3 +10179,12 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - `paint.py`: the sprite's way, flat tones with hard edges, a raw pink head on a dark body, near black low on the legs. Texels are NOT blurred (the slab's softness came partly from that): the live Maw needs point filtering on its texture.
 - No darker edge on this one (`edge=0` in the viewers): do not build the soft rim into the live Maw.
 - This lifts the belly again, against "belly closer to the floor" of the round before: the sprite's daylight between the legs won. Sheets: `blind_maw_step3_body.png`, `blind_maw_compare.png`. Waiting for his OK before movement.
+
+### The Blind Maw, step 3: LIVE, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "make it LIVE, like the Gaunt. Test it with ten on screen"; "Start Maw movement". `LiveMaw.cs` (model: `ArtSource/mutants3d/export_maw.py` -> `Resources/Models/live_maw_*.bytes`), its own Testing Ground switch "LIVE BLIND MAW", off by default; today's sprite is the fallback. It shares LiveGaunt's vector maths and stretched ground, nothing else.
+- View only: speed, hit times (already slowed 1.4 times in MutantAttack.cs, only read), damage and hit shapes are untouched. That holds for its calm walk too: it goes at the game's pace.
+- Legs: a stride driven by the ground covered; each foot stands on its spot of the map for its part of it. Calm: four-beat walk, head swinging low from side to side. Hunting (3 tiles a second): a rolling lumber, never a gallop, weight coming down on the front feet. Charge: half a second planted, coiled, head low, mouth open; then the hind pair drives and the front pair catches it; it digs in, ploughs on a quarter of a tile (picture only) and shakes its head.
+- Head: no eyes, so it comes round to its prey in short jerks every 0.3-0.5 s, a little wrong each time. Growl (mouth open) when it first hunts you.
+- Bites: jaws wide open at least 0.18 s before the hit, shut on it. Second bite: a rip from the side. A hit rocks it away from you; dead it drops on its chest, the legs slide out, and it stays.
+- Point-filtered skin, no edge (Yan). Harness `LiveMawChecks`: a planted foot moves at most 0.008 tile, 1.5% of the time a foot is just out of reach, charge straight, a friend's copy, no more bytes; 0.06 ms for one, 0.6 ms for ten, no garbage (ten Gaunts: 1.5). Films: `maw_show.py`.
