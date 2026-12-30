@@ -10253,3 +10253,12 @@ Yan: "THE CONCRETE SET, proven on Pumping Station Basement"; show old beside new
 - **Cables:** `batch_12.py cables`: two or three a piece, about three tiles long, every other piece with a red one. Packed into `skin_furniture`; the other 796 pictures are the same to the pixel.
 - **The dark repeating pattern on house fronts, found:** those houses are built of `plaster`, and since 2026-11-21 (batch 9at) the front of `w_plaster_*` in the atlas is one 16 px tile of a Pixel Lab hospital set, dark green with grey marks (`ArtSource/world/tiles_pl/pl_ground.py` WALL_FACES), repeated on every tile. The game picks the right picture; the picture is wrong. Only walls a kit does not know keep today's drawing; the concrete set answers every kind from its own pieces. Not changed in today's art: Yan's call.
 - **Graphics memory in the village:** never measured (no figure from Unity in the repo).
+
+### Concrete set, step 1 of the night list: the set fixed, 2026-12-30 (still pictures only)
+
+Yan: "Good concrete set", then a list to work through overnight (fix the set, wire it in, plaster set, four more maps, cliff set as pictures). Step 1:
+- Corners are square, some with a corner knocked off the top; round only where water was held: rooms whose landmark says tank, sump, pump hall, outfall, cistern, reservoir, channel, culvert or spillway, and whatever touches deep water.
+- Wall tops lie a seventh darker than the floor (worked out from each style's floor), plain, with pour joints, cracks and an old puddle mark on some.
+- Pipes: stretches of 5 to 17 tiles, about half with a pipe; two heights; some rusted through with a piece missing and the mark of it on the wall; they end in the floor or back in the wall.
+- Grating: rust and moss back in uneven, ragged patches (`g_graterust`, `g_gratemoss`, picked per pixel).
+- The black square beside the toilets was never a room: plan `pumping_basement_v2.py`, x 10-14, y 15-19 is solid, no door. The wooden floor seen there today is the staff room's, showing behind its own south wall. Small blocks like it (40 tiles at most, not at the map's edge) are now drawn as solid concrete.
