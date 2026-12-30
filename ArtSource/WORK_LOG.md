@@ -10262,3 +10262,10 @@ Yan: "Good concrete set", then a list to work through overnight (fix the set, wi
 - Pipes: stretches of 5 to 17 tiles, about half with a pipe; two heights; some rusted through with a piece missing and the mark of it on the wall; they end in the floor or back in the wall.
 - Grating: rust and moss back in uneven, ragged patches (`g_graterust`, `g_gratemoss`, picked per pixel).
 - The black square beside the toilets was never a room: plan `pumping_basement_v2.py`, x 10-14, y 15-19 is solid, no door. The wooden floor seen there today is the staff room's, showing behind its own south wall. Small blocks like it (40 tiles at most, not at the map's edge) are now drawn as solid concrete.
+
+### Night list, steps 2 and 3: the concrete set in the game, and a plaster set, 2026-12-30 (behind the Blender switch, off by default; NOT run in Unity)
+
+- **Concrete on Pumping Station Basement:** `WorldArt.Concrete.cs`, sheet `skin_concrete_pump` (264 pictures, 1024 x 1292; the map uses 83 different ones for 817 wall tiles). Doors slide into the wall, frame and header stand still. Every lit spot has a lamp.
+- **What is drawn is what stops you:** `WorldArt.SolidAt` / `ShapedTile` / `CutAway`, asked by rounds (`Ballistics`), players (`Rt.Clear`) and freely walking creatures (`Rt.WalkFree`), like Taken's rock. Compared picture by picture with the drawing: at most 0.6 of a picture pixel apart (`SAMEPROPS=1 Tools/render/render.sh`, line ROUND).
+- **Plaster set:** `ArtSource/blender/maps/plaster.py`, sheet `skin_plaster` (283 pictures, 1024 x 1172): clean, hair-cracked, stained, flaked to the brick, broken off, shot up; whole, boarded and broken windows. Same height and thickness as today's, so roofs, sight and collision stay. On the ten maps with plaster walls. Today's green tile is untouched while the switch is off.
+- Testing Ground > "Pumping Station Basement - BLENDER VERSION" (New look / Today's). Harness: `ConcreteSetChecks` (all pictures from the set, lamps, never three alike, round corners, a friend sees the host's version), `PlasterSetChecks`.

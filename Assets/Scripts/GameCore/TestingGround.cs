@@ -349,6 +349,13 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] Bonfire Village, the Medic's House. Main menu > Testing Ground to come back.");
         }
 
+        /// <summary>A map drawn in Blender or as today, at its way in: one entry a finished map (TestingGroundUI).</summary>
+        public static void BlenderMap(string zone, bool blender)
+        {
+            WorldArt.Blender = blender; MacroState.Current.CurrentZoneId = zone; ZoneTravel.EnterZone(zone);
+            GameLog.Write("[TESTING GROUND] " + (GameData.MacroMapDatabase.Find(zone)?.Name ?? zone) + ". Main menu > Testing Ground to come back.");
+        }
+
         /// <summary>Boss 3: the platform form (Levels 1-2 of Sub-Station Depths): the flooded level with its water deep again and the eel in it. `level` 1 or 2.</summary>
         public static void EelPlatformFight(Player p, int level)
         {

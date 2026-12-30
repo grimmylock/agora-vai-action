@@ -6284,6 +6284,63 @@ static class Program {
       Net.Reset(); link.Id = 0; WorldArt.Blender = true; Check(!WorldArt.RockOn, "Medic's House in Blender: Taken's curved rock stays out of the village");
     } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
+  static void ConcreteSetChecks(FakeLink link) {    // 2026-12-30: walls, doors, floors and lamps from a kit (WorldArt.Concrete.cs, ArtSource/blender/maps/concrete.py)
+    string res = "../../Assets/Resources/Sprites/"; var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", flags); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = res + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = res + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; };   // the real lists of pictures, blank pictures (the harness reads no PNG)
+      reset.Invoke(null, null);
+      foreach (var (zone, sheet) in WorldArt.ConcreteMaps) {
+        var pics = System.IO.File.ReadLines(res + sheet + "_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+        MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); int W = TerrainMap.Width, H = TerrainMap.Height;
+        WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool flat = !WorldArt.Curved; WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
+        var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
+        for (int open = 0; open < 2; open++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+          var t = TerrainMap.GetTile(x, y); if (open == 1) { if (t.Type != TileType.Door) continue; shut++; TerrainMap.SetTileType(x, y, TileType.DoorOpen, t.Look); WorldArt.Refresh(x, y); t = TerrainMap.GetTile(x, y); }
+          bool st = WorldArt.StandingAt(x, y, out var s); if (st) names[x, y] = s.Spr.Name;
+          if (t.Look == "light" || t.Look == "redlight") { lamps++; bool hung = st && s.Spr.Name.StartsWith("p_") && s.Spr.Name.Contains("light"), wall = WorldArt.StandingAt(x, y - 1, out var up) && up.Spr.Name.Contains("_lamp"); if (!hung && !wall) dark++; }
+          bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == "concrete" || t.Look == "window" || t.Look == "metaldoor");
+          if (built && st) { walls++; used.Add(s.Spr.Name); if (!pics.ContainsKey(s.Spr.Name)) foreign.Add($"{x},{y} {s.Spr.Name}"); } }
+        Check(walls > 300 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
+        Check(used.Count < 200, $"Concrete set on {zone}: few pictures used over and over, never one a tile ({used.Count} for {walls} tiles)");
+        Check(dark == 0, $"Concrete set on {zone}: each of {lamps} lit spots has a lamp you can see ({dark} without)");
+        var three = new List<string>(); bool Face(string n) => n != null && (n.StartsWith("w_concrete_10_") || n.StartsWith("w_concrete_11c9_") || n.StartsWith("w_concrete_5_")) && !n.Contains("door") && !n.Contains("_x_");
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!Face(names[x, y])) continue; if (x + 2 < W && !names[x, y].StartsWith("w_concrete_5_") && names[x + 1, y] == names[x, y] && names[x + 2, y] == names[x, y]) three.Add($"{x},{y} {names[x, y]}"); if (y + 2 < H && names[x, y].StartsWith("w_concrete_5_") && names[x, y + 1] == names[x, y] && names[x, y + 2] == names[x, y]) three.Add($"{x},{y} {names[x, y]}"); }
+        Check(three.Count == 0, $"Concrete set on {zone}: never more than two alike side by side ({string.Join(", ", three.Take(4))})");
+        // round corners: a walker and a round stop where the corner is drawn; no way through is shut; with the switch off nothing is curved
+        int coves = 0, cut = 0, through = 0, walked = 0, shutIn = 0, wrongCut = 0; var clear = typeof(Rt).GetMethod("Clear", flags); var p = Player.Current ?? new Player();
+        for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) {
+          var t = TerrainMap.GetTile(x, y); if (t.Type != TileType.Solid && t.Type != TileType.Door && WorldArt.SolidAt(x + 0.5f, y + 0.5f)) shutIn++;
+          if (names[x, y] is string n && n.StartsWith("w_concrete_") && (n[11] == 'n' || n[11] == 's')) {
+            coves++; float cx = n[12] == 'w' ? 0.12f : 0.88f, cy = n[11] == 'n' ? 0.12f : 0.88f; if (!WorldArt.SolidAt(x + cx, y + cy) || WorldArt.SolidAt(x + 0.5f, y + 0.5f)) through++;
+            p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); if ((bool)clear.Invoke(null, new object[] { p, x + (n[12] == 'w' ? 0.32f : 0.68f), y + (n[11] == 'n' ? 0.32f : 0.68f) })) walked++; }
+          if (t.Type == TileType.Solid && WorldArt.ShapedTile(x, y)) { cut++; bool some = false; for (int k = 0; k < 4; k++) if (WorldArt.CutAway(x + (k % 2 == 0 ? 0.03f : 0.97f), y + (k < 2 ? 0.03f : 0.97f))) some = true; if (!some || WorldArt.CutAway(x + 0.5f, y + 0.5f)) wrongCut++; } }
+        Check(flat && shutIn == 0 && through == 0 && walked == 0 && wrongCut == 0, $"Concrete set on {zone}: {coves} rooms' corners and {cut} walls' corners are round for walkers and rounds as drawn (open middle shut {shutIn}, corner not solid {through}, walked into {walked}, wrong cut {wrongCut}; square with the switch off: {flat})");
+        Console.WriteLine($"CONCRETE {zone}: {walls} walls in {used.Count} pictures, {shut} doors, {lamps} lamps, {coves} round rooms' corners, {cut} round wall corners");
+        foreach (bool on in new[] { true, false }) {
+          Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7); WorldArt.Blender = on; var snap = Net.EncodeSnapshot();
+          Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(TerrainMap.ZoneId); Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(TerrainMap.ZoneId);
+          int x0 = -1, y0 = -1; for (int y = 0; y < H && x0 < 0; y++) for (int x = 0; x < W && x0 < 0; x++) if (WorldArt.StandingAt(x, y, out var s) && s.Spr.Name.StartsWith("w_concrete_10_")) { x0 = x; y0 = y; }
+          Check(redraw && WorldArt.Blender == on && x0 >= 0 && WorldArt.StandingAt(x0, y0, out var w) && w.Spr.Name.Contains("~") == on, $"Concrete set on {zone}: a friend sees the host's version ({on})"); } }
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
+  static void PlasterSetChecks() {                  // 2026-12-30: rendered houses (WorldArt.Skin.cs PlasterSpr, ArtSource/blender/maps/plaster.py): every map that has them loads the sheet, and none keeps today's green tile
+    string res = "../../Assets/Resources/Sprites/"; var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", flags); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = res + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = res + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; };
+      reset.Invoke(null, null); var pics = System.IO.File.ReadLines(res + "skin_plaster_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]); var green = new List<string>(); var with = new List<string>(); int walls = 0;
+      var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).First(f => f[0] == "w_plaster_10_0");
+      Check(pics.Where(p => p.Key.StartsWith("w_")).All(p => int.Parse(p.Value[3]) == 32 && int.Parse(p.Value[4]) >= 2 * int.Parse(today[4]) && int.Parse(p.Value[4]) <= 2 * int.Parse(today[4]) + 8), "Plaster set: every piece on today's canvas (two storeys), so the roofs still sit on it");
+      foreach (var z in MacroMapDatabase.Zones) {
+        if (z.MapId != null && z.MapId != z.Id || z.Id == WorldArt.SkinZone) continue; MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); bool any = false; for (int y = 0; y < TerrainMap.Height && !any; y++) for (int x = 0; x < TerrainMap.Width && !any; x++) any = TerrainMap.GetTile(x, y).Look == "plaster"; if (!any) continue; with.Add(z.Id);
+        WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); int n = 0;
+        for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_plaster_")) { walls++; if (!pics.ContainsKey(st.Spr.Name) && n++ < 2) green.Add($"{z.Id} {x},{y} {st.Spr.Name}"); } }
+      Console.WriteLine($"PLASTER {walls} walls and doors on {with.Count} maps: {string.Join(", ", with)}");
+      Check(walls > 5000 && green.Count == 0, $"Plaster set: no house keeps the green hospital tile while the switch is on ({string.Join("; ", green.Take(6))})");
+      MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); WorldArt.Blender = false; WorldArt.Begin("scrapyard"); bool old = false; for (int y = 0; y < 300 && !old; y++) for (int x = 0; x < 300 && !old; x++) old = WorldArt.StandingAt(x, y, out var st) && st.Spr.Name == "w_plaster_10_0"; Check(old, "Plaster set: with the switch off today's houses are untouched");
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; }
+  }
   static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
@@ -9890,7 +9947,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); LiveMutantChecks(link); LiveGauntChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); ConcreteSetChecks(link); PlasterSetChecks(); LiveMutantChecks(link); LiveGauntChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

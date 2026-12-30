@@ -72,9 +72,10 @@ namespace GameCore
             if (LiveGaunt.Climbs && LiveGaunt.Begin(u, Mathf.FloorToInt(x + nx * 0.45f), Mathf.FloorToInt(y + ny * 0.45f))) return true;          // onto low cover: it climbs (LiveGaunt.Cover.cs)
             SetSlide(u, 0f, 0f);   // a glide still running is folded into where it stands (SetOffset below), and held
             float x2 = x + nx * len; int tx = Mathf.FloorToInt(x2);
-            if (Mathf.Abs(nx * len) > 1e-4f && OpenFor(u, tx, u.Y)) { x = x2; u.X = tx; moved = true; }
+            bool free = !WorldArt.Curved || WorldArt.RockOn || WorldArt.SolidAt(x, y);                  // a round tank corner stops a body's middle too (never one already in it)
+            if (Mathf.Abs(nx * len) > 1e-4f && OpenFor(u, tx, u.Y) && (free || !WorldArt.SolidAt(x2, y))) { x = x2; u.X = tx; moved = true; }
             float y2 = y + ny * len; int ty = Mathf.FloorToInt(y2);
-            if (Mathf.Abs(ny * len) > 1e-4f && OpenFor(u, u.X, ty)) { y = y2; u.Y = ty; moved = true; }
+            if (Mathf.Abs(ny * len) > 1e-4f && OpenFor(u, u.X, ty) && (free || !WorldArt.SolidAt(x, y2))) { y = y2; u.Y = ty; moved = true; }
             SetOffset(u, x - u.X - 0.5f, y - u.Y - 0.5f);
             if (moved) WalkedAt[u] = Time.time; else ReleaseSlide(u);
             return moved;
@@ -382,8 +383,8 @@ namespace GameCore
             for (int i = 0; i < 4; i++)
             {
                 int tx = Mathf.FloorToInt(x + (i % 2 == 0 ? -Radius : Radius)), ty = Mathf.FloorToInt(y + (i < 2 ? -Radius : Radius));
-                if (!TerrainMap.CanEnterTile(tx, ty)) return false;
-                if (WorldArt.RockOn && WorldArt.RockAt(x + (i % 2 == 0 ? -Radius : Radius) * 0.6f, y + (i < 2 ? -Radius : Radius) * 0.6f)) { var (ox, oy) = Offset(p); if (!WorldArt.RockAt(p.X + 0.5f + ox, p.Y + 0.5f + oy)) return false; }   // the curved rock of the Blender version (and never trapped: one already inside may walk out)
+                if (!TerrainMap.CanEnterTile(tx, ty) && !WorldArt.CutAway(x + (i % 2 == 0 ? -Radius : Radius), y + (i < 2 ? -Radius : Radius))) return false;
+                if (WorldArt.Curved && WorldArt.SolidAt(x + (i % 2 == 0 ? -Radius : Radius) * 0.6f, y + (i < 2 ? -Radius : Radius) * 0.6f)) { var (ox, oy) = Offset(p); if (!WorldArt.SolidAt(p.X + 0.5f + ox, p.Y + 0.5f + oy)) return false; }   // the curved rock and tank corners of the Blender version (and never trapped: one already inside may walk out)
                 if (!vaulting && Ledge(tx, ty) && (tx != p.X || ty != p.Y) && !EasingOffLedge(p, x, y, tx, ty)) return false;
             }
             return true;

@@ -14,7 +14,8 @@ namespace GameCore
         public const string SkinZone = "taken_tunnels";
         /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
-        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village") };   // several sheets: joined with a +
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village+skin_plaster"), ("pumping_basement", "skin_concrete_pump"),
+            ("scrapyard", "skin_plaster"), ("scavengers_hub", "skin_plaster"), ("vanguard_barracks", "skin_plaster"), ("quarry_basin", "skin_plaster"), ("abandoned_city", "skin_plaster"), ("hospital_morgue", "skin_plaster"), ("secret_lab_beta", "skin_plaster"), ("flats_2", "skin_plaster"), ("flats_3", "skin_plaster") };   // several sheets: joined with a +
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
         static string Wanted(string zone) { if (!Blender) return null; foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return ""; }
         private static string _worn, _asked;                             // what the map being drawn wears (set by Begin), and what it wanted (its files may be missing)
@@ -158,7 +159,7 @@ namespace GameCore
             _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
-            _skin = skin; _kit.Clear(); _placeFloors = new PlacedFloor[32];
+            _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _placeFloors = new PlacedFloor[32];
             var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
             foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
             if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
@@ -188,13 +189,33 @@ namespace GameCore
         /// <summary>The kit's piece for a wall or door drawn today as s, or null. The game's plank wall is two things: a house of logs, and round the village a palisade.</summary>
         static Spr KitSpr(Spr s, int x, int y)
         {
-            if (_worn == null || TerrainMap.ZoneId != "perimeter" || x < KitArea.X0 || y < KitArea.Y0 || x > KitArea.X1 || y > KitArea.Y1) return null;
+            if (_worn == null) return null;
+            if (s.Name.StartsWith("w_plaster_", System.StringComparison.Ordinal)) return PlasterSpr(s, x, y);           // rendered houses, on every map that has them
+            if (TerrainMap.ZoneId != "perimeter" || x < KitArea.X0 || y < KitArea.Y0 || x > KitArea.X1 || y > KitArea.Y1) return null;
             bool house = false;
             if (_outside != null && s.Name.StartsWith("w_plank", System.StringComparison.Ordinal)) for (int dy = -1; dy <= 1 && !house; dy++) for (int dx = -1; dx <= 1; dx++) { var t = TileAt(x + dx, y + dy).Type; if (t != TileType.Solid && t != TileType.Door && t != TileType.DoorOpen && !_outside[(y + dy) * _w + x + dx]) { house = true; break; } }
             Spr[] of; lock (_kit) if (!_kit.TryGetValue((s.Name, house), out of)) _kit[(s.Name, house)] = of = KitPieces(s.Name, house);
             if (of == null) return null;
             int n = of.Length, pick = (int)(H01(x, y, 77) * n); if (n > 2 && ((x + y) & 1) == 0 && pick == (int)(H01(x - 1, y, 77) * n)) pick = (pick + 1) % n;   // two alike side by side now and then, never three
             return of[pick];
+        }
+        /// <summary>The plaster set (maps/plaster.py) for one of today's w_plaster_ pictures: the same height, thickness and shape, so roofs, sight and collision stay. Null when the map did not load it.</summary>
+        static Spr PlasterSpr(Spr s, int x, int y)
+        {
+            string half = s.Name.EndsWith("_dooropen", System.StringComparison.Ordinal) && _look[y * _w + x] is string l && l.StartsWith("dx_", System.StringComparison.Ordinal) ? DoorFace(l) : null;     // today's art has one open picture for every door; a pair needs its two halves
+            string name = half != null && (half.EndsWith("_l") || half.EndsWith("_r")) ? half.EndsWith("_l") ? s.Name + "_l" : s.Name + "_r" : s.Name;
+            if (name.EndsWith("_worn", System.StringComparison.Ordinal) && H01(x, y, 79) < 0.55f) name = name.Substring(0, name.Length - 4) + "0";      // render comes off here and there, not on every other tile
+            Spr[] of; lock (_kit) if (!_kit.TryGetValue((name, false), out of)) _kit[(name, false)] = of = PlasterPieces(name, half);
+            if (of == null) return null; bool down = s.Name.StartsWith("w_plaster_5_", System.StringComparison.Ordinal); int at = down ? y + (int)(H01(x, 0, 77) * 11f) : x + (int)(H01(0, y, 77) * 11f), p = Row[at % 11] % of.Length;
+            return of[of.Length > 3 && p == 0 && H01(x, y, 78) < 0.3f ? 3 : p];
+        }
+        static Spr[] PlasterPieces(string name, string half)
+        {
+            var q = name.Split('_'); string key = q[2], kind = string.Join("_", q, 3, q.Length - 3); int m = int.Parse(key.Split('c')[0]); if (!_skin.ContainsKey("w_plaster_10_0~0")) return null;
+            Spr[] All(string k, string kd) { var l = new List<Spr>(); while (_skin.TryGetValue($"w_plaster_{k}_{kd}~{l.Count}", out var p)) l.Add(p); return l.Count > 0 ? l.ToArray() : null; }
+            string plain = (m & 10) == 0 && m != 0 ? "5" : (m & 1) != 0 ? "11c9" : "10";
+            if (kind.StartsWith("dooropen_")) kind = half + "_open"; else if (kind == "worn") return All(key, "flaked") ?? All(key, "0");
+            return All(key, kind) ?? (kind == "0" || kind == "ruin" || kind == "crack" ? null : All(plain, kind)) ?? (kind.Contains("door") || kind.StartsWith("x_") ? kind.EndsWith("_open") ? All(plain, "dooropen") : All(plain, "door") : null) ?? All(key, "0");
         }
         static Spr[] KitPieces(string name, bool house)
         {
