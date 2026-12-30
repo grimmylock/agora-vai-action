@@ -1,11 +1,11 @@
 """The Elder Gaunt, a plain body of his own (not the little one scaled up): one closed skin. Three tiles of old dead weight, hunched but upright: a humped back with a row of bony spikes, a cage of ribs with nothing but dark between them, a waist worn to the
-spine, two arms so long that the knuckles hang at the floor, one hand bigger and paler than the other, two bent legs on their toes, a long thin neck that carries a stag's skull low in front of the hump under wide branching antlers.
+spine, two arms so long that the nails hang at the floor, long thin fingers, one hand bare and pale, two bent legs on their toes, a long thin neck that carries a stag's skull low in front of the hump under wide branching antlers.
 Measured off today's sprite, a unit a pixel (116 x 129), then brought to the size the game draws it (Gaunt.ArtScale, 32/43, and a little less: seen from above his width adds height).
 /tmp/bl/bin/python body.py <out.npz>      x forward, y to his left, z up; 32 = one tile once saved"""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from shell import *
-A = lambda *q: np.array(q, float); unit = lambda q: q / np.linalg.norm(q); SPINES, CLAWS, HORN, PALE, GUT, RIB, SHRED, FANG = set(), set(), set(), set(), set(), set(), set(), set()
+A = lambda *q: np.array(q, float); unit = lambda q: q / np.linalg.norm(q); SPINES, CLAWS, HORN, PALE, GUT, RIB, SHRED, FANG, NAIL = set(), set(), set(), set(), set(), set(), set(), set(), set()
 def ring10(x, top, side, bottom, part, lean=0):
     """Round the trunk: spine, four corners down his left side (y, z), breastbone, the same up his right. lean: how far a slice's foot sits ahead of its head."""
     f = lambda y, z: put((x + lean * (top - z), y, z), part); return [f(0, top)] + [f(*q) for q in side] + [f(0, bottom)] + [f(-y, z) for y, z in side[::-1]]
@@ -45,23 +45,27 @@ def limb(name, J, radii, extra, start, hand, pale=False):
     for a, b in zip(R, R[1:]): n_ = len(b); m_ = sum((v.co for v in b), b[0].co * 0) / n_ - sum((v.co for v in a), a[0].co * 0) / n_; o = min(range(0, n_, 2), key=lambda o: sum((b[(q + o) % n_].co - a[q].co - m_).length for q in range(n_))); b[:] = b[o:] + b[:o]          # (each ring starts where the last one did: no twist)
     bridge(start, R[0], ((0, np.sign(J[1][1]), 0), D[0])); [loft(p, q) for p, q in zip(R, R[1:])]; wide, thick, ways = hand; e = J[-1]; last = name + str(len(D)); before = set(PART); fwd = unit(A(*(sum(A(*w[0][0]) for w in ways) / len(ways) - e))); s = unit(np.cross((0, 0, 1), fwd) if abs(fwd[2]) < .9 else A(0, 1, 0)); u = np.cross(fwd, s); n = len(ways); row = [s * wide * (1 - 2 * i / n) for i in range(n + 1)]
     top = [put(e + q + u * thick * (1 - .25 * abs(1 - 2 * i / n)), last) for i, q in enumerate(row)]; low = [put(e + q - u * thick * .8, last) for q in row]; bridge(R[-1], top + low[::-1])
-    for i, (way, r) in enumerate(ways):          # a finger: out of the end of the palm, two knuckles, a claw
+    for i, (way, thick_) in enumerate(ways):          # a finger or a toe: out of the end of the palm, bone and knuckle in turn, then a long pointed nail
         q = [top[i], top[i + 1], low[i + 1], low[i]]; way = [A(*w) for w in way]
-        for j, w in enumerate(way[:-1]): f_ = unit(way[j + 1] - (way[j - 1] if j else e)); s2 = unit(np.cross(np.cross(f_, s), f_)); u2 = np.cross(f_, s2); m = [put(w + s2 * a * r + u2 * b * r, last) for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))]; loft(q, m); q = m; r *= .84
-        t = put(way[-1] + unit(way[-1] - way[-2]) * (2.6 if name[0] == 'F' else 1.8) * A(1, 1, .25), last); CLAWS.add(t); [face(q[j], q[(j + 1) % 4], t) for j in range(4)]
+        for j, (w, r) in enumerate(zip(way[:-1], thick_)): f_ = unit(way[j + 1] - (way[j - 1] if j else e)); s2 = unit(np.cross(np.cross(f_, s), f_)); u2 = np.cross(f_, s2); m = [put(w + s2 * a * r + u2 * b * r, last) for a, b in ((.8, .8), (-.8, .8), (-.8, -.8), (.8, -.8))]; loft(q, m); q = m
+        NAIL.update(q); t = put(way[-1], last); CLAWS.add(t); [face(q[j], q[(j + 1) % 4], t) for j in range(4)]
     if pale: PALE.update(set(PART) - before)
-def fingers(e, s, size, reach, spread, curl=0.):
-    """Four long fingers and a thumb hanging from the knuckles at e, tips just off the floor. s: which hand; spread sideways."""
+def digit(at, dirs, lens, nail, thick):
+    """One finger. at: its root; dirs: which way each of its bones goes; lens: how long they are; nail: its length. Thin along a bone, thicker at a knuckle, thin again where the nail begins."""
+    way, th = [A(*at)], [thick * .92]
+    for k, (d, l) in enumerate(zip(dirs, lens)): d = unit(A(*d)); a = way[-1]; way += [a + d * l * .45, a + d * l]; th += [thick * (.74 - .07 * k), thick * (1.02 - .12 * k) if k < len(lens) - 1 else thick * .60]
+    d = unit(A(*dirs[-1]) + A(.22, 0, -.05)); way.append(way[-1] + d * nail); return way, th
+def fingers(e, s):
+    """Five long thin fingers hanging from the knuckles at e, spread, a little crooked, no two alike. s: which hand."""
     out = []
-    for i, (across, long_, r) in enumerate(((1.35, .62, 1.05), (.62, .92, 1.0), (.05, 1.0, 1.0), (-.52, .94, .95), (-1.05, .74, .85))):          # thumb (inward) to little finger
-        y = -s * across * spread; a = A(e[0] + 2.4 * size + reach * .18 * long_, e[1] + y * .62, e[2] - 5.0 * size * (1 if i else .7)); b = A(a[0] + reach * .40 * long_, e[1] + y * 1.02, e[2] - 11.5 * size * long_); c = A(b[0] + reach * (.10 - curl) * long_, e[1] + y * 1.22, max(.4, e[2] - 19.0 * size * long_)); out.append(([a, b, c], 1.35 * size * r))
-    return out if s < 0 else out
-# his right arm: the great pale hand, hanging forward; his left: reaching further, darker
+    for across, long_, splay, fore in ((1.75, 11.5, .46, .30), (.80, 17.5, .17, .42), (.05, 19.0, .02, .36), (-.72, 17.5, -.15, .44), (-1.45, 14.0, -.34, .34)):          # thumb (inward) to little finger: where it starts, how long, how far it leans out, how far forward
+        y = -s * across * 2.5; lean = -s * splay; thumb = across > 1.5; out.append(digit((e[0] + (1.2 if thumb else 2.0), e[1] + y, e[2] + (1.5 if thumb else -1.6)), ((fore * 1.9, lean * 1.25, -1), (fore * .25, lean * .9, -1), (-.42, lean * .35, -1)), (long_ * .42, long_ * .33, long_ * .25), 7.4 if not thumb else 6.0, 1.12 if thumb else 1.05))
+    return out
+# his right arm with the bare pale hand, hanging forward; his left reaching further, darker. The hands are one size (Yan, 2026-12-31: "his hands do not fit the sprites art, one is bigger and neither has fingers, just a weird mass, it needs long slendery ponty nail fingers")
 for s, n in ((-1, 'R'), (1, 'L')):
-    i = (1, 2, 3) if s > 0 else (9, 8, 7); big = 1.42 if s < 0 else 1.0; e = (24.0, -25.5, 26.5) if s < 0 else (41.0, 23.5, 21.5); f = fingers(e, s, big, 9.0, 5.2 * big); f = f if s < 0 else f[::-1]          # (the row on the palm runs from his left to his right)
-    f = sorted(f, key=lambda w: -w[0][0][1])
-    limb('F' + n, [(4.5, s * 15.0, 104.0), (-6.0, s * 30.0, 66.5) if s < 0 else (12.0, s * 29.0, 64.5), (19.0, -26.0, 35.0) if s < 0 else (36.0, 24.0, 31.5), e], [6.8, 4.8, 3.3 * (1.12 if s < 0 else 1)], {0: ((.30, 5.0), (.62, 3.9), (.90, 4.4)), 1: ((.12, 4.2), (.34, 3.9), (.72, 2.7), (.93, 3.3))}, hole(S0, i), (5.0 * big, 1.9 * big, f), s < 0)
-def toes(e, s): return [([A(e[0] + 4.5 - .8 * abs(i), e[1] + i * 3.0, e[2] - .6), A(e[0] + 9.0 - 1.4 * abs(i), e[1] + i * 4.6, 2.2), A(e[0] + 14.5 - 2.2 * abs(i), e[1] + i * 5.6, .1)], 1.7) for i in (1.2, .35, -.45, -1.25)]
+    i = (1, 2, 3) if s > 0 else (9, 8, 7); e = (23.5, -25.5, 28.5) if s < 0 else (41.0, 23.5, 27.5); f = sorted(fingers(e, s), key=lambda w: -w[0][0][1])          # (the row on the palm runs from his left to his right)
+    limb('F' + n, [(4.5, s * 15.0, 104.0), (-6.0, s * 30.0, 66.5) if s < 0 else (12.0, s * 29.0, 64.5), (19.0, -26.0, 37.5) if s < 0 else (36.0, 24.0, 36.0), e], [6.8, 4.8, 2.9], {0: ((.30, 5.0), (.62, 3.9), (.90, 4.4)), 1: ((.12, 4.2), (.34, 3.9), (.72, 2.7), (.93, 3.2)), 2: ((.40, 2.9),)}, hole(S0, i), (4.6, 1.45, f), s < 0)
+def toes(e, s): return [digit((e[0] + 3.4 - .5 * abs(i), e[1] + i * 2.7, e[2] - .4), ((1, i * .24, -.02), (1, i * .20, -.34)), (6.2 - .7 * abs(i), 4.6 - .5 * abs(i)), 5.4, 1.25) for i in (1.45, .45, -.5, -1.5)]
 for s, n, d in ((-1, 'R', 0.), (1, 'L', 30.)):          # as in the sprite: the right leg trails, the left is a stride ahead
     i = (1, 2, 3, 4) if s > 0 else (9, 8, 7, 6); e = (-51.0 + d * 1.12, s * 18.0, 5.0); limb('H' + n, [(-38.5, s * 8.0, 84.0), (-28.0 + d * .72, s * 25.0, 41.0), (-57.0 + d * 1.0, s * 18.5, 26.0), e], [7.4, 5.4, 3.8], {0: ((.22, 6.6), (.58, 4.8), (.88, 5.7)), 1: ((.14, 5.2), (.36, 4.6), (.74, 3.1), (.93, 3.9)), 2: ((.45, 2.8),)}, hole(0, i), (4.4, 2.2, toes(e, s)))
 # ---- a stag's skull, old and heavy: x from the back of the head to the nose, h up from the mouth line
@@ -113,5 +117,5 @@ for i in rng.permutation(len(able))[:26]:
 for v in PART:          # old and crooked: the side of the great hand hangs lower and further out, the hump leans away from it
     if PART[v] == 'trunk' or PART[v][:2] in ('FR', 'FL'): w_ = max(0., min(1., (v.co.x + 26) / 26)) if PART[v] == 'trunk' else 1.; v.co.z += w_ * (.13 * v.co.y if PART[v] == 'trunk' else 0)
 JOINT['spine'] = [(-6, 0, 98.0), (17.0, 0, 93.5), (-29.0, 0, 93.0)]; JOINT['neck'] = [(17.0, 0, 93.5), (26.0, 0, 94.0)]; HINGE.update(T[3])
-finish(sys.argv[1], 4400, shred=SHRED, fang=FANG, tips={nose, chin}, claws=CLAWS, horn=HORN, spines=SPINES, pale=PALE, gut=GUT, rib=RIB, eyes=eyes, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *(JO * SK), OPEN], throat=gape.co[:])
+finish(sys.argv[1], 4400, shred=SHRED, nail=NAIL, fang=FANG, tips={nose, chin}, claws=CLAWS, horn=HORN, spines=SPINES, pale=PALE, gut=GUT, rib=RIB, eyes=eyes, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *(JO * SK), OPEN], throat=gape.co[:])
 z = np.load(sys.argv[1]); scale(sys.argv[1], np.ptp(z['v'][:, 0]) / 45.5)

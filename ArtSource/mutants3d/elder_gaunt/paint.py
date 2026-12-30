@@ -35,7 +35,10 @@ slit = lumps(g * (1, 1, .55) + 170, 2.5) + .20 * f2 + .14 * m3; q = ~head & ~red
 sh_ = has('shred'); q = ~head & (sh_ > .22); C[q] = pick(SKIN, .40 - .26 * sh_ + .16 * f2 + .12 * m3)[q]; q = ~head & (sh_ > .78); C[q] = pick(MEAT, .36 + .2 * m3)[q]
 # ---- the great hand: skin gone to the wrist, tendons dark between the bones; the other hand only its nails
 pale = has('pale'); wr = z['J_FR'][2] / K; hand = np.array([a[0][:2] == 'FR' for a in P]) & leg; up_arm = np.linalg.norm(p - wr, axis=1); q = hand & ((pale > .30) | (h < wr[2] - 1.0 + 2.6 * f1 + 2.0 * n1)); bone(q, .74 + .12 * f1 + .13 * f2 + .30 * (ao - .75) - .26 * cord - .16 * fine); q = q & (lumps(p + 61, 1.9) > .74); C[q] = pick(MEAT, .60 + .2 * m3)[q]; q = hand & (pale < .5) & (h < wr[2] + 3.0 + 2.6 * f1 + 2.0 * n1) & (h >= wr[2] - 1.0 + 2.6 * f1 + 2.0 * n1); C[q] = pick(MEAT, .50 + .22 * f2 + .14 * m3)[q]
-nail = has('claws'); q = leg & (nail > .20) & (nail <= .30); C[q] = MEAT[2]; q = leg & (nail > .30); C[q] = pick(BONE, .44 + .56 * nail + .08 * m3)[q]; q = hand & (nail > .34); C[q] = pick(BONE, .52 - .42 * nail + .08 * m3)[q]
+# a finger: skin drawn dark into the gaps, pale knuckles; then the nail, horn-dark at its root and pale at the point
+tip_, root_ = has('claws'), has('nail'); on_nail = leg & (tip_ + root_ > .985); nail = np.where(on_nail, .30 + tip_, 0); hz = {k: z['J_' + k][3] / K for k in LEGS}; isfoot = np.array([any(q[2:] == '3' for q in a) for a in P]) & leg
+ends = np.stack([np.linalg.norm(p - hz[k], axis=1) for k in LEGS], 1).min(1); fing = isfoot & ~on_nail & (ends > 4.5) & (ao < .80); C[fing] = C[fing] * .62
+q = on_nail; C[q] = pick(BONE, .30 + .66 * tip_ + .08 * m3)[q]; q = on_nail & (tip_ < .10); C[q] = MEAT[1]; q = on_nail & hand; C[q] = pick(BONE, .20 + .34 * tip_ + .06 * m3)[q]
 # ---- the skull
 skull = head; hv = .74 + .13 * m1 + .08 * m2 + .06 * m3 + .60 * (ao - .82) - .05 * np.clip(sx - 13, 0, 6) * .4 - .03 * np.clip(2.0 - sx, 0, 3); bone(skull, hv); q = skull & (lumps(p + 25, 1.1) > .86); C[q] = BONE[3]          # pitted
 crack = lambda a, w_: np.abs(a) < w_
@@ -50,7 +53,7 @@ q = skull & jaw & ~lip & ~inside; C[q] = pick(BONE, hv - .10)[q]; q = skull & ja
 stain = skull & (lumps(p * (1, 1, .4) + 31, 2.6) > .95) & (sx > 7) & ~sock & ~tooth; C[stain] = mix(C, (112, 72, 46), .5)[stain]          # old blood run down the muzzle
 # ---- antlers: dark and rough at the root, grooved, worn pale to the points
 hn = has('horn'); q = head & (hn > .10); rise = np.clip((h - 104) / 32, 0, 1); groove = lumps(np.stack([x * 1.1 + h * .3, y * 1.1, h * .16], 1) + 7, .62); C[q] = pick(BONE, .22 + .56 * rise + .10 * m1 + .15 * groove - .16 * np.clip(1 - np.abs(groove) / .2, 0, 1) + .06 * m3)[q]
-C = mud(C, 7.0, (52, 46, 38), leg & (np.char.startswith(P, 'H').any(1)) & (nail < .25), .45)
+C = mud(C, 7.0, (52, 46, 38), leg & (np.char.startswith(P, 'H').any(1)) & ~on_nail, .45)
 if os.environ.get('WHY'):
     for k in LEGS: q = np.array([all(w[:2] == k for w in a) for a in P]); print(k, 'n', q.sum(), 'ao', ao[q].mean().round(2), 'f1', f1[q].std().round(2), 'cord', cord[q].mean().round(2), 'v', v_[q].mean().round(2), 'nrm', nrm[q].mean(0).round(2), 'g', np.ptp(g[q], axis=0).round(1), 'colour', C[q].mean(0).round())
 save(C, np.zeros(len(p)), np.zeros((0, 3)))
