@@ -302,6 +302,7 @@ namespace GameCore
                 string l = LookAt(x + dx, y + dy);
                 if (l != null && BuiltWall.Contains(l)) return l;
             }
+            if (_worn != null) for (int d = 2; d < 5; d++) foreach (int dx in new[] { -d, d }) { string far = LookAt(x + dx, y); if (far != null && BuiltWall.Contains(far)) return far; }      // Blender version: the middle one of three doors side by side stands in the same wall as its neighbours, not in brick
             return "wall";
         }
 

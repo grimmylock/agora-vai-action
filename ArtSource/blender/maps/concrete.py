@@ -191,13 +191,13 @@ def door_front(kind, opened):
     side = kind[-2:] if kind[-2:] in ('_l', '_r') else ''; a, b = C0 + 2.2, C1 - 2.2
     if side == '_l': b = C1
     if side == '_r': a = C0
-    around(10 | (BACK and 1), 9 if BACK else 0); [box(p, D0, 0, q, D1, H1, SIDE) for p, q in ((C0, a), (b, C1)) if q - p > .1]; box(a, D0, DH, b, D1, H1, SIDE); f = D0
+    [box(p, D0, 0, q, D1, H1, SIDE) for p, q in ((-4, C0), (C1, 52))]; box(-4, D1, 0, 52, 52, H1, SIDE) if BACK else None; [box(p, D0, 0, q, D1, H1, SIDE) for p, q in ((C0, a), (b, C1)) if q - p > .1]; box(a, D0, DH, b, D1, H1, SIDE); f = D0
     part(); [box(q, f - .8, 0, q + 1.4, f + 3, DH, IRON[1]) for q, on in ((a - 1.4, side != '_r'), (b, side != '_l')) if on]; header(kind if kind != 'dooropen' else 'door', a, b, f); lockbox(kind, (C1 - 1.2 if side != '_l' else C0 + 1), f); part(); box(a, f - .5, 0, b, f + 3, .5, IRON[2])
     if not opened: leaf(kind, a, b, f + 2)
     else: part(); box(a + .2, f + 2.4, .5, a + 1.6, f + 12, DH - .6, tuple(q * .8 for q in hx(ST['leaf']))); part(True); box(a + .1, f + 9.6, 8, a + 2.2, f + 10.6, 10, IRON[3])
 def door_side(kind, opened):
     """The same in a wall that runs away from you: a notch in the top between two steel jambs, the header's colour on both."""
-    c = trim_of(kind); a, b = C0 + 1.6, C1 - 1.6; around(5, 0); [box(D0, p, 0, D1, q, H1, SIDE) for p, q in ((C0, a), (b, C1))]
+    c = trim_of(kind); a, b = C0 + 1.6, C1 - 1.6; [box(D0, p, 0, D1, q, H1, SIDE) for p, q in ((-4, C0), (C1, 52))]; [box(D0, p, 0, D1, q, H1, SIDE) for p, q in ((C0, a), (b, C1))]
     for y in (C0 + .2, C1 - 3.2): part(); box(D0 - .2, y + (1. if y < C0 + 2 else 0), 0, D1 + .2, y + (3 if y < C0 + 2 else 2.), H1 + .5, IRON[2]); part(True); (box(D0 + 1.5, y + (1.6 if y < C0 + 2 else .6), H1 + .5, D1 - 1.5, y + (2.4 if y < C0 + 2 else 1.4), H1 + .7, c, shade=False))
     part(); box(D0, a, 0, D1, b, .5, IRON[2]); [(part(True), box(D0 + 3, C1 - 3.4, H1 - 7, D1 - 3, C1 - 3.1, H1 - 3, c, shade=False)) for _ in range(kind.replace('_on', '') in LOCK)]
     if not opened: part(); box(C0 + 4.4, a + 1.4, .5, C0 + 11.6, b - 1.6, H1 - .8, hx(ST['leaf']), bev=.4); part(True); [box(C0 + 5.4, a + 3 + q, H1 - .8, C0 + 10.6, a + 3.6 + q, H1 - .6, tuple(q_ * .7 for q_ in hx(ST['leaf'])), shade=False) for q in (0, 6.4)]

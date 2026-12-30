@@ -220,8 +220,8 @@ static class RenderMain {
           float Seen(float x, float y) { int ax = (int)MathF.Floor(x), ay = (int)MathF.Floor(y); float fx = x - ax, fy = y - ay; float S(int i, int j) => Vision.InSight(i, j) ? 1f : 0f; return (S(ax, ay) * (1 - fx) + S(ax + 1, ay) * fx) * (1 - fy) + (S(ax, ay + 1) * (1 - fx) + S(ax + 1, ay + 1) * fx) * fy; }
           var nightCol = new UnityEngine.Color32(5, 7, 13, 255); int st = 2, fw = lw / st;
           for (int pass = 0; pass <= all.Count + 1; pass++) {               // a light bakes per call, as in game: call until every one has
-            if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) break;
-            if (pass < all.Count + 1) continue;
+            if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) { if (!torch) break; lr = lg = lb = new float[fw * (lh / st)]; }        // no lamp about: only your own flashlight
+            else if (pass < all.Count + 1) continue; if (pass <= all.Count && lr == lg) pass = all.Count + 1;
             for (int gy = gy0; gy < gy0 + lh; gy++) for (int gx = gx0; gx < gx0 + lw; gx++) {
               int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; float mx = (gx + 0.5f) / 16f - 0.5f, my = (gy + 0.5f) / 16f - 0.5f, seen = torch ? Seen(mx, my) : 1f;
               var o = AtmosphereView.FineTexel(seen, torch ? seen * Vision.Light(mx, my, false, true) : 0f, true, lr[k], lg[k], lb[k], !torch, n, nightCol); float a = o.a / 255f;
