@@ -12,7 +12,7 @@ for k in ('FR', 'FL', 'HR', 'HL', 'X'):
     for a, b in zip(J, J[1:]): d = (b - a) / np.linalg.norm(b - a); t = np.clip((p - a) @ d, 0, np.linalg.norm(b - a)); r = p - a - t[:, None] * d; q = np.linalg.norm(r, axis=1); m = mine & (q < best); best[m] = q[m]; cord[m] = lumps(r[m] * 2.1 + d * 40 + (p[m] @ d)[:, None] * .09, 1.0)
     for i, c in enumerate(J[1:3]): m = mine; joint[m] = np.minimum(joint[m], np.linalg.norm(p[m] - c, axis=1) / ((2.6, 2.1)[i]) + .42 * n3[m] + .25 * n2[m] + torn)
 v_ = (.62 + .11 * n2 + .10 * n3 + .05 * n4 + .13 * nrm[:, 2] + .24 * cord) * (.30 + .70 * ao ** 1.1)
-pick = lambda ramp, q, lo=0: ramp[np.clip(np.rint(q * 8.2 - .4), lo, 7).astype(int)]; C = pick(HIDE, v_ * 1.02); flesh = lambda q: pick(FLESH, q); bone = lambda q: pick(BONE, q)
+pick = lambda ramp, q, lo=0: ramp[np.clip(np.rint(q * 8.2 - .4), lo, 7).astype(int)]; C = coat(pick(HIDE, v_ * 1.02), (.72, .72, .73, 1.0), (1.22, 1.20, 1.15, .9)); flesh = lambda q: pick(FLESH, q); bone = lambda q: pick(BONE, q)
 # the cage: bone ribs with dark flesh sunk between them, slanting down and back; flesh again where the belly should be
 rib = x + .22 * (h - 34) - .018 * (h - 34) ** 2; cage = trunk & (x > -7.6) & (x < 6.6 + .5 * n2) & (h < 39.0 + .7 * n2) & (h > 28.6) & (np.abs(y) > 1.3); at = (rib + 6.6) / 2.75; on_rib = np.abs(at % 1 - .5) < .25 + .05 * n3 - .06 * np.clip((33 - h) / 4, 0, 1); C[cage] = flesh(v_ * .62)[cage]; q = cage & on_rib; C[q] = bone(v_ * 1.12 + .06)[q]
 q = trunk & (x > -11.5 + n2) & (x <= -7.2) & (h < 35 + n2); C[q] = flesh(v_ * .85)[q]

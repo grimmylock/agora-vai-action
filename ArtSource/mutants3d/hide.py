@@ -7,9 +7,9 @@ HO, HA, JO, OPEN = z['head'][:3] / K, z['head'][3], z['head'][4:6] / K, z['head'
 def patch(c, r, side):
     """How far a texel is from a raw patch (below 1: in it): middle (x, h), its two radii, on which side of him."""
     return np.where((np.sign(y) == side) & ~head, np.sqrt(((x - c[0]) / r[0]) ** 2 + ((h - c[1]) / r[1]) ** 2) + .24 * n1 + .20 * n2, 9)
-def flesh(C, spots, rim, deep, wet):
+def flesh(C, places, rim, deep, wet):
     """Skin gone: a black torn rim, dark meat, and lighter wet strings in it."""
-    raw = np.minimum.reduce([patch(*a) for a in spots]) + .26 * n3 + .10 * n4; q = raw < 1.08; C[q] = rim; q = raw < .90; C[q] = deep; q = (raw < .74) & (lumps(p * (1.4, 1, .55) + 60, 1.7) > .10); C[q] = wet; return raw
+    raw = np.minimum.reduce([patch(*a) for a in spots(places)]) + .26 * n3 + .10 * n4; q = raw < 1.08; C[q] = rim; q = raw < .90; C[q] = deep; q = (raw < .74) & (lumps(p * (1.4, 1, .55) + 60, 1.7) > .10); C[q] = wet; return raw
 def mouth(C, lip0, lip1, up_h, lo_h, gum, tooth, throat, tongue, size=.92):
     """Gums and teeth along both lips from lip0 to lip1, a dark throat, a tongue. up_h, lo_h: (from, to) heights of the two bands off the mouth line."""
     inn = has('inner'); inside = z['inner'][f[T]].any(1); far = np.linalg.norm(p - z['throat'] / K, axis=1); al = np.where(jaw, jx, hx_); t = np.where(jaw, jh, hh); up = head & ~jaw & (hx_ > lip0) & (hx_ < lip1) & (hh < up_h[1]) & (hh > up_h[0]); lo = head & jaw & (jx > lip0) & (jx < lip1) & (jh > lo_h[0]) & (jh < lo_h[1]); row = (up | lo) & ~inside; rim_ = inside & (inn < .34); point = np.clip(np.where(jaw, (jh - lo_h[0]) / (lo_h[1] - lo_h[0]), (up_h[1] - hh) / (up_h[1] - up_h[0])), 0, 1)

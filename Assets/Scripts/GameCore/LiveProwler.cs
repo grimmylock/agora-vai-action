@@ -28,7 +28,7 @@ namespace GameCore
         /// Steps, Runs: when in the stride each foot comes down; Low: how far it sinks, walking and hunting; Blade: how far the shoulder blades ride up; Rock: how much it rolls and pitches; Heavy: how hard its feet land; Tail: how it carries it.</summary>
         sealed class Breed
         {
-            public string Name, Key; public bool On, Tried; public Model Model; public float WalkTravel, RunTravel, WalkDuty, RunDuty, LowWalk, LowRun, Blade, Rock, Bound, Heavy, TailCalm, TailHunt, TailSway, Lies = 5.4f, Gather, Sink = 1f, Arc, Jaw = 0.85f; public float[] Steps, Runs; public Act Wind, Bite, Wind2, Bite2; public float Tear, Tear2; public Texture2D[] Thin;
+            public string Name, Key; public bool On, Tried; public Model Model; public float WalkTravel, RunTravel, WalkDuty, RunDuty, LowWalk, LowRun, Blade, Rock, Bound, Heavy, TailCalm, TailHunt, TailSway, Lies = 5.4f, Gather, Sink = 1f, Arc, Jaw = 0.85f; public float[] Steps, Runs; public Act Wind, Bite, Wind2, Bite2; public float Tear, Tear2; public Texture2D[][] Thin;
             public Model Get() { if (Model == null && !Tried) { Tried = true; Model = LiveMaw.Load(Key); } return Model; }
         }
         static readonly Breed[] Breeds =
@@ -230,21 +230,21 @@ namespace GameCore
         }
 
         // ---- in the scene (as LiveMaw.Show) ----
-        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; public Breed Of; public int Hole = -1; }
+        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; public Mutant Who; public int Hole = -1, Look; }
         static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
         public static bool Drawn(ICombatant u) => Rt.On && Any && Of(u) is Breed b && Shown(b) && b.Get() != null;
         /// <summary>The cloak's dissolve, as today's sprite does it: the skin breaks up in squares, six steps from whole to gone (then the thin, whole shape stands there). Cut from its own skin the first time.</summary>
-        static Texture2D Holed(Breed k, Model m, int step)
+        static Texture2D Holed(Breed k, Model m, int look, int step)
         {
-            if (step < 0) return m.Skin; if (k.Thin == null)
+            if (step < 0) return m.Looks[look]; if (k.Thin == null) k.Thin = new Texture2D[m.Looks.Length][]; if (k.Thin[look] == null)
             {
-                k.Thin = new Texture2D[6]; var px = m.Skin.GetPixels32(); int w = m.Skin.width; for (int s = 0; s < 6; s++)
+                var thin = k.Thin[look] = new Texture2D[6]; var px = m.Looks[look].GetPixels32(); int w = m.Skin.width; for (int s = 0; s < 6; s++)
                 {
                     var q = new Color32[px.Length]; for (int i = 0; i < q.Length; i++) { uint h = (uint)(i % w / 2 * 73856093 ^ i / w / 2 * 19349663); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; q[i] = px[i]; if ((h & 1023) < 1024 * (s + 0.5f) / 6f * 0.7f) q[i].a = 0; }
-                    var t = k.Thin[s] = new Texture2D(w, m.Skin.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(q); t.Apply();
+                    var t = thin[s] = new Texture2D(w, m.Skin.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp }; t.SetPixels32(q); t.Apply();
                 }
             }
-            return k.Thin[step];
+            return k.Thin[look][step];
         }
         public static void Show(ICombatant u, SpriteRenderer marker, float tile, bool dying)
         {
@@ -254,7 +254,7 @@ namespace GameCore
                 s = Skins[marker] = new Skin { Go = new GameObject("LiveProwler"), Mesh = new UnityEngine.Mesh() }; s.Mesh.MarkDynamic(); s.Go.transform.SetParent(marker.transform, false); s.Go.AddComponent<MeshFilter>().sharedMesh = s.Mesh; s.R = s.Go.AddComponent<MeshRenderer>(); s.Go.AddComponent<LiveGun.OwnMesh>().Mesh = s.Mesh;
                 var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); var flat = Shader.Find("Sprites/Default"); if (lit != null) s.Lit = new UnityEngine.Material(lit); if (flat != null) s.Flat = new UnityEngine.Material(flat);          // (both can be seen through: the cloak)
             }
-            float cloak = m.IsAlive() ? MutantAttack.CloakFade(m, Time.time) : 0f; int hole = MutantAttack.DissolveIndex(cloak); if (s.Of != kind || s.Hole != hole) { s.Of = kind; s.Hole = hole; var skin = Holed(kind, model, hole); if (s.Lit != null) s.Lit.mainTexture = skin; if (s.Flat != null) s.Flat.mainTexture = skin; }
+            float cloak = m.IsAlive() ? MutantAttack.CloakFade(m, Time.time) : 0f; int hole = MutantAttack.DissolveIndex(cloak); if (s.Who != m || s.Hole != hole) { if (s.Who != m) { s.Who = m; s.Look = NetWorld.LookOf(m, model.Looks.Length); } s.Hole = hole; var skin = Holed(kind, model, s.Look, hole); if (s.Lit != null) s.Lit.mainTexture = skin; if (s.Flat != null) s.Flat.mainTexture = skin; }
             if (!s.Go.activeSelf) s.Go.SetActive(true); if (!(dying && s.Lying != u) && s.Lying != u) using (Perf.Sec("live prowler")) { var b = Tick(m, kind, model, Time.time); Pose(b, model); LiveMaw.Build(b.V, b.N, b.Yaw, b.Dead, model, s.Mesh, cloak > 0.03f); s.Lying = b.Dead && Time.time - b.Died > 3.2f ? m : null; }          // (the killing blow still on its way: it holds as it is; a body at rest is not worked out again)
             float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.rotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
             var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID; if (marker.color != s.Tint) { s.Tint = marker.color; s.Lit?.SetColor("_White", s.Tint); s.Flat?.SetColor("_Color", s.Tint); }          // the marker's own colour carries the cloak: 30% of him is left, as today
@@ -267,6 +267,8 @@ namespace GameCore
         public static (bool planted, bool torn, float x, float y) FootOf(Mutant m, int k) { if (!Bodies.TryGetValue(m, out var b)) return default; var d = Turned(b.Claw[k], b.Yaw); return (!b.Feet[k].Up && b.Fly <= 0f && !(k < 2 && (b.Now.Paw > 0.2f || b.Now.Step > 0.2f)), b.Torn[k], (b.X + d.x) / Unit, -(b.Y + d.y) * Sin / Unit); }
         /// <summary>How open the mouth is, which way the body and the head point, how far the trunk is ahead of its place and above its rest (tiles), whether it is in the air, how far the quills stand (0 flat, 1 up).</summary>
         public static (float open, float body, float head, float fwd, float high, bool aloft, float mane) StateOf(Mutant m) => Bodies.TryGetValue(m, out var b) ? (b.Now.Open, b.Yaw, Wrap(b.Yaw + b.Look + b.Now.Turn), (b.Fwd.X + b.Now.Fwd) / Unit, (b.Up.X + b.Now.Low + b.Arc) / Unit, b.Aloft, b.Mane.X) : default;
+        /// <summary>Which of its looks it wears, and of how many.</summary>
+        public static (int look, int of) LookOf(Mutant m) { int n = Of(m)?.Get()?.Looks.Length ?? 0; return (NetWorld.LookOf(m, n), n); }
         public static int Corners(Mutant m, float[] into) { if (!Bodies.TryGetValue(m, out var b)) return 0; int n = b.Of.Get().V.Length; for (int i = 0; i < n; i++) { into[i * 3] = b.V[i].x; into[i * 3 + 1] = b.V[i].y; into[i * 3 + 2] = b.V[i].z; } return n; }
         /// <summary>How high the highest corner of the trunk and of the head lie, the lowest corner of all, and how far the head's middle wanders up and down (tiles).</summary>
         public static (float back, float head, float low, float nose) TopsOf(Mutant m) { if (!Bodies.TryGetValue(m, out var b)) return default; var model = b.Of.Get(); float back = -99f, head = -99f, low = 99f, sum = 0f; int n = 0; for (int i = 0; i < model.V.Length; i++) { float z = b.V[i].z; int q = model.Bone[i]; if (q == 0 || q == 26) back = Mathf.Max(back, z); else if (q == 2 || q == 4) head = Mathf.Max(head, z); if (q == 2) { sum += z; n++; } low = Mathf.Min(low, z); } return (back / Unit, head / Unit, low / Unit, sum / Mathf.Max(1, n) / Unit); }

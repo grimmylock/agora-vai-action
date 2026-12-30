@@ -61,7 +61,7 @@ namespace GameCore
         sealed class Model
         {
             public P[] V; public byte[] Bone, Ring; public int[] F; public Vector2[] Uv; public int[] Edge; public byte[] Shade; public P[][] J = new P[5][]; public float[][] L = new float[5][]; public P Head;
-            public Texture2D Skin; public P[] N; public int[] At; public Vector2[] AtUv; public int[] Tri; public int Corners;          // N: which way the skin faces at rest; At: the corner each drawn corner is (one more wherever the skin's picture is cut)
+            public Texture2D Skin; public Texture2D[] Looks; public P[] N; public int[] At; public Vector2[] AtUv; public int[] Tri; public int Corners;          // N: which way the skin faces at rest; At: the corner each drawn corner is (one more wherever the skin's picture is cut)
         }
         static Model _model; static bool _tried; static readonly P Neck = new P(13f, 0f, 35.5f), Mid = new P(-4f, 0f, 34f), JawAt = new P(6.4f, 0f, -2.4f);
         public static bool Ready => Get() != null;
@@ -82,7 +82,7 @@ namespace GameCore
             m.Edge = new int[ne * 4]; m.Shade = new byte[ne]; for (int i = 0; i < ne; i++) { for (int k = 0; k < 4; k++) m.Edge[i * 4 + k] = r.ReadUInt16(); m.Shade[i] = r.ReadByte(); }
             for (int k = 0; k < 5; k++) { m.J[k] = new[] { At(), At(), At(), At() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
             m.Head = At();          // (the old attack cells that follow in the file are not read any more: Lunge, Rake, Hack)
-            m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, true); m.Skin.LoadImage(atlas.bytes); m.Skin.filterMode = FilterMode.Bilinear; m.Skin.wrapMode = TextureWrapMode.Clamp;
+            m.Looks = LiveMaw.Skins_("Models/live_gaunt_atlas", FilterMode.Bilinear); m.Skin = m.Looks[0];
             return _model = m;
         }
 
@@ -457,7 +457,7 @@ namespace GameCore
         }
 
         // ---- in the scene ----
-        sealed class Skin { public GameObject Go, Back; public MeshRenderer R, BackR; public UnityEngine.Mesh Mesh, BackMesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; public int Cut; }
+        sealed class Skin { public GameObject Go, Back; public MeshRenderer R, BackR; public UnityEngine.Mesh Mesh, BackMesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying, Who; public int Cut; }
         static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
         /// <summary>Whether this one is drawn live now: the little Gaunt, alive or fallen.</summary>
         public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && !(u is HumanEnemy) && (m.Db?.Name ?? m.Name) == Gaunt.Name && !Gaunt.IsElder(m) && (Gaunt.Pose(m) is string p ? p == "scream" || p == "rise" : true) && Get() != null;
@@ -472,6 +472,7 @@ namespace GameCore
                 s = Skins[marker] = new Skin { Go = new GameObject("LiveGaunt"), Mesh = new UnityEngine.Mesh() }; s.Mesh.MarkDynamic(); s.Go.transform.SetParent(marker.transform, false); s.Go.AddComponent<MeshFilter>().sharedMesh = s.Mesh; s.R = s.Go.AddComponent<MeshRenderer>(); s.Go.AddComponent<LiveGun.OwnMesh>().Mesh = s.Mesh;
                 var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); var flat = Shader.Find("Universal Render Pipeline/Unlit"); if (lit != null) s.Lit = new UnityEngine.Material(lit) { mainTexture = model.Skin }; if (flat != null) s.Flat = new UnityEngine.Material(flat) { mainTexture = model.Skin };
             }
+            if (s.Who != u) { s.Who = (Mutant)u; var skin = model.Looks[NetWorld.LookOf(s.Who, model.Looks.Length)]; if (s.Lit != null) s.Lit.mainTexture = skin; if (s.Flat != null) s.Flat.mainTexture = skin; }
             if (!s.Go.activeSelf) s.Go.SetActive(true);
             if (dying && s.Lying != u) { }          // the blow that killed it is still on its way: it holds as it is
             else if (s.Lying != u) using (Perf.Sec("live gaunt")) { var b = Tick((Mutant)u, model, Time.time); Pose(b, model); Build(b, model, s.Mesh, s); s.Lying = b.Died >= 0f && Time.time - b.Died > 2.5f ? (Mutant)u : null; }          // (a body that has come to rest is not worked out again)

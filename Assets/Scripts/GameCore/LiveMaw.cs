@@ -19,7 +19,7 @@ namespace GameCore
         public static bool On;
         public const string Name = "Blind Maw"; const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f; const int Limbs = 4;          // FR, FL, HR, HL
 
-        internal sealed class Model { public P Waist; public P[] Tail; public int[] Quill = new int[0]; public P[] Root; public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; }
+        internal sealed class Model { public P Waist; public P[] Tail; public int[] Quill = new int[0]; public P[] Root; public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; public Texture2D[] Looks; }
         static Model _model; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { On = false; _model = null; _tried = false; Forget(); }
@@ -40,7 +40,13 @@ namespace GameCore
             for (int k = 0; k < Limbs; k++) { m.J[k] = new[] { Read(), Read(), Read(), Read() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
             m.Up = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.Down = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.K = r.ReadSingle(); m.Mid = new P(-6f, 0f, 28f) * m.K; m.Neck = new P(14.5f, 0f, 27f) * m.K;
             if (r.BaseStream.Position < r.BaseStream.Length) { m.Mid = Read(); m.Neck = Read(); m.Waist = Read(); m.Tail = new[] { Read(), Read(), Read(), Read() }; int nq = r.ReadInt32(); m.Quill = new int[nq]; m.Root = new P[nq]; for (int i = 0; i < nq; i++) { m.Quill[i] = r.ReadUInt16(); m.Root[i] = Read(); } }          // (a prowler's)
-            m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, false); m.Skin.LoadImage(skin.bytes); m.Skin.filterMode = FilterMode.Point; m.Skin.wrapMode = TextureWrapMode.Clamp; return m;          // crisp texels: blurred it is a slab of meat (Yan)
+            m.Looks = Skins_("Models/live_" + file + "_skin", FilterMode.Point); m.Skin = m.Looks[0]; return m;          // crisp texels: blurred it is a slab of meat (Yan)
+        }
+
+        /// <summary>Its looks (Yan, 2026-12-31: "a few variations of each enemy ... so everything doesn't look the same"): the first skin, then name1, name2 ... for as many as there are; the body is the same (ArtSource/mutants3d/export_looks.py).</summary>
+        internal static Texture2D[] Skins_(string name, FilterMode filter)
+        {
+            var all = new List<Texture2D>(); for (int i = 0; i < 8; i++) { var bytes = Resources.Load<TextAsset>(i == 0 ? name : name + i); if (bytes == null) break; var t = new Texture2D(2, 2, TextureFormat.RGBA32, filter != FilterMode.Point); t.LoadImage(bytes.bytes); t.filterMode = filter; t.wrapMode = TextureWrapMode.Clamp; all.Add(t); } return all.ToArray();
         }
 
         // ---- one Maw ----
@@ -215,22 +221,25 @@ namespace GameCore
             mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, m.AtUv, 0, vn); mesh.SetTriangles(Tris, 0, tn, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
         }
 
-        const int Grid = 128; const float Fine = 40f; static readonly int[] Taken = new int[Grid * Grid]; static int _stamp;
-        /// <summary>Leaves out every triangle that lies wholly behind nearer ones, on a grid of 40 cells a tile. The list runs from far to near.</summary>
+        const int Grid = 80; const float Fine = 25f; static readonly int[] Taken = new int[Grid * Grid]; static int _stamp;
+        /// <summary>Leaves out every triangle that lies wholly behind nearer ones, on a grid of 25 cells a tile (three pixels each at 1080p). The list runs from far to near. Each edge is stepped along, not worked out again for every cell.</summary>
         static int Uncover(int[] F, int n)
         {
-            _stamp++; int kept = n; for (int i = n - 1; i >= 0; i--)
+            _stamp++; int kept = n; var taken = Taken; for (int i = n - 1; i >= 0; i--)
             {
-                int t = Items[i] * 3, a = F[t], b = F[t + 1], c = F[t + 2]; float ax = Sx[a] * Fine + 64f, ay = Sy[a] * Fine + 40f, bx = Sx[b] * Fine + 64f, by = Sy[b] * Fine + 40f, cx = Sx[c] * Fine + 64f, cy = Sy[c] * Fine + 40f; bool shows = false;
-                int x0 = Mathf.Max(0, (int)Mathf.Min(ax, Mathf.Min(bx, cx))), x1 = Mathf.Min(Grid - 1, (int)Mathf.Max(ax, Mathf.Max(bx, cx))), y0 = Mathf.Max(0, (int)Mathf.Min(ay, Mathf.Min(by, cy))), y1 = Mathf.Min(Grid - 1, (int)Mathf.Max(ay, Mathf.Max(by, cy)));
-                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float u = x + 0.5f, v = y + 0.5f; if ((bx - ax) * (v - ay) - (by - ay) * (u - ax) < 0f || (cx - bx) * (v - by) - (cy - by) * (u - bx) < 0f || (ax - cx) * (v - cy) - (ay - cy) * (u - cx) < 0f) continue; ref int cell = ref Taken[y * Grid + x]; if (cell != _stamp) { cell = _stamp; shows = true; } }
-                if (shows) Items[--kept] = Items[i];
+                int t = Items[i] * 3, a = F[t], b = F[t + 1], c = F[t + 2]; float ax = Sx[a] * Fine + 40f, ay = Sy[a] * Fine + 25f, bx = Sx[b] * Fine + 40f, by = Sy[b] * Fine + 25f, cx = Sx[c] * Fine + 40f, cy = Sy[c] * Fine + 25f; bool shows = false, hit = false;
+                int x0 = (int)(ax < bx ? ax < cx ? ax : cx : bx < cx ? bx : cx), x1 = (int)(ax > bx ? ax > cx ? ax : cx : bx > cx ? bx : cx), y0 = (int)(ay < by ? ay < cy ? ay : cy : by < cy ? by : cy), y1 = (int)(ay > by ? ay > cy ? ay : cy : by > cy ? by : cy); if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 >= Grid) x1 = Grid - 1; if (y1 >= Grid) y1 = Grid - 1;
+                float dx1 = by - ay, dx2 = cy - by, dx3 = ay - cy, dy1 = bx - ax, dy2 = cx - bx, dy3 = ax - cx, u = x0 + 0.5f; for (int y = y0; y <= y1; y++)
+                {
+                    float v = y + 0.5f, e1 = dy1 * (v - ay) - dx1 * (u - ax), e2 = dy2 * (v - by) - dx2 * (u - bx), e3 = dy3 * (v - cy) - dx3 * (u - cx); for (int at = y * Grid + x0, end = y * Grid + x1; at <= end; at++) { if (e1 >= 0f && e2 >= 0f && e3 >= 0f) { hit = true; if (taken[at] != _stamp) { taken[at] = _stamp; shows = true; } } e1 -= dx1; e2 -= dx2; e3 -= dx3; }
+                }
+                if (shows || !hit) Items[--kept] = Items[i];          // (a sliver between two cells is kept: a thin leg is made of them)
             }
             Array.Copy(Items, kept, Items, 0, n - kept); return n - kept;
         }
 
         // ---- in the scene (as LiveGaunt.Show) ----
-        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; }
+        sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying, Who; }
         static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
         public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && !(u is HumanEnemy) && (m.Db?.Name ?? m.Name) == Name && Get() != null;
         public static void Show(ICombatant u, SpriteRenderer marker, float tile, bool dying)
@@ -241,6 +250,7 @@ namespace GameCore
                 s = Skins[marker] = new Skin { Go = new GameObject("LiveMaw"), Mesh = new UnityEngine.Mesh() }; s.Mesh.MarkDynamic(); s.Go.transform.SetParent(marker.transform, false); s.Go.AddComponent<MeshFilter>().sharedMesh = s.Mesh; s.R = s.Go.AddComponent<MeshRenderer>(); s.Go.AddComponent<LiveGun.OwnMesh>().Mesh = s.Mesh;
                 var lit = Shader.Find("Universal Render Pipeline/2D/Mesh2D-Lit-Default"); var flat = Shader.Find("Universal Render Pipeline/Unlit"); if (lit != null) s.Lit = new UnityEngine.Material(lit) { mainTexture = model.Skin }; if (flat != null) s.Flat = new UnityEngine.Material(flat) { mainTexture = model.Skin };
             }
+            if (s.Who != u) { s.Who = (Mutant)u; var skin = model.Looks[NetWorld.LookOf(s.Who, model.Looks.Length)]; if (s.Lit != null) s.Lit.mainTexture = skin; if (s.Flat != null) s.Flat.mainTexture = skin; }
             if (!s.Go.activeSelf) s.Go.SetActive(true); if (!(dying && s.Lying != u) && s.Lying != u) using (Perf.Sec("live maw")) { var b = Tick((Mutant)u, model, Time.time); Pose(b, model); Build(b, model, s.Mesh); s.Lying = b.Dead && Time.time - b.Died > 3.2f ? (Mutant)u : null; }          // (the killing blow still on its way: it holds as it is; a body at rest is not worked out again)
             float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.localRotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
             var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID; if (s.Lit != null && marker.color != s.Tint) { s.Tint = marker.color; s.Lit.SetColor("_White", s.Tint); }

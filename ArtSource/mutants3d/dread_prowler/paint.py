@@ -10,11 +10,11 @@ v_ -= .20 * trunk * np.clip((14.5 - h) / 3, 0, 1) + .14 * trunk * edge(x - 1.0 +
 v_ += leg * (-.08 + .26 * edge(np.where(front, x - 17.0 + .72 * np.clip(h - 2, 0, 14), x + 24.5 - .95 * np.clip(h - 4, 0, 10)), 1.4) - .10 * np.clip((9 - h) / 6, 0, 1)) + head * (.05 + .16 * edge(np.abs(y) - 3.6, 1.2) * (hh > 3.6)) + .12 * tail * edge(y, .7)
 fold = trunk & (np.abs((x + .7 * h + .5 * n2) / 2.9 % 1 - .5) > .41) & (x > 12.5); v_ -= .20 * fold          # the skin creased at the neck
 v_ = .42 + (v_ - .50) * 1.45 - .10 * leg * (np.sign(y) * np.sign(x) > 0) * (n1 > .2)
-C = step3(v_, HIDE, (.14, .30, .49, .67, .85))
+C = coat(step3(v_, HIDE, (.14, .30, .49, .67, .85)), (.68, .67, .68, .9), (1.24, 1.21, 1.16, .85))
 raw = flesh(C, (((-16.0, 18.0), (3.0, 1.9), 1), ((12.6, 19.0), (1.6, 2.8), -1), ((-3.0, 14.6), (2.4, 1.7), 1)), HIDE[0], (84, 24, 20), (150, 62, 42))
 for sd, line in ((1, ((4.0, 26.0), (1.6, 21.0), (3.0, 15.0))), (-1, ((-8.0, 21.5), (-10.4, 17.8), (-9.0, 15.2))), (-1, ((8.0, 27), (5.0, 21.0)))):          # old scars
     L_ = np.array(line, float); q_ = np.stack([x, h], 1)
-    for a, b in zip(L_, L_[1:]): t_ = np.clip((q_ - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); d = np.linalg.norm(q_ - a - t_[:, None] * (b - a), axis=1) + .25 * n2; k = trunk & (np.sign(y) == sd); C[k & (d < .85)] = HIDE[1]; C[k & (d < .46)] = (164, 128, 104)
+    for a, b in zip(L_, L_[1:]): t_ = np.clip((q_ - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); d = np.linalg.norm(q_ - a - t_[:, None] * (b - a), axis=1) + .25 * n2; k = trunk & (np.sign(y) == (sd if VAR != 1 else -sd)); C[k & (d < .85)] = HIDE[1]; C[k & (d < .46)] = (164, 128, 104)
 tipq = has('quill'); q = trunk & (tipq > .015); C[q] = step3(tipq + .05 * n2, ((40, 30, 26), (150, 132, 102), (206, 191, 158), (236, 224, 196)), (.13, .40, .74))[q]; q = trunk & (tipq > .001) & (tipq <= .015); C[q] = HIDE[0]
 mouth(C, 5.2, 9.7, (-1.9, .1), (-2.9, -1.0), (104, 34, 26), (226, 196, 140), (96, 22, 16), (160, 66, 46), 1.25); q = head & ~jaw & (hx_ > 9.3) & (hh > .3); C[q] = HIDE[0]
 ear = head & (hh > 6.4) & (hx_ < 2.6); C[ear & (np.abs(y) > 3.8) & (hh < 7.4) & (hx_ > -.8)] = (96, 40, 28)
