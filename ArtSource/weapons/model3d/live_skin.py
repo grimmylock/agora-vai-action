@@ -65,6 +65,33 @@ def slab(g, mask, hw):
             at += len(l)
     return bm
 
+def opening(m, on):
+    """the drawing's pixels within 3 of the hole the trigger sits in"""
+    if 'trigger' not in m.raw: return np.zeros(on.shape, bool)
+    im = Image.new('1', (on.shape[1], on.shape[0])); ImageDraw.Draw(im).polygon([tuple(p) for p in m.raw['trigger'][1]['poly']], fill=1)
+    holes, _ = ndimage.label(ndimage.binary_fill_holes(on) & ~on); near = ndimage.binary_dilation(np.array(im), iterations=3)
+    ids = [i for i in np.unique(holes[near]) if i]
+    return ndimage.binary_dilation(np.isin(holes, ids), iterations=3) & on if ids else np.zeros(on.shape, bool)
+
+def loft(g, mask, top, bottom):
+    """a grip: each row of the drawing becomes a rounded ring, narrow at the top and fuller toward the butt; from the side it is still the drawing"""
+    rows = np.nonzero(mask.any(1))[0]; v0, v1 = rows[0], rows[-1]+1; bm = bmesh.new(); rings = []
+    ends = np.array([(np.nonzero(mask[y])[0][0], np.nonzero(mask[y])[0][-1]+1) for y in rows], float)
+    ends = ndimage.uniform_filter1d(ends, 5, axis=0, mode='nearest')      # the drawing's pixel steps would ripple along a round side
+    for y in [*rows[:-1:2], rows[-1]]:
+        a, b = ends[y-rows[0]]; v = v0 if y == v0 else v1 if y == rows[-1] else y+.5
+        t = (v-v0)/(v1-v0); hw = top+(bottom-top)*t*t*(3-2*t)
+        if y == rows[-1]: hw *= .7
+        ring = []
+        for q in np.linspace(0, 2*np.pi, 14, endpoint=False)+np.pi/14:
+            c, s = np.cos(q), np.sin(q)
+            ring.append(bm.verts.new(g.pt((a+b)/2+(b-a)/2*np.sign(c)*abs(c)**.4, v, hw*np.sign(s)*abs(s)**.7)))
+        rings.append(ring)
+    for p, q in zip(rings, rings[1:]):
+        for i in range(14): bm.faces.new((p[i], p[(i+1) % 14], q[(i+1) % 14], q[i]))
+    bm.faces.new(rings[0]); bm.faces.new(rings[-1][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
 def skin(m):
     g = m.g; on = g.A[..., 3] > 110; regions = []; tubes = []; keep = set()
     for name, (kind, a) in m.raw.items():
@@ -83,6 +110,9 @@ def skin(m):
         names.append(name); label[np.array(im) & on] = len(names)
     iy, ix = ndimage.distance_transform_edt(label == 0, return_distances=False, return_indices=True)
     label = np.where(on, label[iy, ix], 0)                                                    # no pixel of the drawing is left out
+    ring = opening(m, on) & ~np.isin(label, [i for i, n in enumerate(names, 1) if m.meta[n][0] != 0])
+    if ring.any():      # the metal round the trigger opening is thin, or its walls close the hole seen at an angle
+        names.append('guard ring'); label[ring] = len(names); m.raw['guard ring'] = ('prism', dict(hw=1.6, y=0)); m.meta['guard ring'] = (0, True, np.zeros(3))
     drop = [n for n in g.parts if n not in keep]                                   # (bores too: the drawing has its own muzzle)
     old = {n: g.parts.pop(n) for n in drop}
     for n, o in old.items(): bpy_remove(o)
@@ -91,14 +121,16 @@ def skin(m):
         mask = label == i
         if not mask.any(): continue
         group = m.meta[name][0]
-        if group == 0: mask = ndimage.binary_dilation(mask) & on        # still parts lap a pixel over their neighbours: no hairline gaps
+        if group == 0: mask = ndimage.binary_dilation(mask) & on & (True if name == 'guard ring' else ~ring)        # still parts lap a pixel over their neighbours: no hairline gaps
+        if name.startswith('front sight'):      # it reaches down into the barrel, or it floats a hair above it
+            for _ in range(2): mask[1:] |= mask[:-1] & on[1:]
         kind, a = m.raw[name]
         if kind == 'lathe': continue
         px = g.A[mask][:, :3].astype(float); lum = px @ [.3, .59, .11]
         inner = px[(lum > 30) & (lum < np.percentile(lum, 80))]; col = tuple(np.median(inner if len(inner) else px, 0))
         if name == 'charging handle': g.add(name+' slot', slab(g, mask, 1.0), (16, 16, 20)); m.meta[name+' slot'] = (0, False, np.array((16, 16, 20), float))     # what shows when it runs back
         if kind == 'tube': g.tube(name, a['x0'], a['x1'], a['v'], a['r'], col, seg=max(a['seg'], 10))
-        else: g.add(name, slab(g, mask, a['hw']), col)
+        else: g.add(name, loft(g, mask, *m.loft[name]) if name in m.loft else slab(g, mask, a['hw']), col)
         m.meta[name] = (group, True, np.array(col, float))
 
 def bpy_remove(o):

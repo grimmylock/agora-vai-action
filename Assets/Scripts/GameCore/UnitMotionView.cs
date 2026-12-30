@@ -55,7 +55,8 @@ namespace GameCore
             public float Stride, MovedAt = -1f;
             public readonly Queue<Vector3> Path = new Queue<Vector3>();
             public Ragdoll Rag;
-            public readonly List<(int x, int y, int v)> Blood = new List<(int, int, int)>();   // stains on the body (sprite px)
+            public readonly List<(int x, int y, int v, bool back)> Blood = new List<(int, int, int, bool)>();
+            public Sprite Shown, Stand; public bool Back, Lie;   // the picture he was last drawn with (where the stains go)   // stains on the body (sprite px)
         }
 
         private readonly Transform _root;
@@ -168,12 +169,14 @@ namespace GameCore
         private const int MaxStains = 10;
 
         /// <summary>A hit leaves a stain on a human: head 15%, torso 55%, legs 30%. It stays for the rest of
-        /// the visit and goes with the body when it falls.</summary>
-        public void Bleed(ICombatant u)
+        /// the visit and goes with the body when it falls. It is on the chest side or the back side: the one the round
+        /// struck (dy: the way it was going, world y up; a round from the side marks the side you see).</summary>
+        public void Bleed(ICombatant u, float dy = 0f)
         {
             if (!GameConstants.Gore || !(u is Player || u is HumanEnemy)) return;
             var s = Get(u);
             if (s.Blood.Count >= MaxStains) return;
+            bool back = dy < -0.25f ? !s.Back : s.Back;
             float r = Random.value;
             int y0 = r < 0.15f ? 2 : r < 0.7f ? 8 : 12, y1 = r < 0.15f ? 6 : r < 0.7f ? 11 : 14;
             for (int tries = 0; tries < 12; tries++)
@@ -181,26 +184,51 @@ namespace GameCore
                 int v = Random.Range(0, StainShapes.Length), x = Random.Range(5, 11), y = Random.Range(y0, y1 + 1);
                 bool fits = true;
                 foreach (var (ox, oy) in StainShapes[v]) fits &= BodyPx.Contains((x + ox, y + oy));
-                if (fits) { s.Blood.Add((x, y, v)); return; }
+                if (fits) { s.Blood.Add((x, y, v, back)); return; }
             }
         }
 
         public int StainCount(ICombatant u) => _s.TryGetValue(u, out var s) ? s.Blood.Count : 0;
 
-        /// <summary>Show this unit's stains on whatever marker draws it this frame (markers are reused by index).</summary>
-        public void SyncStains(ICombatant u, SpriteRenderer marker, bool show)
+        /// <summary>Where on the picture he is drawn with now the spot (x, y) of side `back` of his standing body is; false = not to be seen (the other side, or covered).</summary>
+        public bool Spot(ICombatant u, int x, int y, bool back, out int sx, out int sy)
+        {
+            sx = x; sy = y;
+            if (!_s.TryGetValue(u, out var s)) return true;
+            if (back != s.Back) return false;
+            if (s.Shown == null) return true;
+            if (!SuitBody.Move(s.Shown, ref sx, ref sy)) BodyFit.Move(s.Shown, s.Stand, s.Lie, ref sx, ref sy);
+            return BodyFit.Opaque(s.Shown, sx, sy);
+        }
+
+        /// <summary>Show this unit's stains on whatever marker draws it this frame (markers are reused by index). Called once the marker has its picture: back = it shows his back; lie = a lying picture.</summary>
+        public void SyncStains(ICombatant u, SpriteRenderer marker, bool show, bool back = false, bool lie = false)
         {
             if (!_stainPool.TryGetValue(marker, out var pool)) _stainPool[marker] = pool = new List<SpriteRenderer>();
-            var blood = show && _s.TryGetValue(u, out var s) ? s.Blood : null;
+            State s = null;
+            if (show && (u is Player || u is HumanEnemy) && !BossArt.Drawn(u))
+            {
+                s = Get(u);
+                s.Shown = marker.sprite; s.Stand = UnitSprites.For(u); s.Lie = lie;
+                s.Back = SuitBody.ShowsBack(marker.sprite) ?? back;
+            }
+            var blood = s?.Blood;
             int n = blood?.Count ?? 0;
             while (pool.Count < n) pool.Add(NewStain(marker.transform, marker.sortingOrder));
             for (int i = 0; i < pool.Count; i++)
             {
                 bool on = i < n;
+                int x = 0, y = 0, v = 0;
+                if (on)
+                {
+                    var b = blood[i]; v = b.v;
+                    on = Spot(u, b.x, b.y, b.back, out x, out y);
+                    for (int k = 1; on && k < StainShapes[v].Length; k++) on = BodyFit.Opaque(marker.sprite, x + StainShapes[v][k].dx, y + StainShapes[v][k].dy);
+                }
                 pool[i].gameObject.SetActive(on);
                 if (!on) continue;
-                var (x, y, v) = blood[i];
                 pool[i].sprite = Stain(v);
+                pool[i].color = new Color(1f, 1f, 1f, marker.color.a);
                 pool[i].transform.localPosition = new Vector3((x - 8f) / 16f, (8f - y) / 16f, -0.01f);
             }
         }
@@ -346,8 +374,9 @@ namespace GameCore
             if (!GameConstants.Gore) return;
             var cut = new List<Part> { r.Torso };
             cut.AddRange(r.Pieces);
-            foreach (var (x, y, v) in s.Blood)
+            foreach (var (x, y, v, back) in s.Blood)
             {
+                if (back) continue;                                        // the pieces are cut from the front picture
                 var p = cut.Find(c => c.H > 0 && y >= c.Row0 && y < c.Row0 + c.H && x >= c.Col0 && x < c.Col0 + c.Wd);
                 if (p != null) AddStain(p, x, y, v);
             }

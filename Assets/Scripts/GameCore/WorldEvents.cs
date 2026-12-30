@@ -147,13 +147,13 @@ namespace GameCore
             GameLog.Event("[SURGE] The sky turns red and sirens wail. 3 rounds to get indoors, underground or into a Safe Zone!");
         }
 
-        /// <summary>Indoors (a building floor), a hidden sub-node, or a Safe Zone.</summary>
+        /// <summary>Indoors (under a roof or on a building floor), a hidden sub-node, or a Safe Zone.</summary>
         public static bool Sheltered(Player p)
         {
             var zone = MacroMapDatabase.Find(MacroState.Current.CurrentZoneId);
             if (zone == null || zone.IsSafeZone || zone.AccessCondition != null || zone.IsDungeon) return true;
             var g = TerrainMap.GetTile(p.X, p.Y).Ground;
-            return GroundKinds.Indoor(g);
+            return GroundKinds.Indoor(g) || RoofView.Roofed(p.X, p.Y);   // a hall with a concrete floor is a roof too
         }
 
         /// <summary>Ticked at the end of each player turn (and on a zone crossing, which ends it).</summary>

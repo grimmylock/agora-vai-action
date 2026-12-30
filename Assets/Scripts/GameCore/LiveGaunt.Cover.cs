@@ -25,7 +25,7 @@ namespace GameCore
         static readonly (string look, float high)[] Rows = { ("sandbags", 0.36f), ("fence", 0.60f), ("tires", 0.50f), ("logs", 0.42f), ("jersey", 0.62f), ("block", 0.60f), ("debris", 0.36f), ("trench", 0.32f) };
         static byte CellAt(int x, int y, out Low low)
         {
-            low = default; var t = TerrainMap.GetTile(x, y); if (t.Type != TileType.HardCover && t.Type != TileType.ScatterCover) return 0;
+            low = default; var t = TerrainMap.GetTile(x, y); if (t.Type != TileType.HardCover && t.Type != TileType.ScatterCover && !(t.Type == TileType.Difficult && Props.Desk(t))) return 0;          // (a standing desk is kept as difficult ground, Props.cs)
             if (_cellsOf != TerrainMap.ZoneId || _cellsSkin != WorldArt.Skinned) { Cells.Clear(); _cellsOf = TerrainMap.ZoneId; _cellsSkin = WorldArt.Skinned; }
             int key = y * 4096 + x; if (Cells.TryGetValue(key, out var c) && c.Type == t.Type && (object)c.Look == (object)t.Look) { low = c.Low; return c.Kind; }
             c = new Cell { Type = t.Type, Look = t.Look }; string what = t.Look; float left = x + 0.1f, right = x + 0.9f, foot = y + 0.85f, tall = t.Look == "lockers" || t.Look == "cabinet" || t.Look == "machine" ? 1.8f : t.Type == TileType.HardCover ? 0.9f : 0.7f;          // (without its picture: the harness)

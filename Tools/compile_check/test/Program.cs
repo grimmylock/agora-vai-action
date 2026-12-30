@@ -710,6 +710,17 @@ static class Program {
     int wrong = 0; for (int y = 246; y < 262; y++) for (int x = 134; x < 150; x++) if (Masked(x + 0.5f, y + 0.5f) != RoofView.Roofed(x, y)) wrong++;
     Check(wrong == 0 && Masked(139.5f, 252.5f) && !Masked(142.5f, 258.5f) && fall.All(v => v == 0f) && tri.Count == pos.Count / 4 * 6, $"sun mesh: the rooms are closed to every sun shadow, the ground outside is not ({pos.Count / 4} strips, {wrong} cells wrong)");
     Check(!RoofView.Roofed(148, 251) && Cast(148, 251) > 0 && Cast(138, 252) > 0, "sun mesh: a crate outside and the house's outer wall still do");
+    // 2026-12-29 (Yan: "im inside a building and it's raining on me"): the Central Plant's hall (concrete floor). Roof drawn: rain falls on it. Roof off (you're inside): the floor and the back wall's face are dry, the yard is not.
+    const string S = "scrapyard"; MacroState.Current.PersistedZoneTerrain.Remove(S); MacroState.Current.CurrentZoneId = S; TerrainMap.BuildTerrainForZone(S); RoofView.Find();
+    bool Dry(int x, int y) => RoofView.Dry(x * 16 + 8, y * 16 + 8);
+    Check(RoofView.Roofed(48, 160) && !Dry(48, 160), "rain: falls on a roof that is drawn");
+    var hall = RoofView.Buildings[RoofView.IdMap[160 * TerrainMap.Width + 48]]; hall.Alpha = 0f;   // as when you stand inside
+    Check(Dry(48, 160) && Dry(40, 152) && RoofView.Dry(48 * 16 + 8, 152 * 16 - 20), "rain: none on the floor or the back wall's face inside");
+    Check(!Dry(48, 145) && !Dry(48, 185) && !Dry(20, 160) && !RoofView.Dry(48 * 16 + 8, 176 * 16 + 4), "rain: the yard and the front wall stay wet");
+    var pp = new Player { X = 48, Y = 160 }; MacroState.Current.CurrentZoneId = "industrial_basin";
+    Check(WorldEvents.Sheltered(pp), "surge: a hall with a concrete floor is shelter");
+    Check(Enumerable.Range(168, 8).All(y => Enumerable.Range(34, 7).All(x => TerrainMap.GetTile(x, y).Ground != GroundType.Floor)), "Central Plant: no collapsed shed dropped inside the hall");
+    Check(Enumerable.Range(152, 24).All(y => Enumerable.Range(29, 52).All(x => TerrainMap.GetTile(x, y).Type != TileType.Door && TerrainMap.GetTile(x, y).Look != "concrete")), "Central Plant: no solid blocks or stray doors inside the hall");
   }
   static void TierMapChecks() {
     var maps = MacroMapDatabase.Zones.Where(z => z.MapId == null && MapLayoutDatabase.All.TryGetValue(z.Id, out var l) && l.Regions != null).ToList();
@@ -6127,11 +6138,12 @@ static class Program {
         LiveGaunt.Scripted.Clear();
       }
       { // a friend: his copy goes over the same thing at the same time
-        var g = Set(-3.5f, 0.5f, 3.5f, 0.5f); Wall("sandbags", TileType.HardCover, 0, -4, 4); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); LiveGaunt.Climbs = false; int plain = Net.EncodeSnapshot().Length; LiveGaunt.Climbs = true; int with = Net.EncodeSnapshot().Length; var snaps = new List<byte[]>(); var host = new List<(float x, float y, float rise)>();
-        for (int i = 0; i < 60 * 7; i++) { Step(g); LiveGaunt.PoseNow(g, UnityEngine.Time.time); var at = Ballistics.Pos(g); host.Add((at.x, at.y, LiveGaunt.TrunkOf(g).rise)); if (i % 3 == 0) snaps.Add(Net.EncodeSnapshot()); }
+        { var d = Set(-3.5f, 0.5f, 3.5f, 0.5f); LiveGaunt.Climbs = true; Wall("desk", TileType.Difficult, 0, -4, 4); float up = 0f; for (int i = 0; i < 60 * 7; i++) { Step(d); LiveGaunt.PoseNow(d, UnityEngine.Time.time); up = System.Math.Max(up, LiveGaunt.Lift(d)); } Check(up > 0.15f, $"A row of desks (kept as difficult ground, not cover) is climbed too, not walked through (lifted {up:0.00} tile)"); }
+        var g = Set(-3.5f, 0.5f, 3.5f, 0.5f); Wall("sandbags", TileType.HardCover, 0, -4, 4); Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7); LiveGaunt.Climbs = false; int plain = Net.EncodeSnapshot().Length; LiveGaunt.Climbs = true; int with = Net.EncodeSnapshot().Length; var snaps = new List<byte[]>(); var host = new List<(float x, float y, float rise, float lift)>(); float lifts = 0f;
+        for (int i = 0; i < 60 * 7; i++) { Step(g); LiveGaunt.PoseNow(g, UnityEngine.Time.time); var at = Ballistics.Pos(g); host.Add((at.x, at.y, LiveGaunt.TrunkOf(g).rise, LiveGaunt.Lift(g))); if (i % 3 == 0) snaps.Add(Net.EncodeSnapshot()); }
         Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); LiveGaunt.Climbs = LiveGaunt.On = false; LiveGaunt.Forget(); UnityEngine.Time.time += 100f; float far = 0f, gap = 0f, high = 0f, top = 0f; int n = 0;
-        for (int i = 0; i < 60 * 7; i++) { UnityEngine.Time.time += dt; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(dt); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => e.Db?.Name == "Gaunt"); if (copy == null || !LiveGaunt.PoseNow(copy, UnityEngine.Time.time) || i < 20) continue; n++; var at = Ballistics.Pos(copy); if (host[i].rise > 0.1f) far = System.Math.Max(far, System.Math.Abs(at.x - host[i].x) + System.Math.Abs(at.y - host[i].y)); float rise = LiveGaunt.TrunkOf(copy).rise; gap = System.Math.Max(gap, System.Math.Abs(rise - host[i].rise)); high = System.Math.Max(high, rise); top = System.Math.Max(top, host[i].rise); }
-        Console.WriteLine($"  Cover, a friend's copy: at most {far:0.00} tile from the host's, its trunk up {high:0.00} ({top:0.00} on the host), at most {gap:0.00} apart"); Check(LiveGaunt.Climbs && n > 300 && plain == with && high > 0.15f && System.Math.Abs(high - top) < 0.12f && far < 0.3f, $"Co-op: a friend sees the same crossing ({n} frames, no more bytes: {plain} and {with})"); }
+        for (int i = 0; i < 60 * 7; i++) { UnityEngine.Time.time += dt; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(dt); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => e.Db?.Name == "Gaunt"); if (copy == null || !LiveGaunt.PoseNow(copy, UnityEngine.Time.time) || i < 20) continue; n++; var at = Ballistics.Pos(copy); if (host[i].rise > 0.1f) far = System.Math.Max(far, System.Math.Abs(at.x - host[i].x) + System.Math.Abs(at.y - host[i].y)); lifts = System.Math.Max(lifts, System.Math.Abs(LiveGaunt.Lift(copy) - host[i].lift)); float rise = LiveGaunt.TrunkOf(copy).rise; gap = System.Math.Max(gap, System.Math.Abs(rise - host[i].rise)); high = System.Math.Max(high, rise); top = System.Math.Max(top, host[i].rise); }
+        Console.WriteLine($"  Cover, a friend's copy: at most {far:0.00} tile from the host's, its trunk up {high:0.00} ({top:0.00} on the host), at most {gap:0.00} apart (each steps in its own rhythm); how high the cover lifts it at most {lifts:0.00} apart"); Check(LiveGaunt.Climbs && n > 300 && plain == with && high > 0.15f && top > 0.15f && lifts < 0.25f && far < 0.3f, $"Co-op: a friend sees the same crossing ({n} frames, no more bytes: {plain} and {with})"); }
     } finally { UnityEngine.Resources.Hook = hook; LiveGaunt.On = LiveGaunt.Climbs = false; LiveGaunt.Forget(); MutantAttack.Reset(); Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
   }
   static void LiveGauntClimbChecks(FakeLink link) {
@@ -14137,6 +14149,18 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     e.X = sx; e.Y = sy; UnityEngine.Time.deltaTime = 0f;
     for (int i = 0; i < 25; i++) mv.Bleed(e);
     Check(mv.StainCount(e) > 0 && mv.StainCount(e) <= 10, "hits stain the body, capped: " + mv.StainCount(e));
+    { // 2026-12-29 wounds follow the body: the side they are on, and the moves of the composed pictures
+      var wm = mv; var go = new UnityEngine.GameObject("m"); var sr = go.AddComponent<UnityEngine.SpriteRenderer>(); sr.color = UnityEngine.Color.white;
+      wm.SyncStains(e, sr, true, false); wm.Bleed(e, 1f);                    // facing us, hit from the near side: the chest
+      wm.SyncStains(e, sr, true, false); bool front = wm.Spot(e, 7, 9, false, out _, out _) && !wm.Spot(e, 7, 9, true, out _, out _);
+      wm.SyncStains(e, sr, true, true); bool turned = !wm.Spot(e, 7, 9, false, out _, out _) && wm.Spot(e, 7, 9, true, out _, out _);
+      Check(front && turned, "a chest wound is hidden when he turns his back, a back wound shows then");
+      int x = 7, y = 9; SuitBody.Move(SuitBody.Key(false, 0, 1, 0, 1, 2, 0, 0), ref x, ref y);
+      Check(x == 9 && y == 11, $"a chest wound goes with the chest, moved and turned ({x},{y})");
+      int x2 = 7, y2 = 9; SuitBody.Move(SuitBody.Key(true, 0, 1, 0, 0, 0, 0, 0, 0, 1), ref x2, ref y2);
+      Check(x2 == 6 && y2 == 10, $"from behind the turn goes the other way, and a crouch takes it down ({x2},{y2})");
+      int x3 = 6, y3 = 3; SuitBody.Lie(0, ref x3, ref y3);
+      Check(x3 == 3 && y3 == 6, $"lying head left, a head wound is at the left end ({x3},{y3})"); }
     foreach (var cat in WeaponDatabase.Categories) foreach (var kv in cat.Value) Check(WeaponArt.HasGrip(kv.Key), "hand points for " + kv.Key);
     var drawn = new System.Collections.Generic.HashSet<string> { "pyre", "livewire", "acid_bloom", "spindle", "radiation" };   // ArtSource/make_anomalies.py
     foreach (var an in AnomalyDatabase.All.Values) Check(drawn.Contains(TacticalGridView.AnomalyArtKey(an.AnomalyType)), "anomaly art for " + an.AnomalyType);
