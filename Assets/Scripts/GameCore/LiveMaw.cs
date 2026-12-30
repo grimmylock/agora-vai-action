@@ -39,8 +39,8 @@ namespace GameCore
 
         // ---- one Maw ----
         struct Foot { public bool Up; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, T, Long, Lift, Heel; }
-        /// <summary>What an attack asks of the body: Open 0 (at rest) to 1 (fully), below 0 shut tight; Fwd, Low in units; Nod + = nose down; Turn, Tilt of the head; Rear = chest up.</summary>
-        struct Act { public float Open, Fwd, Low, Nod, Turn, Tilt, Rear; public static Act Mix(in Act a, in Act b, float t) => new Act { Open = Mathf.Lerp(a.Open, b.Open, t), Fwd = Mathf.Lerp(a.Fwd, b.Fwd, t), Low = Mathf.Lerp(a.Low, b.Low, t), Nod = Mathf.Lerp(a.Nod, b.Nod, t), Turn = Mathf.Lerp(a.Turn, b.Turn, t), Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Rear = Mathf.Lerp(a.Rear, b.Rear, t) }; }
+        /// <summary>What an attack asks of the body: Open 0 (at rest) to 1 (fully), below 0 shut tight; Fwd, Low in units; Nod + = nose down; Turn, Tilt of the head; Rear = chest up; Twist = the shoulders thrown round; Paw, Step = how high the front feet are off the ground and how far ahead they are set.</summary>
+        struct Act { public float Open, Fwd, Low, Nod, Turn, Tilt, Rear, Twist, Paw, Step; public static Act Mix(in Act a, in Act b, float t) => new Act { Open = Mathf.Lerp(a.Open, b.Open, t), Fwd = Mathf.Lerp(a.Fwd, b.Fwd, t), Low = Mathf.Lerp(a.Low, b.Low, t), Nod = Mathf.Lerp(a.Nod, b.Nod, t), Turn = Mathf.Lerp(a.Turn, b.Turn, t), Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Rear = Mathf.Lerp(a.Rear, b.Rear, t), Twist = Mathf.Lerp(a.Twist, b.Twist, t), Paw = Mathf.Lerp(a.Paw, b.Paw, t), Step = Mathf.Lerp(a.Step, b.Step, t) }; }
         sealed class Body
         {
             public float At = -9f, X, Y, Vx, Vy, Fast, Yaw, Turn, Phase, Bull, Hunt, Life, SinceLift = 1f, Px, Py, Look, LookTo, LookNext, Growl = -9f, Hurt = -9f, Struck = -9f, Line, Skid = -9f, Slid, Died = -9f, Fall; public int Hp, Seed, Beat; public bool Set, Has, Ran, Dead, Fresh = true; public string Kind;
@@ -70,7 +70,7 @@ namespace GameCore
             if (kind != null && (kind != b.Kind || Mathf.Abs(start - b.Struck) > 0.2f)) { b.Struck = start; b.Ran = false; b.Skid = -9f; b.Line = b.Has ? Mathf.Atan2(b.Py - y, b.Px - x) : b.Yaw; } b.Kind = kind;          // (a friend's snapshots wobble by a few hundredths: he keeps his first)
             if (m.Hp < b.Hp && dt > 0f && now - b.Hurt > 0.18f) Flinch(b, m, now); b.Hp = m.Hp;
             if (dt > 0f) { int n = Mathf.Clamp(Mathf.CeilToInt(dt * 60f - 0.01f), 1, 24); float sx = b.X, sy = b.Y; for (int i = 1; i <= n; i++) Move(b, m, model, sx + (x - sx) * i / n, sy + (y - sy) * i / n, dt / n, now); }
-            var want = Attack(b, now); b.Now = b.Fresh ? want : Act.Mix(b.Now, want, 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, 0.4f) / (kind != null ? 0.022f : 0.11f))); b.Fresh = false; b.Quick = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, 0.4f) / 0.045f); if (dt <= 0f) b.New = true; b.At = now; return b;
+            var want = Attack(b, now); b.Now = b.Fresh ? want : Act.Mix(b.Now, want, 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, 0.4f) / (kind != null ? 0.014f : 0.11f))); b.Fresh = false; b.Quick = 1f - Mathf.Exp(-Mathf.Clamp(dt, 0f, 0.4f) / 0.045f); if (dt <= 0f) b.New = true; b.At = now; return b;
         }
         static void Stand(Body b, Mutant m, Model model, float x, float y)
         {
@@ -135,11 +135,14 @@ namespace GameCore
             float t = now - b.Struck; if (b.Kind == "charge") return Charge(b, t, now);
             if (b.Kind != null && MutantAttack.Anim(Name, b.Kind) is GameData.AttackAnim a)
             {
-                bool rip = b.Kind == "bite2"; float side = (b.Seed & 1) == 0 ? 1f : -1f, hit = a.ContactMs / 1000f, all = a.TotalMs / 1000f, go = hit - 0.13f;
-                var wind = rip ? new Act { Open = 1f, Fwd = -2.5f, Low = -1.5f, Nod = 0.06f, Turn = 0.62f * side, Tilt = -0.42f * side } : new Act { Open = 1f, Fwd = -4f, Low = 0.5f, Nod = -0.20f, Rear = 0.07f };          // the jaws are wide open well before it comes
-                var bite = rip ? new Act { Open = -0.25f, Fwd = 6f, Low = -1.5f, Nod = 0.10f, Turn = -0.42f * side, Tilt = 0.34f * side } : new Act { Open = -0.25f, Fwd = 8f, Low = -2f, Nod = 0.12f, Rear = -0.07f };
-                if (t < go) { var w = Act.Mix(default, wind, Ease(t / (go * 0.62f))); w.Open = Ease(t / (go * 0.55f)); return w; } if (t < hit) { float q = (t - go) / (hit - go); var w = Act.Mix(wind, bite, q * q); w.Open = q < 0.72f ? 1f : Mathf.Lerp(1f, -0.25f, (q - 0.72f) / 0.28f); return w; }
-                if (t < hit + 0.16f) { bite.Turn += 0.16f * Mathf.Sin((t - hit) * 55f); return bite; } return Act.Mix(bite, default, Ease((t - hit - 0.16f) / Mathf.Max(0.15f, all - hit - 0.16f)));          // it has hold for a moment, and shakes
+                // 2026-12-30 (Yan: "his basic attack doesn't seem very agressive, make it more violent"): it throws its whole weight. The hit moments are the game's, as before
+                bool rip = b.Kind == "bite2"; float side = (b.Seed & 1) == 0 ? 1f : -1f, hit = a.ContactMs / 1000f, all = a.TotalMs / 1000f, go = hit - 0.12f, up = go * 0.55f; Act wind, bite;
+                if (rip) { wind = new Act { Open = 1f, Fwd = -7f, Low = -5f, Nod = 0.12f, Turn = 0.80f * side, Tilt = -0.60f * side, Twist = 0.42f * side, Rear = -0.04f }; bite = new Act { Open = -0.3f, Fwd = 13f, Low = -3f, Nod = 0.02f, Turn = -0.50f * side, Tilt = 0.55f * side, Twist = -0.34f * side, Rear = 0.02f, Step = 9f }; }          // coiled away to one side, then ripped across
+                else { wind = new Act { Open = 1f, Fwd = -8f, Low = 5f, Nod = -0.18f, Rear = 0.52f, Paw = 11f, Step = 4f }; bite = new Act { Open = -0.3f, Fwd = 15f, Low = -6f, Nod = 0.26f, Rear = -0.20f, Step = 11f }; }          // up on its hind legs with its mouth wide open, then down on you with everything
+                if (t < up) { var w = Act.Mix(default, wind, Ease(t / up)); w.Open = Ease(t / (up * 0.8f)); return w; } if (t < go) { wind.Turn += 0.05f * Mathf.Sin(t * 70f); wind.Fwd -= 1.5f * (t - up) / (go - up); return wind; }
+                wind.Fwd -= 1.5f; if (t < hit) { float q = (t - go) / 0.12f; var w = Act.Mix(wind, bite, q * q); w.Paw = Mathf.Max(wind.Paw * (1f - q * q), rip ? 5f * Mathf.Sin(Mathf.PI * q) : 0f); w.Open = q < 0.75f ? 1f : Mathf.Lerp(1f, -0.3f, (q - 0.75f) / 0.25f); return w; }
+                float s = t - hit, tear = Mathf.Min(0.42f, (all - hit) * 0.7f); if (s < tear) { float q = s / tear, w = Mathf.Sin(s * 40f) * (1f - 0.45f * q) * Mathf.Clamp01(s / 0.04f); var h = bite; h.Turn = bite.Turn * (1f - q) + 0.55f * w * side; h.Tilt = bite.Tilt * (1f - q) - 0.40f * w * side; h.Twist = bite.Twist * (1f - q) + 0.16f * w * side; h.Fwd -= 11f * q * q; h.Low += 2f * q; h.Nod -= 0.12f * q; h.Paw = 3f * Mathf.Abs(w) * q; h.Step = bite.Step * (1f - 0.4f * q); return h; }          // it has hold, and tears: thrown from side to side as it hauls back
+                bite.Fwd -= 11f; bite.Low += 2f; bite.Nod -= 0.12f; bite.Turn = bite.Tilt = bite.Twist = 0f; bite.Step *= 0.6f; float r = Mathf.Clamp01((s - tear) / Mathf.Max(0.15f, all - hit - tear)); var end = Act.Mix(bite, default, Ease(r)); end.Paw = 3f * Mathf.Sin(Mathf.PI * r); end.Open = 0.35f * Mathf.Sin(Mathf.PI * r); return end;
             }
             float g = now - b.Growl; if (g < 0.95f) { float q = Ease(g / 0.18f) * (1f - Ease((g - 0.65f) / 0.30f)); return new Act { Open = 0.95f * q, Nod = -0.10f * q, Rear = 0.05f * q, Turn = 0.05f * q * Mathf.Sin(g * 60f) }; }          // it has caught your scent
             return default;
@@ -155,7 +158,7 @@ namespace GameCore
         static void Fallen(Body b, Model m, float now)
         {
             float t = now - b.Died, side = (b.Seed & 1) == 0 ? 1f : -1f, chest = Ease(t / 0.32f), over = Ease((t - 0.20f) / 0.42f), thud = t > 0.62f ? Mathf.Exp(-(t - 0.62f) * 9f) * Mathf.Abs(Mathf.Sin((t - 0.62f) * 14f)) : 0f; b.Fall = over; b.Vx = b.Vy = b.Turn = 0f; b.Kind = null;
-            b.Pitch.X = 0.24f * chest * (1f - over); b.Up.X = -m.K * (7f * chest * (1f - over) + 13.4f * over) + 1.4f * thud; b.Roll.X = side * 0.30f * over; b.Side.X = side * 1.5f * over; b.Fwd.X = 3f * chest; b.Head.X = 0f; b.Look = Mathf.Lerp(b.Look, -side * 0.30f, over * 0.5f); b.Now = Act.Mix(b.Now, new Act { Open = 0.55f, Nod = 0.06f, Tilt = side * 0.22f }, 0.12f); if (t > 3f) b.Now = new Act { Open = 0.55f, Nod = 0.06f, Tilt = side * 0.22f };
+            b.Pitch.X = 0.24f * chest * (1f - over); b.Up.X = -m.K * (7f * chest * (1f - over) + 14.4f * over) + 1.4f * thud; b.Roll.X = side * 0.30f * over; b.Side.X = side * 1.5f * over; b.Fwd.X = 3f * chest; b.Head.X = 0f; b.Look = Mathf.Lerp(b.Look, -side * 0.30f, over * 0.5f); b.Now = Act.Mix(b.Now, new Act { Open = 0.55f, Nod = 0.06f, Tilt = side * 0.22f }, 0.12f); if (t > 3f) b.Now = new Act { Open = 0.55f, Nod = 0.06f, Tilt = side * 0.22f };
             for (int k = 0; k < Limbs; k++)          // the legs slide out the way it falls
             {
                 ref var f = ref b.Feet[k]; f.Up = false; f.Heel = 0f; var j = m.J[k][3]; var to = Turned(new P(j.x + (k < 2 ? 8f : -5f), j.y * (j.y * side > 0f ? 1.7f : 2.2f), 0f), b.Yaw); float q = Ease((t - 0.10f) / 0.6f); f.X = Mathf.Lerp(f.FromX, b.X + to.x, q); f.Y = Mathf.Lerp(f.FromY, b.Y + to.y, q); f.Yaw = f.FromYaw + (j.y > 0f ? 0.6f : -0.6f) * q;
@@ -167,7 +170,7 @@ namespace GameCore
         static P OnTrunk(Model m, P p) => _trunk * (p - m.Mid) + m.Mid + _at;
         static void Pose(Body b, Model m)
         {
-            ref var a = ref b.Now; _trunk = M.Sx(b.Roll.X) * M.Sy(b.Pitch.X - a.Rear); _at = new P(b.Fwd.X + a.Fwd + b.Slid, b.Side.X, b.Up.X + a.Low); for (int k = 0; k < Limbs; k++) Leg(b, m, k); b.New = false; for (int i = 0; i < 16; i++) Rings[i] = i % 4 == 0 ? Turns[i] : M.Half(Turns[i - 1], Turns[i]);
+            ref var a = ref b.Now; _trunk = M.Sz(a.Twist) * M.Sx(b.Roll.X) * M.Sy(b.Pitch.X - a.Rear); _at = new P(b.Fwd.X + a.Fwd + b.Slid, b.Side.X, b.Up.X + a.Low); for (int k = 0; k < Limbs; k++) Leg(b, m, k); b.New = false; for (int i = 0; i < 16; i++) Rings[i] = i % 4 == 0 ? Turns[i] : M.Half(Turns[i - 1], Turns[i]);
             float up = a.Open >= 0f ? 0.576f * a.Open : 0.20f * a.Open, down = a.Open >= 0f ? 0.244f * a.Open : 0.50f * a.Open, calm = 1f - b.Hunt; bool dead = b.Dead; up += dead ? 0f : 0.03f * Mathf.Sin(b.Life * 2.3f) * (1f - Mathf.Clamp01(a.Open));
             M still = M.Sx(b.Roll.X * (dead ? 1f : 0.35f)) * M.Sy(b.Pitch.X * (dead ? 1f : 0.4f)), head = still * M.Sz(b.Look * (b.Kind == null ? 1f : 0.5f) + a.Turn + 0.05f * b.Head.X) * M.Sy(a.Nod + (dead ? 0f : 0.10f * calm + 0.05f * calm * Mathf.Sin(b.Life * 4.7f) * Mathf.Max(0f, Mathf.Sin(b.Life * 0.9f)))) * M.Sx(a.Tilt), half = M.Half(_trunk, head), upper = head * M.Sy(-up), lower = head * M.Sy(down);          // calm it noses about; the head keeps steadier than the trunk
             var neck = OnTrunk(m, m.Neck); P upAt = head * (m.Up - m.Neck) + neck, downAt = head * (m.Down - m.Neck) + neck;
@@ -184,8 +187,8 @@ namespace GameCore
         }
         static void Leg(Body b, Model m, int k)
         {
-            var j = m.J[k]; var o = b.Joint[k]; float L1 = m.L[k][0], L2 = m.L[k][1], L3 = m.L[k][2]; bool front = k < 2; int t = k * 4; ref var f = ref b.Feet[k]; var a = OnTrunk(m, j[0]); var spot = Turned(new P(f.X - b.X, f.Y - b.Y, 0f), -b.Yaw); spot.z = j[3].z;
-            float heel = f.Heel, lean = Mathf.Clamp((spot.x - j[3].x) * 0.022f, -0.45f, 0.45f); if (f.Up) { float u = Mathf.Clamp01(f.T), arc = Mathf.Sin(Mathf.PI * u); spot.z += f.Lift * arc; heel = f.Heel * (1f - u) * (1f - u) + (0.22f + 0.23f * b.Bull) * arc; } if (b.Fall > 0f) spot.z = Mathf.Lerp(spot.z, 2.2f, b.Fall);
+            var j = m.J[k]; var o = b.Joint[k]; float L1 = m.L[k][0], L2 = m.L[k][1], L3 = m.L[k][2]; bool front = k < 2; int t = k * 4; ref var f = ref b.Feet[k]; var a = OnTrunk(m, j[0]); var spot = Turned(new P(f.X - b.X, f.Y - b.Y, 0f), -b.Yaw); spot.z = j[3].z; if (front) { spot.x += b.Now.Step; spot.z += b.Now.Paw * (k == 0 ? 1f : 0.8f); }
+            float heel = f.Heel + (front ? 0.06f * b.Now.Paw : 0f), lean = Mathf.Clamp((spot.x - j[3].x) * 0.022f, -0.45f, 0.45f); if (f.Up) { float u = Mathf.Clamp01(f.T), arc = Mathf.Sin(Mathf.PI * u); spot.z += f.Lift * arc; heel = f.Heel * (1f - u) * (1f - u) + (0.22f + 0.23f * b.Bull) * arc; } if (b.Fall > 0f) spot.z = Mathf.Lerp(spot.z, 2.2f, b.Fall);
             var turn = M.Sz(Wrap(f.Yaw - b.Yaw)); var paw = turn * M.Sy(heel); var tip = new P(3.2f * m.K, 0f, -j[3].z); var d = spot + turn * tip - paw * tip; var e = d + turn * (M.Sy(heel * 0.55f - lean) * (j[2] - j[3])); if (!b.Dead) e.z = Mathf.Min(e.z, a.z - 5f * m.K); var r = e - a; float far = r.Length, max = (L1 + L2) * 0.988f, min = Mathf.Abs(L1 - L2) + 0.5f; b.Torn[k] = false;
             if (far > max) { e = a + r * (max / far); e = d + (e - d).One * L3; r = e - a; far = r.Length; if (far > max) { b.Torn[k] = !f.Up && !b.Dead; e = a + r * (max / far); d = e + (d - e).One * L3; r = e - a; far = max; } } if (far < min) { e = a + r.One * min; r = e - a; far = min; }
             float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); float sideways = j[1].y > 0f ? 1f : -1f; var pole = new P(front ? -1f : 1f, sideways * 0.28f, 0.10f) * (1f - b.Fall) + new P(front ? -0.35f : 0.35f, sideways, 0.35f) * b.Fall; pole = (pole - u1 * pole.Dot(u1)).One; pole = b.Elbow[k] = b.New ? pole : (b.Elbow[k] + (pole - b.Elbow[k]) * b.Quick).One; pole = (pole - u1 * pole.Dot(u1)).One;          // (never in an instant)
@@ -225,7 +228,7 @@ namespace GameCore
 
         // ---- for the harness and the films (ArtSource/mutants3d/maw_show.py) ----
         public static bool PoseNow(Mutant m, float now, UnityEngine.Mesh into = null) { if (!Drawn(m)) return false; var model = Get(); var b = Tick(m, model, now); Pose(b, model); if (into != null) Build(b, model, into); return true; }
-        public static (bool planted, bool torn, float x, float y) FootOf(Mutant m, int k) { if (!Bodies.TryGetValue(m, out var b)) return default; var d = Turned(b.Claw[k], b.Yaw); return (!b.Feet[k].Up, b.Torn[k], (b.X + d.x) / Unit, -(b.Y + d.y) * Sin / Unit); }
+        public static (bool planted, bool torn, float x, float y) FootOf(Mutant m, int k) { if (!Bodies.TryGetValue(m, out var b)) return default; var d = Turned(b.Claw[k], b.Yaw); return (!b.Feet[k].Up && !(k < 2 && (b.Now.Paw > 0.2f || b.Now.Step > 0.2f)), b.Torn[k], (b.X + d.x) / Unit, -(b.Y + d.y) * Sin / Unit); }
         /// <summary>How open the mouth is (0 at rest, 1 fully, below 0 shut), which way the body and the head point, how far the body is ahead of its place (tiles), whether it is running a charge or skidding.</summary>
         public static (float open, float body, float head, float fwd, bool runs, bool skids) StateOf(Mutant m) => Bodies.TryGetValue(m, out var b) ? (b.Now.Open, b.Yaw, Wrap(b.Yaw + b.Look + b.Now.Turn), (b.Fwd.X + b.Now.Fwd + b.Slid) / Unit, b.Ran, b.Skid > 0f && b.At - b.Skid < 1.1f) : default;
         public static int Corners(Mutant m, float[] into) { if (!Bodies.TryGetValue(m, out var b)) return 0; int n = Get().V.Length; for (int i = 0; i < n; i++) { into[i * 3] = b.V[i].x; into[i * 3 + 1] = b.V[i].y; into[i * 3 + 2] = b.V[i].z; } return n; }

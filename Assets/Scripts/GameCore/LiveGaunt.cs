@@ -60,7 +60,7 @@ namespace GameCore
         }
         sealed class Model
         {
-            public P[] V; public byte[] Bone, Ring; public int[] F; public Vector2[] Uv; public int[] Edge; public byte[] Shade; public P[][] J = new P[5][]; public float[][] L = new float[5][]; public P Head; public Act[] Stab, Swipe;
+            public P[] V; public byte[] Bone, Ring; public int[] F; public Vector2[] Uv; public int[] Edge; public byte[] Shade; public P[][] J = new P[5][]; public float[][] L = new float[5][]; public P Head;
             public Texture2D Skin; public P[] N; public int[] At; public Vector2[] AtUv; public int[] Tri; public int Corners;          // N: which way the skin faces at rest; At: the corner each drawn corner is (one more wherever the skin's picture is cut)
         }
         static Model _model; static bool _tried; static readonly P Neck = new P(13f, 0f, 35.5f), Mid = new P(-4f, 0f, 34f), JawAt = new P(6.4f, 0f, -2.4f);
@@ -81,9 +81,7 @@ namespace GameCore
             var known = new Dictionary<(int, float, float), int>(); var at = new List<int>(); var atUv = new List<Vector2>(); m.Tri = new int[nf * 3]; for (int i = 0; i < nf * 3; i++) { var key = (m.F[i], m.Uv[i].x, m.Uv[i].y); if (!known.TryGetValue(key, out int id)) { known[key] = id = at.Count; at.Add(m.F[i]); atUv.Add(m.Uv[i]); } m.Tri[i] = id; } m.At = at.ToArray(); m.AtUv = atUv.ToArray(); m.Corners = at.Count;
             m.Edge = new int[ne * 4]; m.Shade = new byte[ne]; for (int i = 0; i < ne; i++) { for (int k = 0; k < 4; k++) m.Edge[i * 4 + k] = r.ReadUInt16(); m.Shade[i] = r.ReadByte(); }
             for (int k = 0; k < 5; k++) { m.J[k] = new[] { At(), At(), At(), At() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
-            m.Head = At(); Throw T() => new Throw { X = r.ReadSingle(), Y = r.ReadSingle(), Z = r.ReadSingle(), Part = r.ReadSingle() };
-            Act[] Cells() { var a = new Act[r.ReadInt32()]; for (int i = 0; i < a.Length; i++) a[i] = new Act { Fwd = r.ReadSingle(), Low = r.ReadSingle(), Hx = r.ReadSingle(), Hz = r.ReadSingle(), Jaw = r.ReadSingle(), R = T(), L = T(), Arm = T() }; return a; }
-            m.Stab = Cells(); m.Swipe = Cells();
+            m.Head = At();          // (the old attack cells that follow in the file are not read any more: Lunge, Rake, Hack)
             m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, true); m.Skin.LoadImage(atlas.bytes); m.Skin.filterMode = FilterMode.Bilinear; m.Skin.wrapMode = TextureWrapMode.Clamp;
             return _model = m;
         }
@@ -101,7 +99,7 @@ namespace GameCore
             public readonly List<Low> Near2 = new List<Low>(); public int NearX = -1, NearY = -1; public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend, Rise, Slope;
             public string Kind; public float Struck = -9f, ActAt = -9f, Weight; public Act Now, From; public float FromWeight;
             public readonly P[] V = new P[512], N = new P[512]; public readonly P[][] Joint = { new P[4], new P[4], new P[4], new P[4], new P[4] };
-            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, NearAt = -9f, Hook, HookX, HookY, HookZ, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
+            public int Smeared; public P Tip; public float TipAt = -9f; public readonly P[] SmearTip = new P[Smears], SmearRoot = new P[Smears]; public readonly float[] SmearAt = new float[Smears]; public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, NearAt = -9f, Hook, HookX, HookY, HookZ, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
         }
         static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
 
@@ -248,16 +246,9 @@ namespace GameCore
             if (b.Died < 0f && MutantAttack.ClipOf(m, out string k, out float start) && (k == "stab" || k == "swipe") && MutantAttack.Anim(Gaunt.Name, k) is ElderClips.ComboAnim a)
             {
                 kind = k; if (b.Kind != k || b.Struck != start) { b.From = b.Now; b.FromWeight = b.Weight; b.ActAt = start; b.Struck = start; }
-                var cells = k == "stab" ? model.Stab : model.Swipe; var clip = a.Clip; float ms = (now - start) * 1000f, acc = 0f; int i = 0;
-                while (i < clip.Ms.Length - 1 && ms >= acc + clip.Ms[i]) acc += clip.Ms[i++];
-                pose = Act.Mix(cells[clip.Step[i]], cells[clip.Step[Mathf.Min(i + 1, clip.Step.Length - 1)]], Ease((ms - acc) / clip.Ms[i]));          // each cell's pose is reached exactly when its picture would come up
+                float ms = (now - start) * 1000f, toUs = Mathf.Clamp01((-Mathf.Sin(b.Yaw) - 0.30f) / 0.35f); if (k == "swipe") pose = Rake(ms, a.Contacts); else { pose = Lunge(ms, a.Contacts); if (toUs > 0f) pose = Act.Mix(pose, Hack(ms), Ease(toUs)); }
             }
-            if (kind != null)          // clear of its own body, also from the front and from behind, where a picture could be drawn to suit: the chest comes up as it winds up, the arm goes wide of the skull and the skull leans off it
-            {
-                float wind = Mathf.Clamp01(-pose.Fwd / 3f); pose.Rear += 0.26f * wind; pose.Low += 5f * wind + 2f; pose.Nod += 0.20f * wind; pose.R.Y -= 11f * pose.R.Part; pose.R.Z += 5f * pose.R.Part + 12f * wind * pose.R.Part; pose.L.Y += 11f * pose.L.Part; pose.L.Z += 5f * pose.L.Part + 12f * wind * pose.L.Part;
-                pose.Arm.Y *= 1.45f; pose.Arm.Z += (10f + 14f * wind) * pose.Arm.Part; pose.Tilt += 0.28f * (pose.L.Part - pose.R.Part);
-                float toUs = Mathf.Clamp01((-Mathf.Sin(b.Yaw) - 0.30f) / 0.35f); if (toUs > 0f && kind == "stab") pose = Act.Mix(pose, Hack((now - b.Struck) * 1000f), Ease(toUs));
-            }
+            if (kind != null) { }
             else if (b.Died >= 0f)
             {
                 kind = "dead"; if (b.Kind != kind) { b.From = b.Now; b.FromWeight = b.Weight; b.ActAt = b.Died; }
@@ -271,6 +262,32 @@ namespace GameCore
             else if (b.Kind != null && kind == null) { b.From = b.Now; b.FromWeight = b.Weight; b.ActAt = now; }
             b.Kind = kind; float t = Ease((now - b.ActAt) / (kind == "dead" ? 0.6f : kind != null ? EaseIn : EaseOut)); b.Now = Act.Mix(b.From, pose, t); b.Weight = Mathf.Lerp(b.FromWeight, kind != null ? 1f : 0f, t);
             b.Climb = Gaunt.Pose(m) == "rise" && m.IsAlive() ? Mathf.Clamp01(Gaunt.PoseMs(m) / 1000f / ElderClips.Seconds(Gaunt.Name, "rise")) : 1f;
+        }
+        // 2026-12-30 (Yan: "the gaunt doesn't have all his old moves"): his old stab and swipe, as big as they were drawn: whole poses with the weight of the body behind them, at the same moments as before
+        static Act Blow(float side, float x, float y, float z, float fwd, float low, float rear, float roll, float twist, float jaw, float near = 0f) { var t = new Throw { X = x, Y = y * side, Z = z, Part = 1f }; var a = new Act { Fwd = fwd, Low = low, Rear = rear, Roll = -roll * side, Twist = -twist * side, Jaw = jaw, Near = near, Tilt = 0.22f * side, Nod = -rear * 0.3f, Arm = new Throw { X = -16f, Y = -26f, Z = 62f, Part = 0.8f } }; if (side < 0f) a.R = t; else a.L = t; return a; }
+        /// <summary>The stab: the body coils back over its haunches with the hand drawn in behind it, and then all of it goes into one straight arm, right hand, left hand. It holds there, shaking, before it takes the arm back.</summary>
+        static Act Lunge(float ms, int[] hits) => ms < hits[0] + 190f ? Thrust(ms, 0f, hits[0], -1f) : Thrust(ms, hits[0] + 190f, hits[1], 1f);
+        static Act Thrust(float ms, float from, float hit, float side)
+        {
+            var back = Blow(side, -21f, 19f, 44f, -7f, 4f, 0.26f, -0.16f, -0.50f, -0.12f); var full = Blow(side, 50f, 9f, 34f, 8f, -6f, -0.15f, 0.14f, 0.46f, -0.62f); if (side < 0f) back.L = new Throw { X = 24f, Y = 13f, Z = 20f, Part = 1f }; else back.R = new Throw { X = 24f, Y = -13f, Z = 20f, Part = 1f }; float drawn = from + (hit - from) * 0.45f, let = hit - 85f;
+            if (ms < drawn) return Act.Mix(default, back, Ease((ms - from) / (drawn - from))); if (ms < let) { back.Fwd -= 1.5f * (ms - drawn) / (let - drawn); return back; } back.Fwd -= 1.5f; if (ms < hit) { float t = (ms - let) / 85f; return Act.Mix(back, full, t * t); }
+            if (ms < hit + 120f) { full.Shake = 1f; full.R.Z += 1.2f * Mathf.Sin(ms * 0.09f); full.L.Z += 1.2f * Mathf.Sin(ms * 0.09f); return full; } return Act.Mix(full, default, Ease((ms - hit - 120f) / (side < 0f ? 70f : 280f)));
+        }
+        /// <summary>The swipe: it rears up with one hand high over its skull, holds, and rakes it down through whoever stands there into the floor; then the same hand tears back up.</summary>
+        static Act Rake(float ms, int[] hits)
+        {
+            const float s = -1f; var up = Blow(s, -6f, 21f, 80f, -5f, 7f, 0.44f, -0.16f, -0.34f, -0.25f); var hit = Blow(s, 48f, 8f, 47f, 7f, 0f, 0.02f, 0.10f, 0.16f, -0.60f, 0.6f); var down = Blow(s, 32f, -19f, 3f, 8f, -8f, -0.24f, 0.30f, 0.52f, -0.50f); var low = Blow(s, 6f, -27f, 9f, 5f, -8f, -0.10f, 0.26f, 0.62f, -0.15f); var tear = Blow(s, 49f, 6f, 40f, 8f, -2f, 0.02f, -0.02f, 0.05f, -0.60f, 0.6f); var high = Blow(s, 20f, 30f, 78f, 6f, 6f, 0.38f, -0.20f, -0.42f, -0.60f);
+            up.Arm = new Throw { X = -14f, Y = -8f, Z = 84f, Part = 1f }; hit.Arm = new Throw { X = 34f, Y = -4f, Z = 72f, Part = 1f }; down.Arm = new Throw { X = 58f, Y = 2f, Z = 24f, Part = 1f }; low.Arm = new Throw { X = 30f, Y = 14f, Z = 30f, Part = 1f }; tear.Arm = new Throw { X = 44f, Y = 6f, Z = 34f, Part = 1f }; high.Arm = new Throw { X = 26f, Y = -14f, Z = 82f, Part = 1f }; up.L = new Throw { X = 17f, Y = 13f, Z = 27f, Part = 1f }; high.L = new Throw { X = 20f, Y = 14f, Z = 26f, Part = 1f };          // the third arm comes down half a beat behind the hand; reared up, neither hand is on the floor
+            float h0 = hits[0], h1 = hits[1]; if (ms < h0 * 0.48f) return Act.Mix(default, up, Ease(ms / (h0 * 0.48f))); if (ms < h0 - 95f) { up.Shake = 0.5f; return up; } if (ms < h0) { float t = (ms - h0 + 95f) / 95f; return Act.Mix(up, hit, t * t); }
+            if (ms < h0 + 65f) return Act.Mix(hit, down, (ms - h0) / 65f); if (ms < h0 + 190f) return down; if (ms < h1 - 200f) return Act.Mix(down, low, Ease((ms - h0 - 190f) / (h1 - h0 - 390f))); if (ms < h1 - 85f) return low; if (ms < h1) { float t = (ms - h1 + 85f) / 85f; return Act.Mix(low, tear, t * t); }
+            if (ms < h1 + 75f) return Act.Mix(tear, high, (ms - h1) / 75f); if (ms < h1 + 230f) return high; return Act.Mix(high, default, Ease((ms - h1 - 230f) / 380f));
+        }
+        /// <summary>The smear a striking claw leaves, as on his old swipe: the last tenth of a second of its way, wrist to claw, in his own bone colour, fading.</summary>
+        const float SmearTime = 0.11f; const int Smears = 12;
+        static void Smear(Body b, float now)
+        {
+            int k = b.Kind != "stab" && b.Kind != "swipe" ? -1 : b.Now.R.Part > 0.9f ? 0 : b.Now.L.Part > 0.9f ? 1 : -1; if (k < 0) { b.Smeared = 0; return; } var o = b.Joint[k]; var tip = o[3] + (o[3] - o[2]).One * 9f; var root = o[2]; var c = Turned(tip, b.Yaw); float since = now - b.TipAt, speed = since > 1e-4f ? (c - b.Tip).Length / since : 0f; if (since <= 1e-4f) return; b.Tip = c; b.TipAt = now; if (since > 0.2f || speed < 420f) return;
+            for (int i = Mathf.Min(b.Smeared, Smears - 1); i > 0; i--) { b.SmearTip[i] = b.SmearTip[i - 1]; b.SmearRoot[i] = b.SmearRoot[i - 1]; b.SmearAt[i] = b.SmearAt[i - 1]; } b.SmearTip[0] = c; b.SmearRoot[0] = Turned(root + (tip - root) * 0.62f, b.Yaw); b.SmearAt[0] = now; b.Smeared = Mathf.Min(b.Smeared + 1, Smears);
         }
         /// <summary>The stab when it comes toward the camera, where a straight thrust shows nothing: the arm is hauled back high and held there, the shoulder drops and the claw is driven down past the skull at whoever stands in front.
         /// It lands on the clip's own two moments, right hand then left; it is only mixed in as the Gaunt faces us.</summary>
@@ -294,7 +311,8 @@ namespace GameCore
         /// <summary>Dead: the arms go first, the body drops between the limbs and they slide out flat. It ends up differently each time (Seed), and lies.</summary>
         static void Fallen(Body b, Model m, float now)
         {
-            float t = now - b.Died, slide = Ease((t - 0.12f) / 0.65f); b.Fall = Mathf.Clamp01((t - 0.04f) / 0.42f); b.Fall *= b.Fall; b.Life = 0f; b.Turn = 0f; float bounce = t > 0.46f ? Mathf.Exp(-(t - 0.46f) * 9f) * Mathf.Abs(Mathf.Sin((t - 0.46f) * 15f)) * 2.2f : 0f, side = (b.Seed & 1) == 0 ? 1f : -1f;
+            float t = now - b.Died, slide = Ease((t - 0.12f) / 0.65f); b.Fall = Mathf.Clamp01((t - 0.04f) / 0.42f); b.Fall *= b.Fall; b.Turn = 0f;          // (its own clock stands still: set back to nothing, the third arm and the skull would jump)
+            float bounce = t > 0.46f ? Mathf.Exp(-(t - 0.46f) * 9f) * Mathf.Abs(Mathf.Sin((t - 0.46f) * 15f)) * 2.2f : 0f, side = (b.Seed & 1) == 0 ? 1f : -1f;
             b.Up.X = Mathf.Lerp(b.Up.X, bounce, b.Fall); b.Roll.X = Mathf.Lerp(b.Roll.X, side * 0.30f, b.Fall * 0.2f + 0.8f * Ease((t - 0.2f) / 0.5f)); b.Pitch.X = 0.20f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.6f)); b.Twist.X = Mathf.Lerp(b.Twist.X, side * -0.12f, slide); b.Bend.X = Mathf.Lerp(b.Bend.X, side * 3f, slide); b.Fwd.X *= 1f - slide; b.Side.X *= 1f - slide;
             float rx = 9f * Mathf.Cos(b.Yaw), ry = 9f * Mathf.Sin(b.Yaw), rest = Mathf.Max(HeightAt(b.X, b.Y), Mathf.Max(HeightAt(b.X + rx, b.Y + ry), HeightAt(b.X - rx, b.Y - ry))); b.Rise.X = Mathf.Lerp(b.Rise.X, rest, b.Fall); b.Slope.X *= 1f - b.Fall; b.Hook = 0f;          // dead on top of something it lies over it
             b.Look = Mathf.Lerp(b.Look, side * 0.55f, slide * 0.3f); b.Nod *= 1f - slide; b.Open = Mathf.Max(0f, 1f - t * 4f) * b.Open;
@@ -315,7 +333,7 @@ namespace GameCore
             float away = b.Fall > 0f || b.Climb < 1f ? 0f : Ease((Mathf.Sin(b.Yaw) - 0.25f) / 0.40f) * Mathf.Clamp01(Mathf.Max(b.Still, w)); _away = away; h = Mathf.Max(h, 0.55f * away); float rear = act.Rear * (1f - 0.85f * away) - 0.10f * away, low = Mathf.Lerp(act.Low, Mathf.Min(act.Low, 0f), away) - 1.0f * away;
             _still = M.Sy(0.15f * h - b.Slope.X - rear + 0.05f * b.Fall); _trunk = M.Sy(0.15f * h + b.Pitch.X - b.Slope.X - rear + 0.05f * b.Fall) * M.Sx(b.Roll.X + act.Roll) * M.Sz(b.Twist.X + act.Twist); _bend = b.Bend.X;
             _at = new P(b.Fwd.X + act.Fwd, b.Side.X, -1.2f - 8.5f * h + b.Up.X + low - under + b.Rise.X); _calm = new P(b.Fwd.X * 0.5f + act.Fwd, b.Side.X * 0.4f, -1.2f - 8.5f * h + b.Up.X * 0.25f + low - under + b.Rise.X);
-            for (int k = 0; k < 5; k++) Limb(b, m, k, h); b.Fresh = false;
+            for (int k = 0; k < 5; k++) Limb(b, m, k, h); b.Fresh = false; Smear(b, b.At);
             for (int k = 0; k < 5; k++) for (int i = 0; i < 4; i++) Rings[k * 4 + i] = i == 0 ? Turns[k * 4] : M.Half(Turns[k * 4 + i - 1], Turns[k * 4 + i]);
             var neck = _still * (Neck - Mid) + Mid + _calm; float shiver = act.Shake * Mathf.Sin(b.Life * 71f); M head = M.Sz(0.05f * shiver) * Skull(b, act, h, 1f), throat = Skull(b, act, h, 0.45f), jaw = M.Sy(0.05f * Mathf.Sin(b.Life * 3.1f) - act.Jaw - 0.10f * b.Open); var hinge = m.Head + JawAt;
             P headAt = neck + new P(act.Hx + 1f * away, 0f, 3f * h * (1f - away) + act.Hz - 3.5f * away), throatAt = neck + new P(0.4f * act.Hx, 0f, 0.4f * (3f * h * (1f - away) + act.Hz - 3.5f * away));
@@ -426,6 +444,11 @@ namespace GameCore
                 Uvs[vn] = Uvs[vn + 1] = new Vector2(u0, vv); Uvs[vn + 2] = Uvs[vn + 3] = new Vector2(u1, vv); int p1 = 1, p2 = 2; if (ex * oy - ox * ey > 0f) { p1 = 2; p2 = 1; }
                 Tris[tn++] = vn; Tris[tn++] = vn + p1; Tris[tn++] = vn + p2; Tris[tn++] = vn + 3; Tris[tn++] = vn + p2; Tris[tn++] = vn + p1; vn += 4;
             } }
+            for (int i = 0; i + 1 < b.Smeared; i++)          // the smear, over everything, seen from both sides
+            {
+                float a0 = (b.At - b.SmearAt[i]) / SmearTime, a1 = (b.At - b.SmearAt[i + 1]) / SmearTime; if (a0 >= 1f || vn > 4090) break; a1 = Mathf.Min(1f, a1); const float vs = 1f - (264f + 12f + 6f) / 304f, us = 5f * 32f; void At(int n1, P p, float age) { Verts[n1] = new Vector3(p.x / Unit, (p.z * Cos + p.y * Sin) / Unit, 0f); Norms[n1] = new Vector3(0f, 0.3f, -0.95f); Uvs[n1] = new Vector2((us + Mathf.Lerp(9f, 28f, age)) / 256f, vs); }          // (shade 13: his palest bone)
+                At(vn, b.SmearTip[i], a0); At(vn + 1, b.SmearTip[i + 1], a1); At(vn + 2, b.SmearRoot[i], a0); At(vn + 3, b.SmearRoot[i + 1], a1); Tris[tn++] = vn; Tris[tn++] = vn + 1; Tris[tn++] = vn + 2; Tris[tn++] = vn + 3; Tris[tn++] = vn + 2; Tris[tn++] = vn + 1; Tris[tn++] = vn; Tris[tn++] = vn + 2; Tris[tn++] = vn + 1; Tris[tn++] = vn + 3; Tris[tn++] = vn + 1; Tris[tn++] = vn + 2; vn += 4;
+            }
             int cut = 0; if (skin != null)          // in the game what stands behind the cover is a piece of its own, drawn before the cover
             {
                 cut = Behind; if (cut > 0) { if (skin.BackMesh == null) { skin.BackMesh = new UnityEngine.Mesh(); skin.BackMesh.MarkDynamic(); } var back = skin.BackMesh; back.Clear(); back.SetVertices(Verts, 0, vn); back.SetNormals(Norms, 0, vn); back.SetUVs(0, Uvs, 0, vn); back.SetTriangles(Tris, 0, cut, 0, false); back.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f)); } skin.Cut = cut;

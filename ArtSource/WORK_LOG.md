@@ -10188,3 +10188,11 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - Head: no eyes, so it comes round to its prey in short jerks every 0.3-0.5 s, a little wrong each time. Growl (mouth open) when it first hunts you.
 - Bites: jaws wide open at least 0.18 s before the hit, shut on it. Second bite: a rip from the side. A hit rocks it away from you; dead it drops on its chest, the legs slide out, and it stays.
 - Point-filtered skin, no edge (Yan). Harness `LiveMawChecks`: a planted foot moves at most 0.008 tile, 1.5% of the time a foot is just out of reach, charge straight, a friend's copy, no more bytes; 0.06 ms for one, 0.6 ms for ten, no garbage (ten Gaunts: 1.5). Films: `maw_show.py`.
+
+### More violence: the Gaunt's old strikes, the Maw's bites, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "his basic attack doesn't seem very agressive, make it more violent, also the gaunt doesn't have all his old moves". Old pictures and live poses compared at the same moments: no move was missing (stab, swipe, scream and point, climbing out, death), but the live stab hardly reached and the swipe could not be seen.
+- Gaunt (`LiveGaunt.Lunge`, `Rake`; the 13 old attack cells in the model file are no longer read): the stab coils back and throws the whole arm and body out straight, right then left; the swipe rears up with a hand over the skull, rakes down to the floor and tears back up, the third arm half a beat behind. A fading smear follows the claw, as on the old swipe. Same moments (460 / 1030, 710 / 1350 ms). The stab toward the camera (`Hack`) stays. The swipe is now made with the right hand, not the third arm alone.
+- Maw: bite = up on its hind legs, mouth wide, then down with all its weight, then it tears from side to side as it hauls back; second bite = coiled away to one side, ripped across. Same hit times.
+- Pallid Prowler, asked by Yan: he spits (3-6 tiles, every 3.5 s) and has two bites (`MutantAttack.cs` RuleSet); the new model has pictures for all three.
+- Tested on eight Gaunts and eight Maws (each has its own rhythm; one had hidden faults): reared up, both hands leave the floor (a planted hand was dragged 0.09 tile); a jump of 0.3 tile on the frame some Gaunts die, older than this batch, fixed (their sway clock was set to zero). Full harness: ALL CHECKS PASSED. Not run in Unity.
