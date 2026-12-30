@@ -103,7 +103,7 @@ namespace GameCore
             }
             else
             {
-                list.Add(("<color=#ffb04a>TEST</color> NEW MODELS of the Pallid Prowler and the Gaunt (lit by your flashlight): " + (LiveMutants.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveMutants.On ? "Turn off" : "Turn on", () => LiveMutants.On = !LiveMutants.On) }));
+                list.Add(("<color=#ffb04a>TEST</color> NEW MODELS of the Pallid Prowler (live) and the Gaunt (pictures): " + (LiveMutants.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveMutants.On ? "Turn off" : "Turn on", () => LiveMutants.On = !LiveMutants.On) }));
                 list.Add(("<color=#ffb04a>TEST</color> LIVE GAUNT (posed every frame instead of playing pictures): " + (LiveGaunt.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveGaunt.On ? "Turn off" : "Turn on", () => LiveGaunt.On = LiveGaunt.Climbs = !LiveGaunt.On) }));
                 if (LiveGaunt.On) list.Add(("<color=#ffb04a>TEST</color> THE LIVE GAUNT CLIMBS over low cover (slowly, no attacks up there): " + (LiveGaunt.Climbs ? "ON" : "OFF"), new (string, System.Action)[] { (LiveGaunt.Climbs ? "Turn off" : "Turn on", () => LiveGaunt.Climbs = !LiveGaunt.Climbs) }));
                 list.Add(("<color=#ffb04a>TEST</color> LIVE BLIND MAW (posed every frame instead of playing pictures): " + (LiveMaw.On ? "ON" : "OFF"), new (string, System.Action)[] { (LiveMaw.On ? "Turn off" : "Turn on", () => LiveMaw.On = !LiveMaw.On) }));

@@ -19,7 +19,9 @@ namespace GameCore
         /// <summary>The live Veil and the live Dread, the host's choices (Testing Ground); off in every new or loaded game.</summary>
         public static bool Veil { get => Breeds[0].On; set => Breeds[0].On = value; }
         public static bool Dread { get => Breeds[1].On; set => Breeds[1].On = value; }
-        public static bool Any { get { for (int i = 0; i < Breeds.Length; i++) if (Breeds[i].On) return true; return false; } }
+        public static bool Any { get { for (int i = 0; i < Breeds.Length; i++) if (Shown(Breeds[i])) return true; return false; } }
+        /// <summary>The Pallid Prowler goes with the switch NEW MODELS (LiveMutants.On), in place of his pictures.</summary>
+        static bool Shown(Breed k) => k == Breeds[2] ? LiveMutants.On : k.On;
         const float Unit = 32f, Sin = 0.5f; const int Limbs = 4;          // FR, FL, HR, HL
 
         /// <summary>One kind: its build is the model, its walk and its temper are here. Travel: the ground a standing foot passes under it, in units (32 = a tile), walking and hunting; Duty: how much of a stride a foot stands;
@@ -39,11 +41,15 @@ namespace GameCore
             new Breed { Name = "Dread Prowler", Key = "dread_prowler", WalkTravel = 20f, RunTravel = 26f, WalkDuty = 0.64f, RunDuty = 0.42f, LowWalk = -1.6f, LowRun = -4.0f, Lies = 7.6f, Blade = 1.8f, Rock = 1f, Bound = 1f, Heavy = 0.6f, TailCalm = 0f, TailHunt = 0.30f, TailSway = 0.5f, Arc = 17f, Steps = new[] { 0.75f, 0.25f, 0.50f, 0f }, Runs = new[] { 1.02f, 0.86f, 0.24f, 0f },
                 Wind = new Act { Open = 1f, Fwd = -8f, Low = 2f, Nod = -0.16f, Rear = 0.42f, Paw = 9f, Step = 3f }, Bite = new Act { Open = -0.1f, Fwd = 14f, Low = -4f, Nod = 0.24f, Rear = -0.16f, Step = 10f }, Tear = 0.8f,
                 Wind2 = new Act { Open = 0.8f, Fwd = -9f, Low = -6f, Nod = 0.22f, Turn = 0.35f, Tilt = -0.65f, Twist = 0.25f, Rear = -0.10f }, Bite2 = new Act { Open = -0.1f, Fwd = 14f, Low = 2f, Nod = -0.26f, Turn = -0.25f, Tilt = 0.55f, Twist = -0.25f, Rear = 0.18f, Step = 8f }, Tear2 = 1.3f },
+            // the Pallid (2026-12-31, Yan: "pallid prowler doesn't seem to move in the same way the gaunt and blind maw do"; he played pictures): a starved stray. Loose and quick on thin legs, head low, tail down; small nervous bites; he spits from a stretched neck
+            new Breed { Name = "Pallid Prowler", Key = "pallid_prowler", WalkTravel = 13f, RunTravel = 16.5f, WalkDuty = 0.64f, RunDuty = 0.42f, LowWalk = -0.8f, LowRun = -2.4f, Blade = 1.2f, Rock = 0.5f, Bound = 0.45f, Heavy = 0.05f, Lies = 3.8f, TailCalm = -0.05f, TailHunt = 0.45f, TailSway = 0.7f, Arc = 10f, Jaw = 0.35f, Steps = new[] { 0.75f, 0.25f, 0.50f, 0f }, Runs = new[] { 1.04f, 0.62f, 0.42f, 0f },
+                Wind = new Act { Open = 0.6f, Fwd = -6f, Low = -2.5f, Nod = -0.15f, Rear = -0.06f }, Bite = new Act { Open = -2f, Fwd = 11f, Nod = 0.16f, Rear = 0.05f, Step = 6f }, Tear = 0.8f,
+                Wind2 = new Act { Open = 1f, Fwd = -5f, Low = -1.5f, Turn = 0.70f, Tilt = -0.45f, Twist = 0.30f, Rear = 0.08f, Paw = 3f }, Bite2 = new Act { Open = -2f, Fwd = 12f, Low = -1f, Nod = 0.10f, Turn = -0.50f, Tilt = 0.50f, Twist = -0.28f, Step = 7f }, Tear2 = 1.4f },
         };
         static Breed Of(ICombatant u) { if (u is Mutant m && !(u is HumanEnemy)) { string n = m.Db?.Name ?? m.Name; for (int i = 0; i < Breeds.Length; i++) if ((object)Breeds[i].Name == (object)n || Breeds[i].Name == n) return Breeds[i]; } return null; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { foreach (var b in Breeds) { b.On = b.Tried = false; b.Model = null; b.Thin = null; } Forget(); }
-        public static void Forget() { Bodies.Clear(); }
+        public static void Forget() { Bodies.Clear(); foreach (var b in Breeds) if (b.Model == null) b.Tried = false; }
 
         // ---- one of them ----
         struct Foot { public bool Up; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, T, Long, Lift, Heel; }
@@ -140,7 +146,7 @@ namespace GameCore
         {
             var o = b.Of; float t = now - b.Struck; if (b.Kind != null && MutantAttack.Anim(o.Name, b.Kind) is GameData.AttackAnim a)
             {
-                float hit = a.ContactMs / 1000f, all = a.TotalMs / 1000f; if (b.Kind == "pounce") return Leap(b, t, MutantAttack.LaunchMs(a.Ms, a.Travel) / 1000f, hit, all);
+                float hit = a.ContactMs / 1000f, all = a.TotalMs / 1000f; if (b.Kind == "spit") return Spit(t, hit, all); if (b.Kind == "pounce") return Leap(b, t, MutantAttack.LaunchMs(a.Ms, a.Travel) / 1000f, hit, all);
                 bool two = b.Kind == "bite2"; float side = (b.Seed & 1) == 0 ? 1f : -1f, go = hit - 0.11f, up = go * 0.6f; Act wind = two ? o.Wind2 : o.Wind, bite = two ? o.Bite2 : o.Bite; wind.Turn *= side; wind.Tilt *= side; wind.Twist *= side; bite.Turn *= side; bite.Tilt *= side; bite.Twist *= side;
                 if (t < up) { var w = Act.Mix(default, wind, Ease(t / up)); w.Open = wind.Open * Ease(t / (up * 0.8f)); return w; } if (t < go) { wind.Fwd -= 1.5f * (t - up) / (go - up); return wind; }
                 wind.Fwd -= 1.5f; if (t < hit) { float q = (t - go) / 0.11f; var w = Act.Mix(wind, bite, q * q); w.Open = q < 0.72f ? 1f : Mathf.Lerp(1f, bite.Open, (q - 0.72f) / 0.28f); w.Paw = Mathf.Max(wind.Paw * (1f - q * q), 4f * Mathf.Sin(Mathf.PI * q)); return w; }
@@ -149,6 +155,12 @@ namespace GameCore
             }
             float g = now - b.Growl; if (g < 0.95f) { float q = Ease(g / 0.18f) * (1f - Ease((g - 0.65f) / 0.30f)); return new Act { Open = 0.6f * q, Low = -1.5f * q, Nod = 0.06f * q, Turn = 0.03f * q * Mathf.Sin(g * 60f) }; }          // it has seen you: a snarl
             return default;
+        }
+        /// <summary>He draws his neck back and up, holds as it comes up his throat, throws his head at you with the mouth wide, and hangs there dripping.</summary>
+        static Act Spit(float t, float hit, float all)
+        {
+            var back = new Act { Open = 0.1f, Fwd = -5f, Low = 0.5f, Nod = -0.45f, Rear = 0.16f }; var out_ = new Act { Open = 1.3f, Fwd = 7f, Low = -1.5f, Nod = 0.10f, Rear = -0.08f, Step = 3f }; float go = hit - 0.08f; if (t < go * 0.65f) return Act.Mix(default, back, Ease(t / (go * 0.65f)));
+            if (t < go) { back.Fwd -= 1f; back.Nod += 0.05f * Mathf.Sin(t * 60f); return back; } if (t < hit) { float q = (t - go) / 0.08f; return Act.Mix(back, out_, q * q); } return t < hit + 0.12f ? out_ : Act.Mix(out_, default, Ease((t - hit - 0.12f) / Mathf.Max(0.1f, all - hit - 0.12f)));
         }
         /// <summary>It sinks, holds with its haunches working under it, and goes; mouth open and claws out in the air; it comes down with its front feet on you.</summary>
         static Act Leap(Body b, float t, float off, float hit, float all)
@@ -218,7 +230,7 @@ namespace GameCore
         // ---- in the scene (as LiveMaw.Show) ----
         sealed class Skin { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; public Breed Of; public int Hole = -1; }
         static readonly Dictionary<SpriteRenderer, Skin> Skins = new Dictionary<SpriteRenderer, Skin>();
-        public static bool Drawn(ICombatant u) => Rt.On && Any && Of(u) is Breed b && b.On && b.Get() != null;
+        public static bool Drawn(ICombatant u) => Rt.On && Any && Of(u) is Breed b && Shown(b) && b.Get() != null;
         /// <summary>The cloak's dissolve, as today's sprite does it: the skin breaks up in squares, six steps from whole to gone (then the thin, whole shape stands there). Cut from its own skin the first time.</summary>
         static Texture2D Holed(Breed k, Model m, int step)
         {
@@ -242,11 +254,11 @@ namespace GameCore
             }
             float cloak = m.IsAlive() ? MutantAttack.CloakFade(m, Time.time) : 0f; int hole = MutantAttack.DissolveIndex(cloak); if (s.Of != kind || s.Hole != hole) { s.Of = kind; s.Hole = hole; var skin = Holed(kind, model, hole); if (s.Lit != null) s.Lit.mainTexture = skin; if (s.Flat != null) s.Flat.mainTexture = skin; }
             if (!s.Go.activeSelf) s.Go.SetActive(true); if (!(dying && s.Lying != u) && s.Lying != u) using (Perf.Sec("live prowler")) { var b = Tick(m, kind, model, Time.time); Pose(b, model); LiveMaw.Build(b.V, b.N, b.Yaw, b.Dead, model, s.Mesh, cloak > 0.03f); s.Lying = b.Dead && Time.time - b.Died > 3.2f ? m : null; }          // (the killing blow still on its way: it holds as it is; a body at rest is not worked out again)
-            float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.localRotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
+            float k = tile / Mathf.Max(0.01f, marker.transform.localScale.y); s.Go.transform.localScale = new Vector3(k, k, 1f); s.Go.transform.rotation = Quaternion.identity; s.Go.transform.localPosition = new Vector3(0f, -LiveMutants.Ground * k, 0f);
             var use = Lighting2D.On && s.Lit != null ? s.Lit : s.Flat; if (s.R.sharedMaterial != use) s.R.sharedMaterial = use; s.R.sortingOrder = marker.sortingOrder; s.R.sortingLayerID = marker.sortingLayerID; if (marker.color != s.Tint) { s.Tint = marker.color; s.Lit?.SetColor("_White", s.Tint); s.Flat?.SetColor("_Color", s.Tint); }          // the marker's own colour carries the cloak: 30% of him is left, as today
         }
         /// <summary>How much wider than a man's its ground shadow is; 0 = not drawn this way.</summary>
-        public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(2.2f, 1.4f, s * s) * (b.Of.Name == "Dread Prowler" ? 1.25f : 1f); }
+        public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(2.2f, 1.4f, s * s) * (b.Of == Breeds[1] ? 1.25f : b.Of == Breeds[2] ? 0.8f : 1f); }
 
         // ---- for the harness and the films (ArtSource/mutants3d/maw_show.py) ----
         public static bool PoseNow(Mutant m, float now, UnityEngine.Mesh into = null) { if (!Drawn(m)) return false; var k = Of(m); var model = k.Get(); var b = Tick(m, k, model, now); Pose(b, model); if (into != null) LiveMaw.Build(b.V, b.N, b.Yaw, b.Dead, model, into, MutantAttack.CloakFade(m, now) > 0.03f); return true; }
