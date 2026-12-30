@@ -25,7 +25,9 @@ def bridge(a, b):
 def finish(path, most, **extra):
     """Turn the skin right side out, cut it into triangles, make sure it is one closed piece of the right size, and save it."""
     [bm.verts.remove(v) for v in bm.verts[:] if not v.link_faces]                                   # the point in the middle of each leg's opening
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='SHORT_EDGE'); bm.verts.index_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
+    if bm.calc_volume(signed=True) < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)          # (consistent, but turned inside)
+    bmesh.ops.triangulate(bm, faces=bm.faces, quad_method='SHORT_EDGE'); bm.verts.index_update()
     open_ = [e for e in bm.edges if len(e.link_faces) != 2]; seen, st = set(), [bm.verts[:][0]]
     while st: v = st.pop(); seen.add(v) or st.extend(w for e in v.link_edges for w in e.verts if w not in seen)
     print('TRIANGLES', len(bm.faces), 'CORNERS', len(bm.verts), 'volume', round(bm.calc_volume(signed=True)))
