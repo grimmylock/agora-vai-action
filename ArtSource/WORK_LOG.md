@@ -10322,3 +10322,15 @@ Yan: "Wall faces, wall tops and floor need three clearly different tones on all 
 - **Ballast:** three close greys instead of light and dark stones (spread 5.1 -> 3.2; today's gravel 7.5).
 - **Big ruins (plaster, barracks and city):** the inside of a block is an open attic: joists, boards, holes with broken ends over the dark storey below, a fallen truss, slipped tin, a chimney stump. One scene of 4 x 3 tiles in three layouts with the same edges, 36 pictures.
 - **Proof:** `Tools/render/readable.sh <map> <out> x,y ...` puts you, a soldier, a Pallid Prowler and a dropped gun on the floor, today beside new, day over flashlight; `maps/renders/readable_2026-12-30/`. Every later map gets the same sheet.
+
+### Rock in the game, and six more concrete maps, 2026-12-30 (day list, steps 2 to 4)
+
+- **Rock is one more look of the built kit** (`cliff.py`, `WorldArt.Concrete.cs` with `_rock`): same doors that slide, same lamps, same co-op switch. Corners are round everywhere there, and `SolidAt` stops walkers and rounds where they are drawn: about 2 picture pixels (1/16 of a tile) apart on average, 9 at most at the ragged edge of a stone (`SAMEPROPS=1` prints ROUND). The dark round the place fades into one flat black, no repeating stones.
+- **Five looks, a sheet each:** Smugglers' Tunnel (timber frames), Secret Cave (wet rock, drips, no timber, a calm floor), Valley Mine (frames, coal seams, ore, crib props where concrete columns stood), Deep Caverns (big smooth stone, roots, a water line), Loading Annex (drilled faces, bolts and mesh, cable, steel doors, its floor gratings).
+- **Three more concrete looks:** Sub-Station Depths, all four maps on one sheet (bus bars on porcelain, breaker boxes, cable trays, water staffs, three old water lines); Dry Dock Tunnels (ship plates, mooring rings, hawsers, fenders, an anchor, salt); Camp Shelter (painted dado, patches, signs, washing, a child's drawings).
+- The Testing Ground lists every map of `WorldArt.ConcreteMaps` by itself now.
+- **Checks:** `ConcreteSetChecks` runs on all 16 maps (own pictures only, what only that map has, lamps, never three alike, round corners, a friend sees the host's version both ways). The test "a map without a sheet of its own" uses Reactor Core now.
+- Steps 2, 3 and 4 went in as one commit: they share the code.
+- **Picture memory, computed (width x height x 8 bytes), not measured in Unity, without the 17.3 MB of props every map loads:** smuggler 3.0, cave 3.5, cavern 3.5, cut 5.0, mine 5.7, pump 10.4, bunker / tunnel / lab / crusher / electric 10.8, dock and shelter 11.2, plaster 10.1 MB.
+- **Today's art is better where:** the catwalks of the Depths (today's deck is closed, the new grating is open and small things on it are harder to see); the drilled rock of the Loading Annex still looks a little like corrugated sheet; the floor of the Secret Cave shows a stronger crack pattern than today's plain earth.
+- Pictures: `maps/renders/maps_day_2026-12-30/` (whole maps, today beside new), `maps/renders/readable_2026-12-30/` (people on every floor, day and flashlight). Offline renders of the game's own code, not Unity.

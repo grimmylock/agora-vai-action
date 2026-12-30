@@ -6306,15 +6306,15 @@ static class Program {
         var pics = System.IO.File.ReadLines(res + sheet + "_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
         MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); int W = TerrainMap.Width, H = TerrainMap.Height;
         WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool flat = !WorldArt.Curved; WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
-        var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
+        bool rock = TerrainMap.GetTile(0, 0).Look == "cliff"; var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
         for (int open = 0; open < 2; open++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
           var t = TerrainMap.GetTile(x, y); if (open == 1) { if (t.Type != TileType.Door) continue; shut++; TerrainMap.SetTileType(x, y, TileType.DoorOpen, t.Look); WorldArt.Refresh(x, y); t = TerrainMap.GetTile(x, y); }
           bool st = WorldArt.StandingAt(x, y, out var s); if (st) names[x, y] = s.Spr.Name;
-          if (t.Look == "light" || t.Look == "redlight") { lamps++; bool hung = st && s.Spr.Name.StartsWith("p_") && s.Spr.Name.Contains("light"), wall = WorldArt.StandingAt(x, y - 1, out var up) && up.Spr.Name.Contains("_lamp"); if (!hung && !wall) dark++; }
-          bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == "concrete" || t.Look == "window" || t.Look == "metaldoor");
+          if (t.Look == "light" || t.Look == "redlight") { lamps++; bool hung = st && s.Spr.Name.StartsWith("p_") && s.Spr.Name.Contains("light"), wall = WorldArt.StandingAt(x, y - 1, out var up) && up.Spr.Name.Contains("_lamp"); if (!hung && !wall) { dark++; Console.WriteLine($"  {zone}: no lamp at {x},{y}: {(st ? s.Spr.Name : "-")}, above {(y > 0 ? TerrainMap.GetTile(x, y - 1).Look : "-")} {names[x, Math.Max(0, y - 1)]}"); } }
+          bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == (rock ? "cliff" : "concrete") || t.Look == "window" || t.Look == "metaldoor");
           if (built && st) { walls++; used.Add(s.Spr.Name); if (!pics.ContainsKey(s.Spr.Name)) foreign.Add($"{x},{y} {s.Spr.Name}"); } }
-        Check(walls > 300 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
-        string own = zone == "pumping_basement" ? "pipe" : zone == "flooded_bunker" ? "rib" : zone == "maintenance_tunnels" ? "tray" : zone == "secret_lab_alpha" ? "gas" : "plate"; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
+        Check(walls > 150 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
+        string own = zone switch { "pumping_basement" => "pipe", "flooded_bunker" => "rib", "maintenance_tunnels" => "tray", "secret_lab_alpha" => "gas", "crusher_pit" => "plate", "smugglers_tunnel" => "shore", "secret_cave" => "wet", "valley_mine" => "seam", "deep_caverns" => "roots", "loading_annex" => "bolt", "drydock_tunnels" => "hullp", "camp_shelter" => "wash", _ => "insul" }; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
         Check(used.Count < 200, $"Concrete set on {zone}: few pictures used over and over, never one a tile ({used.Count} for {walls} tiles)");
         Check(dark == 0, $"Concrete set on {zone}: each of {lamps} lit spots has a lamp you can see ({dark} without)");
         var three = new List<string>(); bool Face(string n) => n != null && (n.StartsWith("w_concrete_10_") || n.StartsWith("w_concrete_11c9_") || n.StartsWith("w_concrete_5_")) && !n.Contains("door") && !n.Contains("_x_");
@@ -6333,7 +6333,7 @@ static class Program {
         foreach (bool on in new[] { true, false }) {
           Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7); WorldArt.Blender = on; var snap = Net.EncodeSnapshot();
           Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(TerrainMap.ZoneId); Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(TerrainMap.ZoneId);
-          int x0 = -1, y0 = -1; for (int y = 0; y < H && x0 < 0; y++) for (int x = 0; x < W && x0 < 0; x++) if (WorldArt.StandingAt(x, y, out var s) && s.Spr.Name.StartsWith("w_concrete_10_")) { x0 = x; y0 = y; }
+          int x0 = -1, y0 = -1; for (int y = 0; y < H && x0 < 0; y++) for (int x = 0; x < W && x0 < 0; x++) if (WorldArt.StandingAt(x, y, out var s) && TerrainMap.GetTile(x, y).Look == (rock ? "cliff" : "concrete") && s.Spr.Name.StartsWith("w_")) { x0 = x; y0 = y; }
           Check(redraw && WorldArt.Blender == on && x0 >= 0 && WorldArt.StandingAt(x0, y0, out var w) && w.Spr.Name.Contains("~") == on, $"Concrete set on {zone}: a friend sees the host's version ({on})"); } }
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
@@ -6380,7 +6380,7 @@ static class Program {
     try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
       UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + q.Substring(8).Replace("_meta", "").Replace("_n", "") + "_meta.txt") } : null;
       reset.Invoke(null, null); Check(!WorldArt.LoadSkinStep(WorldArt.SkinZone), "Blender: nothing is read while the switch is off"); WorldArt.Blender = true; int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep(WorldArt.SkinZone)) stepsTaken++;
-      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("valley_mine"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
+      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("reactor_core"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     const string Z = WorldArt.SkinZone;
     try {

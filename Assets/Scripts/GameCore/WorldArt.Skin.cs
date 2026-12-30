@@ -14,8 +14,9 @@ namespace GameCore
         public const string SkinZone = "taken_tunnels";
         /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
-        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village+skin_plaster"), ("pumping_basement", "skin_concrete_pump"), ("flooded_bunker", "skin_concrete_bunker"), ("maintenance_tunnels", "skin_concrete_tunnel"), ("secret_lab_alpha", "skin_concrete_lab"), ("crusher_pit", "skin_concrete_crusher"),
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village+skin_plaster"), ("pumping_basement", "skin_concrete_pump"), ("flooded_bunker", "skin_concrete_bunker"), ("maintenance_tunnels", "skin_concrete_tunnel"), ("secret_lab_alpha", "skin_concrete_lab"), ("crusher_pit", "skin_concrete_crusher"), ("smugglers_tunnel", "skin_concrete_smuggler"), ("secret_cave", "skin_concrete_cave"), ("valley_mine", "skin_concrete_mine"), ("deep_caverns", "skin_concrete_cavern"), ("loading_annex", "skin_concrete_cut"), ("sub_station_depths", "skin_concrete_electric"), ("sub_station_depths_1", "skin_concrete_electric"), ("sub_station_depths_2", "skin_concrete_electric"), ("sub_station_depths_3", "skin_concrete_electric"), ("drydock_tunnels", "skin_concrete_dock"), ("camp_shelter", "skin_concrete_shelter"),
             ("scrapyard", "skin_plaster"), ("scavengers_hub", "skin_plaster"), ("vanguard_barracks", "skin_plaster"), ("quarry_basin", "skin_plaster"), ("abandoned_city", "skin_plaster"), ("hospital_morgue", "skin_plaster"), ("secret_lab_beta", "skin_plaster"), ("flats_2", "skin_plaster"), ("flats_3", "skin_plaster") };   // several sheets: joined with a +
+        static readonly string[] RockStyles = { "smuggler", "cave", "mine", "cavern", "cut" };
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
         static string Wanted(string zone) { if (!Blender) return null; foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return ""; }
         private static string _worn, _asked;                             // what the map being drawn wears (set by Begin), and what it wanted (its files may be missing)
@@ -159,7 +160,7 @@ namespace GameCore
             _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
-            _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _placeFloors = new PlacedFloor[32];
+            _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _rock = System.Array.IndexOf(RockStyles, _style) >= 0; _placeFloors = new PlacedFloor[32];
             var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
             foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
             if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))

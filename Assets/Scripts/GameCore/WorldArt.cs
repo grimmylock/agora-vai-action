@@ -593,10 +593,10 @@ namespace GameCore
             string l = _look[y * _w + x];
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;
-            if (_conc && t.Type == TileType.Solid && l == "concrete" && !ConcDrawn(x, y)) return false;
+            if (_conc && t.Type == TileType.Solid && l == WallLook && !ConcDrawn(x, y)) return false;
             if (_conc && ConcWall(x, y)) { var cw = ConcreteAt(x, y, t, l); st = new Standing { Spr = cw, CellX = x, CellY = y, Fades = !Earth(x, y), X = x * Px + 8, Y = y * Px + Px - 1 }; return cw != null; }
             if (Cove(x, y) is string cove) { st = new Standing { Spr = Get("w_concrete_" + cove + "_0~0"), CellX = x, CellY = y, Fades = cove[0] == 's', X = x * Px + 8, Y = y * Px + Px - 1, SortOff = cove[0] == 'n' ? -Px + 1 : 0 }; return st.Spr != null; }
-            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + (y > 1 && TileAt(x, y - 2).Type == TileType.Door ? 22 : 8), Y = y * Px + 13 }; return true; }
+            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1) && !IsDoorTile(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + (y > 1 && (IsDoorTile(x, y - 1) || IsDoorTile(x, y - 2)) ? 22 : 8), Y = y * Px + 13 }; return true; }
             if (Buried(x, y) || _slab != null && _slab[y * _w + x]) return false;
             if (_core[y * _w + x])
             {
@@ -875,14 +875,13 @@ namespace GameCore
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
             foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
             PrimeFloors(tex, rockTex);
-            var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; Spr _concTile = Own("g_labtile"), _concGravel = Own("g_gravel");        // floors only some of its looks bring
+            var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; var own_ = new Spr[GroundName.Length]; for (int i = 0; i < own_.Length; i++) own_[i] = Own("g_" + GroundName[i]);        // floors only some of its looks bring
             Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
             {
                 float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
                 if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);
-                if (_concTile != null && g == (int)GroundType.LabTile) return TexFloor(_concTile, gx, gy);
-                if (_concGravel != null && g == (int)GroundType.Gravel) return TexFloor(_concGravel, gx, gy);
                 if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);
+                if (own_[g] != null) return TexFloor(own_[g], gx, gy);
                 var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
                 return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
             }
@@ -914,6 +913,7 @@ namespace GameCore
                         for (int pxl = 0; pxl < Px; pxl++)
                         {
                             int gx = cx * Px + pxl;
+                            if (_conc && _rock && (_earth[ci] || buried)) { px[row + gx] = new Color32(0x16, 0x17, 0x16, 255); continue; }
                             if (buried) { px[row + gx] = dark; continue; }
                             if (_conc && _earth[ci]) { { byte ev = (byte)(H01(gx >> 1, gy >> 1, 41) > 0.5f ? 0x17 : 0x15); px[row + gx] = new Color32(ev, (byte)(ev + 1), ev, 255); } continue; }
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
@@ -1268,6 +1268,7 @@ namespace GameCore
         /// <summary>Light from the top-left: a wall darkens the strip of ground just south and east of its face.</summary>
         private static void WallShadow(Color32[] px, int x, int y, int gx0, int gy0, int gx1, int gy1)
         {
+            if (_rock) return;                                                                    // the kit's stones bring their own, along their own foot
             int m = WallMask(x, y);
             bool thin = !Mass.Contains(LookAt(x, y) ?? "");
             int xa = thin && (m & 10) == 0 ? 3 : 0, xb = thin && (m & 10) == 0 ? 13 : 16;

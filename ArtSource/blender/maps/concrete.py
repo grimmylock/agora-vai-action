@@ -14,7 +14,11 @@ STYLE = dict(
 STYLE.update(
     bunker=dict(side='72756a', damp=1., salt=1., rust=.8, moss=.35, soot=.25, line=11.5, band=('4c5641', 14.), pipe=('4f5846', '475040', '596350'), leaf='95a270', frame='3b403a', trim='e0b83c', floor=('42463f', '4c5049', '575b53', '62665d'), own=('rib', 'stencil', 'filter')),
     crusher=dict(side='66615a', damp=.25, salt=0., rust=1., moss=0., soot=1., band=None, pipe=('5a5450', '514b47', '655f5a'), leaf='c47c3c', frame='3a3634', trim='e6c13c', floor=('434444', '4f5050', '5b5b5a', '676665'), own=('plate', 'chain')))
-STYLE['lab']['face'] = 1.16; STYLE['crusher']['face'] = 1.5; STYLE['lab']['own'] = ('gas', 'gasl', 'gasr', 'panel'); STYLE['tunnel']['own'] = ('tray', 'trayl', 'trayr')
+STYLE.update(
+    electric=dict(side='6f7674', damp=1., salt=1., rust=.8, moss=.3, soot=.5, line=8.6, marks=(13.2, 17.4, 22.6), band=None, pipe=('59646a', '4f5a60', '656f75'), leaf='8fa3a8', frame='41494b', trim='f0c431', floor=('3f4547', '494f50', '54595a', '606564'), own=('insul', 'insull', 'insulr', 'tray', 'trayl', 'trayr', 'switch', 'gauge')),
+    dock=dict(side='7f7a6e', damp=1., salt=1.6, rust=1.3, moss=.5, soot=.2, line=9.5, marks=(14.6,), band=None, pipe=('6f4632', '623c2a', '7c523b'), leaf='7fa3ad', frame='4a4a46', trim='e2703a', floor=('454744', '4f514d', '5a5b56', '666660'), own=('hullp', 'moor', 'rope', 'ropel', 'roper', 'gauge', 'fender')),
+    shelter=dict(side='9a9280', damp=.35, salt=.3, rust=.5, moss=.1, soot=.3, band=('6d8378', 13.), pipe=('8a8577', '7d786b', '979284'), leaf='c9b98c', frame='565046', trim='c8553d', floor=('4a4843', '55524c', '605d56', '6b6860'), own=('patch', 'sign', 'washl', 'washm', 'washr', 'drawing')))
+STYLE['shelter']['face'] = 1.42; STYLE['lab']['face'] = 1.16; STYLE['crusher']['face'] = 1.5; STYLE['lab']['own'] = ('gas', 'gasl', 'gasr', 'panel'); STYLE['tunnel']['own'] = ('tray', 'trayl', 'trayr')
 if 'EXTRA' in globals(): STYLE.update(EXTRA)
 ST = STYLE[sys.argv[2] if len(sys.argv) > 2 else 'pump']; H1, IN, MAT = ST.get('h', 30.), ST.get('inset', 0.), ST.get('mat', 'concrete')      # a wall's height; how far its faces stand in from the tile's edge; the game's name for it
 WHO = sys.argv[2] if len(sys.argv) > 2 else 'pump'; D0, D1, CAN = C0 + IN, C1 - IN, int(16 + H1 + 2); SIDE = hx(ST['side']); STREAK, WETS = [], []
@@ -150,7 +154,73 @@ def plate(v):
     STREAK.append((1.6, 1.8, 1.8, 1.4, 1))
 def chain(v):
     x, y = C0 + 8, C0 - 2; part(); box(x - 1.4, C0 - 3, 26, x + 1.4, C0 + .2, 28, IRON[1]); part(True); n = (9, 6)[v]; [box(x - (.9 if k % 2 else .35), y - (.35 if k % 2 else .9), 24.6 - k * 2, x + (.9 if k % 2 else .35), y + (.35 if k % 2 else .9), 26.4 - k * 2, IRON[2 + k % 2]) for k in range(n)]; z = 24.4 - (n - 1) * 2; part(); [rod(p, q, .55, IRON[3], 6) for p, q in zip([(x, y, z), (x, y, z - 1.6), (x + 1.6, y, z - 3), (x + 2.6, y, z - 1.8)], [(x, y, z - 1.6), (x + 1.6, y, z - 3), (x + 2.6, y, z - 1.8), (x + 2.6, y, z - .6)])]
-OWN = dict(rib=(rib, 1), stencil=(stencil, 4), filter=(filter_, 1), tray=(lambda v: tray('tray', v), 2), trayl=(lambda v: tray('trayl', v), 1), trayr=(lambda v: tray('trayr', v), 1), gas=(lambda v: gas('gas', v), 2), gasl=(lambda v: gas('gasl', v), 1), gasr=(lambda v: gas('gasr', v), 1), panel=(panel, 2), plate=(plate, 3), chain=(chain, 2))
+def insul(kind, v):
+    """A bus bar on a row of brown porcelain insulators; at its ends the cable goes into the wall."""
+    a, b = (C0 + 4, 52.) if kind == 'insull' else (-4., C0 + 12) if kind == 'insulr' else (-4., 52.); y = C0 - 4.6
+    for x in ((4, 12) if v == 0 else (4,)): part(); lathe(C0 + x, C0, 21, [(1.1, 0), (2.3, .5), (1.4, 1.1), (2.2, 1.7), (1.3, 2.3), (1.9, 2.9), (1., 3.5), (1., 4)], lambda i, k: (hx('9a5a34'), hx('7c4526'))[i % 2], 14, 1, math.pi / 2, 0)
+    if v == 1: part(); lathe(C0 + 12, C0, 21, [(1.1, 0), (2.3, .5), (1.4, 1.1), (.9, 1.5)], hx('7c4526'), 14, 1, math.pi / 2, 0); STREAK.append((12, 19, 7, 1.6, 0))      # one shattered
+    for z, c in ((21.6, 'c07a3e'), (20.2, 'a86634')): part(); box(a, y - .4, z, b, y + .5, z + .9, hx(c))
+    if kind != 'insul': q = C0 + (4 if kind == 'insull' else 12); part(); [rod((q, y, 21), (q, C0 + .4, 14), .8, hx('24272a'), 7)]; box(q - 1.8, C0 - .8, 11.6, q + 1.8, C0 + .2, 15, IRON[2])
+def switch(v):
+    """A breaker box: a lever, a lamp, a warning plate."""
+    x, f = C0 + 8, C0; part(); box(x - 5.4, f - 3, 7, x + 5.4, f + .2, 22.6, hx(('66757a', '5c6a62')[v]), bev=.4); part(True); box(x - 4.4, f - 3.2, 8, x + 4.4, f - 3, 21.6, hx(('5a686d', '515e57')[v])); prism([(x - 3.4, 15.4), (x + .2, 15.4), (x - 1.6, 18.8)], f - 3.4, f - 3.2, hx('f0c431')); box(x - 1.8, f - 3.5, 16, x - 1.4, f - 3.4, 17.6, hx('1a1a1a'), shade=False)
+    part(); box(x + 1.8, f - 4.4, 11 if v else 15, x + 3, f - 3.1, 14 if v else 19, hx('c4452f')); part(True); box(x - 3.2, f - 3.4, 10, x - 1.8, f - 3.2, 11.4, hx('6fd068' if v == 0 else '4a2a26'), shade=False); [rod((x + q, f - 1.4, 22.6), (x + q, f - 1.4, H1 - .2), .6, hx('24272a'), 6) for q in (-2.4, 0, 2.4)]; STREAK.append((4, 7, 6, 1.4, 1))
+def gauge(v):
+    """How high the water has stood: a painted staff, feet by feet."""
+    x, f = C0 + 5, C0 - .12; part(True); box(x, f, .6, x + 5.6, f + .1, 27, hx('b9b7a6'), shade=False); [box(x, f - .02, 1.6 + k * 2.4, x + (5.6 if k % 5 == 0 else 3 if k % 2 else 1.8), f + .05, 2.5 + k * 2.4, hx('22282a' if k % 5 else 'b23a2c'), shade=False) for k in range(10)]; STREAK.append((8, 20, 14, 3, 1))
+def hullp(v):
+    """A plate off a ship's side, bolted over the bad concrete: rivets, old paint, rust; one has kept its porthole."""
+    f = C0; c = PAINT(('5f7480', '6b4b3c', '56707a')[v]); part(); box(C0 + .2, f - .9, 2, C1 - .2, f + .2, 24.6, c); part(True); [box(C0 + 1 + k * 2.7, f - 1.2, z, C0 + 1.8 + k * 2.7, f - .9, z + .8, tuple(q * .8 for q in c)) for k in range(6) for z in (3, 22.8)]; box(C0 + .2, f - 1., 12.6, C1 - .2, f - .9, 13.2, tuple(q * .7 for q in c), shade=False)
+    if v == 2: part(); lathe(C0 + 8, f - .8, 17.6, [(4.4, 0), (4.4, 1.3), (3.1, 1.4)], hx('b08d4a'), 20, 1, math.pi / 2, -math.pi / 2); part(clean=True); lathe(C0 + 8, f - 1.9, 17.6, [(3.1, 0), (0, .05)], hx('14272c'), 20, 1, math.pi / 2, -math.pi / 2, False)
+    else: g = random.Random(v); [box(C0 + (q := g.uniform(1, 12)), f - .98, (z := g.uniform(4, 20)), C0 + q + g.uniform(1.4, 3.4), f - .9, z + g.uniform(1, 2.6), hx(('7c4a2c', '8c5836')[k % 2]), shade=False) for k in range(4)]
+    STREAK.append((3, 2.4, 2.4, 1.6, 1)); STREAK.append((12, 2.4, 2.4, 1.6, 1))
+def ring(x, y, z, r, t, c, n=16):
+    P = [(x + r * math.cos(a), y, z + r * math.sin(a)) for a in np.linspace(0, math.tau, n + 1)]; [rod(p, q, t, c, 6) for p, q in zip(P, P[1:])]
+def moor(v):
+    """Mooring gear: an iron ring on its plate, and what still hangs on it."""
+    x, f = C0 + 8, C0; part(); box(x - 2.8, f - 1, 18, x + 2.8, f + .2, 23, IRON[1]); part(); ring(x, f - 1.8, 17, 3.2, .8, hx('8a5a3c')); STREAK.append((8, 17, 12, 2.6, 1)); H = rgb('b39b6c', 'a18a5e', 'c2aa7a')
+    if v == 0:
+        for k in range(4): part(); ring(x + (-.6, .5, -.2, .3)[k], f - 1.6 - k * .5, 9.4 - k * .3, 4.6 - k * .5, .85, H[k % 3])
+        part(); rod((x, f - 1.8, 14), (x + .5, f - 2, 12.4), .85, H[0], 6)
+    else: part(); [box(x - (.9 if k % 2 else .4), f - 2.4, 12 - k * 1.8, x + (.9 if k % 2 else .4), f - 1.5, 13.6 - k * 1.8, IRON[2 + k % 2]) for k in range(7)]
+def fender(v):
+    """A cork fender hung from a line, or an anchor left against the wall."""
+    x, f = C0 + 8, C0
+    if v == 0: part(); rod((x, f - 1.4, 25), (x, f - 1.8, 16), .4, hx('b39b6c'), 5); part(); lathe(x, f - 2.6, 5, [(1, 0), (2.7, 1.6), (3., 5.5), (2.7, 9.6), (1, 11.2)], lambda i, k: (hx('c8763a'), hx('d8d2c0'), hx('c8763a'))[k % 3], 14)
+    else: c = hx('5a5652'); part(); rod((x, f - 1.6, 3), (x, f - 1.2, 19), 1, c, 8); rod((x - 3.4, f - 1.3, 16.4), (x + 3.4, f - 1.3, 16.4), .8, c, 8); ring(x, f - 1.2, 21, 1.8, .6, c, 10); [(rod((x, f - 1.6, 3), (x + q * 3.4, f - 1.6, 4.6), 1, c, 8), rod((x + q * 3.4, f - 1.6, 4.6), (x + q * 5.4, f - 1.6, 8.6), .8, c, 8)) for q in (-1, 1)]; STREAK.append((8, 4, 4, 5, 1))
+def rope(kind, v):
+    """A hawser slung along the wall from peg to peg."""
+    a, b = (3, 36) if kind == 'ropel' else (-4, 13) if kind == 'roper' else (-4, 36); H = rgb('b39b6c', 'a18a5e', 'c2aa7a'); z = lambda x: 20 - 4.4 * math.sin(math.pi * ((x % 16) / 16)) ** 2 - .9 * v * math.sin(math.pi * ((x % 16) / 16)); part(); X = np.arange(a, b + .1, 1.)
+    [rod((C0 + p, C0 - 1.6, z(p)), (C0 + q, C0 - 1.6, z(q)), 1., H[int(p) % 3], 7) for p, q in zip(X, X[1:])]; q = {'ropel': 3, 'roper': 13}.get(kind, 0); part(); rod((C0 + q, C0 + .2, z(q) + .4), (C0 + q, C0 - 3, z(q) + 1.4), .8, IRON[2], 8)
+    if kind == 'roper': part(); [rod((C0 + 13, C0 - 1.8, z(13) - k), (C0 + 13 + .3 * math.sin(k), C0 - 1.8, z(13) - k - 1), .8, H[k % 3], 6) for k in range(9)]
+def patch(v):
+    """Mended by whoever lives here: a square of fresh plaster, bricks set in a hole, a board nailed over a leak."""
+    f = C0 - .15; part(True); g = random.Random(v)
+    if v == 0: prism([(C0 + 2, 6), (C0 + 13, 5), (C0 + 14, 14), (C0 + 12, 22), (C0 + 4, 21), (C0 + 1.6, 13)], f, f + .2, PAINT('87806f')); [rod((C0 + 3 + k * 2, f - .05, 8 + k), (C0 + 6 + k * 2, f - .05, 9.4 + k), .16, hx('8b8676'), 4) for k in range(4)]
+    elif v == 1: box(C0 + 2, f, 7, C0 + 14, f + .1, 19, hx('6f6a5e'), shade=False); [box(C0 + 2.3 + k * 4 - (j % 2) * 1.6 if k * 4 - (j % 2) * 1.6 > 0 else C0 + 2.3, f - .3, 7.3 + j * 2.4, min(C0 + 13.7, C0 + 5.8 + k * 4 - (j % 2) * 1.6), f, 9.2 + j * 2.4, PAINT(('8f5844', '7e4c3b', '9a6450')[(j * 3 + k) % 3])) for j in range(5) for k in range(4) if C0 + 2.3 + k * 4 - (j % 2) * 1.6 < C0 + 13]
+    else: [box(C0 + 1.4, f - .6, 8 + k * 4.2, C0 + 14.6 - (k == 1), f, 11.8 + k * 4.2, WOODP[k % 3], rot=0) for k in range(3)]; [box(C0 + x, f - .8, 9.6 + k * 4.2, C0 + x + .7, f - .6, 10.3 + k * 4.2, IRON[3]) for k in range(3) for x in (2.2, 13)]; STREAK.append((8, 8, 7, 3, 0))
+def sign(v):
+    """Painted signs: water this way, beds, stairs up."""
+    x, f = C0 + 8, C0; bg = hx(('2f6f94', '3f7a52', 'b8472f')[v]); w = hx('ece6d2'); part(); box(x - 5.6, f - .8, 15.6, x + 5.6, f + .1, 24.4, hx('ded7c2'), shade=False); part(True); box(x - 5, f - .9, 16.2, x + 5, f - .8, 23.8, bg, shade=False); q = f - 1; b_ = lambda a, z, c, d: box(x + a, q, z, x + c, f - .9, d, w, shade=False)
+    if v == 0: prism([(x - 3.4, 18.6), (x - 2, 17.2), (x - .6, 18.6), (x - 2, 22.6)], q, f - .9, w); b_(.8, 19.4, 3, 20.6); prism([(x + 2.6, 18), (x + 4.4, 20), (x + 2.6, 22)], q, f - .9, w)
+    elif v == 1: b_(-4, 17.4, -3.2, 22); b_(3.2, 17.4, 4, 19.6); b_(-4, 18.4, 4, 19.6); b_(-2.8, 19.8, -.8, 21)
+    else: [b_(-4 + k * 1.7, 17.2 + k * 1.3, -2.3 + k * 1.7, 18.5 + k * 1.3) for k in range(4)]; prism([(x + 1.6, 20.4), (x + 4.6, 20.4), (x + 3.1, 23)], q, f - .9, w)
+def wash(p):
+    """Washing on a line three tiles long."""
+    y = C0 - 3; z = lambda x: 25 - 1.6 * math.sin(math.pi * (x + (0 if p == 'l' else 16 if p == 'm' else 32)) / 48); a, b = (2, 20) if p == 'l' else (-4, 14) if p == 'r' else (-4, 20); part(); X = np.arange(a, b + .1, 2.); [rod((C0 + q, y, z(q)), (C0 + w, y, z(w)), .3, hx('d8d2bf'), 5) for q, w in zip(X, X[1:])]
+    if p != 'm': q = 2 if p == 'l' else 14; part(); rod((C0 + q, C0 + .2, z(q)), (C0 + q, y - .4, z(q)), .6, IRON[2], 6)
+    def cloth(x, w, h_, c, n=5): part(); [box(C0 + x + w * k / n, y - .5 - .5 * (k % 2), z(x) - h_ + .5 * (k % 2), C0 + x + w * (k + 1) / n, y - .1 - .5 * (k % 2), z(x) - .1, tuple(q * (1, .9)[k % 2] for q in hx(c)), shade=False) for k in range(n)]
+    if p == 'l': cloth(4, 6.4, 11, 'c9c2ad'); cloth(11.6, 3, 7, 'a84a3c', 3)
+    elif p == 'm':
+        cloth(1.4, 5.6, 9.6, '5b7f97'); part(); [box(C0 + 1.4 + q, y - .8, z(3) - 5, C0 + 1.4 + q + 1.8, y - .2, z(3) - .3, hx('5b7f97'), shade=False) for q in (-1.6, 5.4)]; cloth(10, 1.8, 11.4, '6b6650', 2); cloth(12.2, 1.8, 11, '6b6650', 2); cloth(10, 4, 3, '6b6650', 3)
+    else: cloth(.6, 7.6, 12.6, 'b9a45e', 6); cloth(9.4, 2, 4, 'd8d2bf', 2); cloth(11.6, 1.8, 4, 'd8d2bf', 2)
+def drawing(v):
+    """What a child drew; a calendar with days struck out."""
+    f = C0; part(clean=True); c = lambda a, z, b, d, k, q=.2: box(C0 + a, f - q, z, C0 + b, f - q + .1, d, hx(k), shade=False)
+    if v == 0: c(2, 14, 8.4, 20, 'e6e0cc'); c(2.8, 15, 7.6, 15.8, '5f8f4a', .3); c(3.4, 15.8, 5.6, 17.6, 'b8553c', .3); c(6.2, 18, 7.4, 19.2, 'e3b63c', .3); c(9.8, 11, 14.4, 17, 'e6e0cc'); c(11.6, 12, 12.4, 15, '3c5f86', .3); c(11.2, 15, 12.8, 16.4, 'd9a37c', .3)
+    else: c(4, 11, 12, 21, 'e6e0cc'); c(4, 18.6, 12, 21, 'a8402f', .3); [c(4.8 + i * 1.8, 12 + j * 1.6, 5.8 + i * 1.8, 12.9 + j * 1.6, '4b4a45' if (i + j * 4) % 5 else 'a8402f', .3) for i in range(4) for j in range(4)]
+OWN = dict(insul=(lambda v: insul('insul', v), 2), insull=(lambda v: insul('insull', v), 1), insulr=(lambda v: insul('insulr', v), 1), switch=(switch, 2), gauge=(gauge, 1), hullp=(hullp, 3), moor=(moor, 2), fender=(fender, 2), rope=(lambda v: rope('rope', v), 2), ropel=(lambda v: rope('ropel', v), 1), roper=(lambda v: rope('roper', v), 1),
+           patch=(patch, 3), sign=(sign, 3), drawing=(drawing, 2), washl=(lambda v: wash('l'), 1), washm=(lambda v: wash('m'), 1), washr=(lambda v: wash('r'), 1), rib=(rib, 1), stencil=(stencil, 4), filter=(filter_, 1), tray=(lambda v: tray('tray', v), 2), trayl=(lambda v: tray('trayl', v), 1), trayr=(lambda v: tray('trayr', v), 1), gas=(lambda v: gas('gas', v), 2), gasl=(lambda v: gas('gasl', v), 1), gasr=(lambda v: gas('gasr', v), 1), panel=(panel, 2), plate=(plate, 3), chain=(chain, 2))
 def window(v):
     x, f = C0 + 8, C0; part(); box(x - 6, f - .6, 10.4, x + 6, f + .3, 22, IRON[1]); part(clean=True); box(x - 5, f - .7, 11.4, x + 5, f - .6, 21, hx('1f2c31'), shade=False); [box(x - 3 + k * .6, f - .75, 13 + k * .9, x - 1.4 + k * .6, f - .7, 13.9 + k * .9, hx('4d6871'), shade=False) for k in range(7)]; part(True); [box(x + q, f - 1, 11.4, x + q + .5, f - .6, 21, IRON[2]) for q in (-1.9, 1.5)]; box(x - 5, f - 1, 16, x + 5, f - .6, 16.5, IRON[2]); part(); box(x - 6.8, f - 1.6, 9.2, x + 6.8, f + .4, 10.4, SIDE)
     if v % 2: part(True); [rod((x + 1, f - .9, 17), (x + 1 + q, f - .9, 17 + w), .2, hx('b8c8ca'), 4) for q, w in ((3, 2), (-2, 3), (2, -3), (-3, -1))]
@@ -218,7 +288,7 @@ def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
     if ST['band']: bc, bz = ST['band']; on = face & (z < bz) & ~((F[1] > .86) & (F[0] > .45)); col = mix_(col, on * .92, hx(bc)); mul = np.where(face & (abs(z - bz) < .5), mul * .74, mul)
     s_ = np.sin(np.pi * np.clip(x, 0, 16) / 16); hump = (0, 1.3, -1.5, 1.8, .8)[v % 5] * s_ ** 2; dampz = ST.get('line', 6.6) + hump
     if ST['damp']:
-        wet = face & (z < dampz); col = mix_(col, wet * .5 * ST['damp'], (.19, .22, .19)); salt = face & (abs(z - dampz) < .5) & (cell(2, seed + 3) > .62); col = mix_(col, salt * .34 * ST['salt'], (.72, .72, .66)); low = face & (z < 3.2 + 1.6 * F[1]); col = mix_(col, low * .45, (.13, .15, .12))
+        wet = face & (z < dampz); col = mix_(col, wet * .5 * ST['damp'], (.19, .22, .19)); salt = face & (abs(z - dampz) < .5) & (cell(2, seed + 3) > .62); col = mix_(col, salt * .34 * ST['salt'], (.72, .72, .66)); marks = np.any([face & (abs(z - q - .7 * np.sin(x * math.tau / 16)) < .45) for q in ST.get('marks', (99,))], 0) & (cell(2, seed + 5) > .3); col = mix_(col, marks * .30, (.16, .15, .12)); low = face & (z < 3.2 + 1.6 * F[1]); col = mix_(col, low * .45, (.13, .15, .12))
         if ST['moss']: g_ = face & (z < 1 + 5.4 * F[1] * s_) & (cell(2, seed + 4) > 1 - .3 * ST['moss']); col = mix_(col, g_ * .62, (.27, .33, .17))
     if ST['soot']: col = mix_(col, face * np.clip((z - 14) / 16, 0, 1) * F[0] * .5 * ST['soot'], (.12, .11, .1))
     for gz, gr in GHOST: q = face & (abs(z - gz) < gr); col = mix_(col, q * .2, (.62, .6, .54)); mul = np.where(face & (abs(abs(z - gz) - gr) < .4), mul * .8, mul)      # where a pipe hung: cleaner concrete, a dirty line each side
@@ -357,6 +427,6 @@ PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in TOP2 else 3 if k 
 PIECES += [(t, k, v) for t in TOP2 for k in ST.get('own', ()) for v in range(OWN[k][1])] + [(c, '0', 0) for c in ('nw', 'ne', 'sw', 'se')] + [(t, k, v) for t in TOP2 for k, n in dict(pipe=3, pipel=1, piper=1, pipew=1, pipex=1, pipey=1, pipeg=1, pipeb=3, pipelb=1, piperb=1, pipewb=1, pipexb=1, pipeyb=1, pipegb=1, outlet=1, vent=1, rungs=1, lamp=1, lampred=1, window=2).items() for v in range(n)] + [('5', 'window', 0)]
 PIECES += [(t, k, 0) for t in TOP2 for k in LEAFS] + [('5', k, 0) for k in LEAFS if not k.startswith('x_')] + [(t, f'{p}{s}{o}', 0) for t in TOP2 for p in PAIRS for s in ('_l', '_r') for o in ('', '_open')] + [(k, 'dooropen', 0) for k in TOP2 + ('5',)]
 def main():
-    i, n = int(sys.argv[3]), int(sys.argv[4]); jobs = [lambda p=p: save(f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}', *piece_(f'{p[0]}_{p[1]}_{p[2]}', *p)) for p in PIECES] + [lambda k=k, f=f: thing(k, f) for k, f in THINGS.items()] + [lambda: floor('concrete', False), lambda: floor('concworn', True), grating] + [lambda v=v: drain(v) for v in range(3)] + [labtile] * (WHO in ('lab', 'bunker')) + [ballast] * (WHO == 'tunnel')
-    want = sys.argv[5] if len(sys.argv) > 5 else ''; names_ = [f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}' for p in PIECES] + list(THINGS) + ['g_concrete', 'g_concworn', 'g_grate', 'f_drain_0', 'f_drain_1', 'f_drain_2'] + ['g_labtile'] * (WHO in ('lab', 'bunker')) + ['g_gravel'] * (WHO == 'tunnel'); [j() for j, nm in list(zip(jobs, names_))[i::n] if re.search(want, nm)]
+    i, n = int(sys.argv[3]), int(sys.argv[4]); jobs = [lambda p=p: save(f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}', *piece_(f'{p[0]}_{p[1]}_{p[2]}', *p)) for p in PIECES] + [lambda k=k, f=f: thing(k, f) for k, f in THINGS.items()] + [lambda: floor('concrete', False), lambda: floor('concworn', True), grating] + [lambda v=v: drain(v) for v in range(3)] + [labtile] * (WHO in ('lab', 'bunker', 'dock', 'shelter')) + [ballast] * (WHO == 'tunnel') + [f for _, f in globals().get('JOBS2', ())]
+    want = sys.argv[5] if len(sys.argv) > 5 else ''; names_ = [f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}' for p in PIECES] + list(THINGS) + ['g_concrete', 'g_concworn', 'g_grate', 'f_drain_0', 'f_drain_1', 'f_drain_2'] + ['g_labtile'] * (WHO in ('lab', 'bunker', 'dock', 'shelter')) + ['g_gravel'] * (WHO == 'tunnel') + [n_ for n_, _ in globals().get('JOBS2', ())]; [j() for j, nm in list(zip(jobs, names_))[i::n] if re.search(want, nm)]
 if __name__ == '__main__' and 'EXTRA' not in globals(): main()

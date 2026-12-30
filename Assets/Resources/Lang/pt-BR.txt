@@ -666,6 +666,7 @@ Flooded Bunker - BLENDER VERSION	Bunker Alagado - VERSÃO BLENDER
 Maintenance Tunnels - BLENDER VERSION	Túneis de Manutenção - VERSÃO BLENDER
 Secret Lab Alpha - BLENDER VERSION	Laboratório Secreto Alfa - VERSÃO BLENDER
 The Crusher Pit - BLENDER VERSION	O Fosso do Triturador - VERSÃO BLENDER
+{} - BLENDER VERSION	{1} - VERSÃO BLENDER
 Bonfire Village - BLENDER VERSION (its houses, wall, ground and the Medic's House)	Bonfire Village - VERSÃO BLENDER (casas, muro, chão e a Medic's House)
 New look	Visual novo
 BLENDER PROPS ON EVERY MAP: {}	OBJETOS DO BLENDER EM TODOS OS MAPAS: {}
