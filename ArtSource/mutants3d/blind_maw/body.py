@@ -25,7 +25,7 @@ T = [ring8(-27.0, 21.0, (3.0, 20.6), (4.6, 17.5), (3.2, 14.0), 13.2, 'trunk'),
      ring8(-2.0, 38.0, (6.2, 34.8), (10.2, 23.0), (7.4, 11.0), 8.8, 'trunk'),
      ring8(4.0, 42.5, (7.0, 38.6), (12.2, 25.0), (8.4, 11.6), 9.0, 'trunk'),                    # the hump, over the front legs
      ring8(10.0, 39.0, (7.6, 35.6), (12.2, 24.5), (8.2, 13.0), 10.6, 'trunk'),
-     ring8(15.0, 31.0, (7.4, 29.4), (10.6, 23.0), (7.4, 14.6), 12.8, 'neck')]
+     ring8(15.0, 34.6, (7.4, 32.4), (10.6, 23.0), (7.4, 14.6), 12.8, 'neck')]
 FORE, HIND = (4, 5), (0, 1)
 for k, (a, b) in enumerate(zip(T, T[1:])): loft(a, b, (1, 2, 5, 6) if k in FORE + HIND else ())
 def hole(k, l): i = (1, 2, 3) if l else (7, 6, 5); a, b, c = T[k], T[k + 1], T[k + 2]; return [a[i[0]], b[i[0]], c[i[0]], c[i[1]], c[i[2]], b[i[2]], a[i[2]], a[i[1]]]
@@ -35,13 +35,13 @@ for s in (1, -1):
     leg([((5.0, 11.6, 20.0), 6.4, 4.6, 4, 0, 40), ((3.6, 12.6, 13.6), 5.0, 4.1, 0, 1, 10), ((4.4, 12.8, 9.6), 4.5, 3.9, 4, 1), ((5.6, 12.9, 6.0), 4.1, 3.8, 0, 2), ((6.4, 12.9, 3.4), 4.0, 3.9, -4, 2)], (6.8, 12.9, 1.6), 4.3, hole(4, s > 0), 'F' + n, s)
     leg([((-21.0, 7.4, 17.0), 5.6, 3.2, 12, 0, 45), ((-17.6, 8.6, 11.6), 4.2, 3.0, -8, 1, 10), ((-20.4, 8.9, 8.2), 3.0, 2.6, -30, 1), ((-23.0, 9.0, 5.4), 2.5, 2.4, -14, 2), ((-22.6, 9.1, 3.0), 2.6, 2.6, 0, 2)], (-22.0, 9.1, 1.4), 3.0, hole(0, s > 0), 'H' + n, s)
 # ---- the head: a thick neck that opens straight into two jaws. x runs along each jaw from its hinge; the teeth are a ridge of the same skin, long and short in turn, all the way round the rim
-UP, DN = math.radians(34), math.radians(-36); HU, HD = np.array((18.0, 23.4)), np.array((16.5, 19.4))
+UP, DN = (math.radians(float(a)) for a in os.environ.get('GAPE', '7,-17').split(',')); HU, HD = np.array((18.0, 25.0)), np.array((16.5, 17.0))          # at rest the head points forward and the jaws stand a little apart; the wide gape is for the bite
 BIG = 1.26
 def U(x, y, h):
     x, y, h = x * BIG, y * 1.16, h * BIG; return (HU[0] + x * math.cos(UP) - h * math.sin(UP), y, HU[1] + x * math.sin(UP) + h * math.cos(UP))
 def D(x, y, h):
     x, y, h = x * BIG, y * 1.16, h * BIG; return (HD[0] + x * math.cos(DN) - h * math.sin(DN), y, HD[1] + x * math.sin(DN) + h * math.cos(DN))
-skull = [put((19.0, 0, 30.2), 'head'), put((19.2, 6.6, 28.6), 'head'), put((18.2, 9.8, 20.6), 'head'), put((16.6, 7.4, 13.4), 'jaw'), put((16.4, 0, 11.8), 'jaw'), put((16.6, -7.4, 13.4), 'jaw'), put((18.2, -9.8, 20.6), 'head'), put((19.2, -6.6, 28.6), 'head')]          # its middle corners are the corners of the mouth
+skull = [put((19.4, 0, 33.0), 'head'), put((19.4, 6.8, 31.0), 'head'), put((18.2, 9.8, 20.6), 'head'), put((16.6, 7.4, 13.4), 'jaw'), put((16.4, 0, 11.8), 'jaw'), put((16.6, -7.4, 13.4), 'jaw'), put((18.2, -9.8, 20.6), 'head'), put((19.4, -6.8, 31.0), 'head')]          # its middle corners are the corners of the mouth
 loft(T[-1], skull); gape = put((15.0, 0, 20.6), 'head'); INNER.add(gape)
 def row(at, part, x, top, edge, lip, tooth, roof, flat=False):
     """One slice of a jaw: middle of the outside, its edge, the lip, the point of a tooth, the middle of the inside, and back."""
