@@ -191,7 +191,9 @@ namespace GameCore
             foreach (var k in far) { var c = _chunks[k]; if (c.root != null) Destroy(c.root); _chunks.Remove(k); _dirty.Remove(k); }
             if (_job != null) { using (Perf.Sec("Light2DRig.Casters.build")) StepJob(); return; }   // a chunk in the making: a few casters a frame
             if (_dirty.Count == 0) return;
-            long key = _dirty[_dirty.Count - 1]; _dirty.RemoveAt(_dirty.Count - 1);   // one chunk per frame
+            int next = 0, best = int.MaxValue;   // one chunk per frame, the nearest first: a whole map's casters take seconds to make, the ones round you come first
+            for (int i = 0; i < _dirty.Count; i++) { int dx = (int)(_dirty[i] >> 32) * Chunk + Chunk / 2 - p.X, dy = (int)(_dirty[i] & 0xffffffff) * Chunk + Chunk / 2 - p.Y, d = dx * dx + dy * dy; if (d < best) { best = d; next = i; } }
+            long key = _dirty[next]; _dirty.RemoveAt(next);
             if (_chunks.TryGetValue(key, out var ch)) using (Perf.Sec("Light2DRig.Casters.build")) BuildChunk((int)(key >> 32), (int)(key & 0xffffffff), ch);
             Lighting2D.Status = _chunks.Count + " caster chunks";
         }
@@ -202,9 +204,9 @@ namespace GameCore
             var props = _bucket.TryGetValue(CKey(cx, cy), out var pl) ? pl : NoProps;
             int hash = ChunkHash(cx, cy);
             if (hash == ch.hash) return;
-            ch.hash = hash; if (ch.root != null) { Destroy(ch.root); ch.root = null; }
-            if (hash == 17 && props.Count == 0) return;
-            var root = new GameObject("chunk" + cx + "_" + cy); root.SetActive(false); root.transform.SetParent(_casterRoot, false); root.AddComponent<CompositeShadowCaster2D>(); ch.root = root;
+            ch.hash = hash;
+            if (hash == 17 && props.Count == 0) { if (ch.root != null) { Destroy(ch.root); ch.root = null; } return; }
+            var root = new GameObject("chunk" + cx + "_" + cy); root.transform.SetParent(_casterRoot, false); root.AddComponent<CompositeShadowCaster2D>();   // ch.root (the old casters) stays until this one is whole: a door opening must not blink the walls' shadows off
             float u = TileUnits(); _specs.Clear();
             for (int y = y0; y <= y1; y++)
             {
@@ -228,15 +230,17 @@ namespace GameCore
             StepJob();
         }
 
-        // 2026-12-08 (Yan's [PERF]: Casters.build 40-120 ms a chunk, 656 casters): a ShadowCaster2D costs ~0.5 ms to make in the Editor, so a chunk is made 8 casters a frame under its inactive root and switched on at the end.
+        // 2026-12-30 (Yan's [PERF], Blender village: Casters.build 48 ms a frame for 68 frames, 630 casters): a fixed 8 casters a frame cost whatever a caster costs that day (about 6 ms then), so the slice is timed instead.
         sealed class Job { public CChunk ch; public GameObject root; public long key; public int n; }
-        Job _job; readonly List<(Vector3 pos, Vector3 scale, bool round)> _specs = new List<(Vector3, Vector3, bool)>(); const int CastersPerFrame = 8;
+        Job _job; readonly List<(Vector3 pos, Vector3 scale, bool round)> _specs = new List<(Vector3, Vector3, bool)>(); const float CasterBudget = 0.005f;   // seconds a frame; always at least one caster
         void StepJob()
         {
             var j = _job;
             if (j.root == null || !_chunks.TryGetValue(j.key, out var cur) || cur != j.ch) { if (j.root != null) Destroy(j.root); _job = null; return; }   // the chunk left the window meanwhile
-            for (int i = 0; i < CastersPerFrame && j.n < _specs.Count; i++, j.n++) MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale, _specs[j.n].round);
-            if (j.n >= _specs.Count) { j.root.SetActive(true); _job = null; }
+            float t0 = Time.realtimeSinceStartup;
+            do { MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale, _specs[j.n].round); j.n++; }
+            while (j.n < _specs.Count && Time.realtimeSinceStartup - t0 < CasterBudget);
+            if (j.n >= _specs.Count) { if (j.ch.root != null) Destroy(j.ch.root); j.ch.root = j.root; _job = null; }
         }
         const int Px16 = 16;
 
@@ -244,11 +248,11 @@ namespace GameCore
         // round (Yan, 2026-12-10, SHADOW_FEASIBILITY (c)): trees, rocks, barrels and people get an ellipse sprite and a capsule instead of the box, so their shadow starts rounded.
         GameObject MakeCaster(Transform parent, Vector3 pos, Vector3 scale, bool round = false)
         {
-            var c = new GameObject("c"); c.transform.SetParent(parent, false); c.transform.position = pos; c.transform.localScale = scale;
+            var c = new GameObject("c"); c.SetActive(false); c.transform.SetParent(parent, false); c.transform.position = pos; c.transform.localScale = scale;
             c.layer = 2; var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = round ? _oval : _unit; sr.enabled = false;
             if (round) { var cc = c.AddComponent<CapsuleCollider2D>(); cc.direction = CapsuleDirection2D.Horizontal; cc.size = Vector2.one; cc.isTrigger = true; }
             else { var bc = c.AddComponent<BoxCollider2D>(); bc.size = Vector2.one; bc.isTrigger = true; }
-            var sc = c.AddComponent<ShadowCaster2D>(); ResetCaster(sc); sc.selfShadows = false; sc.castsShadows = true; return c;
+            var sc = c.AddComponent<ShadowCaster2D>(); GroundOnly(sc); sc.selfShadows = false; sc.castsShadows = true; c.SetActive(true); return c;   // its Awake runs here, once, and picks the shape source
         }
         static readonly string[] RoundKinds = { "tree", "pine", "bush", "rock", "boulder", "barrel", "drum", "stump", "brush", "reed", "birch", "log" };
         static bool RoundProp(string name) { for (int i = 0; i < RoundKinds.Length; i++) if (name.Contains(RoundKinds[i])) return true; return false; }
@@ -273,22 +277,17 @@ namespace GameCore
             for (int i = n; i < _unitCasters.Count; i++) if (_unitCasters[i] != null) _unitCasters[i].SetActive(false);
         }
 
-        // A ShadowCaster2D made from script never ran its Reset (it picks the shape source and the sorting layers it shadows there), so it casts nothing: run it by hand.
-        static readonly System.Reflection.MethodInfo _reset = typeof(ShadowCaster2D).GetMethod("Reset", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-        static string _resetNote;
         // Ground-only shadows (SHADOW_FEASIBILITY (a)): a caster shadows just the "Ground" sorting layer (the map bands), never the props/people drawn on Default, so lit from below a prop no longer shadows its own sprite.
+        // Set before the caster's Awake, which keeps a list it finds and fills in every layer otherwise. Never call ShadowCaster2D.Reset here: it is editor-only, runs Awake and OnEnable a second time
+        // (each leaves a SortingLayer event handler behind for good) and switches the editor's tool.
         // shortcut: private URP field via reflection; if it is missing the caster keeps shadowing every layer (the old look), upgrade when URP exposes it.
         static readonly System.Reflection.FieldInfo _applyLayers = typeof(ShadowCaster2D).GetField("m_ApplyToSortingLayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        static string _casterNote = "ground only";
         static void GroundOnly(ShadowCaster2D sc)
         {
             int id = SortingLayer.NameToID("Ground");
-            if (_applyLayers == null || id == 0) { _resetNote += "; Ground layer/field missing, shadows hit all layers"; return; }
+            if (_applyLayers == null || id == 0) { _casterNote = "Ground layer/field missing, shadows hit all layers"; return; }
             _applyLayers.SetValue(sc, new[] { id });
-        }
-        static void ResetCaster(ShadowCaster2D sc)
-        {
-            if (_reset == null) { _resetNote = "ShadowCaster2D.Reset not found"; return; }
-            try { _reset.Invoke(sc, null); _resetNote = "Reset ok"; GroundOnly(sc); } catch (System.Exception e) { _resetNote = "Reset threw " + (e.InnerException ?? e).Message; }
         }
 
         // ---- the self-check: one [LIGHTS] line every 3 s while F6 is on (Perf-style, Console only). It says whether the 2D renderer is on, how many sprites are really lit, which lights exist, whether the casters have a shape.
@@ -304,7 +303,7 @@ namespace GameCore
             foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None)) { if (!l.enabled || !l.gameObject.activeInHierarchy) continue; if (l.lightType == Light2D.LightType.Global) { g++; gi = l.intensity; } else { pt++; if (l.shadowsEnabled) sh++; } var tl = l.targetSortingLayers; if (tl == null || tl.Length == 0) badLayers++; }
             int cs = 0, withShape = 0; if (_casterRoot != null) foreach (var sc in _casterRoot.GetComponentsInChildren<ShadowCaster2D>()) { cs++; if (sc.mesh != null && sc.mesh.vertexCount > 0) withShape++; }
             string un = ""; foreach (var kv in unlit) un += " " + kv.Key + "=" + kv.Value;
-            string line = $"[LIGHTS] pipeline={rp} renderer={rend} | sprites {spr}, lit {lit}, unlit by shader:{(un == "" ? " none" : un)} | global lights {g} (intensity {gi:0.00}), other lights {pt} (shadowed {sh}), lights with no target layer {badLayers} | wall casters {cs}, with a shape {withShape} ({_resetNote}) | caster layer mask ok";
+            string line = $"[LIGHTS] pipeline={rp} renderer={rend} | sprites {spr}, lit {lit}, unlit by shader:{(un == "" ? " none" : un)} | global lights {g} (intensity {gi:0.00}), other lights {pt} (shadowed {sh}), lights with no target layer {badLayers} | wall casters {cs}, with a shape {withShape} ({_casterNote}) | caster layer mask ok";
             bool bad = rend != "Renderer2D" || (spr > 0 && lit == 0) || g != 1 || (cs > 0 && withShape == 0);
             if (bad) Debug.LogWarning(line + "  <-- PROBLEM: " + (rend != "Renderer2D" ? "the 2D renderer is not the active one. " : "") + (spr > 0 && lit == 0 ? "no sprite uses a Lit shader. " : "") + (g != 1 ? "need exactly one global light. " : "") + (cs > 0 && withShape == 0 ? "no shadow caster has a shape. " : ""));
             else Debug.Log(line);
@@ -312,7 +311,7 @@ namespace GameCore
         }
         static string GraphicsSettingsName() { var a = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; return a == null ? "NONE (built-in renderer!)" : a.name; }
 
-        void ClearCasters() { foreach (var kv in _chunks) if (kv.Value.root != null) Destroy(kv.Value.root); _chunks.Clear(); _dirty.Clear(); foreach (var g in _unitCasters) if (g != null) Destroy(g); _unitCasters.Clear(); _tilesRef = null; _stamp = -1; _bucket.Clear(); _job = null; }
+        void ClearCasters() { foreach (var kv in _chunks) if (kv.Value.root != null) Destroy(kv.Value.root); _chunks.Clear(); _dirty.Clear(); foreach (var g in _unitCasters) if (g != null) Destroy(g); _unitCasters.Clear(); _tilesRef = null; _stamp = -1; _bucket.Clear(); if (_job != null && _job.root != null) Destroy(_job.root); _job = null; }
 
         // The Taken corridor's emergency beacons (Beacon.cs): a red spot per beacon near you, turning at Beacon.Turn; the nearest three cast shadows. TacticalGridView.BeaconProps draws the lamp itself.
         void Beacons(Player p)
