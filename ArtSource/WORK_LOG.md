@@ -10164,3 +10164,10 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - Co-op: the host walks it; a friend gets its place (as before) and the switch as one more bit of the looks byte: no more bytes.
 - Drawing: what is behind the cover is a second renderer under it (`Split`); its shadow rises with it. **This part only exists in Unity; the harness cannot see it.**
 - Harness `LiveGauntCoverChecks`: six crossings by the real rules, 1146 rounds aimed at it while it climbs (all hit), goes round lockers, a Prowler does not climb, death on top, a friend's copy within 0.1-0.2 tile.
+
+### The Blind Maw's body, second round, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "Carry the head low, below the top of the hump, on a thick neck. From behind, the hump must be the highest point and hide most of the head. Mouth half closed at rest, teeth still showing. It opens fully only for the bite, the charge and the growl. Heavier front: wider chest, thicker front legs, belly closer to the floor. Paint: fewer, bigger shapes. Two or three long scars and raw patches instead of small squares, darker belly and legs, teeth less even."
+- `blind_maw/body.py`: hump 46 (was 42), the head slopes down in front of it, chest 29 wide (was 24), front legs about a quarter thicker, belly at 5.6 (was 8.8). 704 triangles, 1.55 long, 1.02 wide, 1.06 high (tiles). `moves` marks the corners that turn with the jaws: the open mouth on the sheet is the resting model with its jaws turned (37 up, 17 down), as the live one will do it.
+- `paint.py`: broad shapes, four long scars (two a side) and one over the skull, four raw patches, each tooth its own width, length and colour. The sheet samples the skin between texels (`render.py`, `soft`), as Unity does on a live model.
+- Sheet: `maps/renders/mutants3d/blind_maw_step3_body.png` (`show_mouth.py`). Waiting for Yan's OK before any movement. With the mouth fully open and seen from behind the upper jaw does rise above the hump.

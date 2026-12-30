@@ -14,6 +14,9 @@ def raster(p, f, w, h):
     for i in np.flatnonzero((np.abs(ar) > 1e-6) & (hi > lo).all(1)):
         (x0, y0), (x1, y1) = lo[i], hi[i]; a, b, c = t[i]; yy, xx = np.ogrid[y0:y1, x0:x1]; xx = xx + .5; yy = yy + .5; u = ((b[0] - xx) * (c[1] - yy) - (c[0] - xx) * (b[1] - yy)) / ar[i]; v = ((c[0] - xx) * (a[1] - yy) - (a[0] - xx) * (c[1] - yy)) / ar[i]; q = 1 - u - v; d = u * a[2] + v * b[2] + q * c[2]; ok = (u >= 0) & (v >= 0) & (q >= 0) & (d < z[y0:y1, x0:x1]); z[y0:y1, x0:x1][ok] = d[ok]; T[y0:y1, x0:x1][ok] = i; B[y0:y1, x0:x1][ok] = np.stack([u, v, q], -1)[ok]
     return T, B, z
+def soft(tex, uv, N):
+    """The skin as Unity samples it on a live model: between texels, not the nearest one."""
+    x, y = uv[:, 0] * N - .5, uv[:, 1] * N - .5; x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - x0)[:, None], (y - y0)[:, None]; g = lambda i, j: lin(tex[np.clip(j, 0, N - 1), np.clip(i, 0, N - 1)]); return (g(x0, y0) * (1 - fx) + g(x0 + 1, y0) * fx) * (1 - fy) + (g(x0, y0 + 1) * (1 - fx) + g(x0 + 1, y0 + 1) * fx) * fy
 def heading(deg, el):
     """To walk toward `deg` on the screen (0 right, 90 up) over ground that is drawn from straight above: how far he must be turned, seen from a camera `el` degrees up, for his feet to travel along that line, and how
     much of a step's length is left on the screen (the camera shortens what goes away from it). -> (yaw, el), share."""
@@ -22,7 +25,7 @@ def shot(m, v, view, light, tile=TILE):
     """view: a name in VIEWS, or (yaw, camera height) in degrees. light None: for the game, his plain colours and, as a second picture, which way the skin faces (red right, green up, blue toward us)."""
     yaw, el = map(math.radians, VIEWS.get(view, view) if isinstance(view, str) else view); c, s = math.cos(yaw), math.sin(yaw); k = tile / 32 * SS; W, H, FOOT = m.get('canvas', (136, 92, 20)); w, h = (int(q * tile / TILE) * SS for q in (W, H)); X = v[:, 0] * c - v[:, 1] * s; Y = v[:, 0] * s + v[:, 1] * c; e = np.stack([X, v[:, 2] * math.cos(el) + Y * math.sin(el), v[:, 2] * math.sin(el) - Y * math.cos(el)], 1)                                            # right, up, toward us
     f = m['f']; T, B, z = raster(np.stack([w / 2 + e[:, 0] * k, h - FOOT * tile / TILE * SS - e[:, 1] * k, -e[:, 2]], 1), f, w, h); on = T >= 0; t, b = T[on], B[on]; tri = e[f]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(e); [np.add.at(vn, f[:, i], fn) for i in range(3)]; vn = unit(vn); n = unit(unit((vn[f[t]] * b[..., None]).sum(1)) * .8 + unit(fn)[t] * .2)
-    N = len(m['tex']); uv = (m['uv'][t] * b[..., None]).sum(1); ix, iy = (np.clip((uv[:, i] * N).astype(int), 0, N - 1) for i in (0, 1)); skin = lin(m['tex'][iy, ix]); glow = m['glow'][iy, ix]
+    N = len(m['tex']); uv = (m['uv'][t] * b[..., None]).sum(1); ix, iy = (np.clip((uv[:, i] * N).astype(int), 0, N - 1) for i in (0, 1)); skin = soft(m['tex'], uv, N) if m.get('soft') else lin(m['tex'][iy, ix]); glow = m['glow'][iy, ix]
     if light is None: d = (0, 0, 1.); col, amb, dark = np.zeros(3), np.ones(3), 0
     else: d, col, amb, dark = LIGHT[light]
     # cast shadow: look at him from the lamp
