@@ -164,7 +164,7 @@ namespace GameCore
             dx /= dl; dy /= dl;
             float stride = Mathf.Lerp(20f, Stride(fast), 0.4f + 0.6f * b.Hunt), duty = Duty(fast), cycle = stride / (duty * Mathf.Max(fast, 24f)), swing = Mathf.Clamp((1f - duty) * cycle * Mathf.Lerp(1f, 0.75f, Mathf.Clamp01((fast - 40f) / 60f)), 0.13f, 0.34f);
 
-            bool climbs = Lows.Count > 0 && Rough(x, y), slow = climbs && v < 90f; if (slow) { stride = Mathf.Min(stride, 26f); swing = Mathf.Max(swing, 0.34f); }          // over something: shorter reaches, slower, one limb at a time
+            bool climbs = Lows.Count > 0 && Rough(x, y), slow = climbs && v < 52f; if (slow) { stride = Mathf.Min(stride, 26f); swing = Mathf.Max(swing, 0.34f); }          // over something: shorter reaches, slower, one limb at a time
             b.Rough += ((climbs && (b.Rise.X > 2f || HeightAt(x + dx * 24f, y + dy * 24f) > 0f) ? 1f : 0f) - b.Rough) * (1f - Mathf.Exp(-dt / 0.15f));
             // ---- the feet ----
             int up = 0; for (int k = 0; k < Limbs; k++) if (b.Feet[k].Up) up++;

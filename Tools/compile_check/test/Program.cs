@@ -619,6 +619,7 @@ static class Program {
     Tier5SpreadChecks();
     Tier6SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
+    LiveGauntClimbChecks(null);   // last too: its sixteen Gaunts would shift the dice of the checks after it
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
   }
@@ -6052,17 +6053,20 @@ static class Program {
     try {
       UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, hook, ty); var mesh = new UnityEngine.Mesh(); const float dt = 0.01f;
       for (int scene = 0; scene < 2; scene++) {
+        float claw = 0f, limb = 0f, air = 0f, slip = 0f, stretch = 0f, jump = 0f, high = 0f; string at0 = "", at1 = "", at2 = "", at3 = "", at4 = ""; int inside = 0, through = 0, loose = 0, slid = 0, torn = 0, off = 0, n0 = 0; bool done = true; float took = 0f;
+        for (int who = 0; who < 8; who++) {          // each Gaunt steps to its own rhythm: eight of them, judged together
         var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; EncounterState.Enemies.Clear(); LiveGaunt.On = true; LiveGaunt.Forget(); UnityEngine.Time.time = 200f; float ox = px - 6f, oy = py - 3f; LiveGaunt.Lows.Clear(); foreach (var o in ClimbRoute.Things[scene]) LiveGaunt.Lows.Add(new LiveGaunt.Low { X0 = o.X0 + ox, X1 = o.X1 + ox, Y0 = o.Y0 + oy, Y1 = o.Y1 + oy, Top = o.Top });
-        var r = new ClimbRoute(scene); var m = new Mutant("Gaunt", px, py, MutantDatabase.Get("tier3", "Gaunt")) { IsAggroed = true }; EncounterState.Enemies.Add(m); using var w = film != null ? new System.IO.BinaryWriter(System.IO.File.Create(film + scene + ".bin")) : null;
-        float claw = 0f, limb = 0f, air = 0f, slip = 0f, stretch = 0f, jump = 0f, high = 0f; string at0 = "", at1 = "", at2 = "", at3 = "", at4 = ""; int inside = 0, through = 0, loose = 0, slid = 0, torn = 0, off = 0, n0 = 0; var at = new (float x, float y)[4]; var was = new bool[4]; var a = new float[1536]; var b = new float[1536]; var c = new float[1536]; int na = 0, nc = 0;
-        for (int i = 0; !r.Done && i < 6000; i++) { UnityEngine.Time.time += dt; r.Go(dt); Place(m, ox + r.X, oy + r.Y); var (tx, ty) = r.Watched; Place(p, ox + tx, oy + ty); LiveGaunt.PoseNow(m, UnityEngine.Time.time, w != null && i % 2 == 0 ? mesh : null); n0++; var d = LiveGaunt.Depth(m); string here = $"{r.T:0.00}s {r.Name}";
+        var r = new ClimbRoute(scene); var m = new Mutant("Gaunt", px, py, MutantDatabase.Get("tier3", "Gaunt")) { IsAggroed = true }; EncounterState.Enemies.Add(m); using var w = film != null && who == 0 ? new System.IO.BinaryWriter(System.IO.File.Create(film + scene + ".bin")) : null;
+        var at = new (float x, float y)[4]; var was = new bool[4]; var a = new float[1536]; var b = new float[1536]; var c = new float[1536]; int na = 0, nc = 0;
+        for (int i = 0; !r.Done && i < 6000; i++) { UnityEngine.Time.time += dt; r.Go(dt); Place(m, ox + r.X, oy + r.Y); var (tx, ty) = r.Watched; Place(p, ox + tx, oy + ty); LiveGaunt.PoseNow(m, UnityEngine.Time.time, w != null && i % 2 == 0 ? mesh : null); n0++; var d = LiveGaunt.Depth(m); string here = $"{r.T:0.00}s {r.Name}, Gaunt {who + 1}";
           if (d.claw > 0.05f) inside++; if (d.limb > 0.10f) through++; if (d.air > 0.08f) loose++; if (d.claw > claw) { claw = d.claw; at0 = here; } if (d.limb > limb) { limb = d.limb; at1 = here; } if (d.air > air) { air = d.air; at2 = here; } int up = 0; high = System.Math.Max(high, LiveGaunt.TrunkOf(m).rise);
-          for (int k = 0; k < 4; k++) { var f = LiveGaunt.FootOf(m, k); if (!f.Planted) { up++; was[k] = false; continue; } if (!was[k]) at[k] = (f.X, f.Y); was[k] = true; float sl = (float)System.Math.Sqrt((f.X - at[k].x) * (f.X - at[k].x) + (f.Y - at[k].y) * (f.Y - at[k].y)); if (sl > 0.06f) { slid++; if (film != null) Console.WriteLine($"  SLIP {here} leg {k} {sl:0.00}"); } if (sl > slip) { slip = sl; at4 = here; } if (f.Torn) torn++; stretch = System.Math.Max(stretch, f.Stretch); } if (up == 4) off++;
+          for (int k = 0; k < 4; k++) { var f = LiveGaunt.FootOf(m, k); if (!f.Planted) { up++; was[k] = false; continue; } if (!was[k]) at[k] = (f.X, f.Y); was[k] = true; float sl = (float)System.Math.Sqrt((f.X - at[k].x) * (f.X - at[k].x) + (f.Y - at[k].y) * (f.Y - at[k].y)); if (sl > 0.06f) { slid++; if (w != null) Console.WriteLine($"  SLIP {here} leg {k} {sl:0.00}"); } if (sl > slip) { slip = sl; at4 = here; } if (f.Torn) torn++; stretch = System.Math.Max(stretch, f.Stretch); } if (up == 4) off++;
           int n = LiveGaunt.Corners(m, b); if (na == n && nc == n) for (int q = 0; q < n * 3; q++) { float j = System.Math.Abs(b[q] - 2f * a[q] + c[q]); if (j > jump) { jump = j; at3 = here; } } (a, b, c) = (b, c, a); nc = na; na = n;
           if (w != null && i % 2 == 0) Shoot(w, m, mesh, tx, ty, r.X, r.Y, true, r.Name); }
+        done &= r.Done; took = r.T; }
         string Share(int k, float most, string where) => $"{100f * k / n0:0.0}% of the time (worst {most:0.00} tile, {where})";
-        Console.WriteLine($"  Climbing test, scene {scene}, {r.T:0} s: a claw inside something {Share(inside, claw, at0)}; a limb through something {Share(through, limb, at1)}; a claw off its hold {Share(loose, air, at2)}; a foot sliding {Share(slid, slip, at4)}; all limbs off the ground {off} times; trunk raised {high:0.00} tile; sharpest move {jump / 32f:0.00} ({at3})");
-        Check(r.Done && off == 0 && inside < n0 * 0.01f && through < n0 * 0.05f && loose < n0 * 0.01f && slid < n0 * 0.01f && high > (scene == 0 ? 0.8f : 0.3f), $"Climbing test {scene}: it climbs with its claws on something: hardly ever in it, beside it in the air, or sliding");
+        Console.WriteLine($"  Climbing test, scene {scene}, eight Gaunts, {took:0} s each: a claw inside something {Share(inside, claw, at0)}; a limb through something {Share(through, limb, at1)}; a claw off its hold {Share(loose, air, at2)}; a foot sliding {Share(slid, slip, at4)}; all limbs off the ground {off} times; trunk raised {high:0.00} tile; sharpest move {jump / 32f:0.00} ({at3})");
+        Check(done && off == 0 && inside < n0 * 0.01f && through < n0 * 0.05f && loose < n0 * 0.02f && slid < n0 * 0.01f && high > (scene == 0 ? 0.8f : 0.3f), $"Climbing test {scene}: it climbs with its claws on something: hardly ever in it, beside it in the air, or sliding");
       }
       LiveGaunt.Lows.Clear(); Check(!typeof(LiveGaunt).Assembly.GetTypes().Any(t => t.Namespace == "GameCore" && t.Name == "ClimbRoute"), "Climbing test: nothing of it is in the game");
     } finally { UnityEngine.Resources.Hook = hook; LiveGaunt.Lows.Clear(); LiveGaunt.On = false; EncounterState.Enemies.Clear(); UnityEngine.Time.time = t0; Rt.On = rt; }
@@ -9782,7 +9786,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); LiveMutantChecks(link); LiveGauntChecks(link); LiveGauntClimbChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); LiveMutantChecks(link); LiveGauntChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);

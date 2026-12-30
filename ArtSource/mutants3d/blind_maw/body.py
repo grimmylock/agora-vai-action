@@ -60,5 +60,5 @@ for rows, at, part, x, h, t in ((up, U, 'head', 18.0, 1.4, -3.0), (dn, D, 'jaw',
     face(e[2], e[3], tusk[0], lip[0]); face(lip[0], tusk[0], tusk[1], lip[1]); face(lip[1], tusk[1], tusk[2], lip[2]); face(lip[2], tusk[2], e[5], e[6]); face(e[3], e[4], tusk[1], tusk[0]); face(e[4], e[5], tusk[2], tusk[1])
 finish(sys.argv[1], 900, tips=TEETH, claws=CLAW, head=[*HU, UP, *HD, DN], throat=gape.co[:])
 if len(sys.argv) > 2:
-    z = dict(np.load(sys.argv[1])); k = float(sys.argv[2]) * 32 / np.ptp(z['v'][:, 0]); z['v'] *= k; z['throat'] = z['throat'] * k; [z.__setitem__(q, z[q] * k) for q in z if q.startswith('J_')]; z['head'][[0, 1, 3, 4]] *= k; np.savez(sys.argv[1], **z)
+    z = dict(np.load(sys.argv[1])); k = float(sys.argv[2]) * 32 / np.ptp(z['v'][:, 0]); z['v'] *= k; z['throat'] = z['throat'] * k; [z.__setitem__(q, z[q] * k) for q in z if q.startswith('J_')]; z['head'][[0, 1, 3, 4]] *= k; z['k'] = k; np.savez(sys.argv[1], **z)
 z = np.load(sys.argv[1]); print('SIZE in tiles: long, wide, high', (np.ptp(z['v'], axis=0) / 32).round(2))

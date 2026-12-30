@@ -34,4 +34,7 @@ inner = z['inner'][f[T]].any(1) & ~z['tips'][f[T]].any(1); mouth = head & inner;
 along = np.where(jaw, jx, X); point = np.clip(np.where(jaw, (jz + 1.35) / 1.05, (.55 - Z) / 1.15), 0, 1); row = head & ~inner & np.where(jaw, (jx > 9.2) & (jx < 16.4) & (jz > -1.5), (X > 8.4) & (X < 16.9) & (Z < .55)); tooth = np.abs((along / 1.28 + .5 * jaw) % 1 - .5) < .42 * (1 - .62 * point); C[row] = FLESH[2]; q = row & tooth; C[q] = BONE[7]
 iw = (w * z['inner'][f[T]]).sum(1); q = mouth & (iw < .26); C[q] = FLESH[1]; q = q & tooth; C[q] = BONE[6]
 sinew = head & (np.abs(np.arctan2(Z + 1.2, X - 4.6) + .45) < .16 + .10 * n3) & (X > 5.2) & (X < 8.6) & ~inner & ~row; C[sinew] = flesh(v_ * 1.05)[sinew]          # one torn cord across the hinge; the jaw itself is bone, joined to the skull
+# at night only a tenth of the light is left and he was as dim as the ground (Yan): bare skull, teeth and claws are paler, so they alone can be picked out. No glow; the hollows stay dark
+pale = head & ~mouth & (ho <= .22) & (glow == 0) & (C.mean(1) > BONE[3].mean() - 4); C[pale] += (np.array((255, 252, 240)) - C[pale]) * .62
+q = limb & (cl > .28); C[q] = BONE[5] + (np.array((255, 252, 240)) - BONE[5]) * np.clip(1.5 * cl[q, None] - .5, 0, .85)
 save(C, glow, eyes)
