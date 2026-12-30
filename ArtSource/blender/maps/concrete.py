@@ -11,9 +11,13 @@ STYLE = dict(
     pump=dict(side='7b7c72', damp=1., salt=1., rust=1., moss=.6, soot=.3, band=None, pipe=('5d7069', '53645e', '6a7d75'), leaf='54686a', frame='41494b', trim='94762e', floor=('33373a', '3c4042', '464a4a', '515452')),
     lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='8b979b', frame='565f63', trim='3f7f9a', floor=('62676a', '6b7073', '74797b', '7d8283')),
     tunnel=dict(side='6c665a', damp=.6, salt=.35, rust=1., moss=1., soot=.9, band=None, pipe=('6b4a35', '5d3d2c', '7a573d'), leaf='6b5a48', frame='3f3b36', trim='8a4a32', floor=('37352f', '413f37', '4b4840', '555147')))
+STYLE.update(
+    bunker=dict(side='72756a', damp=1., salt=1., rust=.8, moss=.35, soot=.25, line=11.5, band=('4c5641', 14.), pipe=('4f5846', '475040', '596350'), leaf='4f5b48', frame='3b403a', trim='b39434', floor=('3a3d38', '444741', '4e514a', '585b53'), own=('rib', 'stencil', 'filter')),
+    crusher=dict(side='655f58', damp=.25, salt=0., rust=1., moss=0., soot=1., band=None, pipe=('5a5450', '514b47', '655f5a'), leaf='6a4a38', frame='3a3634', trim='b5872c', floor=('302e2b', '3a3733', '45413c', '4f4a44'), own=('plate', 'chain')))
+STYLE['lab']['own'] = ('gas', 'gasl', 'gasr', 'panel'); STYLE['tunnel']['own'] = ('tray', 'trayl', 'trayr')
 if 'EXTRA' in globals(): STYLE.update(EXTRA)
 ST = STYLE[sys.argv[2] if len(sys.argv) > 2 else 'pump']; H1, IN, MAT = ST.get('h', 30.), ST.get('inset', 0.), ST.get('mat', 'concrete')      # a wall's height; how far its faces stand in from the tile's edge; the game's name for it
-D0, D1, CAN = C0 + IN, C1 - IN, int(16 + H1 + 2); SIDE = hx(ST['side']); STREAK, WETS = [], []
+WHO = sys.argv[2] if len(sys.argv) > 2 else 'pump'; D0, D1, CAN = C0 + IN, C1 - IN, int(16 + H1 + 2); SIDE = hx(ST['side']); STREAK, WETS = [], []
 IRON = rgb('33393b', '454d50', '586165', '6d777b'); GLASSW = hx('ffe7b0')
 
 # ------------------------------------------------------------ the body
@@ -38,8 +42,10 @@ def around(m, corners, z=None):
 def body(m, corners, round_=False, chip=0):
     around(m, corners); fr = free(m)
     if round_: return post(outline(D0, D0, D1, D1, fr), 0, H1, SIDE)
-    if not chip or not any(fr.values()): return box(D0, D0, 0, D1, D1, H1, SIDE)
-    z = H1 - (6, 11, 4)[chip % 3]; box(D0, D0, 0, D1, D1, z, SIDE); one = [k for k in ('se', 'sw', 'ne', 'nw') if fr[k]][chip % sum(fr.values())]; post(outline(D0, D0, D1, D1, {k: k == one for k in fr}, 4.6), z, H1, SIDE)      # a corner knocked off its top: a sloped break over a sound foot
+    if chip != 2 or not any(fr.values()): return box(D0, D0, 0, D1, D1, H1, SIDE)
+    z = H1 - 7; box(D0, D0, 0, D1, D1, z, SIDE); one = [k for k in ('se', 'sw', 'ne', 'nw') if fr[k]][len(MAT) % sum(fr.values())]; P = []
+    for k, x, y, sx, sy in (('se', D1, D0, 1, -1), ('ne', D1, D1, 1, 1), ('nw', D0, D1, -1, 1), ('sw', D0, D0, -1, -1)): q = [(x - sx * 5.4, y), (x - sx * 3.2, y - sy * 1.4), (x - sx * 2.6, y - sy * 2.8), (x, y - sy * 3.8)]; P += ((q if (sx > 0) == (sy > 0) else q)[::-1] if sx * sy > 0 else q) if k == one else [(x, y)]
+    post(P if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) > 0 else P[::-1], z, H1, SIDE)      # a corner knocked off its top: a sloped break over a sound foot
 COVE = 14.
 def cove(c):
     """A room's inside corner cast round, as in a tank: it stands on the floor tile, c = which corner of it (nw ne sw se)."""
@@ -102,16 +108,60 @@ def rebar(v):
     x, f, g = C0 + (7, 9.4)[v % 2], C0, random.Random(v); Q = [(x + 3.6 * g.uniform(.7, 1.25) * math.cos(t), 12 + 4.6 * g.uniform(.7, 1.2) * math.sin(t)) for t in np.linspace(0, math.tau, 12)[:-1]]; part(True); prism(Q, f - .15, f, tuple(q * .5 for q in SIDE), 9); part(True); [rod((x + q, f - .6, 8.6), (x + q * .9, f - .6, 15.6), .34, RUSTP[1], 4) for q in (-1.6, 1.4)]; rod((x - 3, f - .7, 12.6), (x + 3, f - .7, 12.2), .34, RUSTP[1], 4); STREAK.append((x - C0, 7, 4, 1.6, 1))
 def ladder_bars():
     x, f = C0 + 8, C0; [(part(True), rod((x - 2.8, f - 1.6, z), (x + 2.8, f - 1.6, z), .5, IRON[3], 6), rod((x - 2.8, f - 1.6, z), (x - 2.8, f, z), .5, IRON[2], 6), rod((x + 2.8, f - 1.6, z), (x + 2.8, f, z), .5, IRON[2], 6), STREAK.append((8 - 2.8, z - .5, 3, 1, 1))) for z in np.arange(4, 29, 4)]
+# ---- what only one kind of place has
+def rib(v):
+    """A steel frame of the blast shell: a riveted beam up the wall and over its top."""
+    x, f = C0 + 8, C0; c = tuple(q * .92 for q in IRON[1]); part(); box(x - 3.4, f - 1.4, 0, x + 3.4, f + .2, H1 + .5, c); box(x - 3.4, f, H1, x + 3.4, C1, H1 + .5, tuple(q * .8 for q in c)); part(); box(x - 1.1, f - 2.6, 0, x + 1.1, f - 1.4, H1 + .4, IRON[2]); part(True)
+    [box(x + q - .4, f - 1.8, z, x + q + .4, f - 1.4, z + .8, IRON[3]) for q in (-2.4, 2.4) for z in range(3, 30, 5)]; part(); box(x - 4.4, f - 3, 0, x + 4.4, f + .2, 1.6, IRON[0]); STREAK.append((3.6, 26, 16, 1.6, 1)); STREAK.append((12.4, 20, 12, 1.4, 1))
+DIG = {'1': '010110010010111', '2': '111001111100111', '3': '111001011001111', '4': '101101111001001', '7': '111001010010010', 'B': '110101110101110', '>': '100010111010100', '<': '001010111010001'}
+def stencil(v):
+    """Painted on through a template: where you are, which way."""
+    f = C0 - .12; c = hx('b9a24a'); part(True); T = ('B2', '7', '4>', '<1')[v]; x0 = C0 + 8 - (len(T) * 6 - 1.2) / 2
+    for i, ch in enumerate(T): [box(x0 + i * 6 + (j % 3) * 1.6, f, 26.4 - (j // 3) * 1.8 - 1.8, x0 + i * 6 + (j % 3) * 1.6 + 1.62, f + .1, 26.4 - (j // 3) * 1.8 + .02, c, shade=False) for j, q in enumerate(DIG[ch]) if q == '1']
+def filter_(v):
+    x, y, z = C0 + 2.6, C0 - 3.6, 18.6; c = hx('5a6349'); part(); lathe(x, y, z, [(0, 0), (3., .3), (3.3, 1.2), (3.3, 9.4), (3., 10.2), (0, 10.5)], lambda i, k: c if i != 2 else tuple(q * .92 for q in c), 18, 1, math.pi / 2, 0); part(); [lathe(x + q, y, z, [(3.6, 0), (3.6, .8)], IRON[1], 18, 1, math.pi / 2, 0) for q in (2.4, 7)]
+    part(); elbow([(x + 10.4, y, z), (x + 12, y, z - 1), (x + 12.4, y, z - 4), (x + 12.4, y, 0)], 1.1, [IRON[2]] * 3); part(); [box(x + q, C0 - 1, z - 5, x + q + 1, C0 + .2, z - 3, IRON[0]) for q in (2.4, 7)]; part(clean=True); disc(x + 5.4, y - 3.1, z + .4, 1.5, 1.5, .4, hx('d5cfb8'), 12)
+def tray(kind, v):
+    """A steel tray of cables on brackets; at its end they drop into a junction box."""
+    a, b = (C0 + 2, 52.) if kind == 'trayl' else (-4., C0 + 10) if kind == 'trayr' else (-4., 52.); y, z = C0 - 4.4, 18.6; part(); box(a, y, z - .6, b, C0, z, IRON[1]); box(a, y, z, b, y + .5, z + 1.7, IRON[2]); g = random.Random(v); cs = [hx(q) for q in ('24272a', '5e2f2a', '2c2f33', '3b4246')]
+    for i in range(4):
+        yy = y + 1 + i * .9; P = [(x, yy, z + .7 + .3 * math.sin(x * math.tau / 16 + i)) for x in np.arange(a, b + .1, 2)]; part(i > 0); [rod(p, q, .6, cs[i], 6) for p, q in zip(P, P[1:])]
+    if a < C0 + 4 < b: part(); [box(C0 + q, y + .4, z - 3, C0 + q + .9, C0 + .2, z - .5, IRON[0]) for q in (4,)]
+    if v == 1: part(True); [rod((C0 + 9 + q * .3, y - .2, z + 1.4 - q * 1.8), (C0 + 9 + (q + 1) * .3, y - .2, z + 1.4 - (q + 1) * 1.8), .45, cs[1], 5) for q in range(5)]             # one hangs loose
+    if kind == 'trayr': part(); [rod((C0 + 9.4 + i, y + 1.4, z + .4), (C0 + 9.4 + i, y + 1.8, 12), .55, cs[i], 6) for i in range(3)]; part(); box(C0 + 6.8, C0 - 3, 6, C0 + 14, C0 + .2, 12.6, IRON[2], bev=.3); part(True); box(C0 + 7.8, C0 - 3.2, 7, C0 + 13, C0 - 3, 11.6, tuple(q * .86 for q in IRON[2])); box(C0 + 8.6, C0 - 3.4, 9.6, C0 + 10.4, C0 - 3.2, 11, hx('c9a53a'), shade=False)
+def gas(kind, v):
+    a, b = (C0 + 6, 52.) if kind == 'gasl' else (-4., C0 + 10) if kind == 'gasr' else (-4., 52.); y = C0 - 1.6
+    for i, c in enumerate(('4d7a9c', 'a8903f', '557f5e')):
+        part(); z = 24 - i * 2.3; lathe(a, y, z, [(.75, 0), (.75, b - a)], hx(c), 8, 1, math.pi / 2, 0)
+        if kind != 'gas': part(); q = C0 + 6 if kind == 'gasl' else C0 + 10; elbow([(q, y, z), (q, C0 + 1, z)], .75, [hx(c)] * 3)
+        if v == 1 and i == 1: part(); rod((C0 + 8, y, z), (C0 + 8, y - 1.6, z), .5, IRON[2], 6); box(C0 + 6.8, y - 2.1, z - .4, C0 + 9.2, y - 1.6, z + .4, hx('a83a30'))
+    if a < C0 + 4 < b: part(); box(C0 + 3.4, y - .9, 18.4, C0 + 4.4, C0 + .2, 25, IRON[3])
+def panel(v):
+    x, f = C0 + 8, C0; part(); box(x - 6, f - 1.4, 14.6, x + 6, f + .2, 23.4, hx('6d777b'), bev=.4); part(clean=True); box(x - 5, f - 1.5, 15.6, x + 5, f - 1.4, 22.6, hx('0f2622') if not v else hx('2a2110'), shade=False); c = hx('62d6a8') if not v else hx('e0a848'); g = random.Random(v); part(True)
+    [box(x - 4.2 + k * .8, f - 1.6, q, x - 3.4 + k * .8, f - 1.5, q + .6, c, shade=False) for k, q in enumerate([18.6 + 2 * math.sin(k * 1.1) * (k % 5 == 2 or .3) for k in range(6)])]; [box(x + 1.4, f - 1.6, 21.4 - k * 1.3, x + 1.4 + g.uniform(1, 3), f - 1.5, 21.9 - k * 1.3, tuple(q * .75 for q in c), shade=False) for k in range(5)]
+    part(True); [box(x - 4 + k * 1.8, f - 1.8, 13.4, x - 3 + k * 1.8, f - 1, 14.2, (hx('b8433a'), hx('c9a53a'), hx('5fae5a'))[k % 3], shade=False) for k in range(4)]
+def plate(v):
+    """A steel plate bolted on to take the knocks: dented, scraped bright, rusting at the bolts."""
+    f = C0; c = (hx('57524d'), hx('5e5650'), hx('524e4b'))[v]; part(); box(C0 + .4, f - .8, 1.6, C1 - .4, f + .2, 23.4, c); part(True); g = random.Random(v + 3)
+    [box(C0 + q, f - 1.1, z, C0 + q + .9, f - .8, z + .9, IRON[3]) for q in (1.2, 13.9) for z in (2.6, 12, 21.6)]
+    for _ in range((2, 1, 3)[v]): cx, cz, R = C0 + g.uniform(4.5, 11.5), g.uniform(6, 18), g.uniform(1.4, 2.8); q = np.linspace(0, math.tau, 11)[:-1]; prism([(cx + R * 1.2 * math.cos(t), cz + R * math.sin(t)) for t in q], f - .9, f - .8, tuple(k * .72 for k in c), 9); prism([(cx + R * .7 * math.cos(t) + .3, cz + R * .6 * math.sin(t) - .4) for t in q], f - .95, f - .9, tuple(k * .9 for k in c), 9)
+    [rod((C0 + g.uniform(2, 12), f - .85, z), (C0 + g.uniform(4, 14), f - .85, z + g.uniform(-1, 1)), .18, hx('8d8a84'), 4) for z in (g.uniform(4, 20) for _ in range(3))]
+    if v == 1: [box(C0 + .5 + k * 2.5, f - .95, 19.4, C0 + 1.8 + k * 2.5, f - .85, 21, hx(ST['trim']), shade=False) for k in range(6)]
+    STREAK.append((1.6, 1.8, 1.8, 1.4, 1))
+def chain(v):
+    x, y = C0 + 8, C0 - 2; part(); box(x - 1.4, C0 - 3, 26, x + 1.4, C0 + .2, 28, IRON[1]); part(True); n = (9, 6)[v]; [box(x - (.9 if k % 2 else .35), y - (.35 if k % 2 else .9), 24.6 - k * 2, x + (.9 if k % 2 else .35), y + (.35 if k % 2 else .9), 26.4 - k * 2, IRON[2 + k % 2]) for k in range(n)]; z = 24.4 - (n - 1) * 2; part(); [rod(p, q, .55, IRON[3], 6) for p, q in zip([(x, y, z), (x, y, z - 1.6), (x + 1.6, y, z - 3), (x + 2.6, y, z - 1.8)], [(x, y, z - 1.6), (x + 1.6, y, z - 3), (x + 2.6, y, z - 1.8), (x + 2.6, y, z - .6)])]
+OWN = dict(rib=(rib, 1), stencil=(stencil, 4), filter=(filter_, 1), tray=(lambda v: tray('tray', v), 2), trayl=(lambda v: tray('trayl', v), 1), trayr=(lambda v: tray('trayr', v), 1), gas=(lambda v: gas('gas', v), 2), gasl=(lambda v: gas('gasl', v), 1), gasr=(lambda v: gas('gasr', v), 1), panel=(panel, 2), plate=(plate, 3), chain=(chain, 2))
 def window(v):
     x, f = C0 + 8, C0; part(); box(x - 6, f - .6, 10.4, x + 6, f + .3, 22, IRON[1]); part(clean=True); box(x - 5, f - .7, 11.4, x + 5, f - .6, 21, hx('1f2c31'), shade=False); [box(x - 3 + k * .6, f - .75, 13 + k * .9, x - 1.4 + k * .6, f - .7, 13.9 + k * .9, hx('4d6871'), shade=False) for k in range(7)]; part(True); [box(x + q, f - 1, 11.4, x + q + .5, f - .6, 21, IRON[2]) for q in (-1.9, 1.5)]; box(x - 5, f - 1, 16, x + 5, f - .6, 16.5, IRON[2]); part(); box(x - 6.8, f - 1.6, 9.2, x + 6.8, f + .4, 10.4, SIDE)
     if v % 2: part(True); [rod((x + 1, f - .9, 17), (x + 1 + q, f - .9, 17 + w), .2, hx('b8c8ca'), 4) for q, w in ((3, 2), (-2, 3), (2, -3), (-3, -1))]
 
 # ------------------------------------------------------------ doors: one steel family, told apart by the leaf and the coloured header
 LOCK = dict(badgedoor='3f78b4', powerdoor='c79a2c', keypaddoor='c4722c', steamdoor='7fa6b4')
-LEAFS = 'door metaldoor blastdoor x_lab x_barred x_cell x_roller'.split() + list(LOCK) + [k + '_on' for k in LOCK]; PAIRS = 'x_steel x_gate x_barn'.split(); DH = 21.
+LEAFS = 'door metaldoor blastdoor x_lab x_barred x_cell x_roller x_glass'.split() + list(LOCK) + [k + '_on' for k in LOCK]; PAIRS = 'x_steel x_gate x_barn x_glassd'.split(); DH = 21.
 def trim_of(kind): k = kind.replace('_on', ''); return hx('5fae5a') if kind.endswith('_on') else hx(LOCK[k]) if k in LOCK else hx('b5892c') if kind in ('blastdoor', 'x_steel_l', 'x_steel_r') else hx(ST['trim'])
 def leaf(kind, a, b, y):
     """The leaf between a and b, y its face."""
+    if kind.startswith('x_glass'): part(); box(a, y, .5, b, y + 1.2, DH - .2, hx('565b58')); part(clean=True); box(a + 1.1, y - .2, 5, b - 1.1, y, DH - 1.4, hx('26363b'), shade=False); [box(a + 2 + k * .4, y - .3, 9 + k, a + 3.4 + k * .4, y - .2, 10 + k, hx('55727b'), shade=False) for k in range(6)]; part(True); box(b - 2.2, y - .9, 9, b - 1.5, y, 13, IRON[3]); return
     c = hx(ST['leaf']); m = (a + b) / 2; d = tuple(q * .8 for q in c); base = kind.replace('_on', '')
     if base in ('x_barred', 'x_cell', 'x_gate_l', 'x_gate_r'):
         part(clean=True); box(a, y + 9, 0, b, y + 9.4, DH, hx('14181a'), shade=False); part(True); n = 5; [rod((a + .8 + (b - a - 1.6) * k / (n - 1), y, .6), (a + .8 + (b - a - 1.6) * k / (n - 1), y, DH - .4), .5, IRON[3], 6) for k in range(n)]; part(); [box(a, y - .6, z, b, y + .5, z + 1.3, IRON[2]) for z in (.6, 9.6, DH - 1.6)]
@@ -163,7 +213,7 @@ def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
         for hx_, hz in (((4, 22), (12, 22)) if v % 4 == 1 else ((8, 9),)): mul = np.where(face & (abs(x - hx_) < .8) & (abs(z - hz) < .8), .5, mul)
         if v % 4 == 2: mul = np.where(face & (abs(x - 8) < .35), .72, mul)
     if ST['band']: bc, bz = ST['band']; on = face & (z < bz) & ~((F[1] > .86) & (F[0] > .45)); col = mix_(col, on * .92, hx(bc)); mul = np.where(face & (abs(z - bz) < .5), mul * .74, mul)
-    s_ = np.sin(np.pi * np.clip(x, 0, 16) / 16); hump = (0, 1.3, -1.5, 1.8, .8)[v % 5] * s_ ** 2; dampz = 6.6 + hump
+    s_ = np.sin(np.pi * np.clip(x, 0, 16) / 16); hump = (0, 1.3, -1.5, 1.8, .8)[v % 5] * s_ ** 2; dampz = ST.get('line', 6.6) + hump
     if ST['damp']:
         wet = face & (z < dampz); col = mix_(col, wet * .5 * ST['damp'], (.19, .22, .19)); salt = face & (abs(z - dampz) < .5) & (cell(2, seed + 3) > .62); col = mix_(col, salt * .34 * ST['salt'], (.72, .72, .66)); low = face & (z < 3.2 + 1.6 * F[1]); col = mix_(col, low * .45, (.13, .15, .12))
         if ST['moss']: g_ = face & (z < 1 + 5.4 * F[1] * s_) & (cell(2, seed + 4) > 1 - .3 * ST['moss']); col = mix_(col, g_ * .62, (.27, .33, .17))
@@ -172,6 +222,7 @@ def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
     for sx, zt, L, wd, ru in STREAK + [(float(r.uniform(2, 14)), H1 - 2, float(r.uniform(5, 15)), 1., 0) for _ in range(2 if kind == '0' else 1)]:
         q = face & (abs(x - sx + .35 * np.sin(z * 1.3 + sx)) < wd / 2 * (.65 + .35 * cell(2, seed + int(sx * 7)))) & (z < zt) & (z > zt - L); fall = np.clip((z - (zt - L)) / L, 0, 1); col = mix_(col, q * fall * (.72 * max(.4, ST['rust']) if ru else .3), (.42, .22, .12) if ru else (.2, .2, .18))
     if kind == 'earth': return np.dstack([(np.array((.086, .09, .086)) * (.94 + .12 * (cell(2, seed + 1) > .5))[..., None]) * np.ones((h, w, 1)), c[..., 3]])      # the ground the station is dug into: no room there, so no light
+    mul = np.where(body_ & (n[..., 2] > .7) & (z < H1 - .3), mul * .5, mul)      # the ledge under a knocked-off corner
     # the top: the same concrete, seen flat; a pale arris at its edges, dirt gathered in the middle
     N = 192; X, Y = np.meshgrid((np.arange(N) + .5) / 4, (np.arange(N) + .5) / 4); ins = np.zeros((N, N), bool); lo = lambda i: (-9, D0, D1)[i]; T = lambda i, j: (X >= lo(i)) & (X < (D0, D1, 99)[i]) & (Y >= lo(j)) & (Y < (D0, D1, 99)[j]); ins |= T(1, 1)
     for bit, i, j in ((1, 1, 2), (2, 2, 1), (4, 1, 0), (8, 0, 1)): ins |= T(i, j) if m & bit else False
@@ -192,7 +243,7 @@ def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
     col = np.where(body_[..., None], col * mul[..., None], c[..., :3]); return np.dstack([np.clip(col, 0, 1), c[..., 3]])
 
 FIX = {**{k + f: (lambda v, k=k, f=f: pipe_piece(k, f, v)) for k in ('pipe', 'pipel', 'piper', 'pipew', 'pipex', 'pipey', 'pipeg') for f in ('', 'b')},
-       'outlet': lambda v: drain_mouth(), 'vent': lambda v: vent(), 'rungs': lambda v: ladder_bars(), 'lamp': lambda v: lamp_wall(False), 'lampred': lambda v: lamp_wall(True), 'window': window}
+       **{k: f for k, (f, n) in OWN.items()}, 'outlet': lambda v: drain_mouth(), 'vent': lambda v: vent(), 'rungs': lambda v: ladder_bars(), 'lamp': lambda v: lamp_wall(False), 'lampred': lambda v: lamp_wall(True), 'window': window}
 def model(key, kind, v):
     if key[0] in 'ns': STREAK.clear(); return cove(key)
     global BACK
@@ -211,6 +262,8 @@ def piece_(name, key, kind, v):
     seed = zlib.crc32(name.encode()) % 9999; clear(); rnd.seed(seed); ID = 1; XF = None; THIN.clear(); CLEAN.clear(); RUST_ON, CALM, EDGE = 0., True, 1.4; model(key, kind, v)
     W, H = 48, 48 + int(H1) + 6; col, nr, z, ids, a = shot(W, H); c, n = finish(col, nr, z, ids, a, seed); ph = H * 2; gy = (ph - np.arange(ph)[:, None]) / 2 - .25 - z; gx = np.arange(W * 2)[None, :] / 2 + .25 + np.zeros((ph, 1)); c = weather(c, nr, z, ids, gx, gy, key, kind, v, seed); c = AFTER(c, nr, z, ids, gx, gy, key, kind, v, seed) if AFTER else c
     m = arms(key)[0] if key[0] not in 'ns' else 4; mine = a & (gx >= C0) & (gx < C1) & (gy >= C0 - (0 if m & 4 else 9)) & (gy < C1 + (.6 if not m & 1 or key in ('nw', 'ne') and True else 0)) & ((gy < C1) | (z < H1 - .3) | (not m & 1)); mine &= (gy < C1) | (key[0] != 'n') | (z < H1 - .3); r0 = ph - (C0 + CAN) * 2; s = (slice(r0, r0 + CAN * 2), slice(C0 * 2, C1 * 2)); m_ = mine[s][..., None]; out = np.where(m_, c[s], 0); flat_ = np.array((.5, .5, 1, 1.)[:n.shape[2]])
+    if m & 4 and key[0] not in 'ns' and not IN:                             # nothing stands south of it at the map's edge: the ground it is dug into, or the room behind would show under its raised top
+        gap = out[..., 3] < .5; low = np.arange(CAN * 2)[:, None] >= CAN * 2 - int(H1 * 2) - 2; e_ = np.kron(np.random.default_rng(3).random((CAN, 16)), np.ones((2, 2)))[:CAN * 2, :32]; out = np.where((gap & low)[..., None], np.dstack([np.full((CAN * 2, 32, 3), .086) * (.94 + .12 * (e_ > .5))[..., None], np.ones((CAN * 2, 32))]), out); m_ = m_ | (gap & low)[..., None] & False
     if (kind == 'dooropen' or kind.endswith('_open')) and m & 10:             # through the doorway: the floor beyond in the wall's shade, under half opacity, so light and rounds pass
         Z = (ph - np.arange(ph)[:, None]) / 2 - .25 - D0; way = (~a & (Z > 0) & (Z < DH))[s] & (gx[s] > C0) & (gx[s] < C1); out[way] = 0; out[..., 3] = np.where(way, (.10 + .3 * np.clip(Z / DH, 0, 1) + np.zeros((ph, W * 2)))[s], out[..., 3])
     return out, np.where(m_, n[s], flat_)
@@ -258,6 +311,18 @@ def floor(name, worn):
         ru = (np.clip((f(11) * .8 + f(2) * .35 - .78) * 6, 0, .42 * ST['rust']) * (.7 + .3 * (r.random((N, N)) > .4)))[..., None]; c = c * (1 - ru) + np.array((.30, .19, .12)) * ru
         dm = np.round(np.clip((f(16) * .85 + f(3) * .25 - .55) * 5, 0, 1) * 3)[..., None] / 3 * .42 * max(ST['damp'], .2); c = c * (1 - dm) + wet * dm
     gy, gx = np.gradient(hgt * 5); nn = np.dstack([-gx, gy, np.ones_like(gx)]); nn /= np.linalg.norm(nn, axis=2, keepdims=True); c = np.clip(c * (1 + .22 * (nn @ np.array((-.5, .6, .6)) - .6))[..., None], 0, 1); save('g_' + name, np.dstack([c, np.ones((N, N))]), nn * .5 + .5)
+def labtile():
+    """Tiles of pressed stone, 32 px a side, thin grout, a sheen; some chipped, a few a shade off, a cracked one."""
+    r = np.random.default_rng(77); N = 256; Y, X = np.mgrid[0:N, 0:N]; f = lambda s_: (lambda q: (q - q.min()) / np.ptp(q))(ndimage.gaussian_filter(r.random((N, N)), s_, mode='wrap')); T = r.uniform(-.07, .07, (8, 8)); t = .55 + T[Y // 32, X // 32] + .14 * (f(20) - .5) + .10 * (f(1) - .5); C = tone(np.clip(t, 0, 1), ('6e7577', '7f8688', '8d9496', '9aa0a1')); g = (X % 32 == 0) | (Y % 32 == 0); lip = (X % 32 == 1) | (Y % 32 == 1); C[lip] *= 1.07; ch = ndimage.binary_dilation(g, iterations=2) & (f(1.4) > .74); C[ch] *= .78; C[g] = np.array(hx('4c5254')) * (.9 + .2 * r.random((N, N))[g][:, None])
+    for tx, ty in ((2, 5), (6, 1)):
+        x, y, d = tx * 32 + 2., ty * 32 + r.uniform(8, 24), r.uniform(-.5, .5)
+        while x < tx * 32 + 31: C[int(y) % N, int(x) % N] *= .6; x += 1; y += d + r.normal(0, .6)
+    save('g_labtile', np.dstack([np.clip(C, 0, 1), np.ones((N, N))]), np.dstack([np.full((N, N, 2), .5), np.ones((N, N))]))
+def ballast():
+    """Broken stone, each a facet of its own."""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(5); N = 256; P = r.uniform(0, N, (5200, 2)); L = np.concatenate([P + (i * N, j * N) for i in (-1, 0, 1) for j in (-1, 0, 1)]); Y, X = np.mgrid[0:N, 0:N] + .5; d, k = cKDTree(L).query(np.dstack([X, Y]).reshape(-1, 2), 2); k0 = (k[:, 0] % len(P)).reshape(N, N); gap = (d[:, 1] - d[:, 0]).reshape(N, N); v = L[k[:, 0]]; side = ((X.ravel() - v[:, 0]) * -.6 + (Y.ravel() - v[:, 1]) * -.7).reshape(N, N)
+    q = r.uniform(.2, .8, len(P))[k0]; C = tone(np.clip(q + side * .09, 0, 1), ('302e2a', '3a3733', '45423b', '524e46')); C[gap < .7] *= .66; ru = r.random(len(P))[k0] > .97; C[ru] *= np.array((1.1, .93, .8)); save('g_gravel', np.dstack([np.clip(C, 0, 1), np.ones((N, N))]), np.dstack([np.full((N, N, 2), .5), np.ones((N, N))]))
 def grating():
     """Bar grating in frames 32 px square over a black sump: bars, cross rods, a bolt in each corner, here and there a bent bar. Modelled; drawn at one px a map px."""
     global ID, XF, RUST_ON, CALM, EDGE
@@ -285,9 +350,9 @@ def drain(v):
 
 TOP2 = ('10', '11c9')                                          # a wall one tile thick, and one with more wall behind it
 PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in TOP2 else 3 if k in ('5', '14c6', '7c3', '13c12', '15c15') or any(free(arms(k)[0]).values()) else 1)] + [(k, 'round', 0) for k in keys() if any(free(arms(k)[0]).values())] + [('15c15', 'earth', v) for v in range(3)] + [(k, 'crack', v) for k in ('10', '5', '2', '8', '1', '4', '0', '3', '6', '9', '12', '7', '11', '13', '14', '15') for v in range(3 if k in ('10', '5') else 1)]
-PIECES += [(c, '0', 0) for c in ('nw', 'ne', 'sw', 'se')] + [(t, k, v) for t in TOP2 for k, n in dict(pipe=3, pipel=1, piper=1, pipew=1, pipex=1, pipey=1, pipeg=1, pipeb=3, pipelb=1, piperb=1, pipewb=1, pipexb=1, pipeyb=1, pipegb=1, outlet=1, vent=1, rungs=1, lamp=1, lampred=1, window=2).items() for v in range(n)] + [('5', 'window', 0)]
+PIECES += [(t, k, v) for t in TOP2 for k in ST.get('own', ()) for v in range(OWN[k][1])] + [(c, '0', 0) for c in ('nw', 'ne', 'sw', 'se')] + [(t, k, v) for t in TOP2 for k, n in dict(pipe=3, pipel=1, piper=1, pipew=1, pipex=1, pipey=1, pipeg=1, pipeb=3, pipelb=1, piperb=1, pipewb=1, pipexb=1, pipeyb=1, pipegb=1, outlet=1, vent=1, rungs=1, lamp=1, lampred=1, window=2).items() for v in range(n)] + [('5', 'window', 0)]
 PIECES += [(t, k, 0) for t in TOP2 for k in LEAFS] + [('5', k, 0) for k in LEAFS if not k.startswith('x_')] + [(t, f'{p}{s}{o}', 0) for t in TOP2 for p in PAIRS for s in ('_l', '_r') for o in ('', '_open')] + [(k, 'dooropen', 0) for k in TOP2 + ('5',)]
 def main():
-    i, n = int(sys.argv[3]), int(sys.argv[4]); jobs = [lambda p=p: save(f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}', *piece_(f'{p[0]}_{p[1]}_{p[2]}', *p)) for p in PIECES] + [lambda k=k, f=f: thing(k, f) for k, f in THINGS.items()] + [lambda: floor('concrete', False), lambda: floor('concworn', True), grating] + [lambda v=v: drain(v) for v in range(3)]
-    want = sys.argv[5] if len(sys.argv) > 5 else ''; names_ = [f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}' for p in PIECES] + list(THINGS) + ['g_concrete', 'g_concworn', 'g_grate', 'f_drain_0', 'f_drain_1', 'f_drain_2']; [j() for j, nm in list(zip(jobs, names_))[i::n] if re.search(want, nm)]
+    i, n = int(sys.argv[3]), int(sys.argv[4]); jobs = [lambda p=p: save(f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}', *piece_(f'{p[0]}_{p[1]}_{p[2]}', *p)) for p in PIECES] + [lambda k=k, f=f: thing(k, f) for k, f in THINGS.items()] + [lambda: floor('concrete', False), lambda: floor('concworn', True), grating] + [lambda v=v: drain(v) for v in range(3)] + [labtile] * (WHO in ('lab', 'bunker')) + [ballast] * (WHO == 'tunnel')
+    want = sys.argv[5] if len(sys.argv) > 5 else ''; names_ = [f'w_{MAT}_{p[0]}_{p[1]}~{p[2]}' for p in PIECES] + list(THINGS) + ['g_concrete', 'g_concworn', 'g_grate', 'f_drain_0', 'f_drain_1', 'f_drain_2'] + ['g_labtile'] * (WHO in ('lab', 'bunker')) + ['g_gravel'] * (WHO == 'tunnel'); [j() for j, nm in list(zip(jobs, names_))[i::n] if re.search(want, nm)]
 if __name__ == '__main__' and 'EXTRA' not in globals(): main()

@@ -6302,6 +6302,7 @@ static class Program {
           bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == "concrete" || t.Look == "window" || t.Look == "metaldoor");
           if (built && st) { walls++; used.Add(s.Spr.Name); if (!pics.ContainsKey(s.Spr.Name)) foreign.Add($"{x},{y} {s.Spr.Name}"); } }
         Check(walls > 300 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
+        string own = zone == "pumping_basement" ? "pipe" : zone == "flooded_bunker" ? "rib" : zone == "maintenance_tunnels" ? "tray" : zone == "secret_lab_alpha" ? "gas" : "plate"; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
         Check(used.Count < 200, $"Concrete set on {zone}: few pictures used over and over, never one a tile ({used.Count} for {walls} tiles)");
         Check(dark == 0, $"Concrete set on {zone}: each of {lamps} lit spots has a lamp you can see ({dark} without)");
         var three = new List<string>(); bool Face(string n) => n != null && (n.StartsWith("w_concrete_10_") || n.StartsWith("w_concrete_11c9_") || n.StartsWith("w_concrete_5_")) && !n.Contains("door") && !n.Contains("_x_");
@@ -6367,7 +6368,7 @@ static class Program {
     try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
       UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + q.Substring(8).Replace("_meta", "").Replace("_n", "") + "_meta.txt") } : null;
       reset.Invoke(null, null); Check(!WorldArt.LoadSkinStep(WorldArt.SkinZone), "Blender: nothing is read while the switch is off"); WorldArt.Blender = true; int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep(WorldArt.SkinZone)) stepsTaken++;
-      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("scrapyard"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
+      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("valley_mine"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     const string Z = WorldArt.SkinZone;
     try {

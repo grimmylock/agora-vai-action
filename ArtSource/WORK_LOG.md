@@ -10269,3 +10269,13 @@ Yan: "Good concrete set", then a list to work through overnight (fix the set, wi
 - **What is drawn is what stops you:** `WorldArt.SolidAt` / `ShapedTile` / `CutAway`, asked by rounds (`Ballistics`), players (`Rt.Clear`) and freely walking creatures (`Rt.WalkFree`), like Taken's rock. Compared picture by picture with the drawing: at most 0.6 of a picture pixel apart (`SAMEPROPS=1 Tools/render/render.sh`, line ROUND).
 - **Plaster set:** `ArtSource/blender/maps/plaster.py`, sheet `skin_plaster` (283 pictures, 1024 x 1172): clean, hair-cracked, stained, flaked to the brick, broken off, shot up; whole, boarded and broken windows. Same height and thickness as today's, so roofs, sight and collision stay. On the ten maps with plaster walls. Today's green tile is untouched while the switch is off.
 - Testing Ground > "Pumping Station Basement - BLENDER VERSION" (New look / Today's). Harness: `ConcreteSetChecks` (all pictures from the set, lamps, never three alike, round corners, a friend sees the host's version), `PlasterSetChecks`.
+
+### Night list, step 4: concrete on four more maps, 2026-12-30 (behind the Blender switch; NOT run in Unity)
+
+Each map has its own look of the set, a sheet each (1024 x 1388), loaded only there; `STYLE` in `concrete.py`, `_style` in `WorldArt.Concrete.cs`.
+- **Flooded Bunker** (`bunker`): riveted steel frames up the wall and over its top, an olive band with painted numbers by the doors, air filters, a higher water line, modelled tiles in the infirmary.
+- **Maintenance Tunnels** (`tunnel`): cable trays along the walls dropping into junction boxes, brown sooty concrete, ballast.
+- **Secret Lab Alpha** (`lab`): three coloured gas lines, lit wall screens, a painted band, modelled lab tiles, observation windows in the wall's own concrete (today's stand between brick).
+- **The Crusher Pit** (`crusher`): dented steel plates bolted on, chains with hooks, soot.
+- Found and fixed on the way: rooms that reach the map's last row showed their floor outside the south wall, so a wall piece with more wall south of it now carries the dark ground below its top; a passage that opens into a tank no longer gets round corners (only the room itself, 12 x 8 tiles round its landmark).
+- Testing Ground entries for all five; harness `ConcreteSetChecks` runs on each, plus "has what only it has".

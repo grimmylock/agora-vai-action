@@ -44,12 +44,8 @@ def model(key, kind, v):
     HOLD[0] = H1; m, cor = arms(key)
     if kind in ('ruin', 'crack'): STREAK.clear(); WETS.clear(); GHOST.clear(); return ruin(m, cor, v, 27 if kind == 'ruin' else 20)
     _model(key, 'flaked' if kind == 'flaked' else kind, v)
-def leaf_glass(a, b, y): part(); box(a, y, .5, b, y + 1.2, DH - .2, hx('565b58')); part(clean=True); box(a + 1.1, y - .2, 5, b - 1.1, y, DH - 1.4, hx('26363b'), shade=False); [box(a + 2 + k * .4, y - .3, 9 + k, a + 3.4 + k * .4, y - .2, 10 + k, hx('55727b'), shade=False) for k in range(6)]; part(True); box(b - 2.2, y - .9, 9, b - 1.5, y, 13, IRON[3])
-_leaf = leaf
-def leaf(kind, a, b, y): return leaf_glass(a, b, y) if kind.startswith('x_glass') else _leaf(kind, a, b, y)
-LEAFS = LEAFS + ['x_glass']; PAIRS = PAIRS + ['x_glassd']
 FRONTS = [k for k in keys() if not arms(k)[0] & 4]                     # every shape with a face toward you
 PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in ('10', '11c9', '11') else 2 if k in FRONTS else 1)] + [(k, 'flaked', v) for k in FRONTS for v in range(3 if k in ('10', '11c9') else 1)] + [(k, 'ruin', v) for k in keys() for v in range(3 if k in ('10', '5', '15c15', '11c9', '14c6', '7c3', '13c12') else 1)] + [(k, 'crack', v) for k in keys() for v in range(2 if k in ('10', '5') else 1)]
 PIECES += [(k, w_, v) for k in ('10', '11c9') for w_ in ('window', 'uwin') for v in range(3)] + [(t, k, 0) for t in TOP2 for k in LEAFS] + [('5', k, 0) for k in LEAFS if not k.startswith('x_')] + [(t, f'{p}{s}{o}', 0) for t in TOP2 for p in PAIRS for s in ('_l', '_r') for o in ('', '_open')] + [(k, 'dooropen', 0) for k in TOP2 + ('5',)]
-THINGS = {}; floor = lambda *a: None; grating = lambda: None; drain = lambda v: None
+THINGS = {}; labtile = ballast = lambda: None; floor = lambda *a: None; grating = lambda: None; drain = lambda v: None
 if __name__ == '__main__': main()

@@ -874,16 +874,18 @@ namespace GameCore
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
             foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
             PrimeFloors(tex, rockTex);
-            var worn = _conc ? Get("g_concworn") : null;
+            var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; Spr _concTile = Own("g_labtile"), _concGravel = Own("g_gravel");        // floors only some of its looks bring
             Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
             {
                 float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
                 if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);
+                if (_concTile != null && g == (int)GroundType.LabTile) return TexFloor(_concTile, gx, gy);
+                if (_concGravel != null && g == (int)GroundType.Gravel) return TexFloor(_concGravel, gx, gy);
                 if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);
                 var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
                 return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
             }
-            if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && WallMask(ex, ey) == 15; }
+            if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && (WallMask(ex, ey) & 4) != 0; }                       // ground under a wall with more wall in front of it is never floor
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)

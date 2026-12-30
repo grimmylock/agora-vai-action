@@ -11,7 +11,7 @@ namespace GameCore
         /// <summary>Harness: how solid a sprite's picture is at a pixel (top row first).</summary>
         public static byte AlphaOf(Spr s, int i, int j) => At(s, i, j).a;
         /// <summary>The map being drawn wears the concrete set.</summary>
-        private static bool _conc;
+        private static bool _conc; private static string _style = "";                                              // which look of it: pump, bunker, tunnel, lab, crusher
         static bool ConcWall(int x, int y) { if (x < 0 || y < 0 || x >= _w || y >= _h) return true; var t = TerrainMap.Tiles[y, x]; return t != null && t.Type == TileType.Solid && (_look[y * _w + x] == "concrete" || _look[y * _w + x] == "window" || _look[y * _w + x] == "metaldoor") || IsDoorTile(x, y); }
         /// <summary>Walled in on all eight sides: the ground the place is dug into, drawn dark.</summary>
 static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= _w || y >= _h || !_solidTop[y * _w + x]) && Buried8(x, y);
@@ -25,16 +25,28 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
             string under = LookAt(x, y + 1); if (under == "light") return "lamp"; if (under == "redlight") return "lampred";
             if (!Front(x, y)) return "0";
             int a = x; while (x - a < 40 && Front(a - 1, y)) a--; int b = x; while (b - x < 40 && Front(b + 1, y)) b++;
-            for (int s = a, n = 0; s <= b && n < 40; n++)                                                           // stretches of 5 to 17 tiles, each with its own pipe or none
+            int i = x - a; float k = H01(x, y, 82);
+            if (_style == "bunker")
+            {   // the blast shell's steel frames at even steps, a number by each door, air filters
+                if (IsDoorTile(x + 1, y)) return "stencil"; if (i % 7 == 3 && b - a >= 6) return "rib"; if (i % 7 == 6 && k < 0.45f) return "filter";
+            }
+            else if (_style == "crusher" && i % 9 == 8 && k < 0.7f) return "chain";
+            else if (_style == "lab" && i % 5 == 2 && k < 0.5f) return "panel";
+            for (int s = a, n = 0; s <= b && n < 40; n++)                                                           // stretches of 5 to 17 tiles, each with its own run of something or nothing
             {
                 int len = 5 + (int)(H01(s, y, 81) * 13f), e = System.Math.Min(b, s + len - 1); if (x > e) { s = e + 1; continue; }
-                int p0 = s + (int)(H01(s, y, 87) * 2.9f), p1 = e - (int)(H01(s, y, 88) * 2.9f); if (H01(s, y, 83) > 0.56f || p1 - p0 < 2 || x < p0 || x > p1) break;
-                string f = H01(s, y, 84) < 0.38f ? "b" : ""; int gone = p1 - p0 >= 5 && H01(s, y, 85) < 0.45f ? p0 + 2 + (int)(H01(s, y, 89) * (p1 - p0 - 3)) : -9;      // a piece rusted out, now and then
+                int p0 = s + (int)(H01(s, y, 87) * 2.9f), p1 = e - (int)(H01(s, y, 88) * 2.9f); if (p1 - p0 < 2 || x < p0 || x > p1) break;
+                float has = H01(s, y, 83);
+                if (_style == "tunnel" && has < 0.62f) return x == p0 ? "trayl" : x == p1 ? "trayr" : "tray";
+                if (_style == "lab") { if (has < 0.42f) return x == p0 ? "gasl" : x == p1 ? "gasr" : "gas"; if (has > 0.6f) break; }
+                if (_style == "crusher") { if (has < 0.5f) return "plate"; if (has > 0.72f) break; }
+                if (_style == "bunker") break;                                                                       // its frames stand where a pipe would run
+                if (_style == "pump" && has > 0.56f || _style == "tunnel" && has > 0.85f) break;
+                string f = _style == "tunnel" || H01(s, y, 84) < 0.38f ? "b" : ""; int gone = _style != "lab" && p1 - p0 >= 5 && H01(s, y, 85) < 0.45f ? p0 + 2 + (int)(H01(s, y, 89) * (p1 - p0 - 3)) : -9;      // a piece rusted out, now and then
                 return (x == p0 ? "pipel" : x == p1 ? H01(s, y, 86) < 0.5f ? "piper" : "pipew" : x == gone - 1 ? "pipex" : x == gone ? "pipeg" : x == gone + 1 ? "pipey" : "pipe") + f;
             }
-            int i = x - a;
-            float k = H01(x, y, 82); if (i % 5 == 2 && Wet(x, y) && k < 0.7f) return "outlet";
-            return i % 4 != 1 ? "0" : k > 0.78f ? "vent" : k > 0.66f ? "rungs" : "0";
+            if (i % 5 == 2 && Wet(x, y) && k < 0.7f) return "outlet";
+            return i % 4 != 1 ? "0" : k > 0.78f ? "vent" : k > 0.66f && _style != "lab" ? "rungs" : "0";
         }
         /// <summary>WallKey, with a cast corner counted as wall: the wall behind it has no edge there.</summary>
         static string ConcKey(int x, int y)
@@ -89,6 +101,7 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
         /// <summary>The point lies on a wall's tile but in the part a round corner leaves open.</summary>
         public static bool CutAway(float tx, float ty) { if (!ConcOn) return false; int x = Mathf.FloorToInt(tx), y = Mathf.FloorToInt(ty); return x >= 0 && y >= 0 && x < _w && y < _h && ShapedTile(x, y) && !SolidAt(tx, ty); }
         static readonly int[] PipeRow = { 0, 1, 0, 0, 1, 0, 2, 0, 1, 0, 1 };                              // a valve wheel is the seldom one
+        static readonly int[] TwoRow = { 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1 };
         static readonly int[] Row = { 0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 2 };
         static Spr ConcSpr(int x, int y, string kind)
         {
@@ -97,7 +110,7 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
             {
                 int n = 0; while (_skin.ContainsKey($"w_concrete_{key}_{k}~{n}")) n++; if (n == 0) return null;
                 // along a wall the variants follow a row with never three alike (and hardly two), started anywhere; the bare bars are seldom
-                bool down = key == "5"; int at = down ? y + (int)(H01(x, 0, 77) * 11f) : x + (int)(H01(0, y, 77) * 11f); int p = kind.StartsWith("pipe") ? PipeRow[at % 11] % n : Row[at % 11] % n;
+                bool down = key == "5"; int at = down ? y + (int)(H01(x, 0, 77) * 11f) : x + (int)(H01(0, y, 77) * 11f); int p = n == 2 ? TwoRow[at % 11] : kind.StartsWith("pipe") ? PipeRow[at % 11] % n : Row[at % 11] % n;
                 if (k == "0" && n == 4 && p != 3 && H01(x, y, 78) < 0.05f) p = 3;
                 return _skin[$"w_concrete_{key}_{k}~{p}"];
             }
@@ -118,17 +131,17 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
             foreach (var lm in TerrainMap.Landmarks)
             {
                 bool holds = false; string name = (lm.Name ?? "").ToLowerInvariant(); foreach (var h in Holds) if (name.Contains(h)) holds = true; int at = lm.Y * _w + lm.X;
-                if (!holds || lm.X < 0 || lm.Y < 0 || lm.X >= _w || lm.Y >= _h || ConcWall(lm.X, lm.Y) || seen[at]) continue; Flood(at, (x, y) => !ConcWall(x, y)); if (q.Count < 700) foreach (int i in q) _held[i] = true;
+                if (!holds || lm.X < 0 || lm.Y < 0 || lm.X >= _w || lm.Y >= _h || ConcWall(lm.X, lm.Y) || seen[at]) continue; int lx = lm.X, ly = lm.Y; Flood(at, (x, y) => !ConcWall(x, y) && System.Math.Abs(x - lx) <= 12 && System.Math.Abs(y - ly) <= 8); foreach (int i in q) _held[i] = true;             // the room itself, not every passage that opens into it
             }
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) if (TileAt(x, y).Ground == GroundType.Water && TileAt(x, y).Look == "deepwater") for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (x + dx >= 0 && y + dy >= 0 && x + dx < _w && y + dy < _h) _held[(y + dy) * _w + x + dx] = true;
             for (int i = 0; i < seen.Length; i++) seen[i] = false;                                                  // a small block between rooms is solid concrete, not the ground outside: a black square there reads as a room gone dark
             for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) { if (seen[y * _w + x] || !Buried8(x, y)) continue; Flood(y * _w + x, Buried8); bool edge = false; foreach (int i in q) if (i % _w == 0 || i / _w == 0 || i % _w == _w - 1 || i / _w == _h - 1) edge = true; if (!edge && q.Count <= 40) foreach (int i in q) _solidTop[i] = true; }
         }
         static bool Buried8(int x, int y) { for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (!ConcWall(x + dx, y + dy) || IsDoorTile(x + dx, y + dy)) return false; return true; }
-        /// <summary>A room's inside corner is cast round (concrete.py cove): which corner of this floor tile, or null. Not where something stands, at a door, on boards, tiles or a grating, or where the way is one tile wide.</summary>
+        /// <summary>A room's inside corner is cast round (concrete.py cove): which corner of this floor tile, or null. Not where something stands, at a door, on boards or tiles, or where the way is one tile wide.</summary>
         static string Cove(int x, int y)
         {
-            if (!_conc || x < 1 || y < 1 || x >= _w - 1 || y >= _h - 1) return null; var t = TerrainMap.Tiles[y, x]; if (t == null || t.Type != TileType.Empty || t.Look != null || t.Ground != GroundType.Concrete) return null;
+            if (!_conc || x < 1 || y < 1 || x >= _w - 1 || y >= _h - 1) return null; var t = TerrainMap.Tiles[y, x]; if (t == null || t.Type != TileType.Empty || t.Look != null || t.Ground != GroundType.Concrete && t.Ground != GroundType.Grate) return null;
             if (!HeldWater(x, y)) return null; bool n = ConcWall(x, y - 1), s = ConcWall(x, y + 1), w = ConcWall(x - 1, y), e = ConcWall(x + 1, y); if (n == s || w == e || IsDoorTile(x, y - 1) || IsDoorTile(x, y + 1) || IsDoorTile(x - 1, y) || IsDoorTile(x + 1, y)) return null;
             return n ? w ? "nw" : "ne" : w ? "sw" : "se";
         }
