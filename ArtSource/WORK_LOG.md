@@ -10242,3 +10242,9 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 ### New mutants merged into `realtime-proto`, 2026-12-30
 
 - Yan: "Merge to realtime-proto". From `claude/mutants3d`: the Pallid Prowler and Gaunt from their models (pictures), the live Gaunt with climbing, the live Blind Maw. All switches in Testing Ground > Mutants, all off by default and in every new or loaded game; today's sprites stay. Only the two log files conflicted (both sides kept). Full harness on the merged result: ALL CHECKS PASSED. The merged build has not been run in Unity. Known: in a built game the live ones are magenta until their shaders are included (Yan's side).
+
+### Gaunt "ignoring objects", and the Veil Prowler's grey body, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan, with a video: "the gaunt is currently ignoring objects and walking over them". In the video he goes through a crate in about 0.6 s: the old rule (every mutant walks through low cover), so the second switch, THE LIVE GAUNT CLIMBS, was off. Replayed on the real Testing Ground map with the real prop pictures: climbing on = 2.0 s on the tile and the trunk up 0.3-0.6 tile, off = 0.3 s and 0. Fix: turning LIVE GAUNT on turns climbing on with it (`TestingGroundUI.cs`); the second button can still turn it off. All other mutants, the live Maw too, still go through low cover as they always have.
+- **Veil Prowler, step 1:** `veil_prowler/body.py`, one closed skin, 676 triangles: a stalking panther (long level back, shoulder blades over the spine, narrow waist, heavy forelegs on big paws, short blunt head, long tail). 1.3 x 0.8 tiles without the tail (today's sprite 1.5 x 0.9 with its short tail), 1.9 with it. `show_grey.py` makes the sheet for any mutant (plain black row included): `maps/renders/mutants3d/veil_prowler_step1.png`. Waiting for Yan's OK before paint.
+- `shell.py` (`finish`) turns a skin right side out when Blender's own pass leaves it inside out.
