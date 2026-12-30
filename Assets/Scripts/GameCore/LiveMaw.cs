@@ -19,14 +19,19 @@ namespace GameCore
         public static bool On;
         public const string Name = "Blind Maw"; const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f; const int Limbs = 4;          // FR, FL, HR, HL
 
-        sealed class Model { public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; }
+        internal sealed class Model { public P Waist; public P[] Tail; public int[] Quill = new int[0]; public P[] Root; public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; }
         static Model _model; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { On = false; _model = null; _tried = false; Forget(); }
         public static void Forget() { Bodies.Clear(); }
         static Model Get()
         {
-            if (_model != null || _tried) return _model; _tried = true; var mesh = Resources.Load<TextAsset>("Models/live_maw_mesh"); var skin = Resources.Load<TextAsset>("Models/live_maw_skin"); if (mesh == null || skin == null) return null;
+            if (_model != null || _tried) return _model; _tried = true; return _model = Load("maw");
+        }
+        /// <summary>A closed skin with its bones (ArtSource/mutants3d/export_maw.py, export_prowler.py); null when the files are missing.</summary>
+        internal static Model Load(string file)
+        {
+            var mesh = Resources.Load<TextAsset>("Models/live_" + file + "_mesh"); var skin = Resources.Load<TextAsset>("Models/live_" + file + "_skin"); if (mesh == null || skin == null) return null;
             using var r = new BinaryReader(new MemoryStream(mesh.bytes)); var m = new Model(); int nv = r.ReadInt32(), nf = r.ReadInt32(); P Read() => new P(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             m.V = new P[nv]; m.N = new P[nv]; m.Bone = new byte[nv]; m.Ring = new byte[nv]; for (int i = 0; i < nv; i++) { m.V[i] = Read(); m.Bone[i] = r.ReadByte(); m.Ring[i] = r.ReadByte(); }
             m.F = new int[nf * 3]; m.Tri = new int[nf * 3]; var known = new Dictionary<(int, float, float), int>(); var at = new List<int>(); var uv = new List<Vector2>();
@@ -34,13 +39,14 @@ namespace GameCore
             for (int i = 0; i < nf; i++) { int a = m.F[i * 3], b = m.F[i * 3 + 1], c = m.F[i * 3 + 2]; var n = (m.V[b] - m.V[a]).Cross(m.V[c] - m.V[a]); m.N[a] += n; m.N[b] += n; m.N[c] += n; } for (int i = 0; i < nv; i++) m.N[i] = m.N[i].One; m.At = at.ToArray(); m.AtUv = uv.ToArray(); m.Corners = at.Count;
             for (int k = 0; k < Limbs; k++) { m.J[k] = new[] { Read(), Read(), Read(), Read() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
             m.Up = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.Down = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.K = r.ReadSingle(); m.Mid = new P(-6f, 0f, 28f) * m.K; m.Neck = new P(14.5f, 0f, 27f) * m.K;
-            m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, false); m.Skin.LoadImage(skin.bytes); m.Skin.filterMode = FilterMode.Point; m.Skin.wrapMode = TextureWrapMode.Clamp; return _model = m;          // crisp texels: blurred it is a slab of meat (Yan)
+            if (r.BaseStream.Position < r.BaseStream.Length) { m.Mid = Read(); m.Neck = Read(); m.Waist = Read(); m.Tail = new[] { Read(), Read(), Read(), Read() }; int nq = r.ReadInt32(); m.Quill = new int[nq]; m.Root = new P[nq]; for (int i = 0; i < nq; i++) { m.Quill[i] = r.ReadUInt16(); m.Root[i] = Read(); } }          // (a prowler's)
+            m.Skin = new Texture2D(2, 2, TextureFormat.RGBA32, false); m.Skin.LoadImage(skin.bytes); m.Skin.filterMode = FilterMode.Point; m.Skin.wrapMode = TextureWrapMode.Clamp; return m;          // crisp texels: blurred it is a slab of meat (Yan)
         }
 
         // ---- one Maw ----
         struct Foot { public bool Up; public float X, Y, Yaw, FromX, FromY, FromYaw, ToX, ToY, T, Long, Lift, Heel; }
         /// <summary>What an attack asks of the body: Open 0 (at rest) to 1 (fully), below 0 shut tight; Fwd, Low in units; Nod + = nose down; Turn, Tilt of the head; Rear = chest up; Twist = the shoulders thrown round; Paw, Step = how high the front feet are off the ground and how far ahead they are set.</summary>
-        struct Act { public float Open, Fwd, Low, Nod, Turn, Tilt, Rear, Twist, Paw, Step; public static Act Mix(in Act a, in Act b, float t) => new Act { Open = Mathf.Lerp(a.Open, b.Open, t), Fwd = Mathf.Lerp(a.Fwd, b.Fwd, t), Low = Mathf.Lerp(a.Low, b.Low, t), Nod = Mathf.Lerp(a.Nod, b.Nod, t), Turn = Mathf.Lerp(a.Turn, b.Turn, t), Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Rear = Mathf.Lerp(a.Rear, b.Rear, t), Twist = Mathf.Lerp(a.Twist, b.Twist, t), Paw = Mathf.Lerp(a.Paw, b.Paw, t), Step = Mathf.Lerp(a.Step, b.Step, t) }; }
+        internal struct Act { public float Open, Fwd, Low, Nod, Turn, Tilt, Rear, Twist, Paw, Step; public static Act Mix(in Act a, in Act b, float t) => new Act { Open = Mathf.Lerp(a.Open, b.Open, t), Fwd = Mathf.Lerp(a.Fwd, b.Fwd, t), Low = Mathf.Lerp(a.Low, b.Low, t), Nod = Mathf.Lerp(a.Nod, b.Nod, t), Turn = Mathf.Lerp(a.Turn, b.Turn, t), Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Rear = Mathf.Lerp(a.Rear, b.Rear, t), Twist = Mathf.Lerp(a.Twist, b.Twist, t), Paw = Mathf.Lerp(a.Paw, b.Paw, t), Step = Mathf.Lerp(a.Step, b.Step, t) }; }
         sealed class Body
         {
             public float At = -9f, X, Y, Vx, Vy, Fast, Yaw, Turn, Phase, Bull, Hunt, Life, SinceLift = 1f, Px, Py, Look, LookTo, LookNext, Growl = -9f, Hurt = -9f, Struck = -9f, Line, Skid = -9f, Slid, Died = -9f, Fall; public int Hp, Seed, Beat; public bool Set, Has, Ran, Dead, Fresh = true; public string Kind;
@@ -110,7 +116,7 @@ namespace GameCore
                 }
                 f.T += dt / f.Long; float left = Mathf.Max(0f, 1f - f.T) * f.Long; if (f.T < 0.85f) { var h = Turned(Home(model, k, b), b.Yaw + Mathf.Clamp(b.Turn * left, -0.6f, 0.6f)); float lead = going ? travel * 0.5f : 0f, tx = x + b.Vx * left + h.x + dx * lead + c * b.Slid, ty = y + b.Vy * left + h.y + dy * lead + s * b.Slid, mind = f.T < 0.1f ? 1f : 1f - Mathf.Exp(-dt / 0.05f); f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; }
                 float e = Ease(f.T); f.X = Mathf.Lerp(f.FromX, f.ToX, e); f.Y = Mathf.Lerp(f.FromY, f.ToY, e); f.Yaw = f.FromYaw + Wrap(b.Yaw - f.FromYaw) * e; if (f.T < 1f) continue;
-                f.Up = false; f.T = 0f; float hard = Mathf.Clamp01(v / 100f); b.Up.V -= (k < 2 ? 34f : 12f) * hard; b.Roll.V += (k % 2 == 0 ? -1f : 1f) * (k < 2 ? 0.9f : 0.4f) * hard; if (k < 2) b.Pitch.V += 0.55f * hard;          // its weight comes down on the front legs
+                f.Up = false; f.T = f.Heel = 0f; float hard = Mathf.Clamp01(v / 100f); b.Up.V -= (k < 2 ? 34f : 12f) * hard; b.Roll.V += (k % 2 == 0 ? -1f : 1f) * (k < 2 ? 0.9f : 0.4f) * hard; if (k < 2) b.Pitch.V += 0.55f * hard;          // its weight comes down on the front legs
             }
             if (next >= 0 && up < (b.Kind != null ? 2 : 1) && b.SinceLift > 0.06f) Lift(b, next, 0.26f, 2.6f);
 
@@ -197,14 +203,30 @@ namespace GameCore
         }
 
         // ---- the drawing: turned, seen from 30 degrees up, far triangles first. No outline and no darker edge (Yan) ----
-        static readonly Vector3[] Verts = new Vector3[1600], Norms = new Vector3[1600], Way = new Vector3[512]; static readonly int[] Tris = new int[2700], Items = new int[900]; static readonly float[] Sx = new float[512], Sy = new float[512], Sz = new float[512], Keys = new float[900]; static readonly bool[] Below = new bool[512];
-        static void Build(Body b, Model m, UnityEngine.Mesh mesh)
+        static readonly Vector3[] Verts = new Vector3[2400], Norms = new Vector3[2400], Way = new Vector3[512]; static readonly int[] Tris = new int[3000], Items = new int[1000]; static readonly float[] Sx = new float[512], Sy = new float[512], Sz = new float[512], Keys = new float[1000]; static readonly bool[] Below = new bool[512];
+        static void Build(Body b, Model m, UnityEngine.Mesh mesh) => Build(b.V, b.N, b.Yaw, b.Dead, m, mesh);
+        /// <summary>once: a see-through body: what lies wholly behind a nearer part of it is left out, so it shows once and not twice.</summary>
+        internal static void Build(P[] bV, P[] bN, float yaw, bool dead, Model m, UnityEngine.Mesh mesh, bool once = false)
         {
-            float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw); int n = 0, tn = 0, nf = m.F.Length / 3, vn = m.Corners; var F = m.F;
-            for (int i = 0; i < m.V.Length; i++) { var p = b.V[i]; Below[i] = p.z <= 0f; if (Below[i] && b.Dead) p.z = 0f; float x = p.x * c - p.y * s, y = p.x * s + p.y * c; Sx[i] = x / Unit; Sy[i] = (p.z * Cos + y * Sin) / Unit; Sz[i] = (p.z * Sin - y * Cos) / Unit; var q = b.N[i]; x = q.x * c - q.y * s; y = q.x * s + q.y * c; Way[i] = new Vector3(x, q.z * Cos + y * Sin, y * Cos - q.z * Sin); }          // right, up, toward us; Unity looks along +z
-            for (int t = 0; t < nf; t++) { int i0 = F[t * 3], i1 = F[t * 3 + 1], i2 = F[t * 3 + 2]; if ((Sx[i1] - Sx[i0]) * (Sy[i2] - Sy[i0]) - (Sx[i2] - Sx[i0]) * (Sy[i1] - Sy[i0]) <= 0f || b.Dead && Below[i0] && Below[i1] && Below[i2]) continue; Keys[n] = Sz[i0] + Sz[i1] + Sz[i2]; Items[n++] = t; }
-            Array.Sort(Keys, Items, 0, n); for (int i = 0; i < vn; i++) { int v = m.At[i]; Verts[i] = new Vector3(Sx[v], Sy[v], 0f); Norms[i] = Way[v]; } for (int i = 0; i < n; i++) { int t = Items[i] * 3; Tris[tn++] = m.Tri[t]; Tris[tn++] = m.Tri[t + 2]; Tris[tn++] = m.Tri[t + 1]; }
+            float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); int n = 0, tn = 0, nf = m.F.Length / 3, vn = m.Corners; var F = m.F;
+            for (int i = 0; i < m.V.Length; i++) { var p = bV[i]; Below[i] = p.z <= 0f; if (Below[i] && dead) p.z = 0f; float x = p.x * c - p.y * s, y = p.x * s + p.y * c; Sx[i] = x / Unit; Sy[i] = (p.z * Cos + y * Sin) / Unit; Sz[i] = (p.z * Sin - y * Cos) / Unit; var q = bN[i]; x = q.x * c - q.y * s; y = q.x * s + q.y * c; Way[i] = new Vector3(x, q.z * Cos + y * Sin, y * Cos - q.z * Sin); }          // right, up, toward us; Unity looks along +z
+            for (int t = 0; t < nf; t++) { int i0 = F[t * 3], i1 = F[t * 3 + 1], i2 = F[t * 3 + 2]; if ((Sx[i1] - Sx[i0]) * (Sy[i2] - Sy[i0]) - (Sx[i2] - Sx[i0]) * (Sy[i1] - Sy[i0]) <= 0f || dead && Below[i0] && Below[i1] && Below[i2]) continue; Keys[n] = Sz[i0] + Sz[i1] + Sz[i2]; Items[n++] = t; }
+            Array.Sort(Keys, Items, 0, n); if (once) n = Uncover(F, n); for (int i = 0; i < vn; i++) { int v = m.At[i]; Verts[i] = new Vector3(Sx[v], Sy[v], 0f); Norms[i] = Way[v]; } for (int i = 0; i < n; i++) { int t = Items[i] * 3; Tris[tn++] = m.Tri[t]; Tris[tn++] = m.Tri[t + 2]; Tris[tn++] = m.Tri[t + 1]; }
             mesh.Clear(); mesh.SetVertices(Verts, 0, vn); mesh.SetNormals(Norms, 0, vn); mesh.SetUVs(0, m.AtUv, 0, vn); mesh.SetTriangles(Tris, 0, tn, 0, false); mesh.bounds = new Bounds(Vector3.zero, new Vector3(8f, 8f, 1f));
+        }
+
+        const int Grid = 128; const float Fine = 40f; static readonly int[] Taken = new int[Grid * Grid]; static int _stamp;
+        /// <summary>Leaves out every triangle that lies wholly behind nearer ones, on a grid of 40 cells a tile. The list runs from far to near.</summary>
+        static int Uncover(int[] F, int n)
+        {
+            _stamp++; int kept = n; for (int i = n - 1; i >= 0; i--)
+            {
+                int t = Items[i] * 3, a = F[t], b = F[t + 1], c = F[t + 2]; float ax = Sx[a] * Fine + 64f, ay = Sy[a] * Fine + 40f, bx = Sx[b] * Fine + 64f, by = Sy[b] * Fine + 40f, cx = Sx[c] * Fine + 64f, cy = Sy[c] * Fine + 40f; bool shows = false;
+                int x0 = Mathf.Max(0, (int)Mathf.Min(ax, Mathf.Min(bx, cx))), x1 = Mathf.Min(Grid - 1, (int)Mathf.Max(ax, Mathf.Max(bx, cx))), y0 = Mathf.Max(0, (int)Mathf.Min(ay, Mathf.Min(by, cy))), y1 = Mathf.Min(Grid - 1, (int)Mathf.Max(ay, Mathf.Max(by, cy)));
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float u = x + 0.5f, v = y + 0.5f; if ((bx - ax) * (v - ay) - (by - ay) * (u - ax) < 0f || (cx - bx) * (v - by) - (cy - by) * (u - bx) < 0f || (ax - cx) * (v - cy) - (ay - cy) * (u - cx) < 0f) continue; ref int cell = ref Taken[y * Grid + x]; if (cell != _stamp) { cell = _stamp; shows = true; } }
+                if (shows) Items[--kept] = Items[i];
+            }
+            Array.Copy(Items, kept, Items, 0, n - kept); return n - kept;
         }
 
         // ---- in the scene (as LiveGaunt.Show) ----
@@ -213,7 +235,7 @@ namespace GameCore
         public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && !(u is HumanEnemy) && (m.Db?.Name ?? m.Name) == Name && Get() != null;
         public static void Show(ICombatant u, SpriteRenderer marker, float tile, bool dying)
         {
-            bool on = Drawn(u); Skins.TryGetValue(marker, out var s); if (!on && s == null) return; if (on) marker.enabled = false; else { if (s.Go != null && s.Go.activeSelf) { s.Go.SetActive(false); marker.enabled = !LiveGaunt.Drawn(u); } return; }
+            bool on = Drawn(u); Skins.TryGetValue(marker, out var s); if (!on && s == null) return; if (on) marker.enabled = false; else { if (s.Go != null && s.Go.activeSelf) { s.Go.SetActive(false); marker.enabled = !LiveGaunt.Drawn(u) && !LiveProwler.Drawn(u); } return; }
             var model = Get(); if (s == null || s.Go == null)
             {
                 s = Skins[marker] = new Skin { Go = new GameObject("LiveMaw"), Mesh = new UnityEngine.Mesh() }; s.Mesh.MarkDynamic(); s.Go.transform.SetParent(marker.transform, false); s.Go.AddComponent<MeshFilter>().sharedMesh = s.Mesh; s.R = s.Go.AddComponent<MeshRenderer>(); s.Go.AddComponent<LiveGun.OwnMesh>().Mesh = s.Mesh;

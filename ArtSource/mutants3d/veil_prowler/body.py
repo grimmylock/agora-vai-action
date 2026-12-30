@@ -53,5 +53,6 @@ for L in (up, dn): [loft(a, b) for a, b in zip(L, L[1:])]
 INNER.update([gape] + [r[3] for r in up[1:]] + [r[5] for r in dn[1:]]); nose = put(H(7.6, 0, .8), 'head'); chin = put(J(7.0, 0, -1.6), 'jaw')
 for e, c in ((up[-1], nose), (dn[-1], chin)): [face(e[i], e[(i + 1) % 6], c) for i in range(6)]
 for v, n in ((T[11][1], 'bL'), (T[11][7], 'bR'), (T[12][1], 'bL'), (T[12][7], 'bR')): PART[v] = n                    # the tops of the shoulder blades ride with the front legs
-HINGE.update(T[3]); finish(sys.argv[1], 1000, tips={nose, chin}, bristle=BRISTLE, stump=STUMP, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *JO, OPEN], throat=gape.co[:])
+HINGE.update(T[3]); JOINT['spine'] = [(-2.0, 0, 17.0), (12.4, 0, 16.4), (-7.0, 0, 19.2)]; JOINT['tail'] = [(-18.2, 0, 17.2), (-24.2, 0, 12.5), (-32.5, 0, 10.6), (-38.2, 0, 19.0)]          # the trunk turns about the first, the neck and the back half hang on the other two
+finish(sys.argv[1], 1000, tips={nose, chin}, bristle=BRISTLE, stump=STUMP, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *JO, OPEN], throat=gape.co[:])
 scale(sys.argv[1], 1.5)

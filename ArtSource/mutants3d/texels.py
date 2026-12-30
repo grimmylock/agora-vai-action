@@ -24,4 +24,6 @@ for i, (q, n) in enumerate(zip(p, nrm)): s = np.where((r @ n)[:, None] < 0, -r, 
 if os.environ.get('FLAT'): nrm = np.zeros_like(nrm) + (0, 0, .25); ao = .40 + .60 * ao          # for the game: no light painted in, only a soft dark where he folds; its own lamps do the rest
 def save(C, glow, eyes, **more):
     """C: colour a texel, glow: how much of it shines by itself."""
-    col = np.zeros((N * N, 3)); col[on] = C; gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1); Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **{**z, "eyes": np.array(eyes)}, uv=uv, tex=shape(col), glow=shape(gl)[..., 0], **more); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')
+    col = np.zeros((N * N, 3)); col[on] = C; full = np.zeros((N, N), bool); full.flat[on] = True; pic = col.reshape(N, N, 3)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)) * 3: near = np.roll(full, (dy, dx), (0, 1)) & ~full; pic[near] = np.roll(pic, (dy, dx), (0, 1))[near]; full |= near          # the empty texels round each piece take its colour, so a thin tip never samples black
+    gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1); Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **{**z, "eyes": np.array(eyes)}, uv=uv, tex=shape(col), glow=shape(gl)[..., 0], **more); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')
