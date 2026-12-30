@@ -38,7 +38,7 @@ def nutrient():
     part(True); box(30.8, F0 + .2, 11, 33.2, F0 + .7, 22, hx('1f3a34'), shade=False); box(31.1, F0, 11.2, 32.9, F0 + .2, 17, hx('56c79a'), shade=False); part(); rod((37, F0 + 6, 8), (41, F0 + 7, 3), 1, hx('5f8f86'), 7); wheel(36.4, F0 + .6, 9, 1.6, hx('a8433a'))
 def turnstile():
     part(); box(25, F0 + 2, 0, 30, F0 + 14, 15, hx('66757a'), bev=.5); part(True); box(26, F0 + 1.8, 9, 29, F0 + 2, 12, hx('d8553c'), shade=False); part(); [rod((30, F0 + 8, 11), (39.6, F0 + 8 + b, 11 + c), .7, hx('c9d2d2'), 7) for b, c in ((0, 0), (-3, -7), (3, -7))]
-THINGS = {**{f'p_serverrack_{v}': (lambda v=v: rack(v)) for v in range(4)}, 'p_genset_0': genset, 'p_optable_0': optable, 'p_shower_0': lambda: shower(0), 'p_shower_1': lambda: shower(1), 'p_jbox_0': lambda: jbox(0), 'p_jbox_1': lambda: jbox(1), 'p_turnstile_0': turnstile, 'p_nutrient_0': nutrient}
+THINGS = {**{f'p_serverrack_{v}': (lambda v=v: rack(v)) for v in range(3)}, 'p_deadrack_0': lambda: rack(3), 'p_genset_0': genset, 'p_optable_0': optable, 'p_shower_0': lambda: shower(0), 'p_shower_1': lambda: shower(1), 'p_jbox_0': lambda: jbox(0), 'p_jbox_1': lambda: jbox(1), 'p_turnstile_0': turnstile, 'p_nutrient_0': nutrient}
 def run_tile(kind, m):
     """One tile of a run, seen from above: bit 1 north, 2 east, 4 south, 8 west. The strands keep their order round a bend, so any two tiles meet."""
     C = np.zeros((16, 16, 4)); half = 4 if kind == 'cable' else 3; inside = lambda x, y, h: (abs(x) <= h and abs(y) <= h) or (m & 1 and abs(x) <= h and y <= 0) or (m & 4 and abs(x) <= h and y >= 0) or (m & 2 and abs(y) <= h and x >= 0) or (m & 8 and abs(y) <= h and x <= 0); r = np.random.default_rng(m + 3)
@@ -67,7 +67,7 @@ def floordrain():
     return C
 flat16 = lambda: np.dstack([np.full((16, 16, 2), .5), np.ones((16, 16))])
 PIECES = []; floor = lambda *a: None; grating = lambda: None; drain = lambda v: None; labtile = lambda: None
-JOBS2 = [(f'f_{k}run_{m}', (lambda k=k, m=m: save(f'f_{k}run_{m}', run_tile(k, m), flat16()))) for k in ('cable', 'pipe') for m in range(16)] + [('f_floordrain_0', lambda: save('f_floordrain_0', floordrain(), flat16()))]
+JOBS2 = [(f'f_{k}run_{m}', (lambda k=k, m=m: save(f'f_{k}run_{m}', run_tile(k, m), flat16()))) for k in ('cable', 'pipe') for m in range(16)] + [('f_floordrain', lambda: save('f_floordrain', floordrain(), flat16()))]
 def port():
     """Where a channel goes into a wall: a plate, the three cables up into it."""
     x, f = C0 + 8, C0; part(); box(x - 5, f - .8, 5, x + 5, f + .2, 14, hx('5a686d'), bev=.3); part(True); [box(x + q, f - 1, z, x + q + .8, f - .8, z + .8, IRON[3]) for q in (-4.4, 3.6) for z in (5.6, 12.6)]

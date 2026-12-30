@@ -24,7 +24,7 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
         /// <summary>What is fixed to a wall you look at. Pipes run a stretch of it and come down at its end; a drain's mouth is where the water is; rungs, vents and bare stretches between.</summary>
         static string ConcFixture(int x, int y)
         {
-            string under = LookAt(x, y + 1); if (under == "light") return "lamp"; if (under == "redlight") return "lampred";
+            string under = LookAt(x, y + 1); if (under == "light") return "lamp"; if (under == "redlight") return "lampred"; if (under == "cablerun" && Front(x, y) && _skin.ContainsKey("w_concrete_10_port~0")) return "port";
             if (!Front(x, y)) return "0";
             if (_rock) return RockFixture(x, y);
             int a = x; while (x - a < 40 && Front(a - 1, y)) a--; int b = x; while (b - x < 40 && Front(b + 1, y)) b++;

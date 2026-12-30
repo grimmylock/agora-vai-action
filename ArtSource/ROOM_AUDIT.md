@@ -14,7 +14,7 @@ Looked at: offline renders of every map (roofs off, room names overlaid), all 70
 ## Worst first
 | # | Map | Rooms that read | What is wrong |
 |-|-|-|-|
-| 1 | Secret Lab Alpha (T2, story, boss) | 1 of 11 | see below |
+| 1 | Secret Lab Alpha (T2, story, boss) | 1 of 11 | see below. **Rebuilt 2026-12-30: 22 declared rooms (`plans/secret_lab_alpha_v2.py`); what follows is the old one** |
 | 2 | The Reactor Core (T7, the finale) | 0 of 11 | halls of 40 x 25 tiles with nothing of their purpose in them |
 | 3 | The Lattice Foundry, upper (T5) | 1 of 12 | bare rooms, one of them called a Firing Range |
 | 4 | Sub-Station Depths, main level and Lower Cistern (T3) | 2 of 15 | machine tools in a switching station, loose cables, five rooms with no name at all |

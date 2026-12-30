@@ -1,7 +1,7 @@
-"""Secret Lab Alpha, rooms with a job each (proposal of 2026-12-30, pictures only until Yan's OK).
+"""Secret Lab Alpha, rooms with a job each (2026-12-30, Yan: "Build new Alpha").
 The vat, its room's bounds, the two badge doors, the three power doors, the hole in the wall and the airlock's shortcut stay what they were; the rooms round them are new.
 As its people walked it: lift - checkpoint - changing and wash - (badge) preparation lab, operating room, culture room - (power) the brain. The gallery watches it, the servers and the generators feed it.
-Run: python secret_lab_alpha_v2.py [out.tsv]"""
+Run: python secret_lab_alpha_v2.py [--write]: the checks, then the plan rows (TierDungeons.LabPlans.cs) and the furniture, floors and room list (TierDungeons.Dress_Alpha.cs)."""
 import collections, sys
 W, H = 72, 44
 g = [['#'] * W for _ in range(H)]; look = {}; hard = {}; fl = {}; deco = {}; marks = {}; stash = {}; rooms = []
@@ -30,18 +30,18 @@ room('Reception Airlock', 3, 22, 9, 30, 'c', ('nw', 'sw')); put('liftdoors', (6,
 room('Checkpoint', 11, 22, 19, 30, 'c')
 for x in range(15, 20): wall(x, 25, 'n' if x in (16, 17) else '#')
 wall(15, 22); wall(15, 23); wall(15, 24); door(18, 25, f='c'); put('console', (16, 22), (17, 22)); put('weaponrack', (19, 22)); soft('ochair_fn', (17, 23))       # the guards' booth, glass to the gate
-put('p:turnstile', (14, 27), (14, 26)); soft('stafftable', (14, 29), (14, 30)); soft('noticeboard', (12, 22)); put('sandbags', (17, 28), (17, 29), (17, 30))      # turned round: they were defending the way OUT
+put('p:turnstile', (14, 27), (14, 26)); soft('noticeboard', (12, 22)); put('sandbags', (17, 28), (17, 29), (17, 30))      # turned round: they were defending the way OUT
 door(20, 27, f='c')
 room('Changing and Wash Room', 21, 21, 28, 30, 'k')
 for y in (21, 22): wall(24, y)
 put('lockers', (21, 21), (21, 23), (21, 24), (21, 25), (22, 21)); soft('bench', (23, 25), (24, 25)); put('p:shower', (25, 21), (26, 21), (27, 21)); soft('basin_w', (28, 24), (28, 25)); door(29, 27, f='k'); door(23, 20, '1')
 # ---- the spine and the gallery over the brain
-room('Gallery Corridor', 30, 26, 52, 30, 't'); room('Observation Gallery', 30, 21, 45, 25, 't'); room('', 48, 21, 52, 25, 't')
+room('Gallery Corridor', 30, 26, 52, 30, 't'); room('Observation Gallery', 30, 21, 45, 25, 't'); room('Server Lobby', 48, 21, 52, 25, 't')
 for x in (31, 32, 33, 34, 40, 41, 42, 43): wall(x, 20, 'n')
 door(37, 20, '2'); door(51, 20, '1'); put('console', *[(x, 21) for x in (31, 32, 33, 34, 40, 42, 43)]); soft('ochair_fn', (32, 22), (40, 22), (43, 22)); put('debris', (33, 22)); soft('bench', (32, 24), (42, 24)); put('sandbags', (49, 23), (50, 23)); put('ocooler', (45, 21))
 # ---- the brain: a chamber with its corners cut, everything in it on a line to the vat (37,9)
 room('Brain Chamber', 27, 3, 47, 19, 't', ('nw', 'ne', 'sw', 'se'), 2)
-run('cablerun', (37, 3), (37, 7)); run('cablerun', (39, 9), (52, 9)); run('cablerun', (36, 19), (36, 9)); run('cablerun', (38, 19), (38, 9)); run('cablerun', (27, 12), (36, 12)); run('piperun', (27, 7), (35, 7))
+run('cablerun', (37, 3), (37, 9)); run('cablerun', (36, 9), (38, 9)); run('cablerun', (39, 9), (52, 9)); run('cablerun', (36, 19), (36, 9)); run('cablerun', (38, 19), (38, 9)); run('cablerun', (27, 12), (36, 12)); run('piperun', (27, 7), (35, 7))
 soft('labtable', (29, 8), (30, 8), (31, 11), (32, 11), (43, 8), (44, 8), (43, 10), (44, 10)); put('cabinet', (36, 4), (38, 4), (35, 15), (39, 15), (35, 18), (39, 18))
 soft('crate', (29, 5), (45, 5), (30, 15), (31, 15), (30, 16), (43, 15), (44, 15), (44, 16), (33, 13), (41, 13)); put('console', (33, 3), (34, 3), (40, 3), (41, 3)); put('vatsmall', (28, 14), (46, 14), (46, 7)); put('valve', (28, 6))
 mark('floordrain', (34, 10), (40, 11))
@@ -66,9 +66,9 @@ put('ofile', (62, 23), (63, 23), (64, 23), (65, 23)); put('officedesk', (65, 26)
 # ---- what keeps it alive: power, and the run that carries it
 room('Power Room', 3, 33, 13, 42, 'c', ('se', 'sw'), 3); put('p:genset', (5, 35), (11, 35)); put('part', *[(x, y) for x in (4, 5, 6, 10, 11, 12) for y in (34, 35) if (x, y) not in ((5, 35), (11, 35))]); put('tank', (8, 35)); run('piperun', (7, 35), (7, 35)); run('piperun', (9, 35), (9, 35))
 stash['5'] = (3, 38); soft('jerrycan', (8, 39), (9, 39)); put('workbench', (12, 38)); soft('rustbarrel', (4, 39)); door(14, 35, f='c')
-room('Service Passage', 15, 33, 31, 36, 'c'); room('', 30, 31, 32, 33, 'c')
+room('Service Passage', 15, 33, 31, 36, 'c'); room('', 30, 31, 32, 32, 'c')
 run('cablerun', (4, 36), (13, 36), (13, 34), (31, 34), (31, 26), (36, 26), (36, 21)); run('cablerun', (36, 26), (38, 26), (38, 21));
-room('Toilets', 16, 38, 21, 42, 'k'); wall(18, 38); soft('wc_s', (17, 38), (19, 38)); soft('basin_w', (21, 39)); door(20, 37, f='k')
+room('Toilets', 16, 38, 21, 42, 'k'); rooms[-1:] = [('Toilet Stall A', 16, 38, 17, 38), ('Toilet Stall B', 19, 38, 21, 38), ('Toilets', 16, 39, 21, 42)]; wall(18, 38); soft('wc_s', (17, 38), (19, 38)); soft('basin_w', (21, 39)); door(20, 37, f='k')
 room('Workshop', 23, 38, 31, 42, 'c'); put('workbench', (24, 38), (25, 38)); put('goodsshelf', (29, 38), (30, 38)); soft('crate', (31, 40)); door(27, 37, f='c'); door(22, 41, f='c')
 # ---- the people
 room('Offices', 34, 33, 40, 42, 'w'); door(37, 31); door(37, 32); put('officedesk', (35, 36), (38, 36), (35, 39), (38, 39)); soft('ochair_fn', (35, 37), (38, 37), (38, 40)); put('ofile', (34, 33), (35, 33)); soft('oplant', (40, 33)); soft('opc', (39, 33))
@@ -113,14 +113,22 @@ rooms_of = {}
 for n, x0, y0, x1, y1 in rooms:
     inside = {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1) if (x, y) in free}; outs = {(x + a, y + b) for x, y in inside for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))} & free - inside; rooms_of[n] = len(outs)
 print('  ways out:', ', '.join(f'{n} {c}' for n, c in rooms_of.items())); print('PASSED' if ok else 'FAILED')
-if __name__ == '__main__' and len(sys.argv) > 1:
-    with open(sys.argv[1], 'w') as f:
-        for y in range(H):
-            for x in range(W):
-                c = g[y][x]
-                if c != '#': f.write(f"T\t{x}\t{y}\t{c}\t{fl.get((x, y), 't')}\n")
-        for (x, y), l in look.items(): f.write(f"P\t{x}\t{y}\t{l}\t{int(hard[x, y])}\n")
-        for (x, y), l in deco.items(): f.write(f"D\t{x}\t{y}\t{l}\t0\n")
-        for k, (x, y) in stash.items(): f.write(f"S\t{x}\t{y}\t{k}\t0\n")
-        for k, (x, y) in marks.items(): f.write(f"M\t{x}\t{y}\t{k}\t0\n")
-        for n, *r in rooms: f.write("R\t" + '\t'.join(map(str, r)) + '\t' + n + "\n") if n else None
+# what a room is known by: the harness fails if a piece of it goes (DressedRoomChecks); True = a hall, on purpose
+MUST = {'Reception Airlock': 'liftdoors', 'Checkpoint': 'turnstile sandbags weaponrack console', 'Changing and Wash Room': 'lockers bench shower basin_w', 'Gallery Corridor': 'cablerun', 'Observation Gallery': 'console ochair_fn cablerun', 'Server Lobby': 'sandbags', 'Brain Chamber': 'console labtable cabinet cablerun piperun',
+        'Culture Room': 'nutrient vatsmall piperun', 'Operating Room': 'optable medcabinet ivstand basin_s floordrain', 'Preparation Lab': 'labbench microscope centrifuge jbox', 'Server Room': 'serverrack cablerun console', 'Security Office': 'console weaponrack lockers', 'Records': 'ofile officedesk', 'Power Room': 'genset tank cablerun', 'Service Passage': 'cablerun',
+        'Toilet Stall A': 'wc_s', 'Toilet Stall B': 'wc_s', 'Toilets': 'basin_w', 'Workshop': 'workbench goodsshelf', 'Offices': 'officedesk ochair_fn ofile', 'Staff Room': 'kstove_s kfridge_s ksink_s diningset', 'Sample Storage': 'fridge_lab jars console'}
+if __name__ == '__main__' and '--write' in sys.argv and ok:
+    import dress_lib as L
+    d = L.Dun('secret_lab_alpha', W, H, 'Alpha'); DECO = {'cablerun': '═', 'piperun': '─', 'floordrain': '◎', 'bloodtrail': '~', 'blood': '*', 'bones': '&', 'splat': "'", 'glass': ':', 'scorch': '`', 'papers': '"', 'light': 'i', 'redlight': 'e'}
+    for y in range(H):
+        for x in range(W):
+            c = g[y][x]; d.g[y][x] = c
+            if c not in '#n': d.FL[y][x] = fl.get((x, y), 't')
+    LETTER = dict(console='o', cabinet='f', labtable='a', labbench='g', jars='j', vatsmall='u', tank=']', sandbags='s', debris='x')      # what the plan rows have a letter for (StampPlan)
+    for (x, y), l in look.items():
+        l = l.replace('p:', '')
+        if l in LETTER: d.g[y][x] = LETTER[l]
+        else: d.DR[y][x] = L.GLYPH[l]
+    for (x, y), l in deco.items(): d.g[y][x] = DECO[l]
+    for k, (x, y) in list(stash.items()) + list(marks.items()): d.g[y][x] = k
+    d.rooms = [(n, x0, y0, x1, y1, MUST[n], (x1 - x0 + 1) * (y1 - y0 + 1) > 140) for n, x0, y0, x1, y1 in rooms if n]; d.write('secret_lab_alpha')

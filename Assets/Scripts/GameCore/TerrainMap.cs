@@ -421,6 +421,7 @@ namespace GameCore
                 int objectCount = Mathf.Max(3, Mathf.RoundToInt(3 * (Width * Height) / 768f / 4.5f));
                 SpawnInteractiveObjects(objectCount);
                 SpawnLandmarks(zoneId);
+                Stashes.Roll();   // Batch 126: about 8 per map in all, most of them locked, moved every 7 days. After the landmarks (2026-12-30): it hides things by them, and used the last map's until now
                 Checkpoints.Dress(zoneId);   // Batch 126
                 LabLocks.Refresh();          // Boss 2: doors whose key you already hold start unlocked
                 GroundItems = MacroState.Current.PersistedZoneGroundItems.TryGetValue(zoneId, out var savedGround) ? savedGround : new List<GroundItem>(); // a freshly generated zone has nothing dropped on it yet - unless a save put things there
@@ -516,7 +517,6 @@ namespace GameCore
                     string look = name.Contains("Footlocker") ? "stash_footlocker" : name.EndsWith("Safe") ? "stash_safe" : new[] { "stash_cache", "stash_chest", "stash_duffel" }[StableIndex(name, 3)];
                     Put(sx0, sy0, InteractiveObjectDatabase.All["Footlocker"], look, name, "Somebody hid this here on purpose.", StashKeys.TryGetValue(name, out var k) ? k : null);
                 }
-            Stashes.Roll();   // Batch 126: about 8 per map in all, most of them locked, moved every 7 days
         }
 
         /// <summary>What the prompt and the log call a scattered stash: what it looks like.</summary>

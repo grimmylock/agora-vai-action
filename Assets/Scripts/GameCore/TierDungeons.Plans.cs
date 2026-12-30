@@ -45,6 +45,7 @@ namespace GameCore
         {
             switch (zone)
             {
+                case "secret_lab_alpha": return (Alpha_Dress, Alpha_Floor, Alpha_Rooms);
                 case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
                 case "lattice_foundry_lower": return (Foundry_Dress, Foundry_Floor, Foundry_Rooms);
                 case "pumping_basement": return (Pumping_Dress, Pumping_Floor, Pumping_Rooms);
@@ -127,6 +128,9 @@ namespace GameCore
                         case 'j': c.Put(x, y, HardCover, "jars"); break;
                         case 'u': c.Put(x, y, HardCover, "vatsmall"); break;
                         case 'q': c.Put(x, y, Empty); c.Deco(x, y, "cables"); break;
+                        case '═': c.Put(x, y, Empty); c.Deco(x, y, "cablerun"); break;   // 2026-12-30: a cable channel, a pipe: they join tile by tile and into what they feed (WorldArt.RunMask); the harness checks both ends (RunChecks)
+                        case '─': c.Put(x, y, Empty); c.Deco(x, y, "piperun"); break;
+                        case '◎': c.Put(x, y, Empty); c.Deco(x, y, "floordrain"); break;
                         case 'p': c.Put(x, y, Empty); c.Deco(x, y, "floorpipe"); break;   // Batch 99: on the floor, not the overhead line
                         case 'Ξ': c.Put(x, y, Solid, "pole"); break;             // a power pole / lightning rod (the eel's parry beats)
                         case 'Π': c.Put(x, y, HardCover, "valve"); break;            // the drain valve
@@ -185,7 +189,7 @@ namespace GameCore
 
         public static MapLayout Lab(string id, string wallLook, GroundType floor, string first, string second, string parent, string down = null, string lift = null) =>
             FloorPlan(id, LabPlans[id], wallLook, floor, LabMarks(first, second, parent, down, lift),
-                LabLocks.StashesOf(id));   // Boss 2: the dungeon's key objects (badge locker, fuse crate, switches)
+                LabLocks.StashesOf(id), null, DressOf(id).dress, DressOf(id).floor);   // Boss 2: the dungeon's key objects (badge locker, fuse crate, switches)
 
         static Dictionary<char, (string, string)> LabMarks(string first, string second, string parent, string down, string lift)
         {

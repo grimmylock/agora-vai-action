@@ -126,6 +126,8 @@ def all_flats():
     import zone_style
     for kind in ("rail", "roadline", "trench"):
         for m in range(16): t[f"f_{kind}_{m}"] = line_tile(kind, m)
+    import props_labfit                                # Secret Lab Alpha's cable channels, pipes and drain (2026-12-30)
+    for n, f in props_labfit.FLAT.items(): t[n] = Image.open(f).convert("RGBA")
     for v in range(2): t[f"f_platform_{v}"] = platform(v)
     for m in range(16): t[f"f_boardwalk_{m}"] = boardwalk(m, 5)
     for m in range(16):

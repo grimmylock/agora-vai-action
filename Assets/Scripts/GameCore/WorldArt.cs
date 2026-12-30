@@ -141,11 +141,22 @@ namespace GameCore
         // ------------------------------------------------------------------ classification
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
         private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
-        private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
+        private static readonly HashSet<string> Lines = new HashSet<string> { "cablerun", "piperun", "rail", "rail_v", "roadline", "trench", "boardwalk" };
         // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): marks that lie in fields take their drawing from the tile, not a dice roll. The same rule and name as the props' (claude/project-thread-0j8ll5).
         static readonly string[] SpreadDecals = { "clawmarks", "oldblood", "oldbones" };
+        static readonly HashSet<string> Wired = new HashSet<string> { "genset", "part", "jbox", "serverrack" }, Piped = new HashSet<string> { "genset", "part", "nutrient", "tank", "vatsmall" };
+        /// <summary>The sides (1 north, 2 east, 4 south, 8 west) on which a cable channel or a pipe goes on past its own tiles: into a machine it feeds, or straight on into a wall or under a door.</summary>
+        public static int RunMask(int x, int y, string run)
+        {
+            int m = 0; for (int k = 0; k < 4; k++)
+            {
+                int dx = k == 1 ? 1 : k == 3 ? -1 : 0, dy = k == 0 ? -1 : k == 2 ? 1 : 0; var t = TileAt(x + dx, y + dy);
+                if ((run == "cablerun" ? Wired : Piped).Contains(t.Look ?? "") || (t.Type == TileType.Solid || t.Type == TileType.Door || t.Type == TileType.DoorOpen) && TileAt(x - dx, y - dy).Look == run) m |= 1 << k;
+            }
+            return m;
+        }
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
-        private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
+        private static readonly HashSet<string> Decal = new HashSet<string> { "cablerun", "piperun", "floordrain", "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
 
         private static string _zone;
@@ -1187,11 +1198,13 @@ namespace GameCore
                 int m = 0;
                 string L(int ax, int ay) { var k = LookAt(ax, ay); return k == "rail_v" ? "rail" : k; }
                 if (L(x, y - 1) == b) m |= 1; if (L(x + 1, y) == b) m |= 2; if (L(x, y + 1) == b) m |= 4; if (L(x - 1, y) == b) m |= 8;
+                if (l == "cablerun" || l == "piperun") m |= RunMask(x, y, l);
                 if (m == 0 && l == "rail_v") m = 5;
                 s = null;
                 if (b == "boardwalk") { float wr = H01(x, y, 31); s = Get($"f_boardwalk_{m}_w{(wr < 0.30f ? 1 : wr < 0.46f ? 2 : 0)}".Replace("_w0", "")); }   // 2026-11-26: a third of the planks are worn, some broken
                 if (s == null) s = Get($"f_{b}_{m}");
             }
+            else if (l == "floordrain") s = Get("f_floordrain");
             else if (l == "platform") s = Pick("f_platform", H01(x, y, 6));
             else if (t.Type == TileType.DoorOpen) s = Get(l == "door_broken" ? "f_door_broken_0" : "f_door_open_0");
             else if (l != null && Decal.Contains(l))

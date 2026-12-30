@@ -3948,7 +3948,32 @@ static class Program {
     Check(!Stashes.Blocked(sw), "Alpha: with the fuse, the generator switch throws");
     MacroState.Current.Keys.Add(LabLocks.Power); LabLocks.Granted(LabLocks.Power);
     Check(Doors("door_power") == 0 && Flood().Contains((BrainBoss.VatX, BrainBoss.VatY + 3)), "Alpha: power on - the blast doors unlock and the vat room is reachable");
+    MacroState.Current.Keys.Clear();
+    // 2026-12-30 (Yan: a job for each room, everything connects, no dead ends): the rooms of ArtSource/plans/secret_lab_alpha_v2.py on the real map
+    DressedRoomChecks(BrainBoss.Lab); RunChecks(BrainBoss.Lab);
+    foreach (var k in LabLocks.KeysOf(BrainBoss.Lab)) { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }
+    var rooms = TierDungeons.DressOf(BrainBoss.Lab).rooms; bool Way(int x, int y) => TerrainMap.CanEnterTile(x, y); bool In((string name, int x0, int y0, int x1, int y1, string must, bool hall) r, int x, int y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+    var nameless = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (Way(x, y) && t.Type == TileType.Empty && !rooms.Any(r => In(r, x, y)) && !(x >= 30 && x <= 32 && y >= 31 && y <= 32)) nameless.Add(x + "," + y); }
+    Check(nameless.Count == 0, $"Alpha: every floor tile belongs to a room with a declared job ({string.Join(" ", nameless.Take(5))})");
+    var dead = new List<string>(); foreach (var r in rooms) { if (r.name.Contains("Stall")) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2 && r.name != "Server Lobby" && !r.name.Contains("Gallery")) dead.Add(r.name); }
+    Check(dead.Count == 0, $"Alpha: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
+    int Cov(params string[] l) { int n = 0; for (int y = 3; y <= 19; y++) for (int x = 27; x <= 47; x++) if (l.Contains(TerrainMap.GetTile(x, y).Look)) n++; return n; }
+    Check(Cov("crate") == 10 && Cov("labtable") == 8 && Cov("cabinet") == 6 && TerrainMap.CanEnterTile(BrainBoss.VatX, BrainBoss.VatY), $"Alpha: the brain has its cover to break: 10 crates, 8 tables, 6 cabinets ({Cov("crate")}, {Cov("labtable")}, {Cov("cabinet")})");
+    {   // a save from before the new layout gets the new map (host and friend must stand in the same rooms); one from after it keeps its own
+      var m = MacroState.Current; TerrainMap.PersistZoneTerrain(BrainBoss.Lab); var kept = WorldSnapshot.Capture(m); m.PersistedZoneTerrain[BrainBoss.Lab][20, 22].Look = "door_badge_on"; var old = WorldSnapshot.Capture(m);
+      m.PersistedZoneTerrain.Remove(BrainBoss.Lab); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab), "Alpha: a save with the old lab gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(BrainBoss.Lab); }
     MacroState.Current.Keys.Clear(); BrainBoss.Reset(); Rt.On = false;
+  }
+  /// <summary>Every cable channel and pipe on a map ends on something at both ends: a machine it feeds, the vat, or on into a wall (2026-12-30).</summary>
+  static void RunChecks(string Z) {
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId);
+    foreach (var run in new[] { "cablerun", "piperun" }) {
+      var loose = new List<string>(); int n = 0; for (int y = 1; y < TerrainMap.Height - 1; y++) for (int x = 1; x < TerrainMap.Width - 1; x++) {
+        if (TerrainMap.GetTile(x, y).Look != run) continue; n++; int ends = 0; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.GetTile(x + dx, y + dy).Look == run) ends++;
+        int into = WorldArt.RunMask(x, y, run); while (into != 0) { ends += into & 1; into >>= 1; }
+        if (Z == BrainBoss.Lab && Math.Abs(x - BrainBoss.VatX) <= 2 && y >= BrainBoss.VatY - 3 && y <= BrainBoss.VatY) ends++;       // under the vat
+        if (ends < 2) loose.Add(x + "," + y); }
+      Check(n > 0 && loose.Count == 0, $"{Z}: every {run} touches something at both ends ({n} tiles, loose: {string.Join(" ", loose.Take(6))})"); }
   }
 
   // Pumping Station Basement, redone with locks (2026-11-10, dungeons/pumping_basement.mmd): flooded from the stair with each key set, on the real built map.
@@ -4096,7 +4121,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma", "secret_lab_alpha" };
   static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_spike", "gaunt_pound", "gaunt_rock", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
@@ -4116,7 +4141,7 @@ static class Program {
   }
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
-      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
+      MacroState.Current.Day = 20; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();   // the host is weeks in, the friend starts on day 1
       Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = MapSig(Z); var snap = Net.EncodeSnapshot();
       Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "secret_cave"; TerrainMap.BuildTerrainForZone("secret_cave");
@@ -4487,9 +4512,10 @@ static class Program {
   }
   // 2026-12-08 (co-op): two builds of a map roll the same stashes (Stashes.Rnd is seeded by map and week), so a host and a client see the same footlockers.
   static void StashSeedChecks() {
-    foreach (var z in new[] { "valley_mine", "secret_cave", "stranded_ferry", "hospital_morgue" }) {
+    foreach (var z in new[] { "valley_mine", "secret_cave", "stranded_ferry", "hospital_morgue", "secret_lab_alpha", "perimeter", "scrapyard", "scavengers_hub", "abandoned_city" }) {
       var sigs = new List<string>();
       for (int k = 0; k < 2; k++) {
+        { string from = k == 0 ? "crusher_pit" : "chapel_crypt"; MacroState.Current.CurrentZoneId = from; TerrainMap.BuildTerrainForZone(from); }   // 2026-12-30: come from another place each time, as two players do
         MacroState.Current.PersistedZoneTerrain.Remove(z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z);
         var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append(t.Type).Append('/').Append(t.Look).Append(';'); }
         sigs.Add(sb.ToString());

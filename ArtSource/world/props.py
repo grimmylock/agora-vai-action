@@ -1184,6 +1184,12 @@ try:
     PROPS.update(_pl.NEW); VARIANTS.update(_pl.VARIANTS)
 except ImportError:
     pass
+# 2026-12-30: Secret Lab Alpha's pieces (props_labfit.py)
+try:
+    import props_labfit as _plf
+    PROPS.update(_plf.NEW); VARIANTS.update(_plf.VARIANTS)
+except ImportError:
+    pass
 # 2026-11-20: the cathedral set (props_cathedral.py): pews, column, altar, candelabra, statue, font, confessional, tomb
 try:
     import props_cathedral as _pc

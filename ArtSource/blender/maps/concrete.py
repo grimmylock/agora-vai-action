@@ -9,7 +9,7 @@ exec('def keys():' + KIT.split('def keys():')[1].split('PIECES = [')[0]); exec('
 ROUND = 5.
 STYLE = dict(
     pump=dict(side='7b7c72', damp=1., salt=1., rust=1., moss=.6, soot=.3, band=None, pipe=('5d7069', '53645e', '6a7d75'), leaf='7fa7aa', frame='41494b', trim='d9a93a', floor=('3d4246', '474c4f', '525757', '5e6260')),
-    lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='c9d2d4', frame='565f63', trim='2f8fc0', floor=('62676a', '6b7073', '74797b', '7d8283')),
+    lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='c9d2d4', frame='565f63', trim='7f8f92', floor=('62676a', '6b7073', '74797b', '7d8283')),
     tunnel=dict(side='6c665a', damp=.6, salt=.35, rust=1., moss=1., soot=.9, band=None, pipe=('6b4a35', '5d3d2c', '7a573d'), leaf='b98f58', frame='3f3b36', trim='d8603a', floor=('44433f', '4f4e49', '5a5853', '65625c')))
 STYLE.update(
     bunker=dict(side='72756a', damp=1., salt=1., rust=.8, moss=.35, soot=.25, line=11.5, band=('4c5641', 14.), pipe=('4f5846', '475040', '596350'), leaf='95a270', frame='3b403a', trim='e0b83c', floor=('42463f', '4c5049', '575b53', '62665d'), own=('rib', 'stencil', 'filter')),
