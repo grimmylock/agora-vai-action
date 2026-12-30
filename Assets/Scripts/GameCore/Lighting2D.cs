@@ -14,6 +14,20 @@ namespace GameCore
         public static string Status = "";
         /// <summary>Set by the Unity rig while the lights run: called for every world sprite when it is made, so it is lit at once.</summary>
         public static System.Action<UnityEngine.SpriteRenderer> OnSprite;
+        /// <summary>Set by the Unity rig: makes some of the walls' and props' shadow casters round you; true while there are more. The map load calls it behind the veil.</summary>
+        public static System.Func<bool> BuildShadows;
+        /// <summary>The sight-blocking cells of a square as few rectangles (x, y, w, h), no cell twice: runs along a row, and single cells above each other as one column (each costs Unity ~6 ms to make in the Editor).</summary>
+        public static void WallRects(int x0, int y0, int x1, int y1, System.Collections.Generic.List<(int x, int y, int w, int h)> to)
+        {
+            bool B(int x, int y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && TerrainMap.Tiles[y, x] is TerrainTile t && TileRules.BlocksSight(t.Type);
+            bool Single(int x, int y) => B(x, y) && !B(x - 1, y) && !B(x + 1, y);
+            for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
+            {
+                if (!B(x, y)) continue;
+                if (Single(x, y)) { if (Single(x, y - 1)) continue; int h = 1; while (Single(x, y + h)) h++; to.Add((x, y, 1, h)); continue; }
+                int w = 1; while (B(x + w, y)) w++; to.Add((x, y, w, 1)); x += w;
+            }
+        }
         static int LoadQ() { try { return UnityEngine.PlayerPrefs.GetInt("lighting_quality", 2); } catch { return 2; } }
         public static void SetQuality(int q)
         {

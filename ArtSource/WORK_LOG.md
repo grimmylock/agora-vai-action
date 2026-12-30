@@ -10008,3 +10008,13 @@ Yan: "Colocar vila no jogo" (put the village in the game), after the preview. Te
 - **Checks:** harness: every wall shape is in the kit, each roof fits a real building. `SAMEPROPS=1 Tools/render/render.sh`: no old wall or door left in the village (doors shut and open), roofs open by the tile, props unmoved.
 - Co-op: the host's switch already rides the snapshot and a friend's map is built from it; nothing new to send.
 - **Still old art:** trees, bushes, tall grass, small ground marks, the brick house by the road, the guard post's roof (outside the village). **Not measured:** graphics memory in Unity (computed: about 15 MB of textures for the sheet, plus one texture per roof). Not run in Unity.
+
+### Shadow casters: the hitches after a map load, 2026-12-30 (branch `claude/blender-maps`)
+
+Yan's Console in the Blender village: "performance got a hit when i loaded the new blender made village, after that it seems to have stabilized". [PERF] for those seconds: 74.5 ms a frame on average, 48 of them `Light2DRig.Casters.build` (630 casters, 8 a frame, so about 6 ms each). Not the pictures: the casters come from the walls and props, the same in both versions of the village.
+
+- The rig began on the half-built map behind the veil, made chunks again when their props arrived and finished while Yan played. Now it waits for the map; the load makes the shadows round you behind the veil (`Lighting2D.BuildShadows`, 30 ms a frame).
+- While you play a frame stops making them after 3 ms (at least one caster), the nearest chunk first; one new unit caster a frame.
+- Single wall cells above each other are one caster now, not one each (`Lighting2D.WallRects`; harness check: every cell once). Counted offline round the village, either version: 264 props, walls 312 -> 215.
+- A chunk that comes into the window as you walk gets its props' shadows at once (it waited for the next change on the map).
+- `Light2DRig.cs` is Unity-only: type-checked against stand-in types, not run. Why one caster costs 6 ms in the Editor is not known.

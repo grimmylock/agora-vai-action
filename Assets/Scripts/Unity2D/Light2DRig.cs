@@ -39,12 +39,12 @@ namespace GameCore
             if (!_muteDone) Mute();
             float dark = Mathf.Clamp01(look.Night / 0.85f);
             _global.intensity = Mathf.Lerp(1f, 0.10f, dark); _global.color = Color.Lerp(Color.white, new Color(0.62f, 0.70f, 1f), dark);
-            _global.gameObject.SetActive(true); Lighting2D.OnSprite = ApplyLit;
+            _global.gameObject.SetActive(true); Lighting2D.OnSprite = ApplyLit; Lighting2D.BuildShadows = BuildBehindVeil;
             using (Perf.Sec("Light2DRig.Flashlight")) Flashlight(p, look);
             if (Time.unscaledTime >= _lightsAt) { _lightsAt = Time.unscaledTime + 0.3f; using (Perf.Sec("Light2DRig.Points")) Points(p); }
             using (Perf.Sec("Light2DRig.Flicker")) Flicker();
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
-            using (Perf.Sec("Light2DRig.Casters")) { Casters(p); UnitCasters(p); }
+            if (!TacticalGridView.Loading) using (Perf.Sec("Light2DRig.Casters")) { Casters(p, 3f); UnitCasters(p); }
             Report();
             Normals(WorldArt.Skinned && !WorldArt.ProbeNoNormalLights);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
@@ -173,8 +173,13 @@ namespace GameCore
             if (_bucket.TryGetValue(CKey(cx, cy), out var props)) for (int i = 0; i < props.Count; i++) { var st = props[i]; hash = hash * 31 + st.X * 7 + st.Y * 13 + st.Spr.Name.GetHashCode(); }
             return hash;
         }
-        void Casters(Player p)
+        // 2026-12-30 (Yan's [PERF]: 60-130 ms frames for some seconds after a map load, Casters.build ~6 ms a caster): the shadows round you were begun on a half-built map, made again when its props came, and finished
+        // while you played. Now they wait for the map, the load makes them behind its veil (30 ms a frame), and while you walk a frame stops making them after 3 ms.
+        bool BuildBehindVeil() { var p = Player.Current; if (p == null || !Lighting2D.On || !Lighting2D.Shadows) return false; Casters(p, 30f); return _job != null || _dirty.Count > 0; }
+        float _budget;
+        void Casters(Player p, float ms)
         {
+            _budget = ms;
             if (!Lighting2D.Shadows || TerrainMap.Tiles == null) { ClearCasters(); return; }
             EnsureRoot();
             if (!ReferenceEquals(_tilesRef, TerrainMap.Tiles)) { ClearCasters(); EnsureRoot(); _tilesRef = TerrainMap.Tiles; }
@@ -182,7 +187,7 @@ namespace GameCore
             int cy0 = Mathf.Max(0, (p.Y - CasterReach) / Chunk), cy1 = Mathf.Min((TerrainMap.Height - 1) / Chunk, (p.Y + CasterReach) / Chunk);
             bool added = false;
             for (int cy = cy0; cy <= cy1; cy++) for (int cx = cx0; cx <= cx1; cx++) { long k = CKey(cx, cy); if (!_chunks.ContainsKey(k)) { _chunks[k] = new CChunk { hash = int.MinValue }; _dirty.Add(k); added = true; } }
-            if (_stamp != TacticalGridView.StandingStamp && (added || Time.unscaledTime >= _stampAt))
+            if (added || _stamp != TacticalGridView.StandingStamp && Time.unscaledTime >= _stampAt)   // a new chunk needs its props sorted in, moved or not
             {
                 _stamp = TacticalGridView.StandingStamp; _stampAt = Time.unscaledTime + 0.25f;
                 using (Perf.Sec("Light2DRig.Casters.scan")) { Rebucket(cx0, cy0, cx1, cy1); foreach (var kv in _chunks) if (kv.Value.hash != ChunkHash((int)(kv.Key >> 32), (int)(kv.Key & 0xffffffff)) && !_dirty.Contains(kv.Key)) _dirty.Add(kv.Key); }
@@ -191,7 +196,9 @@ namespace GameCore
             foreach (var k in far) { var c = _chunks[k]; if (c.root != null) Destroy(c.root); _chunks.Remove(k); _dirty.Remove(k); }
             if (_job != null) { using (Perf.Sec("Light2DRig.Casters.build")) StepJob(); return; }   // a chunk in the making: a few casters a frame
             if (_dirty.Count == 0) return;
-            long key = _dirty[_dirty.Count - 1]; _dirty.RemoveAt(_dirty.Count - 1);   // one chunk per frame
+            int at = 0; long best = long.MaxValue;   // one chunk per frame, the nearest first
+            for (int i = 0; i < _dirty.Count; i++) { long dx = (_dirty[i] >> 32) * Chunk + Chunk / 2 - p.X, dy = (_dirty[i] & 0xffffffff) * Chunk + Chunk / 2 - p.Y, d = dx * dx + dy * dy; if (d < best) { best = d; at = i; } }
+            long key = _dirty[at]; _dirty.RemoveAt(at);
             if (_chunks.TryGetValue(key, out var ch)) using (Perf.Sec("Light2DRig.Casters.build")) BuildChunk((int)(key >> 32), (int)(key & 0xffffffff), ch);
             Lighting2D.Status = _chunks.Count + " caster chunks";
         }
@@ -206,17 +213,11 @@ namespace GameCore
             if (hash == 17 && props.Count == 0) return;
             var root = new GameObject("chunk" + cx + "_" + cy); root.SetActive(false); root.transform.SetParent(_casterRoot, false); root.AddComponent<CompositeShadowCaster2D>(); ch.root = root;
             float u = TileUnits(); _specs.Clear();
-            for (int y = y0; y <= y1; y++)
+            _rects.Clear(); Lighting2D.WallRects(x0, y0, x1, y1, _rects);
+            foreach (var r in _rects)
             {
-                int x = x0;
-                while (x <= x1)
-                {
-                    var t = TerrainMap.Tiles[y, x];
-                    if (t == null || !TileRules.BlocksSight(t.Type)) { x++; continue; }
-                    int xs = x; while (x <= x1 && TerrainMap.Tiles[y, x] != null && TileRules.BlocksSight(TerrainMap.Tiles[y, x].Type)) x++;
-                    var a = TacticalGridView.GridToWorld(xs, y); var b = TacticalGridView.GridToWorld(x - 1, y);
-                    _specs.Add((new Vector3((a.x + b.x) * 0.5f, a.y, 0f), new Vector3((x - xs) * u, u, 1f), false));
-                }
+                var a = TacticalGridView.GridToWorld(r.x, r.y); var b = TacticalGridView.GridToWorld(r.x + r.w - 1, r.y + r.h - 1);
+                _specs.Add((new Vector3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, 0f), new Vector3(r.w * u, r.h * u, 1f), false));
             }
             for (int i = 0; i < props.Count; i++)
             {
@@ -228,14 +229,15 @@ namespace GameCore
             StepJob();
         }
 
-        // 2026-12-08 (Yan's [PERF]: Casters.build 40-120 ms a chunk, 656 casters): a ShadowCaster2D costs ~0.5 ms to make in the Editor, so a chunk is made 8 casters a frame under its inactive root and switched on at the end.
+        // 2026-12-08 (Yan's [PERF]: Casters.build 40-120 ms a chunk, 656 casters): a ShadowCaster2D costs ~0.5 ms to make in the Editor, so a chunk is made a few casters a frame (StepJob: until the frame's budget is used, at least one) under its inactive root and switched on at the end.
         sealed class Job { public CChunk ch; public GameObject root; public long key; public int n; }
-        Job _job; readonly List<(Vector3 pos, Vector3 scale, bool round)> _specs = new List<(Vector3, Vector3, bool)>(); const int CastersPerFrame = 8;
+        Job _job; readonly List<(Vector3 pos, Vector3 scale, bool round)> _specs = new List<(Vector3, Vector3, bool)>(); readonly List<(int x, int y, int w, int h)> _rects = new List<(int x, int y, int w, int h)>();
         void StepJob()
         {
             var j = _job;
             if (j.root == null || !_chunks.TryGetValue(j.key, out var cur) || cur != j.ch) { if (j.root != null) Destroy(j.root); _job = null; return; }   // the chunk left the window meanwhile
-            for (int i = 0; i < CastersPerFrame && j.n < _specs.Count; i++, j.n++) MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale, _specs[j.n].round);
+            float t0 = Time.realtimeSinceStartup;
+            do { if (j.n >= _specs.Count) break; MakeCaster(j.root.transform, _specs[j.n].pos, _specs[j.n].scale, _specs[j.n].round); j.n++; } while ((Time.realtimeSinceStartup - t0) * 1000f < _budget);
             if (j.n >= _specs.Count) { j.root.SetActive(true); _job = null; }
         }
         const int Px16 = 16;
@@ -257,10 +259,11 @@ namespace GameCore
         // A player's own flashlight starts in front of the body (Flashlight: MuzzleAhead), so the body never shadows its own beam; a friend's beam does meet you.
         void UnitCasters(Player p)
         {
-            var en = EncounterState.Enemies; float u = TileUnits(); int n = 0; var pw = PlayerWorld(p);
+            var en = EncounterState.Enemies; float u = TileUnits(); int n = 0; var pw = PlayerWorld(p); bool made = false;
             void Put(Vector3 q)
             {
                 if ((q.x - pw.x) * (q.x - pw.x) + (q.y - pw.y) * (q.y - pw.y) > 22f * 22f * u * u) return;
+                if (_unitCasters.Count <= n) { if (made) return; made = true; }   // one new one a frame
                 while (_unitCasters.Count <= n) _unitCasters.Add(MakeCaster(_casterRoot, Vector3.zero, Vector3.one, true));   // people are capsules (SHADOW_FEASIBILITY (c))
                 var go = _unitCasters[n++]; go.SetActive(true); go.transform.position = new Vector3(q.x, q.y - 0.05f * u, 0f); go.transform.localScale = new Vector3(0.5f * u, 0.3f * u, 1f);
             }
@@ -396,7 +399,7 @@ namespace GameCore
 
         void Release()
         {
-            Lighting2D.OnSprite = null;
+            Lighting2D.OnSprite = null; Lighting2D.BuildShadows = null;
             if (_orig.Count > 0) { foreach (var kv in _orig) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value; _orig.Clear(); }
             if (_global != null) _global.gameObject.SetActive(false);
             foreach (var l in _muted) if (l != null) l.enabled = true;

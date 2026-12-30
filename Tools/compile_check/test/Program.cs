@@ -5952,6 +5952,14 @@ static class Program {
       foreach (var n in at.Where(n => !n.EndsWith("_open"))) { var q = n.Split('_'); var t = TerrainMap.GetTile(int.Parse(q[2]), int.Parse(q[3]));
         if (t.Type == TileType.Door) { doors++; if (!at.Contains(n + "_open")) off.Add(n + " has no open picture"); } else if (t.Type == TileType.Solid && (t.Look == "stucco" || t.Look == "window")) walls++; else off.Add($"{n} is {t.Type} {t.Look}"); }
       Check(off.Count == 0 && doors == 1 && walls == 29, $"Medic's House in Blender: every wall picture sits on a wall of the real house, the door on its door ({walls} walls, {doors} door; off: {string.Join(", ", off.Take(5))})");
+      {   // the shadow casters' rectangles: every sight-blocking cell exactly once, and far fewer of them than one a cell
+        var rects = new List<(int x, int y, int w, int h)>(); int cells = 0, rows = 0, wrong = 0;
+        for (int cy = 14; cy < 18; cy++) for (int cx = 6; cx < 10; cx++) {
+          var one = new List<(int x, int y, int w, int h)>(); Lighting2D.WallRects(cx * 16, cy * 16, cx * 16 + 15, cy * 16 + 15, one); rects.AddRange(one); var hit = new int[16, 16];
+          foreach (var r in one) for (int y = r.y; y < r.y + r.h; y++) for (int x = r.x; x < r.x + r.w; x++) hit[y - cy * 16, x - cx * 16]++;
+          for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { bool b = TileRules.BlocksSight(TerrainMap.GetTile(cx * 16 + x, cy * 16 + y).Type); if (b) { cells++; if (x == 0 || !TileRules.BlocksSight(TerrainMap.GetTile(cx * 16 + x - 1, cy * 16 + y).Type)) rows++; } if (hit[y, x] != (b ? 1 : 0)) wrong++; } }
+        Check(cells > 100 && wrong == 0 && rects.Count < rows * 2 / 3, $"Shadow casters: {cells} wall cells of the village in {rects.Count} rectangles (was {rows}), each cell once ({wrong} wrong)");
+      }
       RoofView.Find(); var homes = village.Keys.Where(n => n.StartsWith("roof_at_")).ToList(); var none = homes.Where(n => { var q = n.Split('_').Skip(2).Select(int.Parse).ToArray(); return !RoofView.Buildings.Any(b => b.X0 - 1 == q[0] && b.Y0 - 1 == q[1] && b.W + 2 == q[2] && b.H + 2 == q[3]); }).ToList();
       Check(homes.Count == 8 && none.Count == 0, $"Bonfire Village in Blender: each of {homes.Count} modelled roofs fits a real building (no house for: {string.Join(", ", none)})");
       foreach (bool on in new[] { true, false }) {

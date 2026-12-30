@@ -733,6 +733,7 @@ namespace GameCore
                 while (true) { bool more; using (Perf.Sec("Rebuild.roofs")) more = rb.MoveNext(); if (!more) break; yield return null; }
             }
             else _roofs = null;
+            while (Lighting2D.BuildShadows != null && Lighting2D.BuildShadows()) yield return null;           // the shadow casters round you, before the veil lifts
             bool kingHere = false; if (TestingGround.NewMoves) foreach (var lm in TerrainMap.Landmarks) if (lm.Name == Tier2Jobs.King) kingHere = true;
             if (kingHere) while (!DuelBody.Warm(DuelPose.King, 30f)) yield return null;                       // the bosses' own maps: their pictures and sounds are made here, not at the first swing
             if (TestingGround.NewMoves && mapId == CathedralJob.Zone) while (!DuelBody.Warm(DuelPose.Verger, 30f)) yield return null;
