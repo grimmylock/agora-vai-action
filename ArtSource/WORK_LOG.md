@@ -10283,3 +10283,10 @@ Yan, with a screenshot from the Central Plant: "im inside a building and it's ra
 - `show_all.py`: the morning sheet, `maps/renders/mutants3d/all_new_mutants.png`. My verdict: Veil and Dread better than today's; the Brute better from the front, worse from the side, where the big arm and the mound run together and the lumps are less clear than in the sprite.
 - Plan only, nothing built, at Yan's ask: `plans/LIVE_BOSS_ATTACKS.md`, how the mutant bosses' ranged and special attacks go onto live models.
 - Not in the game, not run in Unity: everything above has only been through the harness and offline films.
+
+### Dread and Brute reworked; the Elder Gaunt begins, 2026-12-31 (branch `claude/mutants3d`)
+
+- Yan's answers to the plan: shots MAY leave from the real mouth when a live boss faces up or down; the Elder Gaunt comes before the Pallid Elder. He gets his own body.
+- Merged the newest `realtime-proto` (one conflict in `TacticalGridView.cs`: stains and the live prowlers' drawing both kept).
+- **Dread, second body.** Yan: "dread prowler lost it's overall shape more than the others, rework it's body". The first had a round barrel, a low pig's head and long needles. Laid over the sprite in black and built again to its outline (a third more overlap): one long slope from a high hump to a low rump, a big blunt head carried high, legs spread wide, a short thick mane. In the live code he gathers his feet under him as he moves off (`Breed.Gather`), folded hind knees go outward, a fast swing takes at least 0.12 s.
+- **Brute, weak points fixed** (my own list: worse than the sprite from the side): built like a gorilla, shoulders high and forward, low rump, arms planted well ahead, the big arm made of separate swollen masses; painted in round lumps at 192 x 192. Still body and paint only.

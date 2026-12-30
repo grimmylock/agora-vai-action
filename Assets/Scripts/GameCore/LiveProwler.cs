@@ -28,7 +28,7 @@ namespace GameCore
         /// Steps, Runs: when in the stride each foot comes down; Low: how far it sinks, walking and hunting; Blade: how far the shoulder blades ride up; Rock: how much it rolls and pitches; Heavy: how hard its feet land; Tail: how it carries it.</summary>
         sealed class Breed
         {
-            public string Name, Key; public bool On, Tried; public Model Model; public float WalkTravel, RunTravel, WalkDuty, RunDuty, LowWalk, LowRun, Blade, Rock, Bound, Heavy, TailCalm, TailHunt, TailSway, Lies = 5.4f, Arc, Jaw = 0.85f; public float[] Steps, Runs; public Act Wind, Bite, Wind2, Bite2; public float Tear, Tear2; public Texture2D[] Thin;
+            public string Name, Key; public bool On, Tried; public Model Model; public float WalkTravel, RunTravel, WalkDuty, RunDuty, LowWalk, LowRun, Blade, Rock, Bound, Heavy, TailCalm, TailHunt, TailSway, Lies = 5.4f, Gather, Sink = 1f, Arc, Jaw = 0.85f; public float[] Steps, Runs; public Act Wind, Bite, Wind2, Bite2; public float Tear, Tear2; public Texture2D[] Thin;
             public Model Get() { if (Model == null && !Tried) { Tried = true; Model = LiveMaw.Load(Key); } return Model; }
         }
         static readonly Breed[] Breeds =
@@ -38,7 +38,7 @@ namespace GameCore
                 Wind = new Act { Open = 0.55f, Fwd = -8f, Low = -4.5f, Nod = -0.10f, Rear = -0.10f }, Bite = new Act { Open = -0.1f, Fwd = 13f, Low = -1f, Nod = 0.12f, Rear = 0.06f, Step = 8f }, Tear = 0.5f,
                 Wind2 = new Act { Open = 1f, Fwd = -7f, Low = -3.5f, Turn = 0.75f, Tilt = -0.55f, Twist = 0.40f, Rear = 0.10f, Paw = 5f }, Bite2 = new Act { Open = -0.1f, Fwd = 14f, Low = -2f, Nod = 0.06f, Turn = -0.55f, Tilt = 0.55f, Twist = -0.36f, Step = 9f }, Tear2 = 1f },
             // the Dread: up on its hind legs and down on you; then low, from below, and hauled back with its weight
-            new Breed { Name = "Dread Prowler", Key = "dread_prowler", WalkTravel = 20f, RunTravel = 26f, WalkDuty = 0.64f, RunDuty = 0.42f, LowWalk = -1.6f, LowRun = -4.0f, Lies = 7.6f, Blade = 1.8f, Rock = 1f, Bound = 1f, Heavy = 0.6f, TailCalm = 0f, TailHunt = 0.30f, TailSway = 0.5f, Arc = 17f, Steps = new[] { 0.75f, 0.25f, 0.50f, 0f }, Runs = new[] { 1.02f, 0.86f, 0.24f, 0f },
+            new Breed { Name = "Dread Prowler", Key = "dread_prowler", WalkTravel = 18f, RunTravel = 23f, WalkDuty = 0.64f, RunDuty = 0.40f, LowWalk = -0.8f, LowRun = -1.2f, Lies = 7.6f, Gather = 0.8f, Sink = 0.72f, Blade = 1.8f, Rock = 1f, Bound = 0.6f, Heavy = 0.6f, TailCalm = 0f, TailHunt = 0.30f, TailSway = 0.5f, Arc = 17f, Steps = new[] { 0.75f, 0.25f, 0.50f, 0f }, Runs = new[] { 1.02f, 0.86f, 0.24f, 0f },
                 Wind = new Act { Open = 1f, Fwd = -8f, Low = 2f, Nod = -0.16f, Rear = 0.42f, Paw = 9f, Step = 3f }, Bite = new Act { Open = -0.1f, Fwd = 14f, Low = -4f, Nod = 0.24f, Rear = -0.16f, Step = 10f }, Tear = 0.8f,
                 Wind2 = new Act { Open = 0.8f, Fwd = -9f, Low = -6f, Nod = 0.22f, Turn = 0.35f, Tilt = -0.65f, Twist = 0.25f, Rear = -0.10f }, Bite2 = new Act { Open = -0.1f, Fwd = 14f, Low = 2f, Nod = -0.26f, Turn = -0.25f, Tilt = 0.55f, Twist = -0.25f, Rear = 0.18f, Step = 8f }, Tear2 = 1.3f },
             // the Pallid (2026-12-31, Yan: "pallid prowler doesn't seem to move in the same way the gaunt and blind maw do"; he played pictures): a starved stray. Loose and quick on thin legs, head low, tail down; small nervous bites; he spits from a stretched neck
@@ -96,6 +96,8 @@ namespace GameCore
             b.Side.V -= side * 70f * light; b.Roll.V += side * 2.4f * light; b.Fwd.V -= Mathf.Cos(from) * 60f * light; b.Pitch.V -= 1.5f * Mathf.Cos(from) * light; b.Bend.V -= 4.5f * light; b.Head.V += (side >= 0f ? -1f : 1f) * 10f; b.Up.V -= 40f * light; b.LookNext = 0f;
         }
 
+        /// <summary>Where a foot stands under it. Gather: a body built standing spread draws its feet in under itself as it moves off.</summary>
+        static P Home(Body b, Model m, int k) { var j = m.J[k][3]; float to = m.J[k][0].x + (k < 2 ? 1f : -3f) * m.K; j.x += (to - j.x) * b.Of.Gather * Mathf.Clamp01(b.Fast / 40f); return j; }
         static void Move(Body b, Mutant m, Model model, float x, float y, float dt, float now)
         {
             var o = b.Of; b.Life += dt; b.SinceLift += dt; float soft = 1f - Mathf.Exp(-dt / 0.05f), ax = b.Vx, ay = b.Vy; b.Vx += ((x - b.X) / dt - b.Vx) * soft; b.Vy += ((y - b.Y) / dt - b.Vy) * soft; b.X = x; b.Y = y; float v = Mathf.Sqrt(b.Vx * b.Vx + b.Vy * b.Vy); b.Fast += (v - b.Fast) * (1f - Mathf.Exp(-dt / 0.12f));
@@ -111,15 +113,15 @@ namespace GameCore
             float duty = Duty(o, v), travel = Travel(o, v), cycle = travel / duty, pace = Pace(v); if (going) b.Phase = Mathf.Repeat(b.Phase + v * dt / cycle, 1f); int up = 0; for (int k = 0; k < Limbs; k++) if (b.Feet[k].Up) up++; float worst = 0f; int next = -1;
             if (!aloft) for (int k = 0; k < Limbs; k++)
             {
-                ref var f = ref b.Feet[k]; float ph = Mathf.Repeat(b.Phase - Mathf.Lerp(o.Steps[k], o.Runs[k], pace), 1f); var home = Turned(model.J[k][3], b.Yaw);          // 0: it comes down; duty: it leaves the ground
+                ref var f = ref b.Feet[k]; float ph = Mathf.Repeat(b.Phase - Mathf.Lerp(o.Steps[k], o.Runs[k], pace), 1f); var home = Turned(Home(b, model, k), b.Yaw);          // 0: it comes down; duty: it leaves the ground
                 if (!f.Up)
                 {
                     float ex = f.X - x - home.x, ey = f.Y - y - home.y, far = Mathf.Sqrt(ex * ex + ey * ey), behind = -(ex * dx + ey * dy); f.T += dt;
-                    if (going && ph >= duty && ph < 1f - (1f - duty) * 0.25f && behind > -travel * 0.2f || far > travel * 0.5f + 6f) { Lift(b, k, going ? Mathf.Clamp((1f - Mathf.Max(ph, duty)) * cycle / v, 0.09f, 0.40f) : 0.22f, Mathf.Lerp(2.4f, 4.0f, pace)); up++; continue; }
+                    if (going && ph >= duty && ph < 1f - (1f - duty) * 0.25f && behind > -travel * 0.2f || far > travel * 0.5f + 6f) { Lift(b, k, going ? Mathf.Clamp((1f - Mathf.Max(ph, duty)) * cycle / v, 0.12f, 0.40f) : 0.22f, Mathf.Lerp(2.4f, 4.0f, pace)); up++; continue; }
                     if (!going) { far += 9f * Mathf.Abs(Wrap(f.Yaw - b.Yaw)); if (far > 5f && far > worst) { worst = far; next = k; } }
                     f.Heel = going ? 0.65f * Mathf.Pow(Mathf.Clamp01(behind / (travel * 0.55f)), 2f) : f.Heel * (1f - Mathf.Clamp01(dt / 0.1f)); continue;
                 }
-                f.T += dt / f.Long; float left = Mathf.Max(0f, 1f - f.T) * f.Long; if (f.T < 0.85f) { var h = Turned(model.J[k][3], b.Yaw + Mathf.Clamp(b.Turn * left, -0.6f, 0.6f)); float lead = going ? travel * 0.5f : 0f, tx = x + b.Vx * left + h.x + dx * lead, ty = y + b.Vy * left + h.y + dy * lead, mind = f.T < 0.1f ? 1f : 1f - Mathf.Exp(-dt / 0.05f); f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; }
+                f.T += dt / f.Long; float left = Mathf.Max(0f, 1f - f.T) * f.Long; if (f.T < 0.85f) { var h = Turned(Home(b, model, k), b.Yaw + Mathf.Clamp(b.Turn * left, -0.6f, 0.6f)); float lead = going ? travel * 0.5f : 0f, tx = x + b.Vx * left + h.x + dx * lead, ty = y + b.Vy * left + h.y + dy * lead, mind = f.T < 0.1f ? 1f : 1f - Mathf.Exp(-dt / 0.05f); f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; }
                 float e = Ease(f.T); f.X = Mathf.Lerp(f.FromX, f.ToX, e); f.Y = Mathf.Lerp(f.FromY, f.ToY, e); f.Yaw = f.FromYaw + Wrap(b.Yaw - f.FromYaw) * e; if (f.T < 1f) continue;
                 f.Up = false; f.T = f.Heel = 0f; float hard = Mathf.Clamp01(v / 100f) * o.Heavy; b.Up.V -= (k < 2 ? 34f : 14f) * hard; b.Roll.V += (k % 2 == 0 ? -1f : 1f) * (k < 2 ? 0.8f : 0.4f) * hard; if (k < 2) b.Pitch.V += 0.5f * hard;
             }
@@ -165,7 +167,7 @@ namespace GameCore
         /// <summary>It sinks, holds with its haunches working under it, and goes; mouth open and claws out in the air; it comes down with its front feet on you.</summary>
         static Act Leap(Body b, float t, float off, float hit, float all)
         {
-            float sink = off * 0.55f; var low = new Act { Open = 0.25f, Fwd = -7f, Low = -7.5f, Nod = -0.06f, Rear = -0.16f }; if (t < sink) return Act.Mix(default, low, Ease(t / sink));
+            float sink = off * 0.55f; var low = new Act { Open = 0.25f, Fwd = -7f, Low = -7.5f * b.Of.Sink, Nod = -0.06f, Rear = -0.16f }; if (t < sink) return Act.Mix(default, low, Ease(t / sink));
             if (t < off) { low.Twist = 0.10f * Mathf.Sin((t - sink) * 42f); low.Fwd -= 2f * (t - sink) / (off - sink); return low; }
             var up = new Act { Open = 1f, Fwd = 2f, Nod = -0.05f, Rear = 0.40f }; var down = new Act { Open = 1f, Fwd = 5f, Low = -1f, Nod = 0.16f, Rear = -0.22f }; if (t < hit) { float q = (t - off) / (hit - off); return q < 0.35f ? Act.Mix(low, up, Ease(q / 0.35f)) : Act.Mix(up, down, Ease((q - 0.35f) / 0.65f)); }
             var land = new Act { Open = 0f, Fwd = 5f, Low = -5f, Nod = 0.26f, Rear = -0.16f, Step = 5f }; float s = t - hit; if (s < 0.10f) return Act.Mix(down, land, s / 0.10f); if (s < 0.24f) { land.Turn = 0.22f * Mathf.Sin((s - 0.10f) * 45f); return land; } return Act.Mix(land, default, Ease((s - 0.24f) / Mathf.Max(0.1f, all - hit - 0.24f)));
@@ -223,7 +225,7 @@ namespace GameCore
             var turn = b.Fall > 0f ? M.Sz(Wrap(f.Yaw - b.Yaw)) * M.Sx(b.Roll.X * 0.8f) : M.Sz(Wrap(f.Yaw - b.Yaw) * (1f - b.Fly)); var paw = turn * M.Sy(heel); var tip = new P(1.6f * m.K, 0f, -j[3].z); var d = spot + turn * tip - paw * tip; var e = d + turn * (M.Sy(heel * 0.55f - lean) * (j[2] - j[3])); if (!b.Dead && b.Fly < 0.5f) e.z = Mathf.Min(e.z, a.z - 5f * m.K); var r = e - a; float far = r.Length, max = (L1 + L2) * 0.988f, min = Mathf.Abs(L1 - L2) + 0.5f; b.Torn[k] = false;
             float near = (L1 + L2) * 0.55f * Mathf.Clamp01(5f * f.T) * Mathf.Clamp01(5f * (1f - f.T)); if (f.Up && far < near) { float down = Mathf.Sqrt(Mathf.Max(0f, near * near - r.x * r.x - r.y * r.y)) + r.z; if (down > 0f) { e.z -= down; d.z = Mathf.Max(d.z - down, j[3].z); r = e - a; far = r.Length; } }          // a swinging foot never folds up right under the hip: the knee would whip round
             if (far > max) { e = a + r * (max / far); e = d + (e - d).One * L3; r = e - a; far = r.Length; if (far > max) { b.Torn[k] = !f.Up && !b.Dead && b.Fly <= 0f; e = a + r * (max / far); d = e + (d - e).One * L3; r = e - a; far = max; } } if (far < min) { e = a + r.One * min; r = e - a; far = min; }
-            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); float sideways = j[1].y > 0f ? 1f : -1f; var pole = new P(front ? -1f : 1f, sideways * 0.22f, 0.10f); pole = (pole - u1 * pole.Dot(u1)).One; pole = b.Elbow[k] = b.New ? pole : (b.Elbow[k] + (pole - b.Elbow[k]) * b.Quick).One; pole = (pole - u1 * pole.Dot(u1)).One;          // elbows back, knees forward, both a little out; never in an instant
+            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); float sideways = j[1].y > 0f ? 1f : -1f; var pole = new P(front ? -1f : 1f, sideways * (front ? 0.22f : 0.40f), front ? 0.10f : -0.20f); pole = (pole - u1 * pole.Dot(u1)).One; pole = b.Elbow[k] = b.New ? pole : (b.Elbow[k] + (pole - b.Elbow[k]) * b.Quick).One; pole = (pole - u1 * pole.Dot(u1)).One;          // elbows back, knees forward and out (a folded one never stands up over the back); never in an instant
             b.Claw[k] = d + paw * tip; o[0] = a; o[1] = a + u1 * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); o[2] = e; o[3] = d; for (int i = 0; i < 3; i++) Turns[t + i] = M.Between(j[i + 1] - j[i], o[i + 1] - o[i]); Turns[t + 3] = paw;
         }
 
