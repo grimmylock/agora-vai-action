@@ -10171,3 +10171,11 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - `blind_maw/body.py`: hump 46 (was 42), the head slopes down in front of it, chest 29 wide (was 24), front legs about a quarter thicker, belly at 5.6 (was 8.8). 704 triangles, 1.55 long, 1.02 wide, 1.06 high (tiles). `moves` marks the corners that turn with the jaws: the open mouth on the sheet is the resting model with its jaws turned (37 up, 17 down), as the live one will do it.
 - `paint.py`: broad shapes, four long scars (two a side) and one over the skull, four raw patches, each tooth its own width, length and colour. The sheet samples the skin between texels (`render.py`, `soft`), as Unity does on a live model.
 - Sheet: `maps/renders/mutants3d/blind_maw_step3_body.png` (`show_mouth.py`). Waiting for Yan's OK before any movement. With the mouth fully open and seen from behind the upper jaw does rise above the hump.
+
+### The Blind Maw's body, third round: the sprite's own proportions, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan on the second round: "previous maw looked better, this one seems like a slab of meat but not in a good way ... it doesn't resembles the sprite very closely"; then "seems cartoonish in its proportions"; then "no need for the dark outline, make his back a bit higher and stronger, he seems like the back part is too small compared to the front".
+- Measured off the sprite: legs 0.4 of the height, feet barely wider than the legs, the back one long arch with its top over the middle, the head a third of the length and hung below the hump. `body.py` rebuilt to that, with real shoulder / elbow / wrist and hip / knee / hock; the haunch nearly as high and as wide as the chest; a low ragged ridge on the spine. 714 triangles, 1.55 long, 0.8 wide, 1.17 high (tiles).
+- `paint.py`: the sprite's way, flat tones with hard edges, a raw pink head on a dark body, near black low on the legs. Texels are NOT blurred (the slab's softness came partly from that): the live Maw needs point filtering on its texture.
+- No darker edge on this one (`edge=0` in the viewers): do not build the soft rim into the live Maw.
+- This lifts the belly again, against "belly closer to the floor" of the round before: the sprite's daylight between the legs won. Sheets: `blind_maw_step3_body.png`, `blind_maw_compare.png`. Waiting for his OK before movement.

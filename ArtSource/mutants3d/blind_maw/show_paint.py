@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from PIL import Image, ImageDraw, ImageFont
 from render import heading, shot, lin, srgb
 from show_body import RES, U, F
-A, FL, OUT = sys.argv[1:4]; z = dict(np.load(A)); z.update(eye_at=[], eye_look=[], spill=0, canvas=(230, 230, 90)); NAMES = ('right', 'up right', 'away', 'up left', 'left', 'down left', 'toward us', 'down right'); NIGHT = .10 * np.array((.62, .70, 1))
+A, FL, OUT = sys.argv[1:4]; z = dict(np.load(A)); z.update(eye_at=[], eye_look=[], spill=0, edge=0, canvas=(230, 230, 90)); NAMES = ('right', 'up right', 'away', 'up left', 'left', 'down left', 'toward us', 'down right'); NIGHT = .10 * np.array((.62, .70, 1))
 def body(deg, tile=U): return shot(z, z['v'], heading(deg, 30)[0], None, tile)
 def old(name, box=None):
     i = Image.open(RES + name).convert('RGBA'); i = i.crop(box) if box else i; i = i.resize((round(i.width * U / 32), round(i.height * U / 32)), 0); return np.array(i, float), None

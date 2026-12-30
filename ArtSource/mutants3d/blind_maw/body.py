@@ -16,33 +16,36 @@ def leg(rings, foot, size, hole, name, s):
         face(top[i], top[j], sole[j], sole[i]) if i not in (1, 3, 4, 6) else None
         if i in (1, 3, 4, 6): c = ((pad[i][0] + pad[j][0]) / 2 + .95, (pad[i][1] + pad[j][1]) / 2 * 1.08); tip = put((x0 + c[0] * k, y0 * s + c[1] * k, .12 * k), name + '3'); CLAW.add(tip); q = [top[i], top[j], sole[j], sole[i]]; [face(q[n], q[(n + 1) % 4], tip) for n in range(4)]
     face(*sole)
-CLAW = set()
+CLAW = set(); BRISTLE = set()
 # ---- trunk, rump to neck: x, spine, upper edge, widest, lower edge, belly
-T = [ring8(-27.0, 20.0, (3.0, 19.6), (4.8, 16.5), (3.2, 12.8), 12.0, 'trunk'),
-     ring8(-22.5, 22.0, (4.8, 21.2), (7.6, 17.0), (5.0, 10.8), 9.6, 'trunk'),                   # low hips
-     ring8(-15.5, 25.0, (5.6, 24.0), (8.4, 17.5), (6.0, 9.2), 7.8, 'trunk'),
-     ring8(-8.5, 32.0, (6.2, 30.0), (10.0, 19.0), (7.2, 8.2), 6.4, 'trunk'),                    # the back climbs to the hump
-     ring8(-3.0, 41.5, (7.0, 37.8), (12.4, 22.0), (9.0, 7.8), 5.6, 'trunk'),
-     ring8(3.0, 46.5, (7.8, 42.0), (14.6, 24.0), (10.2, 8.2), 5.8, 'trunk'),                    # the hump, over the front legs: the highest point from every side
-     ring8(9.5, 42.0, (8.4, 38.0), (14.4, 23.0), (10.0, 9.4), 7.4, 'trunk'),
-     ring8(15.0, 34.0, (8.8, 31.6), (12.8, 21.0), (9.0, 10.4), 9.0, 'neck')]          # a neck as thick as the chest, going down
-FORE, HIND = (4, 5), (0, 1)
-for k, (a, b) in enumerate(zip(T, T[1:])): loft(a, b, (1, 2, 5, 6) if k in FORE + HIND else ())
+# measured off today's sprite: legs four tenths of the height, the back one long arch with its top over the middle, the head a third of the length and hung below it
+T = [ring8(-27.5, 31.4, (4.0, 30.4), (6.4, 26.4), (4.4, 20.6), 19.0, 'trunk'),
+     ring8(-22.5, 36.6, (6.0, 34.8), (9.4, 27.4), (6.4, 17.8), 15.8, 'trunk'),
+     ring8(-15.5, 41.4, (6.8, 39.0), (10.2, 28.4), (6.8, 16.4), 14.8, 'trunk'),
+     ring8(-8.5, 45.8, (7.2, 43.0), (10.4, 29.5), (7.2, 15.6), 13.8, 'trunk'),
+     ring8(-2.0, 48.2, (7.2, 45.0), (11.0, 30.5), (7.4, 15.2), 13.2, 'trunk'),
+     ring8(4.5, 48.0, (7.2, 44.8), (11.4, 30.5), (8.0, 14.8), 12.6, 'trunk'),
+     ring8(10.5, 42.6, (6.8, 39.8), (10.6, 28.5), (7.4, 15.4), 13.4, 'trunk'),
+     ring8(15.0, 36.6, (6.0, 34.4), (8.8, 26.0), (6.4, 16.0), 14.4, 'neck')]
+FORE, HIND = (4, 5), (0, 1); TUFT = {2: 1.4, 3: 2.2, 4: 2.8, 5: 2.4, 6: 1.6}          # the hump's ragged ridge: a leaning tuft on the spine between two rings
+for k, (a, b) in enumerate(zip(T, T[1:])):
+    loft(a, b, ((1, 2, 5, 6) if k in FORE + HIND else ()) + ((0, 7) if k in TUFT else ()))
+    if k in TUFT: m = (a[0].co * .72 + b[0].co * .28); t = put((m.x - TUFT[k] * .9, (.7 if k % 2 else -.7), m.z + TUFT[k]), 'trunk'); BRISTLE.add(t); [face(*q) for q in ((a[0], a[1], t), (a[1], b[1], t), (b[1], b[0], t), (a[7], a[0], t), (b[0], b[7], t), (b[7], a[7], t))]
 def hole(k, l): i = (1, 2, 3) if l else (7, 6, 5); a, b, c = T[k], T[k + 1], T[k + 2]; return [a[i[0]], b[i[0]], c[i[0]], c[i[1]], c[i[2]], b[i[2]], a[i[2]], a[i[1]]]
-rump = put((-28.8, 0, 17.6), 'tail0'); [face(T[0][i], T[0][(i + 1) % 8], rump) for i in range(8)]          # a stump, no tail
+rump = put((-29.8, 0, 25.4), 'tail0'); [face(T[0][i], T[0][(i + 1) % 8], rump) for i in range(8)]          # a stump, no tail
 for s in (1, -1):
     n = 'L' if s > 0 else 'R'
-    leg([((4.4, 13.6, 19.0), 7.4, 5.4, 4, 0, 40), ((3.0, 14.8, 13.0), 6.4, 5.2, 0, 1, 10), ((3.8, 15.0, 9.4), 5.8, 5.0, 4, 1), ((5.0, 15.1, 6.2), 5.2, 4.7, 0, 2), ((5.8, 15.1, 3.6), 5.0, 4.7, -4, 2)], (6.2, 15.1, 1.7), 5.0, hole(4, s > 0), 'F' + n, s)
-    leg([((-21.0, 7.4, 16.0), 5.6, 3.2, 12, 0, 45), ((-17.6, 8.6, 11.6), 4.2, 3.0, -8, 1, 10), ((-20.4, 8.9, 8.2), 3.0, 2.6, -30, 1), ((-23.0, 9.0, 5.4), 2.5, 2.4, -14, 2), ((-22.6, 9.1, 3.0), 2.6, 2.6, 0, 2)], (-22.0, 9.1, 1.4), 3.0, hole(0, s > 0), 'H' + n, s)
+    leg([((5.6, 11.0, 26.0), 6.6, 4.4, 4, 0, 40), ((2.6, 12.0, 18.4), 4.8, 3.9, 0, 1, 10), ((3.6, 12.2, 12.4), 3.9, 3.5, 6, 1), ((5.2, 12.2, 6.8), 3.4, 3.3, 0, 2), ((5.8, 12.2, 3.6), 3.5, 3.5, -4, 2)], (6.2, 12.2, 1.5), 3.6, hole(4, s > 0), 'F' + n, s)
+    leg([((-20.6, 9.2, 23.6), 7.6, 4.4, 12, 0, 45), ((-16.2, 10.4, 16.0), 5.6, 3.9, -8, 1, 10), ((-19.8, 10.6, 11.4), 4.0, 3.3, -34, 1), ((-23.8, 10.7, 7.4), 3.2, 2.9, -10, 2), ((-23.0, 10.7, 3.6), 3.1, 3.1, 0, 2)], (-22.2, 10.7, 1.5), 3.4, hole(0, s > 0), 'H' + n, s)
 # ---- the head: a thick neck that opens straight into two jaws. x runs along each jaw from its hinge; the teeth are a ridge of the same skin, long and short in turn, all the way round the rim
-UP, DN = (math.radians(float(a)) for a in os.environ.get('GAPE', '-9,-24').split(',')); HU, HD = np.array((17.5, 23.0)), np.array((16.0, 15.6))          # at rest the head points forward and the jaws stand a little apart; the wide gape is for the bite
-BIG = 1.20
+UP, DN = (math.radians(float(a)) for a in os.environ.get('GAPE', '-9,-27').split(',')); HU, HD = np.array((17.6, 27.4)), np.array((16.4, 20.6))          # at rest the head points forward and the jaws stand a little apart; the wide gape is for the bite
+BIG = 1.12; WIDE = .92
 def U(x, y, h):
-    x, y, h = x * BIG, y * 1.16, h * BIG; return (HU[0] + x * math.cos(UP) - h * math.sin(UP), y, HU[1] + x * math.sin(UP) + h * math.cos(UP))
+    x, y, h = x * BIG, y * WIDE * (1.08 - .012 * x), h * 1.16; return (HU[0] + x * math.cos(UP) - h * math.sin(UP), y, HU[1] + x * math.sin(UP) + h * math.cos(UP))
 def D(x, y, h):
-    x, y, h = x * BIG, y * 1.16, h * BIG; return (HD[0] + x * math.cos(DN) - h * math.sin(DN), y, HD[1] + x * math.sin(DN) + h * math.cos(DN))
-skull = [put((19.6, 0, 31.4), 'head'), put((19.4, 7.6, 29.2), 'head'), put((17.8, 10.8, 19.4), 'head'), put((16.2, 8.2, 10.6), 'jaw'), put((16.0, 0, 9.0), 'jaw'), put((16.2, -8.2, 10.6), 'jaw'), put((17.8, -10.8, 19.4), 'head'), put((19.4, -7.6, 29.2), 'head')]          # its middle corners are the corners of the mouth
-loft(T[-1], skull); gape = put((14.6, 0, 19.2), 'head'); FIXED = set(PART); INNER.add(gape)
+    x, y, h = x * BIG, y * WIDE * (1.06 - .013 * x), h * 1.12; return (HD[0] + x * math.cos(DN) - h * math.sin(DN), y, HD[1] + x * math.sin(DN) + h * math.cos(DN))
+skull = [put((19.2, 0, 35.4), 'head'), put((19.2, 6.2, 33.4), 'head'), put((18.0, 8.8, 24.0), 'head'), put((16.6, 6.6, 15.6), 'jaw'), put((16.4, 0, 14.2), 'jaw'), put((16.6, -6.6, 15.6), 'jaw'), put((18.0, -8.8, 24.0), 'head'), put((19.2, -6.2, 33.4), 'head')]          # its middle corners are the corners of the mouth
+loft(T[-1], skull); gape = put((14.8, 0, 24.0), 'head'); FIXED = set(PART); INNER.add(gape)
 def row(at, part, x, top, edge, lip, tooth, roof, flat=False):
     """One slice of a jaw: middle of the outside, its edge, the lip, the point of a tooth, the middle of the inside, and back."""
     q = [put(at(x, 0, top), part)] + [put(at(x, y, h), part) for y, h in (edge, lip, tooth)] + [put(at(x, 0, roof), part)] + [put(at(x, -y, h), part) for y, h in (tooth, lip, edge)]; TEETH.update((q[3], q[5])); INNER.add(q[4]); return q
@@ -58,7 +61,7 @@ for rows, at, part, x, h, t in ((up, U, 'head', 18.0, 1.4, -3.0), (dn, D, 'jaw',
     [loft(a, b) for a, b in zip(rows, rows[1:])]; e = rows[-1]; lip = [put(at(x, y, h), part) for y in (3.6, 0, -3.6)]; tusk = [put(at(x - 1.0, 3.4, t), part), put(at(x - 1.4, 0, t * .45), part), put(at(x - 1.0, -3.4, t), part)]; TEETH.update(tusk)
     face(e[1], e[2], lip[0]); face(e[0], e[1], lip[0], lip[1]); face(e[7], e[0], lip[1], lip[2]); face(e[6], e[7], lip[2])
     face(e[2], e[3], tusk[0], lip[0]); face(lip[0], tusk[0], tusk[1], lip[1]); face(lip[1], tusk[1], tusk[2], lip[2]); face(lip[2], tusk[2], e[5], e[6]); face(e[3], e[4], tusk[1], tusk[0]); face(e[4], e[5], tusk[2], tusk[1])
-finish(sys.argv[1], 900, tips=TEETH, claws=CLAW, moves={v for v in PART if v not in FIXED}, head=[*HU, UP, *HD, DN], throat=gape.co[:])
+finish(sys.argv[1], 900, tips=TEETH, claws=CLAW, bristle=BRISTLE, moves={v for v in PART if v not in FIXED}, head=[*HU, UP, *HD, DN], throat=gape.co[:])
 if len(sys.argv) > 2:
     z = dict(np.load(sys.argv[1])); k = float(sys.argv[2]) * 32 / np.ptp(z['v'][:, 0]); z['v'] *= k; z['throat'] = z['throat'] * k; [z.__setitem__(q, z[q] * k) for q in z if q.startswith('J_')]; z['head'][[0, 1, 3, 4]] *= k; z['k'] = k; np.savez(sys.argv[1], **z)
 z = np.load(sys.argv[1]); print('SIZE in tiles: long, wide, high', (np.ptp(z['v'], axis=0) / 32).round(2))

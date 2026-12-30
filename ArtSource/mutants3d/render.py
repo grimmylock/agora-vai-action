@@ -35,7 +35,7 @@ def shot(m, v, view, light, tile=TILE):
     zz = np.where(on, z, 99.); near = np.zeros((h, w))
     for rad, g in ((1.0, 1.), (2.6, .75), (4.4, .4)):
         for an in np.arange(8) * math.pi / 4: dy, dx = int(round(rad * math.sin(an))), int(round(rad * math.cos(an))); near = np.maximum(near, g * (np.roll(zz, (dy, dx), (0, 1)) - zz > 1.6))
-    out *= (1 - .45 * near[on])[:, None]; out = out * (1 - .85 * glow[:, None]) + lin(m['tex'][iy, ix]) * glow[:, None] * (1.15 if light else 1); im = np.zeros((h, w, 4)); im[on] = np.c_[out, np.ones(len(out))]; im = im.reshape(h // SS, SS, w // SS, SS, 4).mean((1, 3))
+    out *= (1 - m.get('edge', .45) * near[on])[:, None]; out = out * (1 - .85 * glow[:, None]) + lin(m['tex'][iy, ix]) * glow[:, None] * (1.15 if light else 1); im = np.zeros((h, w, 4)); im[on] = np.c_[out, np.ones(len(out))]; im = im.reshape(h // SS, SS, w // SS, SS, 4).mean((1, 3))
     yy, xx = np.mgrid[0:h // SS, 0:w // SS]
     ey, look = m['eye_at'], m['eye_look']                                 # a little light spills from each eye that looks our way
     for p, l in zip(ey, look):
