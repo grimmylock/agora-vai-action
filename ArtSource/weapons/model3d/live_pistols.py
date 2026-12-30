@@ -164,30 +164,31 @@ def corvan57(Model):
 
 def sperling(Model):
     m = Model('SperlingS96', 5.00, (4.8, 10.4)); P, T = m.prism, m.tube
+    m.wear = True; m.mirror = (17, 40, 66); m.loft = {'grip': (3.3, 4.4)}      # 2026-12-29 (Yan, beside a real 3D C96: yes to these): slimmer, a tapered round grip, wear, the 9 right way round on the left
     steel = m.col(52, 30, 12, 6); lit = tuple(min(255, v*1.2+8) for v in steel); wood = m.col(10, 56, 8, 8); dk = tuple(v*.6 for v in steel)
     # barrel and bolt housing run back together (the flat gun's slide piece)
-    P('barrel extension', [(24, 10), (72, 10), (74, 12), (74, 20), (24, 20)], 4.0, steel, 10, True, 1.4, 2, .7)
+    P('barrel extension', [(24, 10), (72, 10), (74, 12), (74, 20), (24, 20)], 3.4, steel, 10, True, 1.4, 2, .7)
     T('barrel', 72, 118, 14.5, 2.9, steel, 10); T('barrel step', 72, 80, 14.5, 3.6, steel, 10); T('bore', 117.6, 118.6, 14.5, 1.4, (10, 10, 12), 10)
-    P('front sight', [(112, 12), (113, 8), (116, 8), (117, 12)], .9, DARK, 10, rad=.2)
+    P('front sight', [(112, 14), (113, 8), (116, 8), (117, 14)], .9, DARK, 10, rad=.2)
     T('bolt', 16, 26, 14.5, 2.6, lit, 10); T('bolt knob', 14, 17, 14.5, 3.1, steel, 10)
-    P('port', R(58, 11, 71, 13.5), 1.8, (20, 21, 25), 10, rad=0)
-    P('sight base', R(27, 8, 46, 11), 3.0, steel, 10, rad=.4)
+    P('port', R(58, 11, 71, 13.5), 1.5, (20, 21, 25), 10, rad=0)
+    P('sight base', R(27, 8, 46, 11), 2.5, steel, 10, rad=.4)
     P('sight leaf', [(29, 6), (44, 7), (44, 8.5), (29, 8.5)], 1.6, DARK, 10, rad=.3)
     for s in (-1.8, 1.8): P(f'notch {s}', R(27.5, 4.5, 30, 8), .8, DARK, 10, rad=0, y=s)
-    P('frame', [(15, 21), (68, 20), (68, 28), (44, 30), (40, 37), (16, 37)], 4.6, steel, 0, True, 1.4, 2)
-    for s in (-4.7, 4.7):
+    P('frame', [(15, 21), (68, 20), (68, 28), (44, 30), (40, 37), (16, 37)], 3.8, steel, 0, True, 1.4, 2)
+    for s in (-3.9, 3.9):
         P(f'panel line {s}', R(22, 30, 36, 34), .35, dk, rad=0, y=s); P(f'upper line {s}', R(22, 23, 36, 27), .35, lit, rad=0, y=s)
-    P('magazine well', [(44, 22), (68, 22), (68, 46), (46, 46), (44, 40)], 5.4, steel, 0, True, 1.8, 2)
-    for s in (-5.5, 5.5): P(f'well flat {s}', R(49, 24, 64, 42), .35, lit, rad=0, y=s)
-    P('tang', [(14, 30), (20, 32), (28, 37), (14, 39)], 3.0, steel, 0, True, 1, 2)
-    P('grip', [(13, 37), (29, 37), (26, 52), (23, 62), (19, 70), (11, 71), (5, 66), (6, 57), (12, 48)], 5.6, wood, 0, True, 4.2, 3)
-    for s in (-5.7, 5.7): m.ball(f'grip screw {s}', 17, 52, s, 1.5, (160, 150, 130))
+    P('magazine well', [(44, 22), (68, 22), (68, 46), (46, 46), (44, 40)], 4.4, steel, 0, True, 1.8, 2)
+    for s in (-4.5, 4.5): P(f'well flat {s}', R(49, 24, 64, 42), .35, lit, rad=0, y=s)
+    P('tang', [(14, 30), (20, 32), (28, 37), (14, 39)], 2.5, steel, 0, True, 1, 2)
+    P('grip', [(13, 37), (29, 37), (26, 52), (23, 62), (19, 70), (11, 71), (5, 66), (6, 57), (12, 48)], 4.4, wood, 0, True, 4.2, 3)
+    for s in (-4.4, 4.4): m.ball(f'grip screw {s}', 17, 52, s, 1.5, (160, 150, 130))
     T('lanyard stud', 9, 13, 73, 2.4, DARK)
-    P('guard front', [(49, 36), (53, 36), (52, 46), (48, 46)], 2.0, steel, tex=True); P('guard bottom', R(36, 43, 50, 46), 2.0, steel, tex=True)
+    P('guard front', [(49, 36), (53, 36), (52, 46), (48, 46)], 1.7, steel, tex=True); P('guard bottom', R(36, 43, 50, 46), 1.7, steel, tex=True)
     trigger(P, m, 40, 35, 43)
     hammer(P, m, [(13, 9), (18, 8), (22, 12), (21, 22), (17, 22), (16, 15), (13, 13)], (19, 20), steel, 2.2)
-    for i, (x, v) in enumerate(((20, 24), (40, 33), (63, 31))): pin(m, f'pin {i}', x, v, 4.8, lit, r=1.2)          # LEFT side
-    P('safety', [(18, 16), (25, 17), (24, 20), (18, 19)], .7, DARK, rad=.3, y=4.6)
+    for i, (x, v) in enumerate(((20, 24), (40, 33), (63, 31))): pin(m, f'pin {i}', x, v, 3.9, lit, r=1.2)          # LEFT side
+    P('safety', [(18, 16), (25, 17), (24, 20), (18, 19)], .7, DARK, rad=.3, y=3.8)
     return m.export()
 
 def drum(m, x0, x1, axis, r, col, crane):

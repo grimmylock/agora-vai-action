@@ -199,6 +199,9 @@ namespace GameCore
             }
 
             c.Scatter(ScatterCover, 0.008f);
+            c.Paste(o, 15, 103, 52, 24, 29, 152, false);   // the Central Plant's hall again, as authored: the vignettes had put a collapsed shed and a drum dump inside it (pasted last, so nothing else on the map moves)
+            // 2026-12-29 (Yan: "there's buildings inside the building"): the room grid's four "#D#" pieces, at scale 3, stood in the hall as solid windowed blocks. Cleared here, after everything, so nothing else moves.
+            foreach (var (bx, by) in new[] { (29, 155), (71, 155), (29, 170), (71, 170) }) c.Clear(bx, by, 9, 3, Concrete, false);
             return Finish(c);
         }
     }

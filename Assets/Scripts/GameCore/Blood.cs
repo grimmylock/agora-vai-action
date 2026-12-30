@@ -25,7 +25,7 @@ namespace GameCore
         public class Stain { public float X, Y, Z, Size, Born, RunScale = 1f; public bool Wall, Fresh = true, Run; public int TileX, TileY, Nx, Ny; public string Map; }
         /// <summary>2026-12-02 (Yan: "an npc behind another npc that's being shot, does the blood stick to him? ... everything needs to interact between themselves"): a droplet that meets a body in flight stains THAT body: Lat is how far
         /// across him (tiles, + = screen right) and Z how high on him; it stays on him, follows him and is drawn on his sprite.</summary>
-        public class BodyStain { public float Lat, Z, Size, Born; public bool Fresh = true; }
+        public class BodyStain { public float Lat, Z, Size, Born; public bool Fresh = true; public bool South; public int Side; public bool? Flip; }   // South: it struck the side toward the camera; Side (0 not yet known, 1 chest, 2 back) and Flip are the view's
         public class Bleeder { public ICombatant U; public float Z, NextAt, Until; }
 
         public static readonly List<Drop> Drops = new List<Drop>();
@@ -192,7 +192,7 @@ namespace GameCore
                 if (dx * dx + dy * dy > r * r) continue;
                 if (!OnBody.TryGetValue(u, out var list)) OnBody[u] = list = new List<BodyStain>();
                 if (list.Count >= MaxOnBody) list.RemoveAt(0);
-                list.Add(new BodyStain { Lat = Mathf.Clamp(dx, -r, r), Z = Mathf.Clamp(z, 0.02f, h), Size = d.Size * Random.Range(2.1f, 3.6f), Born = Time.time });
+                list.Add(new BodyStain { Lat = Mathf.Clamp(dx, -r, r), Z = Mathf.Clamp(z, 0.02f, h), Size = d.Size * Random.Range(2.1f, 3.6f), Born = Time.time, South = d.Vy <= 0f });
                 if (OnBody.Count > 40) foreach (var k in new List<ICombatant>(OnBody.Keys)) if (!k.IsAlive() && !(k is Mutant km && EncounterState.Enemies.Contains(km))) OnBody.Remove(k);
                 return true;
             }

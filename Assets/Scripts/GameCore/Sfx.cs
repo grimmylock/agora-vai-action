@@ -16,6 +16,7 @@ namespace GameCore
         static GameObject _go;
         static AudioSource[] _pool;
         static AudioSource _amb, _mus;
+        static float _ambGain = 1f;
         static string _musName; static float _musLevel, _musTarget, _musRate = 1f, _musGrace; static bool _musPaused;
         static int _next;
         static readonly Dictionary<string, AudioClip[]> _clips = new Dictionary<string, AudioClip[]>();
@@ -71,12 +72,15 @@ namespace GameCore
             src.Play();
         }
 
-        public static void Ambient(string name)
+        public static void Ambient(string name, float gain = 1f)
         {
             var clips = name == null ? null : Clips(name);
             if (clips == null || clips.Length == 0 || !Ensure()) { if (_amb != null) _amb.Stop(); return; }
-            if (_amb.clip == clips[0] && _amb.isPlaying) return;
-            _amb.clip = clips[0]; _amb.volume = AmbientVolume * Volume; _amb.Play();
+            bool same = _amb.clip == clips[0] && _amb.isPlaying;
+            if (same && _ambGain == gain) return;
+            _ambGain = gain; _amb.volume = AmbientVolume * Volume * _ambGain;
+            if (same) return;
+            _amb.clip = clips[0]; _amb.Play();
         }
 
         public static void StopAmbient() { if (_amb != null) _amb.Stop(); }
@@ -127,7 +131,7 @@ namespace GameCore
                 bool ended = _musGrace <= 0f && !_mus.isPlaying && !_musPaused;
                 if (ended || (_musTarget <= 0f && _musLevel <= 0f)) { _mus.Stop(); _mus.clip = null; _musLevel = _musTarget = 0f; _musPaused = false; if (ended) _musName = null; }
             }
-            if (_amb != null) _amb.volume = AmbientVolume * Volume * (1f - AmbientDuck * _musLevel);
+            if (_amb != null) _amb.volume = AmbientVolume * Volume * _ambGain * (1f - AmbientDuck * _musLevel);
         }
 
         // ---- what plays for what
