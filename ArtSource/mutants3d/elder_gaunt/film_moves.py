@@ -1,5 +1,6 @@
 """The Elder's moves in time, from what the game's own code builds (dotnet /tmp/test.dll elderfilm <file.bin>), 25 pictures a second.
 python3 film_moves.py <file.bin> <out folder> strip     every sixth picture of each move in black (for checking)
+python3 film_moves.py <file.bin> <out folder> scene <floor.png>     elder_scene_1/2.gif: at three quarters of game size on a floor, with the game's dust, cracks and shake where the hand lands (a preview: the game does not draw these for him yet)
 python3 film_moves.py <file.bin> <out folder> gif       elder_moves_black_1/2.gif, elder_moves_paint_1/2.gif"""
 import sys, os, struct
 import numpy as np
@@ -17,7 +18,7 @@ def read():
 B, ALL = read()
 def tri(name, f, v): at, n = ALL[name][1][f * 3 + v]; return np.frombuffer(B, '<f4', n, at).reshape(-1, 3, 4)
 def black(a): name, f, v = a; i = Image.new('L', (W * SS, H * SS), 0); D = ImageDraw.Draw(i); P = tri(name, f, v)[..., :2] * (U * SS, -U * SS) + (W * SS / 2, (H - FOOT) * SS); [D.polygon(q, fill=255) for q in P.reshape(-1, 6).tolist()]; return i.resize((W, H), 1)
-def paint(a, s=2):
+def paint(a, s=2, U=U, W=W, H=H, FOOT=FOOT):
     name, f, v = a; t = tri(name, f, v); im = np.zeros((H * s, W * s, 4), np.uint8); P = t[..., :2] * (U * s, -U * s) + (W * s / 2, (H - FOOT) * s); n = len(SKIN); lo = np.maximum(np.floor(P.min(1)).astype(int), 0); hi = np.minimum(np.ceil(P.max(1)).astype(int) + 1, (W * s, H * s)); e1, e2 = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; ar = e1[:, 0] * e2[:, 1] - e2[:, 0] * e1[:, 1]
     for p, uv, (x0, y0), (x1, y1), r in zip(P, t[..., 2:], lo, hi, ar):
         if x1 <= x0 or y1 <= y0 or abs(r) < 1e-6: continue
@@ -34,6 +35,41 @@ def frame(a):
         hit = any(0 <= ms - h < 160 for h in ALL[n][0]); D.text((56 + k * W, 3), LABEL[n], fill=(240, 220, 150), font=F)
         if hit: D.rectangle((50 + k * W, 26, 50 + k * W + W - 4, 34), fill=(214, 40, 30))
     return o
+SW, SH, SF, SU = 410, 400, 90, 77; FX = os.path.dirname(os.path.abspath(__file__)) + '/../../../Assets/Resources/Sprites/Fx/px_gaunt_'
+SCENE = [['combo4', 'rake', 'pound'], ['charge wall', 'press', 'enraged']]
+def cut(n, size, k): i = Image.open(FX + n + '.png').convert('RGBA').crop((k * size, 0, k * size + size, size)); return i
+def lands(n):          # when, how far ahead of him (tiles), how big, how hard he shakes the picture
+    h = ALL[n][0]
+    if n == 'combo4': return [(q, 1.1, .45 if k < 3 else .8, .035 if k < 2 else .06 if k == 2 else .15) for k, q in enumerate(h)]
+    if n == 'pound': return [(q, .95, .9, .16) for q in h]
+    if n == 'rake': return [(h[0] + 30 * k, -.3 + .45 * k, .4, .03) for k in range(4)]
+    if n == 'charge wall': return [(h[0] + 900, 1.2, .8, .17), (h[0] + 1320, .5, .5, .06)]
+    if n == 'press': return [(h[0], 1.3, .45, .08)]
+    return []
+def scene(a):
+    names, f = a; ms = f * 40 - 400; o = Image.new('RGB', (SW * len(names), 28 + 2 * SH), (30, 30, 34)); D = ImageDraw.Draw(o); floor = Image.open(sys.argv[4]).convert('RGB'); k = SU / 32; floor = floor.resize((int(floor.width * k), int(floor.height * k)), 0)
+    for c, n in enumerate(names):
+        for r, v in enumerate((0, 1)):
+            L = lands(n); sx = sy = 0.
+            for t, _, _, hard in L:
+                q = ms - t
+                if 0 <= q < 400: w = hard * SU * np.exp(-q / 110); sx += w * np.sin(q * .11 + 1); sy += w * np.cos(q * .14)
+            cell = Image.new('RGB', (SW, SH)); w0 = -120 + int(sx), -60 + int(sy); [cell.paste(floor, (w0[0] + x * floor.width, w0[1] + y * floor.height)) for x in range(2) for y in range(2)]; ox, oy = SW / 2 - 20 + sx, SH - SF + sy
+            sh = Image.new('L', (SW, SH)); ImageDraw.Draw(sh).ellipse((ox - 78, oy - 26, ox + 78, oy + 26), fill=95); cell.paste((14, 13, 14), (0, 0), sh)
+            top = []
+            for i, (t, x, size, _) in enumerate(L):
+                q = ms - t
+                if q < 0: continue
+                px, py = (ox + x * SU, oy) if v == 0 else (ox, oy + x * SU * .5)
+                if q < 2400:
+                    for j in range(3): g = Image.open(FX + 'crack%d.png' % j).convert('RGBA').crop((156, 0, 208, 24)); g = g.resize((int(52 * k * size * 1.1), int(24 * k * size * 1.1)), 0).rotate((20, 160, 265)[j] + i * 40, expand=True, resample=0); al = g.getchannel('A').point(lambda z: int(z * .8 * min(1, (2400 - q) / 600))); an = np.radians((20, 160, 265)[j] + i * 40); cell.paste((33, 28, 26), (int(px + np.cos(an) * 42 * size - g.width / 2), int(py - np.sin(an) * 30 * size - g.height / 2)), al)
+                b = 3 + int(q / 1000 * 22)
+                if b < 20: g = cut('rock', 258, b).resize((int(258 * k * size * .62),) * 2, 0); top.append((g, (int(px - g.width / 2), int(py - g.height / 2))))
+            m = paint((n, f, v), 2, SU, SW, SH, SF); cell.paste(m, (int(sx) - 20, int(sy)), m)
+            for g, at in top: tint = Image.merge('RGBA', [c_.point(lambda z, m_=m_: int(z * m_)) for c_, m_ in zip(g.split(), (.72, .68, .60, 1))]); cell.paste(tint, at, tint)
+            o.paste(cell, (c * SW, 28 + r * SH))
+        D.text((c * SW + 8, 4), LABEL[n], fill=(240, 220, 150), font=F)
+    return o
 SETS = [['combo4', 'rake', 'charge wall', 'pound', 'press'], ['scream', 'roar', 'charge rock', 'rise', 'death', 'walk', 'enraged']]
 if __name__ == '__main__':
     with Pool(4) as Q:
@@ -41,6 +77,8 @@ if __name__ == '__main__':
             fs = range(8, N, 5); names = sum(SETS, []); S = Q.map(black, [(n, f, 0) for n in names for f in fs], 8); s = .62; w, h = int(W * s), int(H * s); o = Image.new('RGB', (w * len(fs), h * len(names)), (150, 150, 154)); D = ImageDraw.Draw(o)
             for i, p in enumerate(S): p = p.resize((w, h)); x, y = i % len(fs) * w, i // len(fs) * h; o.paste((8, 8, 10), (x, y), p); D.text((x + 2, y + 2), (names[i // len(fs)] + ' ' if i % len(fs) == 0 else '') + str(list(fs)[i % len(fs)] * 40 - 400), fill=(120, 0, 0), font=G)
             o.save(OUT + '/strip.png')
+        elif HOW == 'scene':
+            for k, names in enumerate(SCENE): fr = Q.map(scene, [(names, f) for f in range(N)], 2); fr = [i.resize((i.width * 3 // 4, i.height * 3 // 4), 1) for i in fr]; pal = fr[44].quantize(96); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_scene_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)
         else:
             for p in (0, 1):
                 for k, names in enumerate(SETS): fr = Q.map(frame, [(names, f, p) for f in range(N)], 4); key = fr[20].copy(); key.paste((214, 40, 30), (0, 26, 46, 200)); pal = key.quantize(24 if not p else 96); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_moves_{('black', 'paint')[p]}_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)

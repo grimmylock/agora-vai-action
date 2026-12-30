@@ -13,34 +13,34 @@ namespace GameCore
         static readonly Dictionary<string, Key[]> Rows = new Dictionary<string, Key[]>();
         static Act Change(string from, System.Func<Act, Act> with) => with(Of(from));
 
-        /// <summary>The poses of the blows themselves: where each lands, on the way there, and just after.</summary>
-        static Act Blow(string of, int when)          // when: 0 on the way, 1 the hit, 2 the follow-through
+        /// <summary>The poses of the blows themselves. when: 0 on the way, 1 the hit, 2 dragged back after it. Every hand goes INTO the floor, a tile ahead of him and inside his mark, with his whole weight behind it: he falls onto it.</summary>
+        static Act Blow(string of, int when)
         {
-            var a = Stand; switch (of)
+            var a = Stand; float x = when == 2 ? 26f : 44f, z = when == 2 ? 24f : 20f; var stab = V(0.25f, 0f, -1f); var back = V(-1f, 0f, -0.25f); switch (of)
             {
-                case "claw":          // from above his right down across you
-                    a.Hips = V(when == 0 ? 0f : 8f, 0f, when == 0 ? -8f : -18f); a.Turn = when == 0 ? 0f : 0.22f; a.Twist = when == 0 ? -0.1f : when == 1 ? 0.50f : 0.75f; a.Bend = when == 0 ? 0f : 0.22f; a.Nod = 0.2f; a.Jaw = 1f; a.Fr = V(when == 0 ? 6f : 14f, 0f, when == 0 ? 6f : 0f);
-                    a.R = new Arm { At = when == 0 ? V(46f, -46f, 116f) : when == 1 ? V(48f, 2f, 28f) : V(18f, 42f, 26f), Hand = when == 0 ? V(0.8f, 0f, 0.6f) : when == 1 ? V(0.8f, 0.3f, -0.7f) : V(-0.1f, 1f, -0.4f), Palm = when == 0 ? V(0.6f, 0.4f, -0.8f) : V(-0.6f, 0.8f, -0.3f), Elbow = V(-0.3f, -1f, 0.2f), Curl = when == 2 ? 0.45f : 0.12f, Spread = 1f };
-                    a.L = new Arm { At = V(-8f, 40f, 48f), Hand = V(-0.3f, 0.3f, -0.9f), Palm = V(-0.8f, -0.3f, 0f), Elbow = V(-0.7f, 1f, 0.2f), Curl = 0.3f, Spread = 0.5f }; break;
-                case "claw left":          // low and flat, from his left
-                    a.Hips = V(when == 0 ? 2f : 8f, 0f, -20f); a.Turn = when == 0 ? 0.05f : -0.22f; a.Twist = when == 0 ? 0.2f : when == 1 ? -0.45f : -0.75f; a.Bend = 0.20f; a.Nod = 0.2f; a.Jaw = 1f; a.Fl = V(when == 0 ? 6f : 12f, 0f, when == 0 ? 5f : 0f);
-                    a.L = new Arm { At = when == 0 ? V(38f, 58f, 48f) : when == 1 ? V(50f, -2f, 38f) : V(14f, -44f, 42f), Hand = when == 0 ? V(0.7f, 0.8f, -0.1f) : when == 1 ? V(0.9f, -0.4f, -0.3f) : V(-0.2f, -1f, -0.2f), Palm = when == 0 ? V(0.7f, -0.7f, 0f) : V(-0.4f, -1f, 0f), Elbow = V(-0.3f, 1f, 0.5f), Curl = when == 2 ? 0.45f : 0.12f, Spread = 1f };
-                    a.R = new Arm { At = V(-12f, -42f, 50f), Hand = V(-0.3f, -0.3f, -0.9f), Palm = V(-0.8f, 0.3f, 0f), Elbow = V(-0.7f, -1f, 0.2f), Curl = 0.3f, Spread = 0.5f }; break;
-                case "lunge":          // thrown forward behind both claws, jaws first
-                    a.Hips = V(when == 0 ? 4f : 22f, 0f, when == 0 ? -20f : -18f); a.Bow = when == 0 ? 0f : 0.16f; a.Bend = when == 0 ? 0.05f : 0.26f; a.Nod = 0f; a.Jaw = 1.25f; a.Fr = V(when == 0 ? 14f : 40f, 0f, when == 0 ? 8f : 0f); a.HeelL = when == 0 ? 0.3f : 0.6f;
-                    for (int k = 0; k < 2; k++) { float s = k == 0 ? -1f : 1f; var arm = new Arm { At = when == 0 ? V(34f, s * 40f, 66f) : when == 1 ? V(62f, s * 14f, 44f) : V(46f, s * 22f, 26f), Hand = when == 2 ? V(0.5f, 0f, -0.9f) : V(1f, -s * 0.2f, -0.2f), Palm = when == 2 ? V(-0.9f, 0f, -0.4f) : V(-0.2f, -s * 0.5f, -1f), Elbow = V(-0.3f, s, 0.4f), Curl = when == 2 ? 0.5f : 0.05f, Spread = 1.1f }; if (k == 0) a.R = arm; else a.L = arm; } break;
-                default:          // "slam" and "pound": both fists into the floor in front of his feet
-                    a.Hips = V(when == 0 ? 0f : 4f, 0f, when == 0 ? -4f : when == 1 ? -30f : -26f); a.Bow = when == 0 ? 0f : 0.12f; a.Bend = when == 0 ? 0f : 0.46f; a.Nod = when == 0 ? 0.1f : 0.35f; a.Jaw = 1.1f;
-                    for (int k = 0; k < 2; k++) { float s = k == 0 ? -1f : 1f; var arm = new Arm { At = when == 0 ? V(46f, s * 10f, 142f) : V(44f, s * 9f, when == 1 ? 14f : 18f), Hand = when == 0 ? V(1f, 0f, 0.3f) : V(0.35f, 0f, -1f), Palm = when == 0 ? V(0.3f, 0f, -1f) : V(-1f, 0f, -0.35f), Elbow = V(-0.2f, s, 0.2f), Curl = 1f }; if (k == 0) a.R = arm; else a.L = arm; } break;
+                case "claw":          // straight out and down, like a spear
+                    a.Hips = when == 0 ? V(4f, 0f, -8f) : V(when == 1 ? 14f : 6f, 0f, when == 1 ? -30f : -26f); a.Bow = when == 0 ? 0f : 0.10f; a.Bend = when == 0 ? 0.02f : 0.24f; a.Twist = when == 0 ? 0.05f : 0.22f; a.Nod = when == 1 ? 0.14f : 0.02f; a.Jaw = 1.1f; a.Fr = when == 0 ? V(8f, 0f, 8f) : V(18f, 0f, 0f);
+                    a.R = when == 0 ? A(0, V(48f, 12f, 82f), V(1f, 0f, -0.3f), V(-0.3f, 0f, -1f), V(-0.8f, 0.2f, 1f), 0f, 0f) : A(0, V(x, 8f, z), stab, back, V(-0.9f, 0.2f, 0.5f), when == 2 ? 0.35f : 0f, 0.3f); a.L = Folded(1); break;
+                case "claw left":          // from straight above, like an axe
+                    a.Hips = when == 0 ? V(2f, 0f, 0f) : V(when == 1 ? 16f : 8f, 0f, when == 1 ? -32f : -27f); a.Bow = when == 0 ? 0f : 0.10f; a.Bend = when == 0 ? -0.05f : 0.28f; a.Twist = when == 0 ? 0f : -0.20f; a.Nod = when == 1 ? 0.18f : 0.04f; a.Jaw = 1.1f; a.Fl = when == 0 ? V(4f, 0f, 8f) : V(12f, 0f, 0f);
+                    a.L = when == 0 ? A(1, V(60f, 12f, 134f), V(1f, 0f, -0.4f), V(-0.4f, 0f, -1f), V(-0.4f, 0.4f, 1f), 0f, 0.1f) : A(1, V(x, 6f, z), stab, back, V(-0.9f, 0.2f, 0.5f), when == 2 ? 0.35f : 0f, 0.4f); a.R = Folded(0); break;
+                case "lunge":          // thrown at you off both feet, both arms like spears, the jaws after them
+                    a.Hips = when == 0 ? V(10f, 0f, -4f) : V(when == 1 ? 30f : 24f, 0f, when == 1 ? -34f : -30f); a.Bow = when == 0 ? 0f : 0.14f; a.Bend = when == 0 ? 0f : 0.22f; a.Nod = when == 1 ? 0.10f : -0.05f; a.Jaw = when == 2 ? 0.2f : 1.35f; a.Fr = when == 0 ? V(30f, 0f, 12f) : V(44f, 0f, 0f); a.Fl = when == 0 ? V(8f, 0f, 12f) : V(20f, 0f, 0f); a.HeelL = when == 0 ? 0.7f : 0.1f;
+                    for (int k = 0; k < 2; k++) { var arm = when == 0 ? A(k, V(62f, 12f, 72f), V(1f, 0f, -0.3f), V(-0.3f, 0f, -1f), V(-0.8f, 0.3f, 1f), 0f, 0f) : A(k, V(x + 4f, 11f, z), stab, back, V(-0.9f, 0.3f, 0.6f), when == 2 ? 0.4f : 0f, 0.4f); if (k == 0) a.R = arm; else a.L = arm; } break;
+                default:          // "slam" and "pound": he drops like a felled tree, both fists first
+                    a.Hips = when == 0 ? V(8f, 0f, 6f) : V(when == 1 ? 14f : 10f, 0f, when == 1 ? -40f : -34f); a.Bow = when == 0 ? -0.05f : 0.16f; a.Bend = when == 0 ? -0.08f : when == 1 ? 0.44f : 0.36f; a.Nod = when == 0 ? -0.05f : when == 1 ? 0.50f : 0.25f; a.Jaw = when == 1 ? 0.1f : 1.1f; if (when == 0) { a.Fr = V(6f, 0f, 9f); a.Fl = V(6f, 0f, 9f); a.HeelR = a.HeelL = 0.6f; }
+                    for (int k = 0; k < 2; k++) { var arm = when == 0 ? A(k, V(56f, 7f, 150f), V(1f, 0f, 0.2f), V(0.2f, 0f, -1f), V(0f, 1f, 0.3f), 1f) : A(k, V(42f, 8f, 13f), V(0.35f, 0f, -1f), V(-1f, 0f, -0.35f), V(-0.8f, 0.6f, 0.4f), 1f); if (k == 0) a.R = arm; else a.L = arm; } break;
             }
             return a;
         }
 
-        /// <summary>One blow in a row of keys: the wind-up from `from`, held and creeping, then down so that it lands exactly `at`.</summary>
-        static void Strike(List<Key> keys, string wind, float from, float at, float snap)
+        const float Fall = 80f, Freeze = 120f;          // ms: a blow comes down in two pictures, and everything stops on the hit
+        /// <summary>One blow in a row of keys: the wind-up from `from`, held nearly still, then down so that it lands exactly `at`; there he stops dead, and only then drags the hand back.</summary>
+        static void Strike(List<Key> keys, string wind, float from, float at, float freeze = Freeze)
         {
-            var w = Of(wind); var before = keys.Count > 0 ? keys[keys.Count - 1].To : Stand; float room = at - snap - from;
-            keys.Add(new Key(from + room * 0.55f, Act.Mix(before, w, 0.9f), Ease.Smooth)); keys.Add(new Key(at - snap, w, Ease.Smooth)); keys.Add(new Key(at - snap * 0.4f, Blow(wind, 0), Ease.Hit)); keys.Add(new Key(at, Blow(wind, 1), Ease.Smooth)); keys.Add(new Key(at + 110f, Blow(wind, 2), Ease.Out));
+            var w = Of(wind); var before = keys[keys.Count - 1].To; float room = at - Fall - from;
+            keys.Add(new Key(from + room * 0.6f, Act.Mix(before, w, 0.93f), Ease.Smooth)); keys.Add(new Key(at - Fall, w, Ease.Smooth)); keys.Add(new Key(at - Fall * 0.45f, Blow(wind, 0), Ease.Hit)); keys.Add(new Key(at, Blow(wind, 1), Ease.Smooth)); keys.Add(new Key(at + freeze, Blow(wind, 1), Ease.Smooth));
+            if (wind.StartsWith("claw") || wind == "lunge") keys.Add(new Key(at + freeze + 60f, Blow(wind, 2), Ease.Out));
         }
 
         static Key[] Row(string clip)
@@ -49,27 +49,32 @@ namespace GameCore
             switch (clip)
             {
                 case "combo2": case "combo3": case "combo4":
-                    var hits = ElderClips.Get(clip).Contacts; for (int i = 0; i < hits.Length; i++) Strike(k, i == 0 ? "claw" : i == 1 ? "claw left" : i == 2 ? "lunge" : "slam", i == 0 ? 0f : hits[i - 1] + 110f, hits[i], i == 3 ? 150f : 100f); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    var hits = ElderClips.Get(clip).Contacts; for (int i = 0; i < hits.Length; i++) Strike(k, i == 0 ? "claw" : i == 1 ? "claw left" : i == 2 ? "lunge" : "slam", i == 0 ? 0f : hits[i - 1] + 180f, hits[i]); k.Add(new Key(end - 260f, hits.Length > 3 ? Blow("slam", 2) : Blow(hits.Length > 2 ? "lunge" : "claw left", 2), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 case "pound":
                 {
-                    float a = GauntBoss.PoundTele * 1000f, b = a + GauntBoss.RingGap * 1000f; Strike(k, "pound", 0f, a, 150f); Strike(k, "pound", a + 200f, b, 150f); k.Add(new Key(b + 350f, Blow("pound", 2), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    float a = GauntBoss.PoundTele * 1000f, b = a + GauntBoss.RingGap * 1000f; Strike(k, "pound", 0f, a); Strike(k, "pound", a + Freeze, b); k.Add(new Key(b + 420f, Blow("pound", 2), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 }
                 case "rake":
                 {
                     float a = GauntBoss.RakeTele * 1000f; var w = Of("rake"); k.Add(new Key(430f, Act.Mix(Stand, w, 0.9f), Ease.Smooth)); k.Add(new Key(a - 60f, w, Ease.Smooth));
-                    Act Drag(P at, P hand, float turn) { var d = w; d.Hips = V(4f, 0f, -26f); d.Turn = turn * 0.5f; d.Twist = turn; d.Jaw = 1.1f; d.R = new Arm { At = at, Hand = hand, Palm = V(0.8f, 0.4f, -0.3f), Elbow = V(-0.3f, -1f, 0.4f), Curl = 0.25f, Spread = 1.2f }; return d; }
-                    k.Add(new Key(a + 40f, Drag(V(0f, -60f, 19f), V(0f, -0.4f, -1f), -0.1f), Ease.Hit)); k.Add(new Key(a + 140f, Drag(V(58f, -18f, 22f), V(0.4f, 0f, -1f), 0.45f), Ease.Smooth)); k.Add(new Key(a + 330f, Drag(V(56f, 26f, 48f), V(0.9f, 0.5f, 0.2f), 0.75f), Ease.Out)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    Act Drag(P at, P hand, float twist, float curl) { var d = w; d.Hips = V(8f, 0f, -28f); d.Turn = 0f; d.Twist = twist; d.Bend = 0.16f; d.Jaw = 1.2f; d.R = A(0, at, hand, V(1f, 0f, -0.3f), V(-0.8f, 0.2f, 0.8f), curl, 0.9f); d.L = Folded(1); return d; }
+                    k.Add(new Key(a, Drag(V(-10f, 26f, 23f), V(-0.3f, 0f, -1f), 0f, 0.2f), Ease.Hit)); k.Add(new Key(a + 70f, Drag(V(54f, 16f, 22f), V(0.3f, 0f, -1f), 0.24f, 0.2f), Ease.Smooth)); k.Add(new Key(a + 150f, Drag(V(74f, 8f, 66f), V(1f, 0f, 0.4f), 0.30f, 0.3f), Ease.Out)); k.Add(new Key(a + 400f, Drag(V(70f, 8f, 60f), V(1f, 0f, 0.2f), 0.28f, 0.3f), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 }
-                case "crouch": k.Add(new Key(380f, Act.Mix(Stand, Of("crouch"), 0.9f), Ease.Smooth)); k.Add(new Key(GauntBoss.ChargeTele * 1000f, Change("crouch", c => { c.Hips = c.Hips + V(-12f, 0f, -4f); return c; }), Ease.Smooth)); break;          // (it creeps back, like a cat about to jump)
+                case "crouch":          // a stag before it charges: the skull goes down, one foot scrapes the floor twice, then he sinks back
+                {
+                    float a = GauntBoss.ChargeTele * 1000f; Act Scrape(float x, float z, float heel) => Change("crouch", c => { c.Fr = V(x, 0f, z); c.HeelR = heel; return c; }); k.Add(new Key(340f, Of("crouch"), Ease.Smooth));
+                    for (int n = 0; n < 2; n++) { k.Add(new Key(440f + n * 230f, Scrape(16f, 9f, 0.3f), Ease.Smooth)); k.Add(new Key(490f + n * 230f, Scrape(14f, 0f, 0f), Ease.Hit)); k.Add(new Key(600f + n * 230f, Scrape(-22f, 0f, 0.4f), Ease.Out)); }
+                    k.Add(new Key(a, Change("crouch", c => { c.Hips = c.Hips + V(-14f, 0f, -12f); c.Fr = V(-22f, 0f, 0f); c.HeelR = 0.4f; return c; }), Ease.Smooth)); break;
+                }
                 case "crash":          // the wall throws him back, he folds, and stays down for the whole time
-                    k[0] = new Key(0f, Change("crouch", c => { c.Hips = V(8f, 0f, -8f); return c; }), Ease.Smooth); k.Add(new Key(90f, Change("roar", c => { c.Hips = V(-16f, 0f, -6f); c.Nod = -0.4f; return c; }), Ease.Out)); k.Add(new Key(420f, Of("crash"), Ease.Hit)); k.Add(new Key(560f, Change("crash", c => { c.Hips = c.Hips + V(0f, 0f, 5f); c.Nod -= 0.12f; return c; }), Ease.Out)); k.Add(new Key(760f, Of("crash"), Ease.Smooth)); k.Add(new Key(end, Change("crash", c => { c.Nod -= 0.10f; c.Bend -= 0.05f; return c; }), Ease.Smooth)); break;
+                    k[0] = new Key(0f, Change("crouch", c => { c.Hips = V(8f, 0f, -8f); return c; }), Ease.Smooth); k.Add(new Key(90f, Change("roar", c => { c.Hips = V(-20f, 0f, -10f); c.Nod = -0.7f; c.Tilt = 0.4f; return c; }), Ease.Out)); k.Add(new Key(420f, Of("crash"), Ease.Hit)); k.Add(new Key(560f, Change("crash", c => { c.Hips = c.Hips + V(0f, 0f, 5f); c.Nod -= 0.12f; return c; }), Ease.Out)); k.Add(new Key(760f, Of("crash"), Ease.Smooth)); k.Add(new Key(end, Change("crash", c => { c.Nod -= 0.10f; c.Bend -= 0.05f; return c; }), Ease.Smooth)); break;
                 case "smash": k[0] = new Key(0f, Change("crouch", c => { c.Hips = V(8f, 0f, -8f); return c; }), Ease.Smooth); k.Add(new Key(180f, Of("smash"), Ease.Out)); k.Add(new Key(end - 280f, Change("smash", c => { c.Tip *= 0.5f; c.Lean *= 0.6f; return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 case "press":          // a hand laid on the floor and leant on; when the floor bursts he shoves down and the fingers dig in
                 {
-                    float a = GauntBoss.BurrowTele * 1000f; k.Add(new Key(420f, Act.Mix(Stand, Of("press"), 0.9f), Ease.Smooth)); k.Add(new Key(a - 90f, Of("press"), Ease.Smooth)); k.Add(new Key(a, Change("press", c => { c.Hips = c.Hips + V(6f, 0f, -5f); c.Bend += 0.12f; c.R.Curl = 0.3f; c.Jaw = 1f; c.L.At = V(-20f, 62f, 104f); return c; }), Ease.Hit)); k.Add(new Key(a + 500f, Change("press", c => { c.R.Curl = 0.3f; c.Jaw = 0.8f; return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    float a = GauntBoss.BurrowTele * 1000f; k.Add(new Key(420f, Act.Mix(Stand, Of("press"), 0.9f), Ease.Smooth)); k.Add(new Key(a - 90f, Of("press"), Ease.Smooth)); k.Add(new Key(a, Change("press", c => { c.Hips = c.Hips + V(6f, 0f, -5f); c.Bend += 0.12f; c.R.Curl = 0.3f; c.Jaw = 1f; return c; }), Ease.Hit)); k.Add(new Key(a + 500f, Change("press", c => { c.R.Curl = 0.3f; c.Jaw = 0.8f; return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 }
                 case "scream":          // breathes in, screams, and then the arm snaps out
-                    k.Add(new Key(330f, Change("stand", c => { c.Hips = V(0f, 0f, -14f); c.Bend = 0.25f; c.Nod = 0.5f; c.Jaw = 0.1f; return c; }), Ease.Smooth)); k.Add(new Key(600f, Of("scream"), Ease.Out)); k.Add(new Key(1390f, Of("scream"), Ease.Smooth)); k.Add(new Key(1560f, Of("point"), Ease.Hit)); k.Add(new Key(end - 300f, Change("point", c => { c.R.At = c.R.At + V(4f, 0f, 2f); return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    k.Add(new Key(330f, Change("stand", c => { c.Hips = V(0f, 0f, -14f); c.Hips = V(-14f, 0f, -6f); c.Bend = -0.25f; c.Nod = 0.35f; c.Jaw = 0.05f; return c; }), Ease.Smooth)); k.Add(new Key(480f, Of("scream"), Ease.Hit)); k.Add(new Key(1390f, Of("scream"), Ease.Smooth)); k.Add(new Key(1470f, Of("point"), Ease.Hit)); k.Add(new Key(end - 300f, Change("point", c => { c.R.At = c.R.At + V(4f, 0f, 2f); return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 case "roar": k.Add(new Key(380f, Change("crouch", c => { c.Nod = 0.6f; c.Bow = 0.1f; return c; }), Ease.Smooth)); k.Add(new Key(740f, Of("roar"), Ease.Out)); k.Add(new Key(end - 430f, Of("roar"), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 case "rise": k[0] = new Key(0f, Change("rise", c => { c.Hips = V(0f, 0f, -48f); c.Bend = 0.38f; c.Nod = 0.45f; c.Jaw = 0f; return c; }), Ease.Smooth); k.Add(new Key(700f, Of("rise"), Ease.Smooth)); k.Add(new Key(1050f, Change("rise", c => { c.Hips = V(0f, 0f, -40f); c.Lean = 0.12f; c.Nod = 0.3f; return c; }), Ease.Smooth)); k.Add(new Key(1800f, Change("stand", c => { c.Hips = V(2f, 0f, 2f); c.Bend = -0.25f; c.Nod = -0.3f; c.Jaw = 0.9f; return c; }), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 case "death":          // hit, down on his knees, a last breath, over on his side
@@ -78,38 +83,47 @@ namespace GameCore
             return Rows[clip] = k.ToArray();
         }
 
-        /// <summary>What he looks like `ms` into a move of the fight.</summary>
+        static Act Raw(string clip, float ms)
+        {
+            var k = Row(clip); int i = 1; while (i < k.Length && ms >= k[i].Ms) i++; if (i >= k.Length) return k[k.Length - 1].To;
+            float t = Mathf.Clamp01((ms - k[i - 1].Ms) / Mathf.Max(1f, k[i].Ms - k[i - 1].Ms)); t = k[i].How == Ease.Hit ? t * t : k[i].How == Ease.Out ? 1f - (1f - t) * (1f - t) : t * t * (3f - 2f * t); return Act.Mix(k[i - 1].To, k[i].To, t);
+        }
+        /// <summary>When the blows of a move land, ms.</summary>
+        internal static float[] Hits(string clip) { if (HitsOf.TryGetValue(clip, out var h)) return h; float a; switch (clip) { case "combo2": case "combo3": case "combo4": h = System.Array.ConvertAll(ElderClips.Get(clip).Contacts, q => (float)q); break; case "rake": h = new[] { GauntBoss.RakeTele * 1000f }; break; case "pound": a = GauntBoss.PoundTele * 1000f; h = new[] { a, a + GauntBoss.RingGap * 1000f }; break; case "press": h = new[] { GauntBoss.BurrowTele * 1000f }; break; case "crash": h = new[] { 0f, 330f }; break; case "smash": h = new[] { 0f }; break; default: h = new float[0]; break; } return HitsOf[clip] = h; }
+        static readonly Dictionary<string, float[]> HitsOf = new Dictionary<string, float[]>();
+
+        /// <summary>What he looks like `ms` into a move of the fight. His weight goes first and his skull comes last (a heavy body never moves all at once), but the hands are on time; a hit goes back up through him.</summary>
         internal static Act At(string clip, float ms)
         {
-            var k = Row(clip); int i = 1; while (i < k.Length && ms >= k[i].Ms) i++; Act a; if (i >= k.Length) a = k[k.Length - 1].To; else { float t = Mathf.Clamp01((ms - k[i - 1].Ms) / Mathf.Max(1f, k[i].Ms - k[i - 1].Ms)); t = k[i].How == Ease.Hit ? t * t : k[i].How == Ease.Out ? 1f - (1f - t) * (1f - t) : t * t * (3f - 2f * t); a = Act.Mix(k[i - 1].To, k[i].To, t); }
-            if (clip == "scream" && ms > 600f && ms < 1390f || clip == "roar" && ms > 740f && ms < 2400f) { a.Nod += 0.05f * Mathf.Sin(ms * 0.055f); a.Look += 0.07f * Mathf.Sin(ms * 0.021f); a.Jaw += 0.10f * Mathf.Sin(ms * 0.048f); }          // the scream shakes him
+            var a = Raw(clip, ms); var body = Raw(clip, ms + 35f); var skull = Raw(clip, ms - 45f); a.Hips = body.Hips; a.Bow = body.Bow; a.Bend = body.Bend; a.Twist = body.Twist; a.Turn = body.Turn; a.Nod = skull.Nod; a.Look = skull.Look; a.Tilt = skull.Tilt; a.Jaw = skull.Jaw;
+            var hits = Hits(clip); for (int i = 0; i < hits.Length; i++) { float s = ms - hits[i]; if (s < 0f || s > 420f) continue; float hard = clip.StartsWith("combo") && i < 3 ? 0.6f : 1f, w = Mathf.Exp(-s / 95f) * Mathf.Sin(s * 0.075f) * hard; a.Hips = a.Hips + V(0f, 0f, 5f * w); a.Bend -= 0.05f * w; a.Nod += 0.13f * w; a.Tilt += 0.05f * w; }
+            if (clip == "scream" && ms > 480f && ms < 1300f || clip == "roar" && ms > 740f && ms < 2400f) { a.Nod += 0.035f * Mathf.Sin(ms * 0.12f); a.Look += 0.05f * Mathf.Sin(ms * 0.031f); a.Tilt += 0.04f * Mathf.Sin(ms * 0.09f); a.Jaw += 0.08f * Mathf.Sin(ms * 0.10f); }          // it shakes him
             return a;
         }
 
         /// <summary>Walking (run false) or charging. way: how far along his pair of steps, 0 to 1. A foot on the floor goes back exactly as fast as he goes forward: StepPx of his length for every pair.</summary>
-        internal static float StepPx(bool run) => run ? 210f : 74f;
+        internal static float StepPx(bool run) => run ? 230f : 92f;
         internal static Act Gait(float way, bool run)
         {
-            float down = run ? 0.32f : 0.64f, stance = StepPx(run) * down; var a = Stand; (P at, float heel, float fore) Foot(float p, float rest)
+            float down = run ? 0.30f : 0.70f, stance = StepPx(run) * down; var a = Stand; (P at, float heel, float fore) Foot(float p, float rest)
             {
-                p -= Mathf.Floor(p); float x, z = 0f, heel = 0f; if (p < down) { float u = p / down; x = stance * (0.5f - u); heel = u > 0.7f ? (u - 0.7f) * 1.6f : 0f; } else { float u = (p - down) / (1f - down), s = u * u * (3f - 2f * u); x = stance * (s - 0.5f); z = (run ? 26f : 13f) * Mathf.Sin(u * Mathf.PI); heel = 0.48f * (1f - u) + (run ? 0.5f : 0.25f) * Mathf.Sin(u * Mathf.PI); }
+                p -= Mathf.Floor(p); float x, z = 0f, heel = 0f; if (p < down) { float u = p / down; x = stance * (0.5f - u); heel = u > 0.7f ? (u - 0.7f) * 1.6f : 0f; } else { float u = (p - down) / (1f - down), s = u * u * (3f - 2f * u); x = stance * (s - 0.5f); z = (run ? 26f : 17f) * Mathf.Sin(u * Mathf.PI); heel = 0.48f * (1f - u) + (run ? 0.4f : -0.1f) * Mathf.Sin(u * Mathf.PI); }
                 return (V(x + (run ? -18f : -31f) - rest, 0f, z), heel, x / stance * 2f);
             }
             var r = Foot(way, -41f); var l = Foot(way + 0.5f, -22f); a.Fr = r.at; a.Fl = l.at; a.HeelR = r.heel; a.HeelL = l.heel; float swing = (l.fore - r.fore) * 0.5f, bob = Mathf.Cos(way * Mathf.PI * 4f - (run ? 0.6f : 1.2f));          // swing: 1 his left foot in front
-            if (run)
+            if (run)          // antlers first, the arms folded along his back: only the legs work
             {
-                a.Hips = V(4f, 0f, -10f + 5f * bob); a.Bow = 0.30f; a.Bend = 0.34f + 0.05f * bob; a.Twist = -0.22f * swing; a.Turn = 0.10f * swing; a.Nod = 1.0f - 0.05f * bob; a.Jaw = 0.4f;
-                a.R = new Arm { At = V(22f + 42f * swing, -36f, 26f + 16f * Mathf.Max(0f, -swing)), Hand = V(0.5f + 0.4f * swing, 0f, -1f), Palm = V(-1f, 0f, -0.3f), Elbow = V(-0.6f, -1f, 0.3f), Curl = 0.5f, Spread = 0.5f }; a.L = new Arm { At = V(22f - 42f * swing, 36f, 26f + 16f * Mathf.Max(0f, swing)), Hand = V(0.5f - 0.4f * swing, 0f, -1f), Palm = V(-1f, 0f, -0.3f), Elbow = V(-0.6f, 1f, 0.3f), Curl = 0.5f, Spread = 0.5f }; return a;
+                a.Hips = V(6f, 0f, -8f + 6f * bob); a.Bow = 0.28f; a.Bend = 0.34f + 0.05f * bob; a.Turn = 0.05f * swing; a.Nod = 1.0f - 0.10f * bob; a.Jaw = 0.4f; a.R = Folded(0, 10f + 5f * swing); a.L = Folded(1, 10f - 5f * swing); return a;
             }
-            a.Hips = V(0f, 3f * Mathf.Sin(way * Mathf.PI * 2f + 0.6f) * -1f, -7f + 2.5f * bob); a.Turn = 0.10f * swing; a.Twist = -0.24f * swing; a.Tip = 0.05f * swing; a.Lean = -0.07f * swing; a.Bend = 0.06f + 0.03f * bob; a.Nod = 0.06f - 0.05f * bob; a.Look = 0.04f * swing;
-            a.R = new Arm { At = V(17f + 20f * swing, -30f, 33f + 7f * Mathf.Abs(swing)), Hand = V(0.2f + 0.4f * swing, 0.05f, -1f), Palm = V(-1f, 0.3f, -0.2f), Elbow = V(-0.8f, -1f, 0.1f), Curl = 0.35f, Spread = 0.3f }; a.L = new Arm { At = V(17f - 20f * swing, 30f, 33f + 7f * Mathf.Abs(swing)), Hand = V(0.2f - 0.4f * swing, -0.05f, -1f), Palm = V(-1f, -0.3f, -0.2f), Elbow = V(-0.8f, 1f, 0.1f), Curl = 0.35f, Spread = 0.3f }; return a;
+            // walking: he glides. The back and the skull stay level, the foot is lifted high and set down with care, his weight sinks onto it; the arms are dead weight, a little behind everything else
+            float sink = Mathf.Cos(way * Mathf.PI * 4f - 0.5f), late = -Mathf.Sin((way - 0.10f) * Mathf.PI * 2f); a.Hips = V(0f, -2.5f * swing, -8f - 2.5f * sink); a.Turn = 0.05f * swing; a.Twist = -0.05f * swing; a.Tip = 0.04f * swing; a.Bend = 0.04f; a.Nod = 0f; a.R.At.x += 5f * late; a.L.At.x -= 5f * late; a.R.Hand.x -= 0.25f * late; a.L.Hand.x += 0.25f * late; a.R.At.z += 4f; a.L.At.z += 4f; return a;
         }
 
         /// <summary>For the films: a whole move as the fight plays it, with half a second of standing before it. False when it is over.</summary>
         internal static Act Film(string what, float ms)
         {
             ms -= 400f; float Sec(string c) => ElderClips.Seconds(c) * 1000f; Act Back(Act from, float t) => Act.Mix(from, Stand, Mathf.SmoothStep(0f, 1f, t / 400f));
-            if (what == "walk" || what == "enraged") { float speed = what == "walk" ? 1.6f : 2.6f; var w = Gait((ms + 400f) * 0.001f * speed * 45.5f / StepPx(false), false); if (what == "enraged") { w.Hips = w.Hips + V(2f, 0f, -9f); w.Bend += 0.16f; w.Jaw = 0.8f; } return w; }
+            if (what == "walk" || what == "enraged") { float speed = what == "walk" ? 1.6f : 2.6f; var w = Gait((ms + 400f) * 0.001f * speed * 45.5f / StepPx(false), false); if (what == "enraged") { w.Hips = w.Hips + V(2f, 0f, -10f); w.Bend += 0.10f; w.Jaw = 0.9f; w.R = Folded(0); w.L = Folded(1); } return w; }
             if (ms < 0f) return what == "rise" ? At("rise", 0f) : Stand;
             if (what == "charge wall" || what == "charge rock") { float a = GauntBoss.ChargeTele * 1000f, run = 900f; string end = what == "charge wall" ? "crash" : "smash"; if (ms < a) return At("crouch", ms); ms -= a; if (ms < run) return Act.Mix(At("crouch", a), Gait(ms * 0.001f * GauntBoss.ChargeSpeed * 45.5f / StepPx(true), true), ms / 160f); ms -= run; return ms < Sec(end) ? At(end, ms) : Back(At(end, Sec(end)), ms - Sec(end)); }
             return At(what, ms);
