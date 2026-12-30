@@ -596,7 +596,7 @@ namespace GameCore
             if (_conc && t.Type == TileType.Solid && l == "concrete" && !ConcDrawn(x, y)) return false;
             if (_conc && ConcWall(x, y)) { var cw = ConcreteAt(x, y, t, l); st = new Standing { Spr = cw, CellX = x, CellY = y, Fades = !Earth(x, y), X = x * Px + 8, Y = y * Px + Px - 1 }; return cw != null; }
             if (Cove(x, y) is string cove) { st = new Standing { Spr = Get("w_concrete_" + cove + "_0~0"), CellX = x, CellY = y, Fades = cove[0] == 's', X = x * Px + 8, Y = y * Px + Px - 1, SortOff = cove[0] == 'n' ? -Px + 1 : 0 }; return st.Spr != null; }
-            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + 8, Y = y * Px + 13 }; return true; }
+            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + (y > 1 && TileAt(x, y - 2).Type == TileType.Door ? 22 : 8), Y = y * Px + 13 }; return true; }
             if (Buried(x, y) || _slab != null && _slab[y * _w + x]) return false;
             if (_core[y * _w + x])
             {

@@ -206,7 +206,8 @@ namespace GameCore
             string name = half != null && (half.EndsWith("_l") || half.EndsWith("_r")) ? half.EndsWith("_l") ? s.Name + "_l" : s.Name + "_r" : s.Name;
             if (name.EndsWith("_worn", System.StringComparison.Ordinal) && H01(x, y, 79) < 0.55f) name = name.Substring(0, name.Length - 4) + "0";      // render comes off here and there, not on every other tile
             Spr[] of; lock (_kit) if (!_kit.TryGetValue((name, false), out of)) _kit[(name, false)] = of = PlasterPieces(name, half);
-            if (of == null) return null; bool down = s.Name.StartsWith("w_plaster_5_", System.StringComparison.Ordinal); int at = down ? y + (int)(H01(x, 0, 77) * 11f) : x + (int)(H01(0, y, 77) * 11f), p = Row[at % 11] % of.Length;
+            if (of == null) return null; if (of.Length == 36) return of[(int)(H01(x / 4, y / 3, 81) * 3f) * 12 + y % 3 * 4 + x % 4];      // the open attic of a big ruin: a scene of 4 x 3 tiles, three layouts
+            bool down = s.Name.StartsWith("w_plaster_5_", System.StringComparison.Ordinal); int at = down ? y + (int)(H01(x, 0, 77) * 11f) : x + (int)(H01(0, y, 77) * 11f), p = Row[at % 11] % of.Length;
             return of[of.Length > 3 && p == 0 && H01(x, y, 78) < 0.3f ? 3 : p];
         }
         static Spr[] PlasterPieces(string name, string half)

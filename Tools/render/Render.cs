@@ -178,6 +178,20 @@ static class RenderMain {
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
         Console.WriteLine($"{id}: ComposeGround {tw.ElapsedMilliseconds / 3} ms per bake"); }
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
+      if (Environment.GetEnvironmentVariable("TONES") == "1" && xs == 2) {   // how light the floor, the wall faces and the wall tops come out on the finished map (0-100): three clearly different tones, or the map does not read
+        double Lum(int gx, int gy) { var c = px[(h - 1 - gy) * w + gx]; return (c.r * .3 + c.g * .59 + c.b * .11) / 2.55; }
+        bool Bw(int x, int y) { if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return true; var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid; }
+        var sum = new System.Collections.Generic.Dictionary<string, (double s, double q, int n)>(); void Add(string k, double v) { sum.TryGetValue(k, out var e); sum[k] = (e.s + v, e.q + v * v, e.n + 1); }
+        for (int y = 3; y < TerrainMap.Height - 3; y++) for (int x = 1; x < TerrainMap.Width - 1; x++) {
+          var t = TerrainMap.GetTile(x, y); bool front = Bw(x, y) && !Bw(x, y + 1) && Bw(x - 1, y) && Bw(x + 1, y) && t.Look != "window";
+          if (t.Type == TileType.Empty && !Bw(x, y + 1) && !Bw(x, y + 2) && !Bw(x, y - 1) && !WorldArt.StandingAt(x, y, out _) && !WorldArt.StandingAt(x, y + 1, out _)) for (int j = 2; j < 30; j += 3) for (int i = 2; i < 30; i += 3) Add("floor " + t.Ground, Lum(x * 32 + i, y * 32 + j));
+          if (front && !WorldArt.StandingAt(x, y + 1, out _) && WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.Contains("w_")) { int face = st.Spr.Name.Contains("cliffk") ? 26 : st.Spr.Name.Contains("w_concrete_") && st.Spr.Name.Contains("~") ? 56 : st.Spr.Name.Contains("w_cliff") ? 26 : 76; for (int j = 6; j < face; j += 4) for (int i = 3; i < 30; i += 4) Add("face", Lum(x * 32 + i, y * 32 + 31 - j)); for (int j = face + 12; j < face + 24; j += 3) for (int i = 3; i < 30; i += 4) if (y * 32 + 31 - j >= 0) Add("top", Lum(x * 32 + i, y * 32 + 31 - j)); } }
+        var seen = new System.Collections.Generic.HashSet<string>(); for (int y = 4; y < TerrainMap.Height - 4; y++) for (int x = 4; x < TerrainMap.Width - 10; x++) {   // a clear spot of 8 x 4 tiles for the test figures, one a floor
+          string g = TerrainMap.GetTile(x, y).Ground.ToString(); if (seen.Contains(g)) continue; bool ok = true; for (int j = -2; j < 2 && ok; j++) for (int i = 0; i < 8; i++) { var t = TerrainMap.GetTile(x + i, y + j); if (t.Type != TileType.Empty || t.Ground.ToString() != g || WorldArt.StandingAt(x + i, y + j, out _)) { ok = false; break; } } if (ok) { seen.Add(g); Console.WriteLine($"SPOT {id} {g} {x + 1},{y}"); } }
+        foreach (var kv in sum) if (kv.Value.n > 400) { double m = kv.Value.s / kv.Value.n; Console.WriteLine($"TONES {id} {kv.Key}: {m:0.0} (spread {Math.Sqrt(kv.Value.q / kv.Value.n - m * m):0.0})"); } }
+      if (Environment.GetEnvironmentVariable("CAST") is { Length: > 2 } cst && xs == 2) {   // Tools/render/cast.py: you, a soldier, a Prowler, a dropped gun, on the floor under the map's own light
+        var raw = System.IO.File.ReadAllBytes(art + "/cast.raw"); int cw = BitConverter.ToInt32(raw, 4), chh = BitConverter.ToInt32(raw, 8);
+        foreach (var at in cst.Split(';')) { var q = Array.ConvertAll(at.Split(','), int.Parse); for (int k = 0; k < cw / 64; k++) for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) { int o = 12 + ((chh - 1 - j) * cw + k * 64 + i) * 4; if (raw[o + 3] < 128) continue; int gx = q[0] * 32 - 16 + k * 56 + i, gy = q[1] * 32 + 26 - 63 + j; if (gx >= 0 && gy >= 0 && gx < w && gy < h) px[(h - 1 - gy) * w + gx] = new UnityEngine.Color32(raw[o], raw[o + 1], raw[o + 2], 255); } } }
       if (Environment.GetEnvironmentVariable("VIEWLAMPS") is string vl && WorldArt.SkinOn) {   // the lamps the game's VIEW draws (not in the atlas), at the game's own cells: 1 = before the alarm, 2 = alarm on. Their pictures are 2 px a map px.
         bool alarm = vl == "2";
         void Stamp(string name, float cx, float bottom, bool flip = false) {   // cx = middle, bottom = lower edge, both in tiles, y south
@@ -208,7 +222,7 @@ static class RenderMain {
         foreach (var look in fl.Split(',')) for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
           if (TerrainMap.GetTile(x, y).Look == look) Console.WriteLine($"find {look} {x},{y}");
       if (Environment.GetEnvironmentVariable("LIGHTS") is string lq) {   // Lighting prototype (WorldArt.Lights.cs): real point lights with shadows on a region, x0,y0,x1,y1 in tiles
-        var q = Array.ConvertAll(lq.Split(','), int.Parse); var l = Atmosphere.Look(); float n = l.Night;
+        var q = Array.ConvertAll(lq.Split(','), int.Parse); q[0] = Math.Max(0, q[0]); q[1] = Math.Max(0, q[1]); q[2] = Math.Min(TerrainMap.Width - 1, q[2]); q[3] = Math.Min(TerrainMap.Height - 1, q[3]); var l = Atmosphere.Look(); float n = l.Night;
         var all = WorldArt.PlacedLights(q[0] - 12, q[1] - 12, q[2] + 12, q[3] + 12);
         Console.WriteLine($"lights: {all.Count} (night {n:0.00})");
         float amb(float day, float night) => day + (night - day) * n;

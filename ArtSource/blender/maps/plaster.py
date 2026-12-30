@@ -1,7 +1,7 @@
 """The plaster set: rendered brick houses, two storeys, as high and as thick as today's (walls.py: 40 px, 10 of the 16), so roofs, sight and collision stay. Uses concrete.py's builder.
 Clean, hair-cracked, stained, flaked down to the brick, broken off (ruin) and shot up (crack); windows, doors shut and open. Run: python plaster.py <atlas dir> plaster <i> <n> [names]; then pack_concrete.py <atlas dir> plaster"""
 import os
-EXTRA = dict(plaster=dict(mat='plaster', h=40., inset=3., side='b7ab90', damp=.5, salt=.2, rust=.5, moss=.4, soot=.35, band=None, pipe=('6b6f70', '606465', '777b7c'), leaf='5f6e66', frame='4b4a44', trim='7c6a4c', floor=('4a463e', '555048', '605b52', '6a655c')))
+EXTRA = dict(plaster=dict(mat='plaster', h=40., inset=3., side='b7ab90', damp=.5, salt=.2, rust=.5, moss=.4, soot=.35, band=None, pipe=('6b6f70', '606465', '777b7c'), leaf='7fa694', frame='4b4a44', trim='d8c48a', floor=('4a463e', '555048', '605b52', '6a655c')))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'concrete.py')).read())
 BRK = rgb('6b4234', '75493b', '7e5243', '623b2f', '84594a'); MORT = hx('8d8371')
 def bricks(xx, zz, s):
@@ -32,6 +32,33 @@ def ruin(m, corners, v, low):
     part(True); [box(px, py, hgt(px, py) + .6, px + 2.2, py + 1.2, hgt(px, py) + 1.8, tuple(q * .9 for q in core()), rot=g.uniform(-.8, .8)) for px, py in ((g.uniform(D0 + 1, D1 - 3), g.uniform(D0 + 1, D1 - 2)) for _ in range(3 if m != 15 else int(v == 2)))]
     if v == 1 and not m & 4 and m & 10:                                     # an empty window
         x, f = C0 + 8, D0; part(); box(x - 5, f - .4, 7.4, x + 5, f + .4, 8.6, hx('7d7a70')); part(clean=True); box(x - 4, f - .2, 8.6, x + 4, f - .1, 18.6, hx('14120f'), shade=False); part(True); [box(x + s_ * 4 - .4, f - .4, 8.6, x + s_ * 4 + .4, f, 18.6, WOODP[0]) for s_ in (-1, 1)]
+def wreck(v):
+    """The inside of a big ruined block: the attic, open to the sky. One scene of 4 x 3 tiles, three layouts with the same edges, cut into tiles, so a hole or a fallen truss runs over several of them."""
+    L, iy, ix = v // 12, v % 12 // 4, v % 4; ox, oy = C0 - ix * 16, C0 - iy * 16; g = random.Random(L * 77 + 5); B = rgb('5d5142', '665a49', '54493c', '6e6150'); J = rgb('8a6a45', '7b5d3c', '94754e')
+    HOLES = [((6, 5, 27, 17), (38, 27, 58, 42)), ((30, 6, 57, 24), (7, 29, 22, 41)), ((9, 24, 41, 41),)][L]
+    def inh(x, y): return any(a + 1.6 * math.sin(y * 1.7 + a) < x < c + 1.6 * math.sin(y * 1.3 + c) and b < y < d for a, b, c, d in HOLES)
+    def put(x0, y0, z0, x1, y1, z1, c, **k): box(x0 + ox, y0 + oy, z0 + 8.4, x1 + ox, y1 + oy, z1 + 8.4, c, **k)
+    def pole(a, b, w, c): rod((a[0] + ox, a[1] + oy, a[2] + 8.4), (b[0] + ox, b[1] + oy, b[2] + 8.4), w, c, 6)
+    part(); put(-40, -40, -8, 110, 100, 11, hx('26231f'))                                                      # the storey below, seen through the holes
+    for a, b, c, d in HOLES:
+        part(); [put(q := g.uniform(a + 2, c - 5), w := g.uniform(b + 2, d - 4), 11, q + g.uniform(2, 4), w + g.uniform(1.5, 3), 12.6 + g.uniform(0, 2), hx(g.choice(('7e5243', '6b4234', '77736a'))), rot=g.uniform(-.8, .8)) for _ in range(8)]
+        part(); pole((a + 3, d - 3, 12), (c - 4, b + 3, 22), 1.1, J[0]); pole((a + 7, b + 5, 14), (c - 7, d - 3, 12), .9, J[1])
+    for k in range(-1, 4):                                                                                   # boards between the joists, some gone
+        for y in range(-4, 56, 4):
+            part(); X = [x for x in range(k * 16 - 1, k * 16 + 17) if not inh(x + .5, y % 48 + 2)]; c = B[(k * 5 + y // 4 * 3) % 4]
+            if X and len(X) < 18: [(put(q, y, 20, q + 1, y + 3.7, 21.4, c), put(q, y, 0, q + 1, y + 4, 20, hx('241f1a'))) for q in X]
+            elif X: put(k * 16, y, 20, k * 16 + 16, y + 3.7, 21.4, c); put(k * 16, y, 0, k * 16 + 16, y + 4, 20, hx('241f1a'))
+    for y in range(-4, 60, 8):                                                                               # the joists: they cross every tile at the same places, so blocks meet
+        part(); run = [x for x in range(-8, 74) if not (inh(x + .5, y % 48 + 1) and (x * 7 + y) % 5 != 9)]; seg = []
+        for x in run: seg[-1].__setitem__(1, x + 1) if seg and seg[-1][1] == x else seg.append([x, x + 1])
+        [put(a, y, 21, b, y + 2, 25.4, J[(y // 8) % 3]) for a, b in seg if b - a > 1]
+    part(True)
+    if L == 0:                                                                                               # a truss come down across the boards; loose slates
+        for q in (0, 5): pole((30 + q, 24, 26), (60, 6 + q, 28), 1, J[2])
+        pole((36, 25, 26), (42, 14, 28), .8, J[0]); pole((48, 18, 27), (53, 7, 28), .8, J[1])
+    if L == 1: put(26, 31, 26, 47, 43, 27, hx('6f4a35'), rot=.22); [put(27 + 3.2 * k, 31, 27, 28 + 3.2 * k, 43, 27.8, hx('83583c'), rot=.22) for k in range(6)]; pole((5, 8, 26), (25, 21, 27), 1, J[2])
+    if L == 2: put(46, 8, 20, 56, 17, 35, BRK[1]); put(45, 7, 35, 57, 18, 36.6, hx('77736a')); put(48, 10, 36.6, 54, 15, 36.8, hx('171513'), shade=False); pole((6, 6, 26), (38, 18, 27), 1.1, J[2]); pole((14, 18, 26), (24, 5, 27), .9, J[0])
+    part(True); [put(q := g.uniform(3, 58), w := g.uniform(3, 42), 25, q + g.uniform(1.6, 3), w + g.uniform(1, 2), 26.4, hx(g.choice(('7e5243', '84594a', '5f6468', '6b7074'))), rot=g.uniform(-.8, .8)) for _ in range(22)]
 WINC = hx('8b8a7c')
 def pane(z, h_, v):
     x, f = C0 + 8, C0; part(); box(x - 5, f - .5, z, x + 5, f + .6, z + h_, WINC); part(clean=True); box(x - 4, f - .6, z + 1, x + 4, f - .5, z + h_ - 1, hx('1c2528'), shade=False); [box(x - 2.8 + k * .5, f - .66, z + 2 + k * .8, x - 1.6 + k * .5, f - .6, z + 2.8 + k * .8, hx('47606a'), shade=False) for k in range(int(h_) - 5)]
@@ -42,10 +69,11 @@ FIX.update(uwin=lambda v: pane(26, 10.5, v), window=lambda v: (pane(26, 10.5, v)
 _model = model
 def model(key, kind, v):
     HOLD[0] = H1; m, cor = arms(key)
+    if kind == 'ruin' and m & cor == 15: STREAK.clear(); WETS.clear(); GHOST.clear(); return wreck(v)
     if kind in ('ruin', 'crack'): STREAK.clear(); WETS.clear(); GHOST.clear(); return ruin(m, cor, v, 27 if kind == 'ruin' else 20)
     _model(key, 'flaked' if kind == 'flaked' else kind, v)
 FRONTS = [k for k in keys() if not arms(k)[0] & 4]                     # every shape with a face toward you
-PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in ('10', '11c9', '11') else 2 if k in FRONTS else 1)] + [(k, 'flaked', v) for k in FRONTS for v in range(3 if k in ('10', '11c9') else 1)] + [(k, 'ruin', v) for k in keys() for v in range(3 if k in ('10', '5', '15c15', '11c9', '14c6', '7c3', '13c12') else 1)] + [(k, 'crack', v) for k in keys() for v in range(2 if k in ('10', '5') else 1)]
+PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in ('10', '11c9', '11') else 2 if k in FRONTS else 1)] + [(k, 'flaked', v) for k in FRONTS for v in range(3 if k in ('10', '11c9') else 1)] + [(k, 'ruin', v) for k in keys() for v in range(36 if k == '15c15' else 3 if k in ('10', '5', '11c9', '14c6', '7c3', '13c12') else 1)] + [(k, 'crack', v) for k in keys() for v in range(2 if k in ('10', '5') else 1)]
 PIECES += [(k, w_, v) for k in ('10', '11c9') for w_ in ('window', 'uwin') for v in range(3)] + [(t, k, 0) for t in TOP2 for k in LEAFS] + [('5', k, 0) for k in LEAFS if not k.startswith('x_')] + [(t, f'{p}{s}{o}', 0) for t in TOP2 for p in PAIRS for s in ('_l', '_r') for o in ('', '_open')] + [(k, 'dooropen', 0) for k in TOP2 + ('5',)]
 THINGS = {}; labtile = ballast = lambda: None; floor = lambda *a: None; grating = lambda: None; drain = lambda v: None
 if __name__ == '__main__': main()

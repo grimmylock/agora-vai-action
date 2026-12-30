@@ -8,13 +8,13 @@ exec(KIT.split("# ------------------------------------------------------------ l
 exec('def keys():' + KIT.split('def keys():')[1].split('PIECES = [')[0]); exec('def save(' + KIT.split('def save(')[1].split("if __name__")[0])
 ROUND = 5.
 STYLE = dict(
-    pump=dict(side='7b7c72', damp=1., salt=1., rust=1., moss=.6, soot=.3, band=None, pipe=('5d7069', '53645e', '6a7d75'), leaf='54686a', frame='41494b', trim='94762e', floor=('33373a', '3c4042', '464a4a', '515452')),
-    lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='8b979b', frame='565f63', trim='3f7f9a', floor=('62676a', '6b7073', '74797b', '7d8283')),
-    tunnel=dict(side='6c665a', damp=.6, salt=.35, rust=1., moss=1., soot=.9, band=None, pipe=('6b4a35', '5d3d2c', '7a573d'), leaf='6b5a48', frame='3f3b36', trim='8a4a32', floor=('37352f', '413f37', '4b4840', '555147')))
+    pump=dict(side='7b7c72', damp=1., salt=1., rust=1., moss=.6, soot=.3, band=None, pipe=('5d7069', '53645e', '6a7d75'), leaf='7fa7aa', frame='41494b', trim='d9a93a', floor=('3d4246', '474c4f', '525757', '5e6260')),
+    lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='c9d2d4', frame='565f63', trim='2f8fc0', floor=('62676a', '6b7073', '74797b', '7d8283')),
+    tunnel=dict(side='6c665a', damp=.6, salt=.35, rust=1., moss=1., soot=.9, band=None, pipe=('6b4a35', '5d3d2c', '7a573d'), leaf='b98f58', frame='3f3b36', trim='d8603a', floor=('44433f', '4f4e49', '5a5853', '65625c')))
 STYLE.update(
-    bunker=dict(side='72756a', damp=1., salt=1., rust=.8, moss=.35, soot=.25, line=11.5, band=('4c5641', 14.), pipe=('4f5846', '475040', '596350'), leaf='4f5b48', frame='3b403a', trim='b39434', floor=('3a3d38', '444741', '4e514a', '585b53'), own=('rib', 'stencil', 'filter')),
-    crusher=dict(side='655f58', damp=.25, salt=0., rust=1., moss=0., soot=1., band=None, pipe=('5a5450', '514b47', '655f5a'), leaf='6a4a38', frame='3a3634', trim='b5872c', floor=('302e2b', '3a3733', '45413c', '4f4a44'), own=('plate', 'chain')))
-STYLE['lab']['own'] = ('gas', 'gasl', 'gasr', 'panel'); STYLE['tunnel']['own'] = ('tray', 'trayl', 'trayr')
+    bunker=dict(side='72756a', damp=1., salt=1., rust=.8, moss=.35, soot=.25, line=11.5, band=('4c5641', 14.), pipe=('4f5846', '475040', '596350'), leaf='95a270', frame='3b403a', trim='e0b83c', floor=('42463f', '4c5049', '575b53', '62665d'), own=('rib', 'stencil', 'filter')),
+    crusher=dict(side='66615a', damp=.25, salt=0., rust=1., moss=0., soot=1., band=None, pipe=('5a5450', '514b47', '655f5a'), leaf='c47c3c', frame='3a3634', trim='e6c13c', floor=('434444', '4f5050', '5b5b5a', '676665'), own=('plate', 'chain')))
+STYLE['lab']['face'] = 1.16; STYLE['crusher']['face'] = 1.5; STYLE['lab']['own'] = ('gas', 'gasl', 'gasr', 'panel'); STYLE['tunnel']['own'] = ('tray', 'trayl', 'trayr')
 if 'EXTRA' in globals(): STYLE.update(EXTRA)
 ST = STYLE[sys.argv[2] if len(sys.argv) > 2 else 'pump']; H1, IN, MAT = ST.get('h', 30.), ST.get('inset', 0.), ST.get('mat', 'concrete')      # a wall's height; how far its faces stand in from the tile's edge; the game's name for it
 WHO = sys.argv[2] if len(sys.argv) > 2 else 'pump'; D0, D1, CAN = C0 + IN, C1 - IN, int(16 + H1 + 2); SIDE = hx(ST['side']); STREAK, WETS = [], []
@@ -142,7 +142,7 @@ def panel(v):
     part(True); [box(x - 4 + k * 1.8, f - 1.8, 13.4, x - 3 + k * 1.8, f - 1, 14.2, (hx('b8433a'), hx('c9a53a'), hx('5fae5a'))[k % 3], shade=False) for k in range(4)]
 def plate(v):
     """A steel plate bolted on to take the knocks: dented, scraped bright, rusting at the bolts."""
-    f = C0; c = (hx('57524d'), hx('5e5650'), hx('524e4b'))[v]; part(); box(C0 + .4, f - .8, 1.6, C1 - .4, f + .2, 23.4, c); part(True); g = random.Random(v + 3)
+    f = C0; c = PAINT(('66625d', '6e655c', '605d5a')[v]); part(); box(C0 + .4, f - .8, 1.6, C1 - .4, f + .2, 23.4, c); part(True); g = random.Random(v + 3)
     [box(C0 + q, f - 1.1, z, C0 + q + .9, f - .8, z + .9, IRON[3]) for q in (1.2, 13.9) for z in (2.6, 12, 21.6)]
     for _ in range((2, 1, 3)[v]): cx, cz, R = C0 + g.uniform(4.5, 11.5), g.uniform(6, 18), g.uniform(1.4, 2.8); q = np.linspace(0, math.tau, 11)[:-1]; prism([(cx + R * 1.2 * math.cos(t), cz + R * math.sin(t)) for t in q], f - .9, f - .8, tuple(k * .72 for k in c), 9); prism([(cx + R * .7 * math.cos(t) + .3, cz + R * .6 * math.sin(t) - .4) for t in q], f - .95, f - .9, tuple(k * .9 for k in c), 9)
     [rod((C0 + g.uniform(2, 12), f - .85, z), (C0 + g.uniform(4, 14), f - .85, z + g.uniform(-1, 1)), .18, hx('8d8a84'), 4) for z in (g.uniform(4, 20) for _ in range(3))]
@@ -156,31 +156,32 @@ def window(v):
     if v % 2: part(True); [rod((x + 1, f - .9, 17), (x + 1 + q, f - .9, 17 + w), .2, hx('b8c8ca'), 4) for q, w in ((3, 2), (-2, 3), (2, -3), (-3, -1))]
 
 # ------------------------------------------------------------ doors: one steel family, told apart by the leaf and the coloured header
-LOCK = dict(badgedoor='3f78b4', powerdoor='c79a2c', keypaddoor='c4722c', steamdoor='7fa6b4')
+LOCK = dict(badgedoor='3f8fe0', powerdoor='f0be34', keypaddoor='f07f2c', steamdoor='9fd4e6')
 LEAFS = 'door metaldoor blastdoor x_lab x_barred x_cell x_roller x_glass'.split() + list(LOCK) + [k + '_on' for k in LOCK]; PAIRS = 'x_steel x_gate x_barn x_glassd'.split(); DH = 21.
-def trim_of(kind): k = kind.replace('_on', ''); return hx('5fae5a') if kind.endswith('_on') else hx(LOCK[k]) if k in LOCK else hx('b5892c') if kind in ('blastdoor', 'x_steel_l', 'x_steel_r') else hx(ST['trim'])
+def trim_of(kind): k = kind.replace('_on', ''); return hx('6fd068') if kind.endswith('_on') else hx(LOCK[k]) if k in LOCK else hx('e8b534') if kind in ('blastdoor', 'x_steel_l', 'x_steel_r') else hx(ST['trim'])
+PAINT = lambda c: tuple(min(1., q / KF * .96) for q in (hx(c) if isinstance(c, str) else c))      # shows as the colour written, not a shade of it
 def leaf(kind, a, b, y):
     """The leaf between a and b, y its face."""
     if kind.startswith('x_glass'): part(); box(a, y, .5, b, y + 1.2, DH - .2, hx('565b58')); part(clean=True); box(a + 1.1, y - .2, 5, b - 1.1, y, DH - 1.4, hx('26363b'), shade=False); [box(a + 2 + k * .4, y - .3, 9 + k, a + 3.4 + k * .4, y - .2, 10 + k, hx('55727b'), shade=False) for k in range(6)]; part(True); box(b - 2.2, y - .9, 9, b - 1.5, y, 13, IRON[3]); return
-    c = hx(ST['leaf']); m = (a + b) / 2; d = tuple(q * .8 for q in c); base = kind.replace('_on', '')
+    c = PAINT(ST['leaf']); m = (a + b) / 2; d = tuple(q * .72 for q in c); base = kind.replace('_on', ''); stripe = lambda: (part(True), box(a + .3, y - .55, 7.4, b - .3, y - .3, 10.6, trim_of(kind), shade=False))      # the coloured strip across it: the lock's colour, or the place's
     if base in ('x_barred', 'x_cell', 'x_gate_l', 'x_gate_r'):
         part(clean=True); box(a, y + 9, 0, b, y + 9.4, DH, hx('14181a'), shade=False); part(True); n = 5; [rod((a + .8 + (b - a - 1.6) * k / (n - 1), y, .6), (a + .8 + (b - a - 1.6) * k / (n - 1), y, DH - .4), .5, IRON[3], 6) for k in range(n)]; part(); [box(a, y - .6, z, b, y + .5, z + 1.3, IRON[2]) for z in (.6, 9.6, DH - 1.6)]
         if base != 'x_gate_l': part(); box(a + .6, y - 1.1, 8.4, a + 3.4, y, 11.8, IRON[1])
         return
     if base in ('x_roller', 'x_barn_l', 'x_barn_r'):
         part(); [box(a, y + .35 * (k % 2), .5 + k * 1.6, b, y + 1.4, .5 + k * 1.6 + 1.6, tuple(q * (1 if k % 2 else .86) for q in c)) for k in range(12)]; part(); box(m - 1.6, y - .8, 1.6, m + 1.6, y, 2.6, IRON[0]); return
-    if base == 'metaldoor': c = hx('6a5346') if ST is not STYLE['lab'] else hx('767f84')
+    if base == 'metaldoor': c = PAINT('a5694a') if ST is not STYLE['lab'] else PAINT('9aa4a8')
     part(); box(a, y, .5, b, y + 1.4, DH - .2, c, bev=.3); part(True)
     if base in ('metaldoor', 'blastdoor'): [box(a + .7, y - .5, z, b - .7, y, z + 1.4, d) for z in (3.4, 15.6)]; [box(q, y - .4, z, q + .7, y, z + .7, IRON[3]) for q in (a + .9, b - 1.6) for z in (1.6, 7, 12.6, 18.4)]
-    else: box(a + .8, y - .3, 1.6, b - .8, y, 9, tuple(q * .9 for q in c)); box(a + .8, y - .4, 9, b - .8, y, 9.7, d)
+    else: box(a + .8, y - .3, 1.6, b - .8, y, 6.6, tuple(q * .9 for q in c)); stripe()
     if base == 'blastdoor': wheel(m, y - 1.2, 10.4, 3.)
     elif base == 'metaldoor': part(); box(a + 1, y - 1.2, 9.6, b - 1, y - .3, 11, IRON[2])
     elif base in ('x_steel_l', 'x_steel_r'): part(clean=True); q = b - 3.6 if base[-1] == 'l' else a + 1.2; box(q, y - .5, 12, q + 2.4, y, 17.4, hx('22343a'), shade=False); box(q + .4, y - .6, 14.6, q + 1.2, y - .5, 16.4, hx('5d7a83'), shade=False); part(); q = b - 1.2 if base[-1] == 'l' else a + .4; box(q, y - 1.2, 6.4, q + .8, y - .3, 11, IRON[3])
     else: part(clean=True); box(m - 2, y - .5, 12.6, m + 2, y, 17.6, hx('22343a'), shade=False); box(m - 1.2, y - .6, 14.8, m - .4, y - .5, 16.8, hx('5d7a83'), shade=False); part(); box(b - 2.4, y - 1.2, 8.4, b - 1.2, y - .3, 10.8, IRON[3])
 def header(kind, a, b, f):
-    c = trim_of(kind); part(); box(a - 1.4, f - .8, DH, b + 1.4, f + 1, DH + 2.6, IRON[1]); part(True)
+    c = trim_of(kind); part(); box(a - 1.4, f - .8, DH, b + 1.4, f + 1, DH + 3., IRON[1]); part(True)
     if kind in ('blastdoor', 'x_steel_l', 'x_steel_r'): n = int((b - a + 2.8) / 2); [box(a - 1.4 + k * 2, f - 1, DH + .4, a + .6 + k * 2, f - .8, DH + 2.2, c if k % 2 else hx('1d1f20'), shade=False) for k in range(n)]
-    else: box(a - .4, f - 1, DH + .7, b + .4, f - .8, DH + 1.9, c, shade=False)
+    else: box(a - .4, f - 1, DH + .7, b + .4, f - .8, DH + 2.4, c, shade=False)
 def lockbox(kind, x, f):
     base = kind.replace('_on', '')
     if base in LOCK: part(); box(x - 1, f - 1.2, 9, x + 1.2, f + .1, 13.4, IRON[2]); part(clean=True); box(x - .5, f - 1.3, 11.2, x + .7, f - 1.2, 12.6, trim_of(kind), shade=False)
@@ -200,10 +201,12 @@ def door_side(kind, opened):
     c = trim_of(kind); a, b = C0 + 1.6, C1 - 1.6; [box(D0, p, 0, D1, q, H1, SIDE) for p, q in ((-4, C0), (C1, 52))]; [box(D0, p, 0, D1, q, H1, SIDE) for p, q in ((C0, a), (b, C1))]
     for y in (C0 + .2, C1 - 3.2): part(); box(D0 - .2, y + (1. if y < C0 + 2 else 0), 0, D1 + .2, y + (3 if y < C0 + 2 else 2.), H1 + .5, IRON[2]); part(True); (box(D0 + 1.5, y + (1.6 if y < C0 + 2 else .6), H1 + .5, D1 - 1.5, y + (2.4 if y < C0 + 2 else 1.4), H1 + .7, c, shade=False))
     part(); box(D0, a, 0, D1, b, .5, IRON[2]); [(part(True), box(D0 + 3, C1 - 3.4, H1 - 7, D1 - 3, C1 - 3.1, H1 - 3, c, shade=False)) for _ in range(kind.replace('_on', '') in LOCK)]
-    if not opened: part(); box(C0 + 4.4, a + 1.4, .5, C0 + 11.6, b - 1.6, H1 - .8, hx(ST['leaf']), bev=.4); part(True); [box(C0 + 5.4, a + 3 + q, H1 - .8, C0 + 10.6, a + 3.6 + q, H1 - .6, tuple(q_ * .7 for q_ in hx(ST['leaf'])), shade=False) for q in (0, 6.4)]
+    if not opened: part(); box(C0 + 4.4, a + 1.4, .5, C0 + 11.6, b - 1.6, H1 - .8, hx(ST['leaf']), bev=.4); part(True); box(C0 + 5.4, a + 4.2, H1 - .8, C0 + 10.6, a + 7, H1 - .6, c, shade=False)
 
 # ------------------------------------------------------------ time and water: the wall's own colour, by where each pixel is on it
-LUM = lambda c: float(np.dot(c, (.3, .59, .11))); TOPK = .86 * np.mean([LUM(hx(c)) for c in ST['floor']]) / (LUM(SIDE) * (.62 + .55 * float(PSUN[2])))        # the top of a wall lies a fifth darker than the floor beside it: what you walk on is what the flashlight shows first
+KF = .62 + .55 * max(0., -float(PSUN[1]))                          # the light on a face that looks at you
+LUM = lambda c: float(np.dot(c, (.3, .59, .11))); FLOOR = np.mean([LUM(hx(c)) for c in ST['floor']]); TOPK = (.60 if MAT == 'concrete' else .86) * FLOOR / (LUM(SIDE) * (.62 + .55 * float(PSUN[2]))); FACEK = ST.get('face', 1.62) * FLOOR / (LUM(SIDE) * KF)
+# three tones, so a room reads at a glance and by flashlight: the floor in the middle, the faces that look at you about half as light again, the tops of the walls well under both (Tools/render: TONES=1 measures the finished map)
 def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
     m, cor = arms(key) if key[0] not in 'ns' else ({'nw': 9, 'ne': 3, 'se': 6, 'sw': 12}[key], {'nw': 13, 'ne': 11, 'se': 7, 'sw': 14}[key]); r = np.random.default_rng(seed); h, w = z.shape; cell = lambda k, s: np.kron(np.random.default_rng(s).random((h // k + 2, w // k + 2)), np.ones((k, k)))[:h, :w]; body_ = (ids == 1) & (c[..., 3] > .5); x = gx - C0; col = c[..., :3].copy(); mul = np.ones((h, w))
     face = body_ & (n[..., 1] < -.25) & (z < H1 - .3); top = body_ & (z > H1 - .3); mix_ = lambda q, k, to: q + (np.array(to) - q) * np.asarray(k)[..., None]
@@ -223,6 +226,7 @@ def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
         q = face & (abs(x - sx + .35 * np.sin(z * 1.3 + sx)) < wd / 2 * (.65 + .35 * cell(2, seed + int(sx * 7)))) & (z < zt) & (z > zt - L); fall = np.clip((z - (zt - L)) / L, 0, 1); col = mix_(col, q * fall * (.72 * max(.4, ST['rust']) if ru else .3), (.42, .22, .12) if ru else (.2, .2, .18))
     if kind == 'earth': return np.dstack([(np.array((.086, .09, .086)) * (.94 + .12 * (cell(2, seed + 1) > .5))[..., None]) * np.ones((h, w, 1)), c[..., 3]])      # the ground the station is dug into: no room there, so no light
     mul = np.where(body_ & (n[..., 2] > .7) & (z < H1 - .3), mul * .5, mul)      # the ledge under a knocked-off corner
+    lift_ = face & ~((abs(z - bz) < .5) if ST['band'] else False); mul = np.where(lift_ | (face & (MAT == 'concrete')), mul * (FACEK if MAT == 'concrete' else 1), mul)
     # the top: the same concrete, seen flat; a pale arris at its edges, dirt gathered in the middle
     N = 192; X, Y = np.meshgrid((np.arange(N) + .5) / 4, (np.arange(N) + .5) / 4); ins = np.zeros((N, N), bool); lo = lambda i: (-9, D0, D1)[i]; T = lambda i, j: (X >= lo(i)) & (X < (D0, D1, 99)[i]) & (Y >= lo(j)) & (Y < (D0, D1, 99)[j]); ins |= T(1, 1)
     for bit, i, j in ((1, 1, 2), (2, 2, 1), (4, 1, 0), (8, 0, 1)): ins |= T(i, j) if m & bit else False
@@ -322,7 +326,7 @@ def ballast():
     """Broken stone, each a facet of its own."""
     from scipy.spatial import cKDTree
     r = np.random.default_rng(5); N = 256; P = r.uniform(0, N, (5200, 2)); L = np.concatenate([P + (i * N, j * N) for i in (-1, 0, 1) for j in (-1, 0, 1)]); Y, X = np.mgrid[0:N, 0:N] + .5; d, k = cKDTree(L).query(np.dstack([X, Y]).reshape(-1, 2), 2); k0 = (k[:, 0] % len(P)).reshape(N, N); gap = (d[:, 1] - d[:, 0]).reshape(N, N); v = L[k[:, 0]]; side = ((X.ravel() - v[:, 0]) * -.6 + (Y.ravel() - v[:, 1]) * -.7).reshape(N, N)
-    q = r.uniform(.2, .8, len(P))[k0]; C = tone(np.clip(q + side * .09, 0, 1), ('302e2a', '3a3733', '45423b', '524e46')); C[gap < .7] *= .66; ru = r.random(len(P))[k0] > .97; C[ru] *= np.array((1.1, .93, .8)); save('g_gravel', np.dstack([np.clip(C, 0, 1), np.ones((N, N))]), np.dstack([np.full((N, N, 2), .5), np.ones((N, N))]))
+    q = r.uniform(.3, .7, len(P))[k0]; C = tone(np.clip(q + side * .03, 0, 1), ('4b4842', '524f48', '59564e')); C[gap < .7] *= .86; save('g_gravel', np.dstack([np.clip(C, 0, 1), np.ones((N, N))]), np.dstack([np.full((N, N, 2), .5), np.ones((N, N))]))
 def grating():
     """Bar grating in frames 32 px square over a black sump: bars, cross rods, a bolt in each corner, here and there a bent bar. Modelled; drawn at one px a map px."""
     global ID, XF, RUST_ON, CALM, EDGE
