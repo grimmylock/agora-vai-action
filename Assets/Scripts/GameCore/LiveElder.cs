@@ -15,25 +15,27 @@ namespace GameCore
     {
         static Model _model; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { _model = null; _tried = false; }
+        static void Reset() { _model = null; _tried = false; Rows.Clear(); }
         static Model Get() { if (_model == null && !_tried) { _tried = true; _model = LiveMaw.Load("elder_gaunt", FilterMode.Bilinear); } return _model; }          // (fine paint: smoothed and with smaller copies, or it shimmers as he moves)
 
         /// <summary>One arm. At: where the wrist is; Hand: which way the hand points from there; Palm: which way its palm looks; Elbow: which way the elbow is pushed; Curl 0 an open hand, 1 a fist; Spread: the fingers apart; Index: that finger alone stays straight.</summary>
         internal struct Arm
         {
             public P At, Hand, Palm, Elbow; public float Curl, Spread, Index;
-            public static Arm Mix(in Arm a, in Arm b, float t) => new Arm { At = a.At + (b.At - a.At) * t, Hand = a.Hand + (b.Hand - a.Hand) * t, Palm = a.Palm + (b.Palm - a.Palm) * t, Elbow = a.Elbow + (b.Elbow - a.Elbow) * t, Curl = Mathf.Lerp(a.Curl, b.Curl, t), Spread = Mathf.Lerp(a.Spread, b.Spread, t), Index = Mathf.Lerp(a.Index, b.Index, t) };
+            public static Arm Mix(in Arm a, in Arm b, float t, P round) => new Arm { At = Swing(a.At - round, b.At - round, t) + round, Hand = a.Hand + (b.Hand - a.Hand) * t, Palm = a.Palm + (b.Palm - a.Palm) * t, Elbow = a.Elbow + (b.Elbow - a.Elbow) * t, Curl = Mathf.Lerp(a.Curl, b.Curl, t), Spread = Mathf.Lerp(a.Spread, b.Spread, t), Index = Mathf.Lerp(a.Index, b.Index, t) };
         }
         /// <summary>The whole body. Hips: how far the pelvis is moved; Bow, Turn, Tip: pelvis nose down, to his left, over to a side; Bend, Twist, Lean: the chest against the pelvis, the same three; Nod, Look, Tilt: the skull, against the floor and not against the chest; Jaw 0 shut to 1 wide; R, L the arms; Fr, Fl the feet, from where they stand, w = heel up.</summary>
         internal struct Act
         {
             public P Hips; public float Bow, Turn, Tip, Bend, Twist, Lean, Nod, Look, Tilt, Jaw; public Arm R, L; public P Fr, Fl; public float HeelR, HeelL;
-            public static Act Mix(in Act a, in Act b, float t) => new Act
+            public static Act Mix(in Act a, in Act b, float t_) { float t = Mathf.Clamp01(t_); return new Act
             {
                 Hips = a.Hips + (b.Hips - a.Hips) * t, Bow = Mathf.Lerp(a.Bow, b.Bow, t), Turn = Mathf.Lerp(a.Turn, b.Turn, t), Tip = Mathf.Lerp(a.Tip, b.Tip, t), Bend = Mathf.Lerp(a.Bend, b.Bend, t), Twist = Mathf.Lerp(a.Twist, b.Twist, t), Lean = Mathf.Lerp(a.Lean, b.Lean, t), Nod = Mathf.Lerp(a.Nod, b.Nod, t), Look = Mathf.Lerp(a.Look, b.Look, t),
-                Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Jaw = Mathf.Lerp(a.Jaw, b.Jaw, t), R = Arm.Mix(a.R, b.R, t), L = Arm.Mix(a.L, b.L, t), Fr = a.Fr + (b.Fr - a.Fr) * t, Fl = a.Fl + (b.Fl - a.Fl) * t, HeelR = Mathf.Lerp(a.HeelR, b.HeelR, t), HeelL = Mathf.Lerp(a.HeelL, b.HeelL, t)
-            };
+                Tilt = Mathf.Lerp(a.Tilt, b.Tilt, t), Jaw = Mathf.Lerp(a.Jaw, b.Jaw, t), R = Arm.Mix(a.R, b.R, t, new P(4f, -15f, 96f)), L = Arm.Mix(a.L, b.L, t, new P(4f, 15f, 96f)), Fr = a.Fr + (b.Fr - a.Fr) * t, Fl = a.Fl + (b.Fl - a.Fl) * t, HeelR = Mathf.Lerp(a.HeelR, b.HeelR, t), HeelL = Mathf.Lerp(a.HeelL, b.HeelL, t)
+            }; }
         }
+        /// <summary>From one place to another round the shoulder, not in a straight line through him.</summary>
+        static P Swing(P a, P b, float t) { t = Mathf.Clamp01(t); var way = a.One + (b.One - a.One) * t; return way.Length < 0.05f ? a + (b - a) * t : way.One * Mathf.Lerp(a.Length, b.Length, t); }
         static P V(float x, float y, float z) => new P(x, y, z);
 
         /// <summary>Standing: hunched, the arms hanging, the nails just off the floor.</summary>

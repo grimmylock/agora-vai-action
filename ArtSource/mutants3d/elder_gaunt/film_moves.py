@@ -1,0 +1,46 @@
+"""The Elder's moves in time, from what the game's own code builds (dotnet /tmp/test.dll elderfilm <file.bin>), 25 pictures a second.
+python3 film_moves.py <file.bin> <out folder> strip     every sixth picture of each move in black (for checking)
+python3 film_moves.py <file.bin> <out folder> gif       elder_moves_black_1/2.gif, elder_moves_paint_1/2.gif"""
+import sys, os, struct
+import numpy as np
+from multiprocessing import Pool
+from PIL import Image, ImageDraw, ImageFont
+A, OUT, HOW = sys.argv[1:4]; N = 116; U = 46; W, H, FOOT = 230, 232, 36; SS = 3; F = ImageFont.load_default(17); G = ImageFont.load_default(14)
+SKIN = np.array(Image.open(os.path.dirname(os.path.abspath(__file__)) + '/../../../Assets/Resources/Models/live_elder_gaunt_skin.bytes').convert('RGB').resize((256, 256), 4)); LABEL = {'combo4': 'CLAWS: 1, 2, lunge, slam', 'rake': 'BONE RAKE', 'charge wall': 'CHARGE, into the wall', 'pound': 'DOUBLE RING', 'press': 'FLOOR BURST', 'scream': 'THE CALL', 'roar': 'ROAR (below 40 %)', 'charge rock': 'charge, through a rock', 'rise': 'rising', 'death': 'death', 'walk': 'walk', 'enraged': 'walk, enraged'}
+def read():
+    b = np.memmap(A, np.uint8, 'r'); at = 0; out = {}
+    while at < len(b):
+        l = int(b[at]); name = bytes(b[at + 1:at + 1 + l]).decode(); at += 1 + l; n, = struct.unpack('<i', bytes(b[at:at + 4])); hits = struct.unpack('<%df' % n, bytes(b[at + 4:at + 4 + 4 * n])); at += 4 + 4 * n; fr = []
+        for _ in range(N * 3): t, = struct.unpack('<i', bytes(b[at:at + 4])); fr.append((at + 4, t * 4)); at += 4 + t * 16
+        out[name] = (hits, fr)
+    return b, out
+B, ALL = read()
+def tri(name, f, v): at, n = ALL[name][1][f * 3 + v]; return np.frombuffer(B, '<f4', n, at).reshape(-1, 3, 4)
+def black(a): name, f, v = a; i = Image.new('L', (W * SS, H * SS), 0); D = ImageDraw.Draw(i); P = tri(name, f, v)[..., :2] * (U * SS, -U * SS) + (W * SS / 2, (H - FOOT) * SS); [D.polygon(q, fill=255) for q in P.reshape(-1, 6).tolist()]; return i.resize((W, H), 1)
+def paint(a, s=2):
+    name, f, v = a; t = tri(name, f, v); im = np.zeros((H * s, W * s, 4), np.uint8); P = t[..., :2] * (U * s, -U * s) + (W * s / 2, (H - FOOT) * s); n = len(SKIN); lo = np.maximum(np.floor(P.min(1)).astype(int), 0); hi = np.minimum(np.ceil(P.max(1)).astype(int) + 1, (W * s, H * s)); e1, e2 = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; ar = e1[:, 0] * e2[:, 1] - e2[:, 0] * e1[:, 1]
+    for p, uv, (x0, y0), (x1, y1), r in zip(P, t[..., 2:], lo, hi, ar):
+        if x1 <= x0 or y1 <= y0 or abs(r) < 1e-6: continue
+        yy, xx = np.mgrid[y0:y1, x0:x1] + .5; a_, b, c = p; u = ((b[0] - xx) * (c[1] - yy) - (c[0] - xx) * (b[1] - yy)) / r; w = ((c[0] - xx) * (a_[1] - yy) - (a_[0] - xx) * (c[1] - yy)) / r; q = 1 - u - w; Y, X = np.nonzero((u >= 0) & (w >= 0) & (q >= 0))
+        if len(Y): T = u[Y, X, None] * uv[0] + w[Y, X, None] * uv[1] + q[Y, X, None] * uv[2]; im[Y + y0, X + x0, :3] = SKIN[np.clip(((1 - T[:, 1]) * n).astype(int), 0, n - 1), np.clip((T[:, 0] * n).astype(int), 0, n - 1)]; im[Y + y0, X + x0, 3] = 255
+    return Image.fromarray(im, 'RGBA').resize((W, H), 1)
+def frame(a):
+    names, f, painted = a; rows = [(0, paint), (1, paint), (2, paint)] if painted else [(0, black), (1, black), (2, black)]; o = Image.new('RGB', (50 + W * len(names), 26 + 3 * H), (104, 104, 108) if painted else (150, 150, 154)); D = ImageDraw.Draw(o)
+    for r, (v, draw) in enumerate(rows):
+        D.text((4, 26 + r * H + H // 2), ('side', 'front', 'back')[r], fill=(20, 20, 20), font=G)
+        for k, n in enumerate(names): s = draw((n, f, v)); o.paste(s, (50 + k * W, 26 + r * H), s) if painted else o.paste((8, 8, 10), (50 + k * W, 26 + r * H), s)
+    D.rectangle((0, 0, o.width, 25), fill=(30, 30, 34)); ms = f * 40 - 400
+    for k, n in enumerate(names):
+        hit = any(0 <= ms - h < 160 for h in ALL[n][0]); D.text((56 + k * W, 3), LABEL[n], fill=(240, 220, 150), font=F)
+        if hit: D.rectangle((50 + k * W, 26, 50 + k * W + W - 4, 34), fill=(214, 40, 30))
+    return o
+SETS = [['combo4', 'rake', 'charge wall', 'pound', 'press'], ['scream', 'roar', 'charge rock', 'rise', 'death', 'walk', 'enraged']]
+if __name__ == '__main__':
+    with Pool(4) as Q:
+        if HOW == 'strip':
+            fs = range(8, N, 5); names = sum(SETS, []); S = Q.map(black, [(n, f, 0) for n in names for f in fs], 8); s = .62; w, h = int(W * s), int(H * s); o = Image.new('RGB', (w * len(fs), h * len(names)), (150, 150, 154)); D = ImageDraw.Draw(o)
+            for i, p in enumerate(S): p = p.resize((w, h)); x, y = i % len(fs) * w, i // len(fs) * h; o.paste((8, 8, 10), (x, y), p); D.text((x + 2, y + 2), (names[i // len(fs)] + ' ' if i % len(fs) == 0 else '') + str(list(fs)[i % len(fs)] * 40 - 400), fill=(120, 0, 0), font=G)
+            o.save(OUT + '/strip.png')
+        else:
+            for p in (0, 1):
+                for k, names in enumerate(SETS): fr = Q.map(frame, [(names, f, p) for f in range(N)], 4); key = fr[20].copy(); key.paste((214, 40, 30), (0, 26, 46, 200)); pal = key.quantize(24 if not p else 96); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_moves_{('black', 'paint')[p]}_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)
