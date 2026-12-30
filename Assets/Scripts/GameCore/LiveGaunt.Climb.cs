@@ -44,7 +44,7 @@ namespace GameCore
         /// <summary>It does not reach past a thing it is not over yet: the hand takes hold of the top on the way.</summary>
         static void Grab(float ax, float ay, ref float x, ref float y, float bodyX, float bodyY, float dx, float dy)
         {
-            for (int i = 1; i < 32; i++) { float px = Mathf.Lerp(ax, x, i / 32f), py = Mathf.Lerp(ay, y, i / 32f); if (HeightAt(px, py) < 8f) continue; if ((px - bodyX) * dx + (py - bodyY) * dy > 9f) { x = px; y = py; } return; }
+            for (int i = 1; i < 32; i++) { float px = Mathf.Lerp(ax, x, i / 32f), py = Mathf.Lerp(ay, y, i / 32f); if (HeightAt(px, py) < 2f) continue; if ((px - bodyX) * dx + (py - bodyY) * dy > 9f) { x = px; y = py; } return; }
         }
         /// <summary>A hand on its way up or down: first up past the edge, then over, then down onto its place. Returns how far over it is (0..1) and sets the height.</summary>
         static float Over(ref Foot f, float t)
@@ -55,6 +55,26 @@ namespace GameCore
 
         /// <summary>How much of a limb is used up, straight from its shoulder or hip to its place, heights and all.</summary>
         static float Used(Body b, Model m, int k, float rx, float ry, float z) { float up = m.J[k][0].z - 1.2f - 8.5f * b.Crouch + b.Rise.X + (k < 2 ? 12f : -12f) * Mathf.Sin(b.Slope.X) - z - m.J[k][3].z; return Mathf.Sqrt(rx * rx + ry * ry + up * up) / (m.L[k][0] + m.L[k][1] + 0.6f * m.L[k][2]); }
+        /// <summary>A body on its way: the hand goes onto it, even if that is a little to the side of where it would have stepped.</summary>
+        static bool Lean(float bodyX, float bodyY, float dx, float dy, ref float x, ref float y, out float z)
+        {
+            z = 0f;
+            for (int i = 0; i < Lows.Count; i++)
+            {
+                Box(Lows[i], out float x0, out float y0, out float x1, out float y1, out float top); if (top > Flat) continue;
+                float nx = Mathf.Clamp(x, x0 + Grip, x1 - Grip), ny = Mathf.Clamp(y, y0 + Grip, y1 - Grip), far = Mathf.Sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y)), ahead = (nx - bodyX) * dx + (ny - bodyY) * dy;
+                if (far < 20f && ahead > 4f && ahead < 42f) { x = nx; y = ny; z = top; return true; }
+            }
+            return false;
+        }
+        const float Flat = 14f, Press = 7f;          // up to this high a thing is leant on, not climbed; how far leaning on it lifts the chest
+        /// <summary>Climbing, the third arm lends a hand: it takes hold of the edge ahead while the trunk goes up and over, and folds again. Nothing ahead to hold: it stays folded over the back.</summary>
+        static void Edge(Body b, float dt)
+        {
+            float c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), at = -1f; if (b.Rough > 0.3f && b.Kind == null) for (int i = 4; i < 15; i++) { float d = i * 2.5f, h = HeightAt(b.X + c * d, b.Y + s * d); if (h > Flat) { at = d; b.HookZ = h; } }          // the far edge of what is within reach
+            if (at > 0f) { float mind = b.Hook <= 0f ? 1f : 1f - Mathf.Exp(-dt / 0.10f), side = -5f; b.HookX += (b.X + c * at - s * side - b.HookX) * mind; b.HookY += (b.Y + s * at + c * side - b.HookY) * mind; }
+            b.Hook = Mathf.MoveTowards(b.Hook, at > 0f ? 1f : 0f, dt / 0.35f);
+        }
         /// <summary>What holds it up: the trunk's height and slope come from the limbs it hangs on (one in the air already counts for where it is going), and its belly never drags through what it lies over.</summary>
         static void Carry(Body b, Model m, float dt)
         {
@@ -62,6 +82,7 @@ namespace GameCore
             float front = 0f, back = 0f; for (int k = 0; k < Limbs; k++) { ref var f = ref b.Feet[k]; float z = f.Up ? Mathf.Lerp(f.FromZ, f.ToZ, Ease(f.T * 1.3f)) : f.Z; if (k < 2) front += z / 2f; else back += z / 2f; }
             float slope = Mathf.Atan2(front - back, 30f) * 0.85f, rise = (front + back) / 2f, c = Mathf.Cos(b.Yaw), s = Mathf.Sin(b.Yaw), need = 0f, rest = Mid.z - 1.2f - 8.5f * b.Crouch;
             for (int i = 0; i < 8; i++) { float at = -18f + 6f * i, h = HeightAt(b.X + at * c, b.Y + at * s); if (h > 0f) need = Mathf.Max(need, h + 13f - (rest + rise + (at - Mid.x) * Mathf.Sin(slope))); }
+            for (int k = 0; k < 2; k++) { ref var f = ref b.Feet[k]; if (!f.Up && f.Z > 0f && f.Z < Flat) { rise += Press * 0.5f; slope += 0.05f; } }          // hands on something flat, a body: it presses on it and its chest comes up
             float dip = 0f; for (int k = 0; k < Limbs && front + back > 0f; k++) { ref var f = ref b.Feet[k]; float z = f.Up ? f.ToZ : f.Z, fx = f.Up ? f.ToX : f.X, fy = f.Up ? f.ToY : f.Y; var j = Turned(m.J[k][0], b.Yaw); float rx = fx - b.X - j.x, ry = fy - b.Y - j.y, all = 0.92f * (m.L[k][0] + m.L[k][1] + 0.6f * m.L[k][2]), up = m.J[k][0].z - 1.2f - 8.5f * b.Crouch + rise + (k < 2 ? 12f : -12f) * Mathf.Sin(slope) - z - m.J[k][3].z; dip = Mathf.Max(dip, up - Mathf.Sqrt(Mathf.Max(0f, all * all - rx * rx - ry * ry))); }
             rise -= Mathf.Min(dip, 12f); if (dip > 0f) need = Mathf.Max(0f, need - 7f + Mathf.Min(dip, 12f));          // reaching down it lets itself down, as far as its belly allows
             b.Rise.Go(rise + need, 2.0f, 0.75f, dt); b.Slope.Go(slope, 1.9f, 0.7f, dt); if (Lows.Count == 0 && Mathf.Abs(b.Rise.X) + Mathf.Abs(b.Rise.V) < 0.01f) b.Rise = b.Slope = default;

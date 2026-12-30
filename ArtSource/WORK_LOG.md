@@ -10146,3 +10146,11 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 - Seen on the way, not touched: with other dice the boss bullet pattern "close" (Density probe) once did 1140 damage of a fresh character's 1000; usually about 380. Five rolls are too few to rule it out.
 - Full harness: ALL CHECKS PASSED. Not run in Unity.
 - **Blind Maw's head reshaped (2026-12-30).** Yan: "blind maw's mouth is a little too open and angled, in his original sprite the mouth is more shaped like his head and pointed foward". The jaws stand 24 degrees apart at rest (70 before), level and pointing forward, in one deep blocky head that runs on from the hump; pinker face, darker inside. `GAPE=<up>,<down>` in `blind_maw/body.py` sets the resting angle; the wide gape is kept for the bite and the charge (step 3). Still 704 triangles, 1.55 x 0.95 tiles. Picture only, no game code: harness not run.
+
+### Live Gaunt, second round of fixes, 2026-12-30 (branch `claude/mutants3d`)
+
+- Yan: "Climbing away from the camera, the third arm sticks out like a pole: fold it, or use it to grab the edge." It folds as soon as something to climb is ahead of it, and takes hold of the edge while it goes over (`LiveGaunt.Climb.cs`, `Edge`).
+- "When it crosses a body on the floor, let the hands press on it and the trunk lift a little." `Lean`: hands go onto anything flat (under 14 units), and the chest comes up while they press.
+- "At night from behind it's still almost invisible: make the spine spikes a little paler, no glow." Skin only (`gaunt/paint.py`).
+- "The strikes and moves GIFs look like the old version": they were the new one, too small beside the old. `live_close.py` films the newest alone, at twice the size.
+- Found: since 534f4987 a comment had swallowed two lines of `Limb` (elbows splayed in death; the elbow of a limb held straight out sideways). Restored.

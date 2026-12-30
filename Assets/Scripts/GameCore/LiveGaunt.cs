@@ -101,7 +101,7 @@ namespace GameCore
             public Spring Fwd, Side, Up, Roll, Pitch, Twist, Bend, Rise, Slope;
             public string Kind; public float Struck = -9f, ActAt = -9f, Weight; public Act Now, From; public float FromWeight;
             public readonly P[] V = new P[512], N = new P[512]; public readonly P[][] Joint = { new P[4], new P[4], new P[4], new P[4], new P[4] };
-            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
+            public bool Broke; public readonly P[] Claw = new P[Limbs]; public readonly bool[] Torn = new bool[Limbs]; public readonly P[] Pole = new P[Limbs], Elbow = new P[Limbs]; public readonly float[] Tight = new float[Limbs], Swing = new float[Limbs]; public bool Fresh = true; public float Quick; public float Prey = 99f, Crouch, Still, Brace, Away, Rough, Hook, HookX, HookY, HookZ, SeenAt = -9f, LookAt = -9f, Climb = 1f, Died = -1f, Fall; public bool Has;
         }
         static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
 
@@ -182,6 +182,7 @@ namespace GameCore
                         float half = k < 2 ? 3.9f : 2.9f, ux = Mathf.Cos(ta) * half, uy = Mathf.Sin(ta) * half, gx1 = tx + ux, gy1 = ty + uy;
                         if (f.T > 0.10f && f.Apex > 0f) { tx = f.ToX; ty = f.ToY; ta = f.ToYaw; }
                         else if (f.T > 0.10f) { Hold(ref gx1, ref gy1, out float in1, false); if (in1 > 0f || Between(f.FromX, f.FromY, gx1, gy1) > 0f) { tx = f.ToX; ty = f.ToY; } else { tx = gx1 - ux; ty = gy1 - uy; } }
+                        else if (k < 2 && Lean(x, y, dx, dy, ref gx1, ref gy1, out f.ToZ)) { tx = gx1 - ux; ty = gy1 - uy; mind = 1f; f.Apex = Mathf.Max(f.FromZ, f.ToZ) + 6f; f.Long = Mathf.Max(f.Long, 0.42f); }          // both hands on the body it goes over
                         else { Grab(f.FromX + ux, f.FromY + uy, ref gx1, ref gy1, x, y, dx, dy); Hold(ref gx1, ref gy1, out f.ToZ, HeightAt(x, y) > 0f || HeightAt(x + dx * 26f, y + dy * 26f) > 0f && Forward(x, y, gx1, gy1, dx, dy), dx, dy); if (f.ToZ == 0f && HeightAt(x, y) > 8f && (!going || (gx1 - x) * dx + (gy1 - y) * dy < 6f)) Perch(x, y, ref gx1, ref gy1, out f.ToZ); tx = gx1 - ux; ty = gy1 - uy; mind = 1f; float over = Mathf.Max(Between(f.FromX, f.FromY, gx1, gy1), Mathf.Max(f.FromZ, f.ToZ)); f.Apex = over > 0f ? over + 6f : 0f; if (over > 8f) f.Long = Mathf.Max(f.Long, 0.50f); }
                     }
                     f.ToX += (tx - f.ToX) * mind; f.ToY += (ty - f.ToY) * mind; f.ToYaw += Wrap(ta - f.ToYaw) * mind;
@@ -227,7 +228,8 @@ namespace GameCore
             bool sees = m.IsAggroed && b.Has && b.Life - b.SeenAt < 0.5f;          // it follows what it can see; cut off from him the skull comes round to the front and searches
             if (sees) { var n = Turned(Neck, b.Yaw); look = Mathf.Clamp(Wrap(Mathf.Atan2(b.Py - y - n.y, b.Px - x - n.x) - b.Yaw), -1.25f, 1.25f); nod = Mathf.Clamp01(1f - b.Prey / 4f) * -0.12f; }
             float quick = 1f - Mathf.Exp(-dt / (sees ? 0.09f : 0.30f)); b.Look += (look - b.Look) * quick; b.Nod += (nod - b.Nod) * quick;
-            b.Near = sees && b.Prey < (b.Near ? ArmOff : ArmAt); b.Open = Mathf.MoveTowards(b.Open, b.Near ? 1f : 0f, dt / 0.45f);
+            b.Near = sees && !(climbs && (b.Rise.X > 2f || Between(x, y, x + dx * 80f, y + dy * 80f) > 0f)) && b.Prey < (b.Near ? ArmOff : ArmAt);          // (climbing it needs the arm: folded, or on the edge)
+            Edge(b, dt); b.Open = Mathf.MoveTowards(b.Open, b.Near ? 1f : 0f, dt / 0.45f);
         }
         static bool Forward(float x, float y, float tx, float ty, float dx, float dy) => (tx - x) * dx + (ty - y) * dy > -4f;          // (a hind foot still behind stays down until its turn)
         static float Ahead(Body b, int k, float c, float s) => (b.Feet[k].X - b.X) * c + (b.Feet[k].Y - b.Y) * s;
@@ -345,6 +347,7 @@ namespace GameCore
                 float slow = b.Life + b.Seed; var arm = _trunk * M.Sy(0.07f * Mathf.Sin(slow * 2.3f) + b.Up.X * 0.03f) * M.Sx(0.08f * Mathf.Sin(slow * 1.7f) - b.Roll.X * 0.6f); o[0] = a; o[1] = a + arm * (j[1] - j[0]); var fore = arm * M.Sy(0.16f * Mathf.Sin(slow * 1.9f + 1f)); o[2] = o[1] + fore * (j[2] - j[1]); var hand = fore * M.Sy(0.3f * Mathf.Sin(slow * 2.7f + 2f)); o[3] = o[2] + hand * (j[3] - j[2]);
                 Turns[t] = arm; Turns[t + 1] = fore; Turns[t + 2] = Turns[t + 3] = hand;
                 var to = Turned(new P(33f, -15f, 0f), b.Look * 0.75f); var reach = new Throw { X = to.x + 3f + 2.5f * Mathf.Sin(slow * 5.1f), Y = to.y, Z = 43f + 12f * b.Still + 2f * Mathf.Sin(slow * 3.7f), Part = Ease(b.Open) * (1f - 0.9f * b.Brace) }; var hit = b.Now.Arm;
+                if (b.Hook > 0f) { var on = Turned(new P(b.HookX - b.X, b.HookY - b.Y, 0f), -b.Yaw); reach = Throw.Mix(reach, new Throw { X = on.x, Y = on.y, Z = b.HookZ + L3 * 0.7f, Part = 1f }, Ease(b.Hook)); }
                 if (hit.Part > 0f) { float own = hit.Part / (hit.Part + reach.Part * (1f - hit.Part)); reach = new Throw { X = Mathf.Lerp(reach.X, hit.X, own), Y = Mathf.Lerp(reach.Y, hit.Y, own), Z = Mathf.Lerp(reach.Z, hit.Z, own), Part = Mathf.Max(reach.Part, hit.Part) }; }
                 Reach(m, k, o, t, reach); return;
             }
@@ -360,7 +363,9 @@ namespace GameCore
             float far = r.Length, max = (L1 + L2) * 0.985f, min = Mathf.Abs(L1 - L2) + 0.4f; b.Torn[k] = false;
             if (far > max) { e = a + r * (max / far); e = d + (e - d).One * L3; r = e - a; far = r.Length; if (far > max) { b.Torn[k] = !f.Up; e = a + r * (max / far); d = e + (d - e).One * L3; r = e - a; far = max; } }          // the last of it: the hand comes off the ground before the arm is stretched
             if (far < min) { e = a + r.One * min; r = e - a; far = min; }
-            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); var pole = (_trunk * (j[1] - j[0])).One * (1f - h) + new P(front ? -0.25f : 0.35f, j[1].y > 0f ? 1f : -1f, 0.06f + 0.9f * b.Rough).One * Mathf.Max(h, b.Fall); if (!front && _away > 0f) pole = pole * (1f - _away) + new P(0.95f, j[1].y > 0f ? 0.40f : -0.40f, 0.10f) * _away;          // from behind the knees point forward, under the belly if (b.Fall > 0f) pole = pole * (1f - b.Fall) + new P(front ? -0.7f : 0.7f, j[1].y > 0f ? 0.7f : -0.7f, -0.15f) * b.Fall; float beside = Mathf.Max(0f, u1.Dot(pole.One)); beside *= beside * (1f - b.Fall); pole = pole * (1f - beside) + new P(-0.2f, 0f, 1f) * beside;          // straight out to its side a limb has its elbow up
+            float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var u1 = r * (1f / far); var pole = (_trunk * (j[1] - j[0])).One * (1f - h) + new P(front ? -0.25f : 0.35f, j[1].y > 0f ? 1f : -1f, 0.06f + 0.9f * b.Rough).One * Mathf.Max(h, b.Fall); if (!front && _away > 0f) pole = pole * (1f - _away) + new P(0.95f, j[1].y > 0f ? 0.40f : -0.40f, 0.10f) * _away;          // from behind the knees point forward, under the belly
+            if (b.Fall > 0f) pole = pole * (1f - b.Fall) + new P(front ? -0.7f : 0.7f, j[1].y > 0f ? 0.7f : -0.7f, -0.15f) * b.Fall;
+            float beside = Mathf.Max(0f, u1.Dot(pole.One)); beside *= beside * (1f - b.Fall); pole = pole * (1f - beside) + new P(-0.2f, 0f, 1f) * beside;          // straight out to its side a limb has its elbow up
             pole = b.Pole[k] = b.Fresh ? pole : b.Pole[k] + (pole - b.Pole[k]) * b.Quick; pole = (pole - u1 * pole.Dot(u1)).One; pole = b.Elbow[k] = b.Fresh ? pole : (b.Elbow[k] + (pole - b.Elbow[k]) * b.Quick).One; pole = (pole - u1 * pole.Dot(u1)).One;          // (and it never flips in an instant)
             b.Claw[k] = d + paw * tip; o[0] = a; o[1] = a + u1 * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); o[2] = e; o[3] = d; for (int i = 0; i < 3; i++) Turns[t + i] = M.Between(j[i + 1] - j[i], o[i + 1] - o[i]); Turns[t + 3] = paw;
             if (k < 2) Reach(m, k, o, t, k == 0 ? b.Now.R : b.Now.L);

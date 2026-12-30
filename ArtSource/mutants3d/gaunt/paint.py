@@ -37,4 +37,5 @@ sinew = head & (np.abs(np.arctan2(Z + 1.2, X - 4.6) + .45) < .16 + .10 * n3) & (
 # at night only a tenth of the light is left and he was as dim as the ground (Yan): bare skull, teeth and claws are paler, so they alone can be picked out. No glow; the hollows stay dark
 pale = head & ~mouth & (ho <= .22) & (glow == 0) & (C.mean(1) > BONE[3].mean() - 4); C[pale] += (np.array((255, 252, 240)) - C[pale]) * .62
 q = limb & (cl > .28); C[q] = BONE[5] + (np.array((255, 252, 240)) - BONE[5]) * np.clip(1.5 * cl[q, None] - .5, 0, .85)
+q = trunk & (sp > .22); C[q] += (np.array((255, 250, 236)) - C[q]) * (.10 + .24 * sp[q, None])          # and the spikes of its spine, which is all that shows from behind
 save(C, glow, eyes)
