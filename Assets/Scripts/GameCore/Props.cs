@@ -19,7 +19,7 @@ namespace GameCore
         /// <summary>Slides for the view to animate: the tile a prop ended on and the tile it came from.</summary>
         public static readonly List<(int x, int y, int fromX, int fromY)> Slides = new List<(int, int, int, int)>();
 
-        static bool Desk(TerrainTile t) => t.Look == "desk";
+        internal static bool Desk(TerrainTile t) => t.Look == "desk";
         static bool Barrel(TerrainTile t) => t.Type == TileType.Barrel || t.Look == "rustbarrel";
         static bool Crate(TerrainTile t) => t.Look == "crate";
         static bool Flipped(TerrainTile t) => t.Look != null && t.Look.Length == 6 && t.Look.StartsWith("desk_");   // Batch 107: a tipped desk slides like a crate
