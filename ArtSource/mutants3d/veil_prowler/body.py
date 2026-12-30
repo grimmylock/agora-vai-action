@@ -35,7 +35,7 @@ for s in (1, -1):
     leg([((-13.8, 4.9, 16.6), 4.6, 2.5, 14, 0, 50), ((-10.2, 5.9, 11.6), 3.3, 2.2, -6, 1, 12), ((-13.2, 6.0, 8.0), 2.0, 1.6, -40, 1), ((-16.6, 6.0, 5.4), 1.5, 1.35, -20, 2), ((-16.0, 6.1, 2.4), 1.4, 1.4, 2, 2)], (-15.1, 6.1, 1.1), 1.85, hole(0, s > 0), 'H' + n, s)
 # ---- the tail: as long as his back, let down and carried up again at the end
 def ring4(c, r, tilt, part): t = math.radians(tilt); u = np.array((math.cos(t), 0, math.sin(t))); c = np.array(c, float); return [put(c + u * r, part), put(c + (0, r, 0), part), put(c - u * r, part), put(c - (0, r, 0), part)]
-tail = [ring4(c, r, t, f'tail{k}') for c, r, t, k in (((-19.2, 0, 17.4), 1.7, 62, 0), ((-22.4, 0, 14.0), 1.45, 45, 0), ((-26.0, 0, 11.0), 1.3, 66, 1), ((-30.4, 0, 9.8), 1.2, 92, 1), ((-34.6, 0, 11.6), 1.15, 118, 2), ((-37.4, 0, 15.4), 1.1, 142, 2))]; bridge(T[0], tail[0]); [loft(a, b) for a, b in zip(tail, tail[1:])]; tip = put((-38.2, 0, 19.0), 'tail2'); [face(tail[-1][i], tail[-1][(i + 1) % 4], tip) for i in range(4)]
+tail = [ring4(c, r, t, f'tail{k}') for c, r, t, k in square((((-19.2, 0, 17.4), 1.7, 62, 0), ((-22.4, 0, 14.0), 1.45, 45, 0), ((-26.0, 0, 11.0), 1.3, 66, 1), ((-30.4, 0, 9.8), 1.2, 92, 1), ((-34.6, 0, 11.6), 1.15, 118, 2), ((-37.4, 0, 15.4), 1.1, 142, 2)))]; bridge(T[0], tail[0]); [loft(a, b) for a, b in zip(tail, tail[1:])]; tip = put((-38.2, 0, 19.0), 'tail2'); [face(tail[-1][i], tail[-1][(i + 1) % 4], tip) for i in range(4)]
 # ---- the head: short and blunt, level with his back's line of travel. x from the back of the skull to the nose, h up from the mouth line
 HO, HA = np.array((15.6, 0, 14.6)), math.radians(-6)
 def H(x, y, h): return HO + (x * math.cos(HA) - h * math.sin(HA), y, x * math.sin(HA) + h * math.cos(HA))

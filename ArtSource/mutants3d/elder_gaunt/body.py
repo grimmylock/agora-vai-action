@@ -12,9 +12,9 @@ def ring10(x, top, side, bottom, part, lean=0):
 # ---- trunk, rump to neck. A rib is two slices that stand out; between two ribs the skin is sunk to the dark
 def bar(x, k, out):
     """k: 0 at the last rib, 1 at the first; out: on a rib, or in the gap."""
-    w = 11.0 + 6.0 * math.sin(.25 + 1.6 * k); d = 0 if out else 1; q = ring10(x, 107.5 + 5.0 * k, ((6.5 + 2 * k, 106.0 + 4.2 * k), (w * (1 - .10 * d), 100.5 + 2.6 * k), ((w + .8) * (1 - .52 * d), 90.5), (w * .62 * (1 - .62 * d), 80.0 - 2.5 * k + 3.5 * d)), 78.0 - 3.5 * k + 5.0 * d, 'trunk', -.16)
-    if not d: RIB.update(q[3:8])
-    else: GUT.update(q[3:8])
+    w = 11.0 + 6.0 * math.sin(.25 + 1.6 * k); d = 0 if out else 1; q = ring10(x, 107.5 + 5.0 * k, ((6.5 + 2 * k, 106.0 + 4.2 * k), (w * (1 - .40 * d), 100.5 + 2.6 * k - 1.5 * d), ((w + .8) * (1 - .52 * d), 90.5), (w * .62 * (1 - .62 * d), 80.0 - 2.5 * k + 3.5 * d)), 78.0 - 3.5 * k + 5.0 * d, 'trunk', -.16)
+    if not d: RIB.update(q[2:9])
+    else: GUT.update(q[2:9])
     return q
 T = [ring10(-46.0, 86.5, ((2.6, 85.5), (4.0, 82.0), (4.2, 78.0), (2.8, 74.5)), 73.5, 'hind'), ring10(-41.5, 93.5, ((5.0, 91.5), (11.5, 95.5), (10.6, 83.0), (4.6, 73.5)), 71.5, 'hind'), ring10(-35.0, 97.0, ((4.6, 96.0), (12.6, 101.5), (9.4, 86.0), (4.2, 76.0)), 74.0, 'hind'),          # the pelvis: a wedge, its two bare wings standing up and out, nothing round behind
      ring10(-28.5, 101.5, ((3.0, 100.8), (3.9, 96.5), (3.4, 91.5), (2.2, 87.5)), 86.5, 'trunk')]                                                                                         # the waist: a spine and a little skin
@@ -43,7 +43,7 @@ def limb(name, J, radii, extra, start, hand, pale=False):
             if np.linalg.norm(fold) > .2:
                 for v in R[-1]: q = A(*v.co) - J[k + 1]; v.co = J[k + 1] + q + unit(fold) * (q @ unit(fold)) * more
     for a, b in zip(R, R[1:]): n_ = len(b); m_ = sum((v.co for v in b), b[0].co * 0) / n_ - sum((v.co for v in a), a[0].co * 0) / n_; o = min(range(n_), key=lambda o: sum((b[(q + o) % n_].co - a[q].co - m_).length for q in range(n_))); b[:] = b[o:] + b[:o]          # (each ring starts where the last one did: no twist)
-    bridge(start, R[0]); [loft(p, q) for p, q in zip(R, R[1:])]; wide, thick, ways = hand; e = J[-1]; last = name + str(len(D)); before = set(PART); fwd = unit(A(*(sum(A(*w[0][0]) for w in ways) / len(ways) - e))); s = unit(np.cross((0, 0, 1), fwd) if abs(fwd[2]) < .9 else A(0, 1, 0)); u = np.cross(fwd, s); n = len(ways); row = [s * wide * (1 - 2 * i / n) for i in range(n + 1)]
+    bridge(start, R[0], ((0, np.sign(J[1][1]), 0), D[0])); [loft(p, q) for p, q in zip(R, R[1:])]; wide, thick, ways = hand; e = J[-1]; last = name + str(len(D)); before = set(PART); fwd = unit(A(*(sum(A(*w[0][0]) for w in ways) / len(ways) - e))); s = unit(np.cross((0, 0, 1), fwd) if abs(fwd[2]) < .9 else A(0, 1, 0)); u = np.cross(fwd, s); n = len(ways); row = [s * wide * (1 - 2 * i / n) for i in range(n + 1)]
     top = [put(e + q + u * thick * (1 - .25 * abs(1 - 2 * i / n)), last) for i, q in enumerate(row)]; low = [put(e + q - u * thick * .8, last) for q in row]; bridge(R[-1], top + low[::-1])
     for i, (way, r) in enumerate(ways):          # a finger: out of the end of the palm, two knuckles, a claw
         q = [top[i], top[i + 1], low[i + 1], low[i]]; way = [A(*w) for w in way]

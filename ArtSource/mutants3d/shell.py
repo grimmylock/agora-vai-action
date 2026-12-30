@@ -12,16 +12,20 @@ def ring8(x, top, blade, wide, low, bottom, part, lean=0):
 def loft(a, b, skip=()):
     for i in range(len(a)):
         if i not in skip: j = (i + 1) % len(a); face(a[i], a[j], b[j], b[i])
-def bridge(a, b):
-    """Close the gap between two loops of different counts, taking the shorter diagonal, neither loop running far ahead of the other."""
+def bridge(a, b, out=None):
+    """Close the gap between two loops of different counts, taking the shorter diagonal, neither loop running far ahead of the other.
+    out: (which way loop a faces, which way b does), when the line between their middles does not say it."""
     A, B = [v.co for v in a], [v.co for v in b]; n, m = len(a), len(b); ca, cb = sum(A, A[0] * 0) / n, sum(B, B[0] * 0) / m; s = min(range(m), key=lambda k: ((B[k] - cb).normalized() - (A[0] - ca).normalized()).length); i = j = 0
     # both loops must run the same way round the line that joins them, or the limb turns inside out
-    way = lambda L, c: sum(((L[k] - c).cross(L[(k + 1) % len(L)] - c) for k in range(len(L))), L[0] * 0).dot(cb - ca)
-    if way(A, ca) * way(B, cb) < 0: b = [b[(s - k) % m] for k in range(m)]
+    way = lambda L, c, o: sum(((L[k] - c).cross(L[(k + 1) % len(L)] - c) for k in range(len(L))), L[0] * 0).dot(type(ca)(o) if o is not None else cb - ca)
+    if way(A, ca, out and out[0]) * way(B, cb, out and out[1]) < 0: b = [b[(s - k) % m] for k in range(m)]
     else: b = [b[(s + k) % m] for k in range(m)]
     while i < n or j < m:
         if j >= m or (i < n and i / n - j / m < .3 and (j / m - i / n > .3 or (a[(i + 1) % n].co - b[j % m].co).length <= (b[(j + 1) % m].co - a[i % n].co).length)): face(a[i % n], a[(i + 1) % n], b[j % m]); i += 1
         else: face(a[i % n], b[(j + 1) % m], b[j % m]); j += 1
+def square(line):
+    """For a tail given as (middle, radius, tilt, ...): the tilt that sets each slice square across it (degrees), worked out from its middles."""
+    C = [np.array(q[0], float) for q in line]; return [(q[0], q[1], math.degrees(math.atan2(-d[0], d[2])), *q[3:]) for q, d in zip(line, [C[min(i + 1, len(C) - 1)] - C[max(i - 1, 0)] for i in range(len(C))])]
 def finish(path, most, **extra):
     """Turn the skin right side out, cut it into triangles, make sure it is one closed piece of the right size, and save it."""
     [bm.verts.remove(v) for v in bm.verts[:] if not v.link_faces]                                   # the point in the middle of each leg's opening
@@ -35,6 +39,20 @@ def finish(path, most, **extra):
     assert not open_, f'the skin has {len(open_)} open edges'
     assert len(seen) == len(bm.verts), 'more than one piece'
     assert 400 <= len(bm.faces) <= most and bm.calc_volume(signed=True) > 0
+    # inside out? step a hair off each face: a limb that was joined on wrongly has its faces looking inward
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    bm.normal_update(); tree = BVHTree.FromBMesh(bm); wrong = {}
+    for f in bm.faces:
+        if f.calc_area() < .3 or any(v in INNER for v in f.verts): continue
+        o, d, n = f.calc_center_median() + f.normal * 1e-3, Vector((.213, .377, .901)).normalized(), 0
+        while n < 60:
+            hit = tree.ray_cast(o, d)[0]
+            if hit is None: break
+            n += 1; o = hit + d * 1e-3
+        k = PART[f.verts[0]]; w = wrong.setdefault(k, [0, 0]); w[0] += n % 2; w[1] += 1
+    bad = {k: w for k, w in wrong.items() if w[1] > 5 and w[0] > .5 * w[1]}
+    assert not bad, f'inside out: {bad}'
     np.savez(path, v=np.array([v.co[:] for v in bm.verts]), f=np.array([[v.index for v in f.verts] for f in bm.faces]), part=np.array([PART[v] for v in bm.verts]), hinge=np.array([v in HINGE for v in bm.verts]), inner=np.array([v in INNER for v in bm.verts]), **{'J_' + k: np.array(j) for k, j in JOINT.items()}, **{k: np.array([v in q for v in bm.verts]) if isinstance(q, set) else np.array(q) for k, q in extra.items()})
 def scale(path, long):
     """Bring a saved body to its length in tiles, tail not counted; k: how much it grew (the painters work at the size it was drawn)."""
