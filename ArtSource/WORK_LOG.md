@@ -10242,3 +10242,14 @@ Yan: "a small test: the live Gaunt crawling over objects ... ANIMATION ONLY, in 
 ### New mutants merged into `realtime-proto`, 2026-12-30
 
 - Yan: "Merge to realtime-proto". From `claude/mutants3d`: the Pallid Prowler and Gaunt from their models (pictures), the live Gaunt with climbing, the live Blind Maw. All switches in Testing Ground > Mutants, all off by default and in every new or loaded game; today's sprites stay. Only the two log files conflicted (both sides kept). Full harness on the merged result: ALL CHECKS PASSED. The merged build has not been run in Unity. Known: in a built game the live ones are magenta until their shaders are included (Yan's side).
+
+### The concrete set, preview, 2026-12-30 (branch `claude/blender-maps`, from realtime-proto 8c59feaf; NOT in the game)
+
+Yan: "THE CONCRETE SET, proven on Pumping Station Basement"; show old beside new and wait for his OK before wiring.
+
+- **The set:** `ArtSource/blender/maps/concrete.py` (189 pictures: all 47 wall shapes, damaged walls, pipes, drain mouths, vents, rungs, wall lamps, windows, 21 doors shut and open, a stair, hatches, hanging lamps, plain and worn floor, grating, floor gullies). `STYLE` = pump / lab / tunnel, a sheet each; a map loads one. `pack_concrete.py` packs it (1024 x 840, computed 6.6 MB with normals).
+- **The place:** poured concrete a full tile thick (today's drawing is 10 px of 16, rounds stop at 16), damp line and moss at the foot, pipes that run a stretch and come down over a floor gully, drain mouths over the channel, rooms' corners cast round like a tank (14 px), dark earth where there is no room (today the floor and its crates show behind the south walls).
+- **Pictures:** `maps/renders/concrete/`, drawn by a scratch copy of the game (`ArtSource/blender/maps/preview/`: the code and the patch, to wire in after his OK). The round corners do not stop anyone yet: that comes with the wiring.
+- **Cables:** `batch_12.py cables`: two or three a piece, about three tiles long, every other piece with a red one. Packed into `skin_furniture`; the other 796 pictures are the same to the pixel.
+- **The dark repeating pattern on house fronts, found:** those houses are built of `plaster`, and since 2026-11-21 (batch 9at) the front of `w_plaster_*` in the atlas is one 16 px tile of a Pixel Lab hospital set, dark green with grey marks (`ArtSource/world/tiles_pl/pl_ground.py` WALL_FACES), repeated on every tile. The game picks the right picture; the picture is wrong. Only walls a kit does not know keep today's drawing; the concrete set answers every kind from its own pieces. Not changed in today's art: Yan's call.
+- **Graphics memory in the village:** never measured (no figure from Unity in the repo).

@@ -87,14 +87,14 @@ def pipes(x0, x1, y, hi, v):                                            # a stac
 def floorpipe(x0, x1, y, hi, v):
     C = rgb('8b9296', '848b8f', '92999c'); R = 1.7; r = random.Random(v); hot = {0, 1, 3, 6, 9, 12, 15}; nn = 44; h0 = r.uniform(14, 30); part(); [box(x0 + a, y + .3, 0, x0 + a + 1.6, y + 3.6, 1.1, hx('4a4f52')) for a in (3, 11.4)]; part(); lathe(x0 - 3, y + 2.3, R + .7, [(R, 0)] + [(R, .5 * k) for k in range(1, nn + 1)], lambda i, k: RUSTP[r.randrange(1, 4)] if v in hot and abs(i - h0) + abs(k - 8) * 1.4 < r.uniform(1, 5) else C[(k + (i > 20)) % 3], 14, 1, math.pi / 2, 0); part(); [lathe(x0 + a, y + 2.3, R + .7, [(R, 0), (R + .6, 0), (R + .6, .9), (R, .9)], hx('5c6468'), 14, 1, math.pi / 2, 0) for a in ((3.4, 11.8) if v % 2 else (7.6,))]
 def cables(x0, x1, y, hi, v):
-    """Wires pulled out and dropped: a loose tangle, no two the same way, a few ends straying. One picture px thick, old insulation colours, a bare end here and there."""
-    m, W = (x0 + x1) / 2, x1 - x0; r = random.Random(v + 11); cy = y + hi / 2; ry = max(2.6, hi / 2); COL = [hx(c) for c in ('24272a', '2f2c2a', '5b3431', '24272a', '3d3f3a', '4a2c2b', '2a2e33')]
-    for i in range(5 + v % 2):
-        a, b = r.uniform(.8, 1.5), r.uniform(1.7, 3.4); p, q = r.uniform(0, 6.3), r.uniform(0, 6.3); A, B_ = W * r.uniform(.24, .37), ry * r.uniform(.3, .8); ox = r.uniform(-.05, .05) * W; T = np.linspace(0, r.uniform(3, 4.6), 30); drift = r.uniform(-.1, .1) * W; z0 = .3 + i * .16
-        P = [(m + ox + A * math.sin(a * t + p) + drift * (t / 2 - 1) + .5 * math.sin(5 * t + q), cy + B_ * math.sin(b * t + q) + .35 * math.sin(7 * t + p), z0 + .25 * math.sin(3 * t)) for t in T]
-        part(True); [rod(c, d, .3, COL[(i + v) % 7], 4) for c, d in zip(P, P[1:])]
-        if i % 3 == 0: d = Vector(P[-1]) - Vector(P[-2]); d.normalize(); part(True); rod(P[-1], tuple(Vector(P[-1]) + d * .9), .3, hx('8a6242'), 4)
-cables.reach = 2
+    """Cables laid across the floor, about three tiles long: two or three a piece, each with a highlight so it reads as one line, every other piece with a red one. They run loose side by side, cross once, part at the ends; some end in a plug."""
+    m, r = (x0 + x1) / 2, random.Random(v * 7 + 3); L = (24, 23, 25, 22, 24, 23, 25, 24)[v]; tilt = (.34, -.42, .06, .5, -.12, -.3, .2, -.5)[v]; K, G, D_, RD, YL = (hx(c) for c in ('25282b', '43494c', '4a4438', '8c2f29', '8f7430')); COL = ((K, RD), (K, G, K), (RD, K, G), (G, K), (K, G, RD), (K, RD, K), (K, YL), (G, K, K))[v]; T = np.linspace(-1, 1, 34); p = r.uniform(0, 6.3); n = len(COL)
+    for i, c in enumerate(COL):
+        o = (i - (n - 1) / 2) * 3.4; sw = r.uniform(-.7, .7); far = r.uniform(.8, 1); q = r.uniform(-1.1, 1.1); end = r.uniform(-3, 3)
+        P = [(m + L * far * t, y + 3.5 + tilt * L * t + 3. * math.sin(t * 2.3 + p) + o * (1 - 1.5 * math.exp(-((t - sw) * 5) ** 2) * (i == 0)) + end * max(0, abs(t) - .6) ** 2 * 4 + q * math.sin(6 * t + i), .7 + .5 * (i % 2)) for t in T]
+        part(); [rod(a, b_, .72, c, 6) for a, b_ in zip(P, P[1:])]; part(True); [rod((a[0], a[1] + .2, a[2] + .62), (b_[0], b_[1] + .2, b_[2] + .62), .24, tuple(min(1, u * 1.4 + .05) for u in c), 4) for a, b_ in zip(P, P[1:])]
+        if i == v % n and v % 2: e = P[-1]; part(); box(e[0] - .4, e[1] - 1.2, .2, e[0] + 2.8, e[1] + 1.2, 2.2, hx('3f4548'), bev=.3); part(True); [box(e[0] + 2.8, e[1] + k, .9, e[0] + 3.9, e[1] + k + .4, 1.4, hx('b8a25a'), shade=False) for k in (-.8, .4)]
+cables.reach, cables.side, cables.down = 2, 30, 18
 
 def valve(x0, x1, y, hi, v):
     m = (x0 + x1) / 2 - 1.6; c = rgb('6a6458', '5f5a4f'); part(); lathe(m, y + 3.4, 0, [(4, 0), (4, 1), (2.6, 1.2), (2.4, 4), (3.6, 5.6), (3.6, 8), (2.2, 9.6), (1.4, 10)], lambda i, k: RUSTP[1] if rnd.random() < .12 else c[k % 2], 14, .75); part(); rod((m, y + 3.4, 9), (m, y + 3.4, 14.4), .7, STEEL[3], 8); part(); lathe(m, y + 1.8, 14, [(3.2, 0), (4.2, 0), (4.2, 1), (3.2, 1)], rgb('9a3f36', '8a3a30'), 18, 1, math.pi / 2, -math.pi / 2); [rod((m - 3.4 * math.cos(a), y + 1.4, 14 - 3.4 * math.sin(a)), (m + 3.4 * math.cos(a), y + 1.4, 14 + 3.4 * math.sin(a)), .45, hx('9a3f36'), 6) for a in (.5, 1.55, 2.6)]

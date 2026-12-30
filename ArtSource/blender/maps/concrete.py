@@ -1,0 +1,252 @@
+"""The concrete set, in Blender, for every map with concrete walls (first shown on Pumping Station Basement, 2026-12-30). A kit like kit.py: a few interchangeable pieces a shape, w_concrete_<key>_<kind>~<n>.
+The place decides the look: STYLE (pump = a flooded, working pump station; lab = clean and painted; tunnel = sooty and patched). One sheet a style, so a map loads one.
+A wall fills its whole tile (that is what stops you and a round); a free corner is a curve of ROUND px, the same curve the game's collision uses.
+Run: python concrete.py <atlas dir> <style> <i> <n>  -> <atlas dir>/conc_<style>/*.png, *_n.png"""
+import os, sys
+KIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit.py')).read()
+exec(KIT.split("# ------------------------------------------------------------ log houses")[0].replace("+ '/kit'", "+ '/conc_' + (sys.argv[2] if len(sys.argv) > 2 else 'pump')"))
+exec('def keys():' + KIT.split('def keys():')[1].split('PIECES = [')[0]); exec('def save(' + KIT.split('def save(')[1].split("if __name__")[0])
+H1, ROUND = 30., 5.
+STYLE = dict(
+    pump=dict(side='7b7c72', damp=1., salt=1., rust=1., moss=.6, soot=.3, band=None, pipe=('5d7069', '53645e', '6a7d75'), leaf='54686a', frame='41494b', trim='94762e', floor=('33373a', '3c4042', '464a4a', '515452')),
+    lab=dict(side='9b9e99', damp=0., salt=0., rust=.15, moss=0., soot=.08, band=('5f7f7d', 12.), pipe=('8f979a', '828a8e', '9ca4a7'), leaf='8b979b', frame='565f63', trim='3f7f9a', floor=('62676a', '6b7073', '74797b', '7d8283')),
+    tunnel=dict(side='6c665a', damp=.6, salt=.35, rust=1., moss=1., soot=.9, band=None, pipe=('6b4a35', '5d3d2c', '7a573d'), leaf='6b5a48', frame='3f3b36', trim='8a4a32', floor=('37352f', '413f37', '4b4840', '555147')))
+ST = STYLE[sys.argv[2] if len(sys.argv) > 2 else 'pump']; SIDE = hx(ST['side']); STREAK, WETS = [], []
+IRON = rgb('33393b', '454d50', '586165', '6d777b'); GLASSW = hx('ffe7b0')
+
+# ------------------------------------------------------------ the body
+def free(m): return dict(ne=not m & 3, se=not m & 6, sw=not m & 12, nw=not m & 9)
+def outline(x0, y0, x1, y1, fr, r=ROUND):
+    P = []
+    for on, cx, cy, a in ((fr['se'], x1 - r, y0 + r, -90), (fr['ne'], x1 - r, y1 - r, 0), (fr['nw'], x0 + r, y1 - r, 90), (fr['sw'], x0 + r, y0 + r, 180)):
+        q = [math.radians(a + 90 * i / 5) for i in range(6)]; ex, ey = (x1 if cx > (x0 + x1) / 2 else x0), (y1 if cy > (y0 + y1) / 2 else y0); P += [(cx + r * math.cos(t), cy + r * math.sin(t)) for t in q] if on else [(ex, ey)]
+    return P
+def post(P, z0, z1, c):
+    bm = bmesh.new(); A = [bm.verts.new((x, y, z0)) for x, y in P]; B = [bm.verts.new((x, y, z1)) for x, y in P]; bm.faces.new(B); n = len(P); [bm.faces.new((A[i], A[(i + 1) % n], B[(i + 1) % n], B[i])) for i in range(n)]
+    if z0 > 0: bm.faces.new(A[::-1])
+    return emit(bm, c)
+NOFR = dict(ne=False, se=False, sw=False, nw=False)
+def around(m, corners, z=None):
+    """The neighbours this tile joins, so no seam stops at the edge."""
+    z = z or H1
+    for bit, a, b, c, d in ((1, C0, C1, C1, 52), (2, C1, C0, 52, C1), (4, C0, -4, C1, C0), (8, -4, C0, C0, C1)):
+        if m & bit: box(a, b, 0, c, d, z, SIDE)
+    for bit, a, b, c, d in ((1, C1, C1, 52, 52), (2, C1, -4, 52, C0), (4, -4, -4, C0, C0), (8, -4, C1, C0, 52)):
+        if corners & bit: box(a, b, 0, c, d, z, SIDE)
+def body(m, corners): around(m, corners); post(outline(C0, C0, C1, C1, free(m)), 0, H1, SIDE)
+COVE = 14.
+def cove(c):
+    """A room's inside corner cast round, as in a tank: it stands on the floor tile, c = which corner of it (nw ne sw se)."""
+    sx, sy = 1 if 'e' in c else -1, 1 if 'n' in c else -1; X_, Y_ = (C1 if sx > 0 else C0), (C1 if sy > 0 else C0); cx, cy = X_ - sx * COVE, Y_ - sy * COVE; around({'nw': 9, 'ne': 3, 'se': 6, 'sw': 12}[c], {'nw': 13, 'ne': 11, 'se': 7, 'sw': 14}[c])
+    A = [(cx + sx * COVE * math.cos(t), cy + sy * COVE * math.sin(t)) for t in np.linspace(0, math.pi / 2, 9)]; P = [(X_, Y_)] + A[::-1]
+    post(P if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) > 0 else P[::-1], 0, H1, SIDE)
+def broken(m, corners, v):
+    """Hit hard: the top gone in a ragged bite, bars sticking out, lumps at the foot. Still taller than a man's chest: it stops what the tile stops."""
+    g = random.Random(v + 5); around(m, corners); ew = m & 10 or not m & 5; n = 8; lo = (17, 20, 18.5)[v % 3]; c = (.5, .36, .62)[v % 3]; hs = [min(H1, lo + 46 * max(0, abs((i + .5) / n - c) - .1) ** 1.25 + g.uniform(-1.2, 1.2)) for i in range(n)]
+    core = tuple(q * .82 for q in SIDE)
+    for i, h in enumerate(hs):
+        a = 16 * i / n
+        for k in range(4):                                                    # stepped through the wall's thickness too, so the break is a broken face and not a comb
+            b = 16 * k / 4; hh = H1 if h == H1 else h + g.uniform(-1.6, 1.8); q = (C0 + a, C0 + b, C0 + a + 2, C0 + b + 4) if ew else (C0 + b, C0 + a, C0 + b + 4, C0 + a + 2); box(q[0], q[1], 0, q[2], q[3], hh, core if hh < H1 - 1 and k else SIDE)
+    part(True)
+    for _ in range(4):
+        t = 16 * c + g.uniform(-3.4, 3.4); s = g.uniform(3, 13); x, y = (C0 + t, C0 + s) if ew else (C0 + s, C0 + t); z = lo + 1; rod((x, y, z - 2), (x + g.uniform(-1, 1), y + g.uniform(-1, 1), z + g.uniform(4, 7)), .32, RUSTP[g.randrange(1, 3)], 5)
+    if not m & 4:
+        for _ in range(5): part(); rock(C0 + 16 * c + g.gauss(0, 3.4), C0 - g.uniform(.4, 2.4) + 1.6, .8, g.uniform(.9, 2.), g.uniform(.8, 1.4), g.uniform(.7, 1.3), [core, tuple(q * .9 for q in core)], rough=.2, sub=0)
+
+# ------------------------------------------------------------ what is fixed to a face that looks at you (y = C0)
+def pipe_run(v, a=-4., b=52.):
+    f = C0 - 2.6; c = rgb(*ST['pipe']); z = 20.; part(); lathe(a, f, z, [(1.9, 0), (1.9, b - a)], lambda i, k: c[(k * 7) % 3], 14, 1, math.pi / 2, 0); part(); lathe(a, f + .6, 15.6, [(1., 0), (1., b - a)], c[1], 10, 1, math.pi / 2, 0)
+    if a <= C0 + 3.4 and b >= C0 + 5: part(); [box(C0 + 3.4, f - 2.2, z - 2.3, C0 + 4.8, C0 + .2, z + 2.3, IRON[1])]; box(C0 + 3.6, f - .7, 14.4, C0 + 4.6, C0 + .2, 16.8, IRON[1]); STREAK.append((4, 13.8, 7, 1.4, 1))
+def flange(x, z=20.): part(); lathe(x, C0 - 2.6, z, [(2.7, 0), (2.7, .8), (1.9, .8), (1.9, 1.1), (2.7, 1.1), (2.7, 1.9)], IRON[2], 14, 1, math.pi / 2, 0); STREAK.append((x - C0 + 1, z - 2.4, 11, 2.4, 1))
+def wheel(x, y, z, r, c=None): part(); lathe(x, y, z, [(r, 0), (r + .1, .8), (r - .9, .8), (r - .9, 0)], c or hx('8c3a30'), 16, 1, math.pi / 2, -math.pi / 2); part(True); [rod((x - math.cos(a) * r, y - .3, z - math.sin(a) * r), (x + math.cos(a) * r, y - .3, z + math.sin(a) * r), .4, c or hx('8c3a30'), 5) for a in (.5, 1.55, 2.6)]
+def elbow(pts, r, c): part(); [(rod(p, q, r, c[i % 3], 12)) for i, (p, q) in enumerate(zip(pts, pts[1:]))]
+def lamp_wall(red):
+    x, f, z = C0 + 8, C0, 20.; part(); box(x - .5, f - .7, z + 2, x + .5, f + .2, H1 + .4, IRON[1]); part(); box(x - 3.6, f - 1.1, z - 2.8, x + 3.6, f + .2, z + 2.8, IRON[1], bev=.5); part(clean=True); box(x - 2.7, f - 3., z - 2., x + 2.7, f - 1, z + 1.9, hx('ff5a48') if red else GLASSW, bev=.8, shade=False)
+    part(True); [box(x + q, f - 3.4, z - 2.4, x + q + .5, f - 2.9, z + 2.3, IRON[0], shade=False) for q in (-1.6, 1.1)]; part(); prism([(x - 4, z + 2.2), (x + 4, z + 2.2), (x + 3.4, z + 3.4), (x - 3.4, z + 3.4)], f - 3.9, f, IRON[2])      # the hood over it: it lights the floor below
+def drain_mouth():
+    x, f = C0 + 8, C0; part(); lathe(x, f + .4, 7.4, [(5.2, 0), (5.2, 2.4), (3.9, 2.5)], IRON[2], 20, 1, math.pi / 2, -math.pi / 2); part(clean=True); lathe(x, f - 1.9, 7.4, [(3.9, 0), (0, .05)], hx('0d1211'), 20, 1, math.pi / 2, -math.pi / 2, False)
+    part(True); [box(x + q, f - 2.4, 4, x + q + .7, f - 1.9, 10.8, RUSTP[1]) for q in (-2.2, -.3, 1.6)]; WETS.append((8, 4.4, 2.6)); STREAK.append((8, 4, 4, 4, 1))
+def vent():
+    x, f = C0 + 8, C0; part(); box(x - 5, f - .8, 16, x + 5, f + .2, 25, IRON[1]); part(clean=True); box(x - 4.1, f - .9, 16.9, x + 4.1, f - .8, 24.1, hx('101416'), shade=False); part(True); [box(x - 4.1, f - 1.3, 17.2 + k * 1.8, x + 4.1, f - .8, 18.1 + k * 1.8, IRON[3]) for k in range(4)]; STREAK.append((5, 15.6, 9, 1.6, 0)); STREAK.append((11.4, 15.6, 6, 1.4, 0))
+def rebar(v):
+    x, f, g = C0 + (7, 9.4)[v % 2], C0, random.Random(v); Q = [(x + 3.6 * g.uniform(.7, 1.25) * math.cos(t), 12 + 4.6 * g.uniform(.7, 1.2) * math.sin(t)) for t in np.linspace(0, math.tau, 12)[:-1]]; part(True); prism(Q, f - .15, f, tuple(q * .5 for q in SIDE), 9); part(True); [rod((x + q, f - .6, 8.6), (x + q * .9, f - .6, 15.6), .34, RUSTP[1], 4) for q in (-1.6, 1.4)]; rod((x - 3, f - .7, 12.6), (x + 3, f - .7, 12.2), .34, RUSTP[1], 4); STREAK.append((x - C0, 7, 4, 1.6, 1))
+def ladder_bars():
+    x, f = C0 + 8, C0; [(part(True), rod((x - 2.8, f - 1.6, z), (x + 2.8, f - 1.6, z), .5, IRON[3], 6), rod((x - 2.8, f - 1.6, z), (x - 2.8, f, z), .5, IRON[2], 6), rod((x + 2.8, f - 1.6, z), (x + 2.8, f, z), .5, IRON[2], 6), STREAK.append((8 - 2.8, z - .5, 3, 1, 1))) for z in np.arange(4, 29, 4)]
+def window(v):
+    x, f = C0 + 8, C0; part(); box(x - 6, f - .6, 10.4, x + 6, f + .3, 22, IRON[1]); part(clean=True); box(x - 5, f - .7, 11.4, x + 5, f - .6, 21, hx('1f2c31'), shade=False); [box(x - 3 + k * .6, f - .75, 13 + k * .9, x - 1.4 + k * .6, f - .7, 13.9 + k * .9, hx('4d6871'), shade=False) for k in range(7)]; part(True); [box(x + q, f - 1, 11.4, x + q + .5, f - .6, 21, IRON[2]) for q in (-1.9, 1.5)]; box(x - 5, f - 1, 16, x + 5, f - .6, 16.5, IRON[2]); part(); box(x - 6.8, f - 1.6, 9.2, x + 6.8, f + .4, 10.4, SIDE)
+    if v % 2: part(True); [rod((x + 1, f - .9, 17), (x + 1 + q, f - .9, 17 + w), .2, hx('b8c8ca'), 4) for q, w in ((3, 2), (-2, 3), (2, -3), (-3, -1))]
+
+# ------------------------------------------------------------ doors: one steel family, told apart by the leaf and the coloured header
+LOCK = dict(badgedoor='3f78b4', powerdoor='c79a2c', keypaddoor='c4722c', steamdoor='7fa6b4')
+LEAFS = 'door metaldoor blastdoor x_lab x_barred x_cell x_roller'.split() + list(LOCK) + [k + '_on' for k in LOCK]; PAIRS = 'x_steel x_gate x_barn'.split(); DH = 21.
+def trim_of(kind): k = kind.replace('_on', ''); return hx('5fae5a') if kind.endswith('_on') else hx(LOCK[k]) if k in LOCK else hx('b5892c') if kind in ('blastdoor', 'x_steel_l', 'x_steel_r') else hx(ST['trim'])
+def leaf(kind, a, b, y):
+    """The leaf between a and b, y its face."""
+    c = hx(ST['leaf']); m = (a + b) / 2; d = tuple(q * .8 for q in c); base = kind.replace('_on', '')
+    if base in ('x_barred', 'x_cell', 'x_gate_l', 'x_gate_r'):
+        part(clean=True); box(a, y + 9, 0, b, y + 9.4, DH, hx('14181a'), shade=False); part(True); n = 5; [rod((a + .8 + (b - a - 1.6) * k / (n - 1), y, .6), (a + .8 + (b - a - 1.6) * k / (n - 1), y, DH - .4), .5, IRON[3], 6) for k in range(n)]; part(); [box(a, y - .6, z, b, y + .5, z + 1.3, IRON[2]) for z in (.6, 9.6, DH - 1.6)]
+        if base != 'x_gate_l': part(); box(a + .6, y - 1.1, 8.4, a + 3.4, y, 11.8, IRON[1])
+        return
+    if base in ('x_roller', 'x_barn_l', 'x_barn_r'):
+        part(); [box(a, y + .35 * (k % 2), .5 + k * 1.6, b, y + 1.4, .5 + k * 1.6 + 1.6, tuple(q * (1 if k % 2 else .86) for q in c)) for k in range(12)]; part(); box(m - 1.6, y - .8, 1.6, m + 1.6, y, 2.6, IRON[0]); return
+    if base == 'metaldoor': c = hx('6a5346') if ST is not STYLE['lab'] else hx('767f84')
+    part(); box(a, y, .5, b, y + 1.4, DH - .2, c, bev=.3); part(True)
+    if base in ('metaldoor', 'blastdoor'): [box(a + .7, y - .5, z, b - .7, y, z + 1.4, d) for z in (3.4, 15.6)]; [box(q, y - .4, z, q + .7, y, z + .7, IRON[3]) for q in (a + .9, b - 1.6) for z in (1.6, 7, 12.6, 18.4)]
+    else: box(a + .8, y - .3, 1.6, b - .8, y, 9, tuple(q * .9 for q in c)); box(a + .8, y - .4, 9, b - .8, y, 9.7, d)
+    if base == 'blastdoor': wheel(m, y - 1.2, 10.4, 3.)
+    elif base == 'metaldoor': part(); box(a + 1, y - 1.2, 9.6, b - 1, y - .3, 11, IRON[2])
+    elif base in ('x_steel_l', 'x_steel_r'): part(clean=True); q = b - 3.6 if base[-1] == 'l' else a + 1.2; box(q, y - .5, 12, q + 2.4, y, 17.4, hx('22343a'), shade=False); box(q + .4, y - .6, 14.6, q + 1.2, y - .5, 16.4, hx('5d7a83'), shade=False); part(); q = b - 1.2 if base[-1] == 'l' else a + .4; box(q, y - 1.2, 6.4, q + .8, y - .3, 11, IRON[3])
+    else: part(clean=True); box(m - 2, y - .5, 12.6, m + 2, y, 17.6, hx('22343a'), shade=False); box(m - 1.2, y - .6, 14.8, m - .4, y - .5, 16.8, hx('5d7a83'), shade=False); part(); box(b - 2.4, y - 1.2, 8.4, b - 1.2, y - .3, 10.8, IRON[3])
+def header(kind, a, b, f):
+    c = trim_of(kind); part(); box(a - 1.4, f - .8, DH, b + 1.4, f + 1, DH + 2.6, IRON[1]); part(True)
+    if kind in ('blastdoor', 'x_steel_l', 'x_steel_r'): n = int((b - a + 2.8) / 2); [box(a - 1.4 + k * 2, f - 1, DH + .4, a + .6 + k * 2, f - .8, DH + 2.2, c if k % 2 else hx('1d1f20'), shade=False) for k in range(n)]
+    else: box(a - .4, f - 1, DH + .7, b + .4, f - .8, DH + 1.9, c, shade=False)
+def lockbox(kind, x, f):
+    base = kind.replace('_on', '')
+    if base in LOCK: part(); box(x - 1, f - 1.2, 9, x + 1.2, f + .1, 13.4, IRON[2]); part(clean=True); box(x - .5, f - 1.3, 11.2, x + .7, f - 1.2, 12.6, trim_of(kind), shade=False)
+    if base == 'steamdoor': part(); lathe(C0 - 4, f - 1.4, DH + 4.6, [(1.1, 0), (1.1, 26)], RUSTP[2], 10, 1, math.pi / 2, 0)
+BACK = False
+def door_front(kind, opened):
+    """A tile of wall with a way through it: steel frame, the leaf set back in the thickness."""
+    side = kind[-2:] if kind[-2:] in ('_l', '_r') else ''; a, b = C0 + 2.2, C1 - 2.2
+    if side == '_l': b = C1
+    if side == '_r': a = C0
+    around(10 | (BACK and 1), 9 if BACK else 0); [box(p, C0, 0, q, C1, H1, SIDE) for p, q in ((C0, a), (b, C1)) if q - p > .1]; box(a, C0, DH, b, C1, H1, SIDE); f = C0
+    part(); [box(q, f - .8, 0, q + 1.4, f + 3, DH, IRON[1]) for q, on in ((a - 1.4, side != '_r'), (b, side != '_l')) if on]; header(kind if kind != 'dooropen' else 'door', a, b, f); lockbox(kind, (C1 - 1.2 if side != '_l' else C0 + 1), f); part(); box(a, f - .5, 0, b, f + 3, .5, IRON[2])
+    if not opened: leaf(kind, a, b, f + 2)
+    else: part(); box(a + .2, f + 2.4, .5, a + 1.6, f + 12, DH - .6, tuple(q * .8 for q in hx(ST['leaf']))); part(True); box(a + .1, f + 9.6, 8, a + 2.2, f + 10.6, 10, IRON[3])
+def door_side(kind, opened):
+    """The same in a wall that runs away from you: a notch in the top between two steel jambs, the header's colour on both."""
+    c = trim_of(kind); a, b = C0 + 1.6, C1 - 1.6; around(5, 0); [box(C0, p, 0, C1, q, H1, SIDE) for p, q in ((C0, a), (b, C1))]
+    for y in (C0 + .2, C1 - 3.2): part(); box(C0 - .2, y + (1. if y < C0 + 2 else 0), 0, C1 + .2, y + (3 if y < C0 + 2 else 2.), H1 + .5, IRON[2]); part(True); (box(C0 + 1.5, y + (1.6 if y < C0 + 2 else .6), H1 + .5, C1 - 1.5, y + (2.4 if y < C0 + 2 else 1.4), H1 + .7, c, shade=False))
+    part(); box(C0, a, 0, C1, b, .5, IRON[2]); [(part(True), box(C0 + 3, C1 - 3.4, DH + 2, C1 - 3, C1 - 3.1, DH + 6, c, shade=False)) for _ in range(kind.replace('_on', '') in LOCK)]
+    if not opened: part(); box(C0 + 4.4, a + 1.4, .5, C0 + 11.6, b - 1.6, H1 - .8, hx(ST['leaf']), bev=.4); part(True); [box(C0 + 5.4, a + 3 + q, H1 - .8, C0 + 10.6, a + 3.6 + q, H1 - .6, tuple(q_ * .7 for q_ in hx(ST['leaf'])), shade=False) for q in (0, 6.4)]
+
+# ------------------------------------------------------------ time and water: the wall's own colour, by where each pixel is on it
+def weather(c, n, z, ids, gx, gy, key, kind, v, seed):
+    m, cor = arms(key) if key[0] not in 'ns' else ({'nw': 9, 'ne': 3, 'se': 6, 'sw': 12}[key], {'nw': 13, 'ne': 11, 'se': 7, 'sw': 14}[key]); r = np.random.default_rng(seed); h, w = z.shape; cell = lambda k, s: np.kron(np.random.default_rng(s).random((h // k + 2, w // k + 2)), np.ones((k, k)))[:h, :w]; body_ = (ids == 1) & (c[..., 3] > .5); x = gx - C0; col = c[..., :3].copy(); mul = np.ones((h, w))
+    face = body_ & (n[..., 1] < -.25) & (z < H1 - .3); top = body_ & (z > H1 - .3); mix_ = lambda q, k, to: q + (np.array(to) - q) * np.asarray(k)[..., None]
+    F = np.stack([field(w, h, s, seed + i) for i, s in enumerate((9, 4))]); mul *= .95 + .11 * F[0]; mul = np.where(face, mul * (1 + .045 * np.sin(np.floor(z / 5) * 2.4)), mul); line = lambda zz, t=.5: face & (abs(z - zz) < t)
+    mul = np.where(line(15) | line(5) | line(25), mul * .9, mul); mul = np.where(face & (z > H1 - 1.8), mul * 1.13, mul); mul = np.where(face & (z > H1 - 2.6) & (z <= H1 - 1.8), mul * .82, mul)      # board marks; the lip under the top
+    if v % 4 in (1, 2) and kind == '0':                                      # the holes of the formwork ties, and in one the joint between two pours
+        for hx_, hz in (((4, 22), (12, 22)) if v % 4 == 1 else ((8, 9),)): mul = np.where(face & (abs(x - hx_) < .8) & (abs(z - hz) < .8), .5, mul)
+        if v % 4 == 2: mul = np.where(face & (abs(x - 8) < .35), .72, mul)
+    if ST['band']: bc, bz = ST['band']; on = face & (z < bz) & ~((F[1] > .86) & (F[0] > .45)); col = mix_(col, on * .92, hx(bc)); mul = np.where(face & (abs(z - bz) < .5), mul * .74, mul)
+    s_ = np.sin(np.pi * np.clip(x, 0, 16) / 16); hump = (0, 1.3, -1.5, 1.8, .8)[v % 5] * s_ ** 2; dampz = 6.6 + hump
+    if ST['damp']:
+        wet = face & (z < dampz); col = mix_(col, wet * .5 * ST['damp'], (.19, .22, .19)); salt = face & (abs(z - dampz) < .5) & (cell(2, seed + 3) > .62); col = mix_(col, salt * .34 * ST['salt'], (.72, .72, .66)); low = face & (z < 3.2 + 1.6 * F[1]); col = mix_(col, low * .45, (.13, .15, .12))
+        if ST['moss']: g_ = face & (z < 1 + 5.4 * F[1] * s_) & (cell(2, seed + 4) > 1 - .3 * ST['moss']); col = mix_(col, g_ * .62, (.27, .33, .17))
+    if ST['soot']: col = mix_(col, face * np.clip((z - 14) / 16, 0, 1) * F[0] * .5 * ST['soot'], (.12, .11, .1))
+    for sx, zt, L, wd, ru in STREAK + [(float(r.uniform(2, 14)), H1 - 2, float(r.uniform(5, 15)), 1., 0) for _ in range(2 if kind == '0' else 1)]:
+        q = face & (abs(x - sx + .35 * np.sin(z * 1.3 + sx)) < wd / 2 * (.65 + .35 * cell(2, seed + int(sx * 7)))) & (z < zt) & (z > zt - L); fall = np.clip((z - (zt - L)) / L, 0, 1); col = mix_(col, q * fall * (.72 * max(.4, ST['rust']) if ru else .3), (.42, .22, .12) if ru else (.2, .2, .18))
+    if kind == 'earth': return np.dstack([(np.array((.086, .09, .086)) * (.94 + .12 * (cell(2, seed + 1) > .5))[..., None]) * np.ones((h, w, 1)), c[..., 3]])      # the ground the station is dug into: no room there, so no light
+    # the top: the same concrete, seen flat; a pale arris at its edges, dirt gathered in the middle
+    N = 192; X, Y = np.meshgrid((np.arange(N) + .5) / 4, (np.arange(N) + .5) / 4); ins = np.zeros((N, N), bool); T = lambda i, j: (X >= 16 * i) & (X < 16 * i + 16) & (Y >= 16 * j) & (Y < 16 * j + 16); ins |= T(1, 1)
+    for bit, i, j in ((1, 1, 2), (2, 2, 1), (4, 1, 0), (8, 0, 1)): ins |= T(i, j) if m & bit else False
+    for bit, i, j in ((1, 2, 2), (2, 2, 0), (4, 0, 0), (8, 0, 2)): ins |= T(i, j) if cor & bit else False
+    fr = free(m) if key[0] not in 'ns' else {}
+    for k, cx, cy, sx, sy in (('ne', C1 - ROUND, C1 - ROUND, 1, 1), ('se', C1 - ROUND, C0 + ROUND, 1, -1), ('sw', C0 + ROUND, C0 + ROUND, -1, -1), ('nw', C0 + ROUND, C1 - ROUND, -1, 1)):
+        if fr.get(k): ins &= ~(((X - cx) * sx > 0) & ((Y - cy) * sy > 0) & (np.hypot(X - cx, Y - cy) > ROUND) & T(1, 1))
+    if key[0] in 'ns': ins &= ~T(1, 1); sx, sy = 1 if 'e' in key else -1, 1 if 'n' in key else -1; cx, cy = (C1 if sx > 0 else C0) - sx * COVE, (C1 if sy > 0 else C0) - sy * COVE; ins |= T(1, 1) & ((X - cx) * sx > 0) & ((Y - cy) * sy > 0) & (np.hypot(X - cx, Y - cy) > COVE)
+    D = ndimage.distance_transform_edt(np.pad(ins, 1, constant_values=True))[1:-1, 1:-1] / 4; d = D[np.clip((gy * 4).astype(int), 0, N - 1), np.clip((gx * 4).astype(int), 0, N - 1)]
+    mul = np.where(top, mul * .87 * np.where(d < 1.05, 1.2, np.where(d < 1.8, .9, 1.)) * np.where((d > 3) & (cell(2, seed + 6) > .9), .93, 1), mul); col = mix_(col, top * (np.clip((F[1] - .5) * 2, 0, 1) * .2 * (.4 + ST['soot'] * .6)), (.17, .17, .15))
+    if ST['moss']: col = mix_(col, (top & (d > 1) & (d < 3.4) & (F[1] > .78) & (cell(2, seed + 8) > .5)) * .4 * ST['moss'], (.27, .32, .18))
+    col = np.where(body_[..., None], col * mul[..., None], c[..., :3]); return np.dstack([np.clip(col, 0, 1), c[..., 3]])
+
+FIX = {'pipe': lambda v: (pipe_run(v), (flange(C0 + 9) if v == 1 else None), (flange(C0 + 6.4), part(), rod((C0 + 9, C0 - 2.6, 20), (C0 + 9, C0 - 5, 20), .8, IRON[2], 8), wheel(C0 + 9, C0 - 5, 20, 3.2)) if v == 2 else None),
+       'pipel': lambda v: (pipe_run(v, C0 + 7), part(), lathe(C0 + 5.4, C0 - 2.6, 20, [(0, 0), (2.7, 0), (2.7, 2.4), (1.9, 2.4)], IRON[2], 14, 1, math.pi / 2, 0), elbow([(C0 + 7, C0 - 2.6, 20), (C0 + 6.4, C0 + 1, 20)], 1.9, rgb(*ST['pipe'])), STREAK.append((6.6, 17, 13, 3, 1))),
+       'piper': lambda v: (pipe_run(v, -4., C0 + 8), elbow([(C0 + 7.4, C0 - 2.6, 20), (C0 + 9.6, C0 - 2.6, 19.2), (C0 + 10.4, C0 - 2.6, 17), (C0 + 10.4, C0 - 2.6, 0)], 1.9, rgb(*ST['pipe'])), part(), lathe(C0 + 10.4, C0 - 2.6, 0, [(3.4, 0), (3.4, 1), (2, 1.2)], IRON[2], 14), part(), lathe(C0 + 10.4, C0 - 2.6, 9, [(2.7, 0), (2.7, 1.8)], IRON[2], 14), WETS.append((10.4, 2, 2))),
+       'outlet': lambda v: drain_mouth(), 'vent': lambda v: vent(), 'rungs': lambda v: ladder_bars(), 'lamp': lambda v: lamp_wall(False), 'lampred': lambda v: lamp_wall(True), 'window': window}
+def model(key, kind, v):
+    if key[0] in 'ns': STREAK.clear(); return cove(key)
+    global BACK
+    m, cor = arms(key); BACK = bool(m & 1); STREAK.clear(); WETS.clear(); d = kind.replace('_open', ''); opened = kind.endswith('_open') or kind == 'dooropen'
+    if kind in LEAFS or d[:-2] in PAIRS or opened: return door_side(d, opened) if m & 5 and not m & 10 else door_front(d, opened)
+    if kind == 'crack': return broken(m, cor, v)
+    body(m, cor)
+    if kind == 'earth': return
+    if kind == '0' and v == 3 and not m & 4: rebar(v)
+    if kind in FIX and not m & 4: FIX[kind](v)
+def piece_(name, key, kind, v):
+    global ID, XF, RUST_ON, CALM, EDGE
+    seed = zlib.crc32(name.encode()) % 9999; clear(); rnd.seed(seed); ID = 1; XF = None; THIN.clear(); CLEAN.clear(); RUST_ON, CALM, EDGE = 0., True, 1.4; model(key, kind, v)
+    W, H = 48, 48 + 36; col, nr, z, ids, a = shot(W, H); c, n = finish(col, nr, z, ids, a, seed); ph = H * 2; gy = (ph - np.arange(ph)[:, None]) / 2 - .25 - z; gx = np.arange(W * 2)[None, :] / 2 + .25 + np.zeros((ph, 1)); c = weather(c, nr, z, ids, gx, gy, key, kind, v, seed)
+    m = arms(key)[0] if key[0] not in 'ns' else 4; mine = a & (gx >= C0) & (gx < C1) & (gy >= C0 - (0 if m & 4 else 9)) & (gy < C1 + (.6 if not m & 1 or key in ('nw', 'ne') and True else 0)) & ((gy < C1) | (z < H1 - .3) | (not m & 1)); mine &= (gy < C1) | (key[0] != 'n') | (z < H1 - .3); r0 = ph - (C0 + 48) * 2; s = (slice(r0, r0 + 96), slice(C0 * 2, C1 * 2)); m_ = mine[s][..., None]; out = np.where(m_, c[s], 0); flat_ = np.array((.5, .5, 1, 1.)[:n.shape[2]])
+    if (kind == 'dooropen' or kind.endswith('_open')) and m & 10:             # through the doorway: the floor beyond in the wall's shade, under half opacity, so light and rounds pass
+        Z = (ph - np.arange(ph)[:, None]) / 2 - .25 - C0; way = (~a & (Z > 0) & (Z < DH))[s] & (gx[s] > C0) & (gx[s] < C1); out[way] = 0; out[..., 3] = np.where(way, (.10 + .3 * np.clip(Z / DH, 0, 1) + np.zeros((ph, W * 2)))[s], out[..., 3])
+    return out, np.where(m_, n[s], flat_)
+
+# ------------------------------------------------------------ things that stand or hang by themselves: a stair, hatches, a lamp from the ceiling. prop canvas: 64 x 72 map px, the tile's middle at x 32, its foot at y 12
+def thing(name, fn):
+    global ID, XF, RUST_ON, CALM, EDGE
+    seed = zlib.crc32(name.encode()) % 9999; clear(); rnd.seed(seed); ID = 1; XF = None; THIN.clear(); CLEAN.clear(); STREAK.clear(); RUST_ON, CALM, EDGE = 0., False, 1.4; fn(); col, nr, z, ids, a = shot(64, 72); c, n = finish(col, nr, z, ids, a, seed); reach = 10 if name[:7] != 'p_light' else 0
+    if reach: c, n = shadow(c, n, np.isin(ids, list(THIN)), reach)
+    ys, xs = np.nonzero(c[..., 3] > 0); a0, b0, a1, b1 = ys.min() // 2 * 2, xs.min() // 2 * 2, ys.max() // 2 * 2 + 2, xs.max() // 2 * 2 + 2; save(name, c[a0:a1, b0:b1], n[a0:a1, b0:b1]); open(f'{KOUT}/{name}.txt', 'w').write(f'{64 - b0} {144 - 24 - a0 - 1}')
+def stairs():
+    x0, x1, y = 32 - 11, 32 + 11, 12.; c = SIDE; n = 8
+    for k in range(n): part(); box(x0 + 2, y + 1 + k * 2, 0, x1 - 2, y + 18, 2.6 * (k + 1), tuple(q * (.94 + .02 * k) for q in c)); part(True); box(x0 + 2, y + 1 + k * 2, 2.6 * (k + 1) - .5, x1 - 2, y + 1.6 + k * 2, 2.6 * (k + 1) + .1, IRON[3])
+    for q in (x0, x1 - 2.4): part(); prism([(q, 0), (q + 2.4, 0), (q + 2.4, 5), (q, 5)], y, y + 18, c); [box(q, y + k * 2, 0, q + 2.4, y + 18, 5 + 2.6 * k, c) for k in range(1, n)]
+    for q in (x0 + 1.2, x1 - 1.2): part(); rod((q, y + 1, 12), (q, y + 17, 12 + 8 * 2.6), .7, hx(ST['trim']), 7); part(True); [rod((q, y + 1 + k * 5.3, 4 + 6.8 * k), (q, y + 1 + k * 5.3, 12 + 6.9 * k), .5, IRON[2], 6) for k in range(4)]
+def hatch(v):
+    x, y = 32., 12.; part(); box(x - 9, y + 1, 0, x + 9, y + 15, 1.8, SIDE, bev=.6); part(); box(x - 7.4, y + 2.4, 1.8, x + 7.4, y + 13.6, 2.6, hx(ST['leaf']) if v != 2 else RUSTP[2], bev=.3); part(True)
+    [box(x - 6 + i * 2.4 + (j % 2) * 1.2, y + 3.6 + j * 2, 2.6, x - 5 + i * 2.4 + (j % 2) * 1.2, y + 4.2 + j * 2, 2.8, IRON[3]) for i in range(5) for j in range(5)]; part(); [box(x + q, y + 13, 1.8, x + q + 2.6, y + 14.6, 3.4, IRON[1]) for q in (-6, 3.4)]
+    if v == 1: wheel_ = part(); lathe(x, y + 8, 3.2, [(3, 0), (3, .8), (2.2, .8), (2.2, 0)], hx('8c3a30'), 16); rod((x - 2.6, y + 8, 3.6), (x + 2.6, y + 8, 3.6), .4, hx('8c3a30'), 5); rod((x, y + 5.4, 3.6), (x, y + 10.6, 3.6), .4, hx('8c3a30'), 5)
+    else: part(); rod((x - 2, y + 3.4, 3.6), (x + 2, y + 3.4, 3.6), .5, IRON[3], 6)
+    if v == 3: part(); [box(x + q, y + 4, 2.6, x + q + 1.4, y + 12, 3.1, c_) for q, c_ in ((-6.6, hx(ST['trim'])), (5.2, hx(ST['trim'])))]
+def hang(red, v=0):
+    """An enamel shade on a rod from the ceiling, open downward: it lights the floor under it."""
+    x, y, z = 32., 20., 27.; part(True); rod((x, y, z + 4), (x, y, z + 15), .55, IRON[1], 6); part(); lathe(x, y, z, [(6.2, 0), (6.2, .7), (3., 3.4), (1.5, 4.4), (1.5, 6), (0, 6.2)], (lambda i, k: hx('7a2f28') if red else (IRON[3] if i < 1 else hx('5e6a63'))), 20, .72); part(clean=True); lathe(x, y - 1.6, z - 3.4, [(0, 0), (2.8, .6), (3.6, 2.2), (3., 3.4)], hx('ff6a55') if red else GLASSW, 14, .8, 0, 0, False)
+THINGS = {'p_stairs_0': stairs, **{f'p_hatch_{v}': (lambda v=v: hatch(v % 4)) for v in range(5)}, 'p_light_0': lambda: hang(False), 'p_redlight_0': lambda: hang(True)}
+
+# ------------------------------------------------------------ floors: 256 px squares that wrap, one picture px a map px
+def tone(q, cs): return np.stack([np.interp(q, np.linspace(0, 1, len(cs)), [hx(c)[k] for c in cs]) for k in range(3)], -1)
+def floor(name, worn):
+    r = np.random.default_rng(zlib.crc32((name + ST['side']).encode())); N = 256; f = lambda s_: (lambda q: (q - q.min()) / np.ptp(q))(ndimage.gaussian_filter(r.random((N, N)), s_, mode='wrap')); big, mid, fine = f(24), f(5), f(.9); hgt = .25 * fine + .25 * mid; Y, X = np.mgrid[0:N, 0:N]; t = .34 + .32 * big + .16 * mid + .1 * fine; joint = np.zeros((N, N), bool)
+    rows = [0, 62, 128, 194]; idx = np.searchsorted(rows, Y[:, 0], 'right') - 1
+    for i, off in enumerate((10, 58, 30, 90)):                                 # slabs poured in rows, no two rows' joints in line
+        cuts = sorted((off + d) % N for d in ((0, 88, 170), (0, 70, 164), (0, 96, 176), (0, 80, 158))[i]); q = np.searchsorted(cuts, X[0], 'right') % len(cuts); tn = r.uniform(-.09, .09, len(cuts)); R = idx == i; t[R] += tn[q]; joint[np.ix_(R, np.isin(X[0], cuts))] = True
+    joint[rows] = True; j2 = np.roll(joint, (1, 1), (0, 1)) & ~joint; hgt = np.where(joint, hgt - .5, hgt)
+    c = tone(np.clip(t, 0, 1), ST['floor']); chip = ndimage.binary_dilation(joint, iterations=2) & (f(1.6) > .68); wet = np.array((.12, .14, .13))
+    def walk(n, lo, hi):
+        L = np.zeros((N, N), bool)
+        for _ in range(n):
+            x, y, d = r.uniform(0, N), r.uniform(0, N), r.uniform(0, 6.3)
+            for _ in range(int(r.uniform(lo, hi))): x += math.cos(d); y += math.sin(d); d += r.normal(0, .3); L[int(y) % N, int(x) % N] = True
+        return L
+    cr = walk(9 if worn else 3, 18, 46); c[joint] *= .62; c[j2] *= 1.08; c[chip] *= .8; c[cr] *= .58; hgt = np.where(cr, hgt - .4, hgt)
+    if worn:                                                                  # the skin of the slab gone: stones show, rust and damp soaked in
+        gone = f(9) > .56; st = (r.random((N, N)) > .84) & gone; c[gone] *= .86; c[st] = c[st] * 1.34 + .02; hgt = np.where(gone, hgt - .22, hgt); edge = gone & ~ndimage.binary_erosion(gone, border_value=1); c[edge] *= .8
+        ru = (np.clip((f(11) * .8 + f(2) * .35 - .78) * 6, 0, .42 * ST['rust']) * (.7 + .3 * (r.random((N, N)) > .4)))[..., None]; c = c * (1 - ru) + np.array((.30, .19, .12)) * ru
+        dm = np.round(np.clip((f(16) * .85 + f(3) * .25 - .55) * 5, 0, 1) * 3)[..., None] / 3 * .42 * max(ST['damp'], .2); c = c * (1 - dm) + wet * dm
+    gy, gx = np.gradient(hgt * 5); nn = np.dstack([-gx, gy, np.ones_like(gx)]); nn /= np.linalg.norm(nn, axis=2, keepdims=True); c = np.clip(c * (1 + .22 * (nn @ np.array((-.5, .6, .6)) - .6))[..., None], 0, 1); save('g_' + name, np.dstack([c, np.ones((N, N))]), nn * .5 + .5)
+def grating():
+    """Bar grating in frames 32 px square over a black sump: bars, cross rods, a bolt in each corner, here and there a bent bar. Modelled; drawn at one px a map px."""
+    global ID, XF, RUST_ON, CALM, EDGE
+    clear(); rnd.seed(9); ID = 1; XF = None; THIN.clear(); CLEAN.clear(); RUST_ON, CALM, EDGE = 0., True, 9; N = 256; M = N // 32; S = rgb('444c4f', '3d4548', '4a5254'); r = np.random.default_rng(4)
+    DULL = [tuple(q * .8 + g_ * .2 for q, g_ in zip(c, S[1])) for c in (hx('5a4236'), hx('634a3a'))]; bad = {(1, 2), (6, 4), (3, 7)}; worse = {(r.integers(0, M), r.integers(0, M), r.integers(0, 7)) for _ in range(18)}
+    for i in range(M):
+        for j in range(M):
+            x, y = i * 32, j * 32; c = S[(i * 3 + j * 5) % 3]; c = DULL[0] if (i, j) in bad else c; [box(a, b, -2, a2, b2, .1, tuple(q * 1.08 for q in c)) for a, b, a2, b2 in ((x, y, x + 32, y + 2), (x, y + 30, x + 32, y + 32), (x, y, x + 2, y + 32), (x + 30, y, x + 32, y + 32))]
+            [box(x + 4 + k * 4, y + 2, -2, x + 6 + k * 4, y + 30, 0, DULL[1] if (i, j, k) in worse else c) for k in range(7)]; [box(x + 2, y + q, -1, x + 30, y + q + 1, -.2, tuple(v * .84 for v in c)) for q in (10, 20)]
+    for o in [o for o in scene.collection.objects if o.type == 'MESH']:
+        for v in o.data.vertices: v.co.y -= v.co.z
+    col, nr, z, ids, a = shot(N, N); sq = lambda q: q.reshape(N, 2, N, 2, -1).mean((1, 3)); A = a[..., None].astype(float); q = sq(np.where(a[..., None], col, 0)); al = sq(A); pit = np.array((.045, .06, .06)) * (1 + .8 * np.kron(r.random((64, 64)), np.ones((4, 4)))[..., None] ** 6)
+    c = q + pit * (1 - al); c *= (1 + .10 * (np.kron(r.random((128, 128)), np.ones((2, 2)))[..., None] - .5)); seam = np.zeros((N, N), bool); seam[::32] = seam[:, ::32] = True; c[seam] *= .45
+    for bx in range(M):
+        for by in range(M): [c.__setitem__((by * 32 + p, bx * 32 + q_), np.array((.44, .47, .47))) for p in (2, 29) for q_ in (2, 29)]
+    nn = sq(np.where(a[..., None], nr, (0, 0, 1.))); save('g_grate', np.dstack([np.clip(c, 0, 1), np.ones((N, N))]), nn * .5 + .5)
+def drain(v):
+    """A floor gully: an iron grating let into the slab, the damp drawn toward it. Painted into the ground, no sprite."""
+    global ID, XF, RUST_ON, CALM, EDGE
+    clear(); rnd.seed(v); ID = 1; XF = None; THIN.clear(); CLEAN.clear(); RUST_ON, CALM, EDGE = 0., True, 9; w, d = ((12, 8), (15, 6), (9, 9))[v]; x, y = 16 - w / 2, 12 - d / 2; part(); [box(a, b, 0, c, e, .1, IRON[2]) for a, b, c, e in ((x, y, x + w, y + 1), (x, y + d - 1, x + w, y + d), (x, y, x + 1, y + d), (x + w - 1, y, x + w, y + d))]; [box(x + 2 + k * 2, y, 0, x + 3 + k * 2, y + d, .05, IRON[1] if k % 3 else RUSTP[1]) for k in range(int(w / 2) - 1)]
+    col, nr, z, ids, a = shot(32, 24); sq = lambda q: q.reshape(24, 2, 32, 2, -1).mean((1, 3)); al = sq(a[..., None].astype(float)); q = sq(np.where(a[..., None], col, 0)); Y, X = np.mgrid[0:24, 0:32] + .5; ins = (X > x) & (X < x + w) & (24 - Y > y) & (24 - Y < y + d); g = np.random.default_rng(v); e = np.hypot((X - 16) / (w * .85), (12 - (24 - Y)) / (d * 1.0)); halo = np.clip(1.25 - e + .3 * (ndimage.gaussian_filter(g.random((24, 32)), 1) - .5) * 4, 0, 1) * .46
+    c = np.where(ins[..., None], q + np.array((.03, .04, .04)) * (1 - al), np.array((.13, .15, .13))); save(f'f_drain_{v}', np.dstack([np.clip(c, 0, 1), np.where(ins, 1., halo)]), np.dstack([np.full((24, 32, 2), .5), np.ones((24, 32))]))
+
+TOP2 = ('10', '11c9')                                          # a wall one tile thick, and one with more wall behind it
+PIECES = [(k, '0', v) for k in keys() for v in range(4 if k in TOP2 else 3 if k == '5' else 1)] + [('15c15', 'earth', v) for v in range(3)] + [(k, 'crack', v) for k in ('10', '5', '2', '8', '1', '4', '0', '3', '6', '9', '12', '7', '11', '13', '14', '15') for v in range(3 if k in ('10', '5') else 1)]
+PIECES += [(c, '0', 0) for c in ('nw', 'ne', 'sw', 'se')] + [(t, k, v) for t in TOP2 for k, n in dict(pipe=3, pipel=1, piper=1, outlet=1, vent=1, rungs=1, lamp=1, lampred=1, window=2).items() for v in range(n)] + [('5', 'window', 0)]
+PIECES += [(t, k, 0) for t in TOP2 for k in LEAFS] + [('5', k, 0) for k in LEAFS if not k.startswith('x_')] + [(t, f'{p}{s}{o}', 0) for t in TOP2 for p in PAIRS for s in ('_l', '_r') for o in ('', '_open')] + [(k, 'dooropen', 0) for k in TOP2 + ('5',)]
+if __name__ == '__main__':
+    i, n = int(sys.argv[3]), int(sys.argv[4]); jobs = [lambda p=p: save(f'w_concrete_{p[0]}_{p[1]}~{p[2]}', *piece_(f'{p[0]}_{p[1]}_{p[2]}', *p)) for p in PIECES] + [lambda k=k, f=f: thing(k, f) for k, f in THINGS.items()] + [lambda: floor('concrete', False), lambda: floor('concworn', True), grating] + [lambda v=v: drain(v) for v in range(3)]
+    want = sys.argv[5] if len(sys.argv) > 5 else ''; names_ = [f'w_concrete_{p[0]}_{p[1]}~{p[2]}' for p in PIECES] + list(THINGS) + ['g_concrete', 'g_concworn', 'g_grate', 'f_drain_0', 'f_drain_1', 'f_drain_2']; [j() for j, nm in list(zip(jobs, names_))[i::n] if re.search(want, nm)]

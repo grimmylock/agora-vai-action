@@ -59,7 +59,8 @@ UP, SIDEW, DOWN = 26, 14, 6                                             # room r
 JOINED, CUT = set(), {}                                                         # forms that run on over the tile edge: cut there, no edge line, no baked shadow
 def prop(name, f, v=0):
     """One picture under today's name: same foot, same middle. -> (name, colour, normal, meta line as the atlas writes it)."""
-    global ID, XF, EDGE, RUST_ON, CALM
+    global ID, XF, EDGE, RUST_ON, CALM, SIDEW, DOWN
+    SIDEW, DOWN = getattr(f, 'side', 14), getattr(f, 'down', 6)                                          # f.side: a longer thing needs more room
     CALM = getattr(f, 'calm', False)
     RUST_ON = getattr(f, 'rust', 0.)
     EDGE = getattr(f, 'edge', 2.); x, y, w, h, pvx, pvy, shw, shh, shdx, shdy, tall, sc = META[name]; t = today(name)[..., 3] > 127; ys, xs = np.nonzero(t); clear(); rnd.seed(zlib.crc32(name.encode())); ID = 1; XF = None; THIN.clear(); CLEAN.clear()
@@ -109,7 +110,7 @@ def batch(num, title, spec, verdicts, zoom=3, extra=None, only=None):
     for form, f in spec.items():
         if only and form not in only: continue
         for v, n in enumerate(names(form)): r = prop(n, f, v); got[n] = r; as_png(r[1]).save(f'{out}/{n}.png'); as_png(r[2]).save(f'{out}/{n}_n.png'); lines.append(' '.join(map(str, (n,) + r[3])))
-    if not only: open(f'{out}/meta.txt', 'w').write('\n'.join(lines) + '\n')
+    old = [l for l in open(f'{out}/meta.txt').read().split('\n') if l and l.split()[0] not in got] if only and os.path.exists(f'{out}/meta.txt') else []; open(f'{out}/meta.txt', 'w').write('\n'.join(old + lines) + '\n')      # a run of some forms keeps the others' lines
     man = Image.open(f'{REPO}/Assets/Resources/Sprites/armor_atlas_x2.png').convert('RGBA').crop((30 % 16 * 32, 30 // 16 * 32, 30 % 16 * 32 + 32, 30 // 16 * 32 + 32)); cells = []
     for form in spec:
         for n in names(form):
