@@ -33,6 +33,10 @@ for k, (a, b) in enumerate(zip(T, T[1:])):
 def hole(k, i): a, b, c = T[k], T[k + 1], T[k + 2]; m = i[1:-1]; return [a[i[0]], b[i[0]], c[i[0]]] + [c[j] for j in m] + [c[i[-1]], b[i[-1]], a[i[-1]]] + [a[j] for j in m[::-1]]
 def ring(c, d, r, part, n=8, up=(0, 0, 1), cord=.13):
     d = unit(A(*d)); s = np.cross(d, up); s = unit(s if np.linalg.norm(s) > .2 else np.cross(d, (1, 0, 0))); u = np.cross(s, d); return [put(A(*c) + (s * math.cos(q) + u * math.sin(q)) * r * (1 + cord * (1 if i % 2 else -1)), part) for i, q in enumerate(np.arange(n) * math.tau / n)]          # strung with sinew: every other corner drawn in
+DIGIT = {}
+def bend(name, i, vs, k, hinge):
+    """Which bone of which finger a corner belongs to (hand R 0, L 1; five fingers from his left to his right; three bones each), so that he can close his hands."""
+    if name[0] == 'F': DIGIT.update({v: 'RL'.index(name[1]) * 15 + i * 3 + k for v in vs}); HINGE.update(vs if hinge else ())
 def limb(name, J, radii, extra, start, hand, pale=False):
     """J: joints down to the knuckles; radii: at the start and at each joint; extra: {bone: ((how far down it, radius), ...)}, the muscle and the knob of bone at each end; hand: (width, thickness, fingers), a finger = its joints from the first knuckle to the tip, and its radius."""
     J = [A(*j) for j in J]; JOINT[name] = [j.tolist() for j in J]; D = [unit(b - a) for a, b in zip(J, J[1:])]; R = [ring(J[0] + D[0] * radii[0] * .7, D[0], radii[0], name + '0')]
@@ -47,8 +51,9 @@ def limb(name, J, radii, extra, start, hand, pale=False):
     top = [put(e + q + u * thick * (1 - .25 * abs(1 - 2 * i / n)), last) for i, q in enumerate(row)]; low = [put(e + q - u * thick * .8, last) for q in row]; bridge(R[-1], top + low[::-1])
     for i, (way, thick_) in enumerate(ways):          # a finger or a toe: out of the end of the palm, bone and knuckle in turn, then a long pointed nail
         q = [top[i], top[i + 1], low[i + 1], low[i]]; way = [A(*w) for w in way]
-        for j, (w, r) in enumerate(zip(way[:-1], thick_)): f_ = unit(way[j + 1] - (way[j - 1] if j else e)); s2 = unit(np.cross(np.cross(f_, s), f_)); u2 = np.cross(f_, s2); m = [put(w + s2 * a * r + u2 * b * r, last) for a, b in ((.8, .8), (-.8, .8), (-.8, -.8), (.8, -.8))]; loft(q, m); q = m
-        NAIL.update(q); t = put(way[-1], last); CLAWS.add(t); [face(q[j], q[(j + 1) % 4], t) for j in range(4)]
+        if name[0] == 'F': JOINT.setdefault('digits', {})[name[1], i] = [way[0].tolist(), way[2].tolist(), way[4].tolist()]          # where it bends
+        for j, (w, r) in enumerate(zip(way[:-1], thick_)): f_ = unit(way[j + 1] - (way[j - 1] if j else e)); s2 = unit(np.cross(np.cross(f_, s), f_)); u2 = np.cross(f_, s2); m = [put(w + s2 * a * r + u2 * b * r, last) for a, b in ((.8, .8), (-.8, .8), (-.8, -.8), (.8, -.8))]; loft(q, m); q = m; bend(name, i, m, (0, 0, 1, 1, 2, 2, 2)[j], j in (2, 4))
+        NAIL.update(q); t = put(way[-1], last); CLAWS.add(t); bend(name, i, [t], 2, False); [face(q[j], q[(j + 1) % 4], t) for j in range(4)]
     if pale: PALE.update(set(PART) - before)
 def digit(at, dirs, lens, nail, thick):
     """One finger. at: its root; dirs: which way each of its bones goes; lens: how long they are; nail: its length. Thin along a bone, thicker at a knuckle, thin again where the nail begins."""
@@ -116,6 +121,6 @@ for i in rng.permutation(len(able))[:26]:
     size = math.sqrt(f_.calc_area()); bm.faces.remove(f_); t = put(s_ + A(-.25, 0, -1) * size * (1.3 + 1.3 * rng.random()) + n_ * .9, k); SHRED.add(t); [face(q[j], q[(j + 1) % 4], t) for j in range(4)]
 for v in PART:          # old and crooked: the side of the great hand hangs lower and further out, the hump leans away from it
     if PART[v] == 'trunk' or PART[v][:2] in ('FR', 'FL'): w_ = max(0., min(1., (v.co.x + 26) / 26)) if PART[v] == 'trunk' else 1.; v.co.z += w_ * (.13 * v.co.y if PART[v] == 'trunk' else 0)
-JOINT['spine'] = [(-6, 0, 98.0), (17.0, 0, 93.5), (-29.0, 0, 93.0)]; JOINT['neck'] = [(17.0, 0, 93.5), (26.0, 0, 94.0)]; HINGE.update(T[3])
-finish(sys.argv[1], 4400, shred=SHRED, nail=NAIL, fang=FANG, tips={nose, chin}, claws=CLAWS, horn=HORN, spines=SPINES, pale=PALE, gut=GUT, rib=RIB, eyes=eyes, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *(JO * SK), OPEN], throat=gape.co[:])
+JOINT['spine'] = [(-6, 0, 98.0), (17.0, 0, 93.5), (-29.0, 0, 93.0)]; JOINT['digits'] = [JOINT['digits'][s, i] for s in 'RL' for i in range(5)]; JOINT['neck'] = [(17.0, 0, 93.5), (26.0, 0, 94.0)]; HINGE.update(T[3])
+finish(sys.argv[1], 4400, shred=SHRED, nail=NAIL, digit=DIGIT, fang=FANG, tips={nose, chin}, claws=CLAWS, horn=HORN, spines=SPINES, pale=PALE, gut=GUT, rib=RIB, eyes=eyes, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[*HO, HA, *(JO * SK), OPEN], throat=gape.co[:])
 z = np.load(sys.argv[1]); scale(sys.argv[1], np.ptp(z['v'][:, 0]) / 45.5)

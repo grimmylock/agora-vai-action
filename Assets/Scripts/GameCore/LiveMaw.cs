@@ -19,7 +19,7 @@ namespace GameCore
         public static bool On;
         public const string Name = "Blind Maw"; const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f; const int Limbs = 4;          // FR, FL, HR, HL
 
-        internal sealed class Model { public P Waist; public P[] Tail; public int[] Quill = new int[0]; public P[] Root; public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; public Texture2D[] Looks; }
+        internal sealed class Model { public P Waist; public P[] Tail; public int[] Quill = new int[0]; public P[] Root; public P[][] Digits; public P[] V, N; public byte[] Bone, Ring; public int[] F, At, Tri; public Vector2[] AtUv; public int Corners; public P[][] J = new P[Limbs][]; public float[][] L = new float[Limbs][]; public P Up, Down, Mid, Neck; public float K; public Texture2D Skin; public Texture2D[] Looks; }
         static Model _model; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { On = false; _model = null; _tried = false; Forget(); }
@@ -29,7 +29,7 @@ namespace GameCore
             if (_model != null || _tried) return _model; _tried = true; return _model = Load("maw");
         }
         /// <summary>A closed skin with its bones (ArtSource/mutants3d/export_maw.py, export_prowler.py); null when the files are missing.</summary>
-        internal static Model Load(string file)
+        internal static Model Load(string file, FilterMode filter = FilterMode.Point)
         {
             var mesh = Resources.Load<TextAsset>("Models/live_" + file + "_mesh"); var skin = Resources.Load<TextAsset>("Models/live_" + file + "_skin"); if (mesh == null || skin == null) return null;
             using var r = new BinaryReader(new MemoryStream(mesh.bytes)); var m = new Model(); int nv = r.ReadInt32(), nf = r.ReadInt32(); P Read() => new P(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
@@ -39,8 +39,9 @@ namespace GameCore
             for (int i = 0; i < nf; i++) { int a = m.F[i * 3], b = m.F[i * 3 + 1], c = m.F[i * 3 + 2]; var n = (m.V[b] - m.V[a]).Cross(m.V[c] - m.V[a]); m.N[a] += n; m.N[b] += n; m.N[c] += n; } for (int i = 0; i < nv; i++) m.N[i] = m.N[i].One; m.At = at.ToArray(); m.AtUv = uv.ToArray(); m.Corners = at.Count;
             for (int k = 0; k < Limbs; k++) { m.J[k] = new[] { Read(), Read(), Read(), Read() }; m.L[k] = new[] { (m.J[k][1] - m.J[k][0]).Length, (m.J[k][2] - m.J[k][1]).Length, (m.J[k][3] - m.J[k][2]).Length }; }
             m.Up = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.Down = new P(r.ReadSingle(), 0f, r.ReadSingle()); m.K = r.ReadSingle(); m.Mid = new P(-6f, 0f, 28f) * m.K; m.Neck = new P(14.5f, 0f, 27f) * m.K;
-            if (r.BaseStream.Position < r.BaseStream.Length) { m.Mid = Read(); m.Neck = Read(); m.Waist = Read(); m.Tail = new[] { Read(), Read(), Read(), Read() }; int nq = r.ReadInt32(); m.Quill = new int[nq]; m.Root = new P[nq]; for (int i = 0; i < nq; i++) { m.Quill[i] = r.ReadUInt16(); m.Root[i] = Read(); } }          // (a prowler's)
-            m.Looks = Skins_("Models/live_" + file + "_skin", FilterMode.Point); m.Skin = m.Looks[0]; return m;          // crisp texels: blurred it is a slab of meat (Yan)
+            if (r.BaseStream.Position < r.BaseStream.Length) { m.Mid = Read(); m.Neck = Read(); m.Waist = Read(); m.Tail = new[] { Read(), Read(), Read(), Read() }; int nq = r.ReadInt32(); m.Quill = new int[nq]; m.Root = new P[nq]; for (int i = 0; i < nq; i++) { m.Quill[i] = r.ReadUInt16(); m.Root[i] = Read(); }
+                if (r.BaseStream.Position < r.BaseStream.Length) { int nd = r.ReadInt32(); m.Digits = new P[nd][]; for (int i = 0; i < nd; i++) m.Digits[i] = new[] { Read(), Read(), Read() }; } }          // (a prowler's)
+            m.Looks = Skins_("Models/live_" + file + "_skin", filter); m.Skin = m.Looks[0]; return m;          // crisp texels: blurred it is a slab of meat (Yan)
         }
 
         /// <summary>Its looks (Yan, 2026-12-31: "a few variations of each enemy ... so everything doesn't look the same"): the first skin, then name1, name2 ... for as many as there are; the body is the same (ArtSource/mutants3d/export_looks.py).</summary>
@@ -209,7 +210,7 @@ namespace GameCore
         }
 
         // ---- the drawing: turned, seen from 30 degrees up, far triangles first. No outline and no darker edge (Yan) ----
-        static readonly Vector3[] Verts = new Vector3[2400], Norms = new Vector3[2400], Way = new Vector3[512]; static readonly int[] Tris = new int[3000], Items = new int[1000]; static readonly float[] Sx = new float[512], Sy = new float[512], Sz = new float[512], Keys = new float[1000]; static readonly bool[] Below = new bool[512];
+        static readonly Vector3[] Verts = new Vector3[8000], Norms = new Vector3[8000], Way = new Vector3[2048]; static readonly int[] Tris = new int[12000], Items = new int[4000]; static readonly float[] Sx = new float[2048], Sy = new float[2048], Sz = new float[2048], Keys = new float[4000]; static readonly bool[] Below = new bool[2048];
         static void Build(Body b, Model m, UnityEngine.Mesh mesh) => Build(b.V, b.N, b.Yaw, b.Dead, m, mesh);
         /// <summary>once: a see-through body: what lies wholly behind a nearer part of it is left out, so it shows once and not twice.</summary>
         internal static void Build(P[] bV, P[] bN, float yaw, bool dead, Model m, UnityEngine.Mesh mesh, bool once = false)
