@@ -1214,13 +1214,13 @@ namespace GameCore
             TickGhosts();
             if (!_world) return;
             _fadeNow.Clear();
-            int ux = 0, foot = 0;
+            int ux = 0, foot = 0; bool wholeRun = true;
             bool Check(SpriteRenderer m)
             {
                 if (m == null || !m.gameObject.activeSelf || _held.TryGetValue(m, out var oh) && (oh.Act == Rt.Act.Vault || oh.Act == Rt.Act.Climb)) return false;      // the cover he is going over stays solid
                 var p = m.transform.position;
                 ux = Mathf.RoundToInt(p.x * TerrainArt.Px); foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
-                _covering.Clear();
+                _covering.Clear(); _runFrom.Clear();
                 int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(-p.y);
                 for (int y = cy; y <= cy + _fadeRows; y++)
                     for (int x = cx - 3; x <= cx + 3; x++)
@@ -1228,16 +1228,18 @@ namespace GameCore
                         if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) continue;
                         if (!_standing.TryGetValue(y * TerrainMap.Width + x, out var e) || !e.st.Fades || e.st.Sort <= WorldArt.SortBase + foot) continue;
                         if (e.st.Left < ux + 6 && e.st.Left + e.st.Spr.MW > ux - 6 && e.st.Top < foot && e.st.Top + e.st.Spr.MH > foot - 14 && Hides(e.st, ux, foot))
-                            _covering.Add(e.sr);
+                        { _covering.Add(e.sr); _runFrom.Add(y * TerrainMap.Width + x); }
                     }
                 if (_covering.Count == 0) return false;
                 // 2026-12-25 (Unity check: 19 canopies at 22 % add up to solid): all the layers over one unit together stay at most 35 % opaque
                 float a = Mathf.Min(0.22f, 1f - Mathf.Pow(0.65f, 1f / _covering.Count));   // one layer: 0.22 as before (Yan, 2026-12-11: see into small buildings)
+                if (wholeRun) WidenToRun();   // after a: the added pieces stand side by side, not one over another
                 foreach (var sr in _covering) if (!_fadeNow.TryGetValue(sr, out float had) || a < had) _fadeNow[sr] = a;
                 return true;
             }
             XRay(_playerMarker, Check(_playerMarker));
             foreach (var fm in _friendMarkers.Values) XRay(fm, Check(fm));               // 2026-12-11: a co-op friend behind a wall fades it for this view too
+            wholeRun = false;   // an enemy behind a wall opens only its own spot
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
             foreach (var sr in _fadeNow.Keys) _faded.Add(sr);
@@ -1274,6 +1276,25 @@ namespace GameCore
             if (at <= 0f) return;
             x.sprite = m.sprite; x.flipX = m.flipX;
             x.transform.position = m.transform.position; x.transform.rotation = m.transform.rotation; x.transform.localScale = m.transform.localScale;
+        }
+
+        // 2026-12-31 (Yan: behind a wall "it fully reveals the full extent of the behind instead of only where the player is"): the rest of the wall or fence along that row
+        private readonly List<int> _runFrom = new List<int>();
+        private void WidenToRun()
+        {
+            int W = TerrainMap.Width;
+            foreach (int key in _runFrom)
+            {
+                var from = TerrainMap.GetTile(key % W, key / W);
+                if (from.Type != TileType.Solid) continue;   // a crate or a bush hides only itself
+                for (int dir = -1; dir <= 1; dir += 2)
+                    for (int x = key % W + dir; x >= 0 && x < W; x += dir)
+                    {
+                        var t = TerrainMap.GetTile(x, key / W);
+                        if (t.Type != TileType.Door && t.Type != TileType.DoorOpen && (t.Type != TileType.Solid || t.Look != from.Look && !RoofView.WallAt(x, key / W))) break;
+                        if (_standing.TryGetValue(key / W * W + x, out var e) && e.st.Fades && !_covering.Contains(e.sr)) _covering.Add(e.sr);
+                    }
+            }
         }
 
         private readonly List<SpriteRenderer> _covering = new List<SpriteRenderer>(), _solid = new List<SpriteRenderer>();

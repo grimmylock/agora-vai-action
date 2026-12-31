@@ -48,6 +48,7 @@ namespace GameCore
         }
 
         const int Fine = 4;
+        const float SeeThrough = 0.3f;   // 2026-12-31 (Yan): seen from outside the cut roof stays this opaque, like a roof you stand behind; inside, the whole roof is off (Alpha 0)
         public static int[] IdMap { get; private set; }   // building id per cell (-1 = none); roof cells and the building's interior
         public static List<Building> Buildings { get; private set; } = new List<Building>();
         static int _w, _h;
@@ -78,7 +79,7 @@ namespace GameCore
                 {
                     var b = Buildings[id];
                     if (py < y * P - b.Lift) continue;
-                    return !(b.Alpha > 0.05f && !b.Open[(y - b.Y0) * b.W + x - b.X0]);
+                    return !(b.Alpha > 0.05f);   // a see-through cut still has a roof: the rain lands on it
                 }
                 if (WallAt(x, y) && py >= y * P - (TwoStorey.Contains(TerrainMap.GetTile(x, y).Look ?? "") ? LiftTall : Lift)) return false;
             }
@@ -87,7 +88,7 @@ namespace GameCore
 
         static bool Floored(int x, int y) { var g = TerrainMap.GetTile(x, y).Ground; return GroundKinds.Indoor(g); }
 
-        static bool WallAt(int x, int y)
+        public static bool WallAt(int x, int y)
         {
             var t = TerrainMap.GetTile(x, y);
             if (t.Type == TileType.Door || t.Type == TileType.DoorOpen) return true;
@@ -655,7 +656,7 @@ namespace GameCore
                 float w = ((n & 1) == 1 ? tx : 1f - tx) * ((n >> 1) == 1 ? ty : 1f - ty);
                 sum += w * b.Fade[y * fw + x]; weight += w;
             }
-            return weight > 0f ? 1f - sum / weight : 1f;
+            return weight > 0f ? 1f - (1f - SeeThrough) * sum / weight : 1f;
         }
 
         /// <summary>Opens the roof cells over floor the player can see (and closes the rest); true if anything changed.</summary>

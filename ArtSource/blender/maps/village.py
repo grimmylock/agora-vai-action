@@ -22,7 +22,15 @@ def roof(name):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, c)
     for side in (1, -1):                                                   # the far slope, then the one you look at
         lo = n if side > 0 else s; L = abs(mid - lo)
-        if cov in SHK:
+        if cov == 'calm':                                                  # 2026-12-31 (Yan: the shake roof "looks terrible"): big slates in clear courses over a solid deck, no holes
+            part(); [quad(q, min(b, q + 12), min(lo, mid), max(lo, mid), hx('3f3a33'), -.9) for q in np.arange(a, b, 12.)]   # in strips: one flat sheet would poke through the sagging slates
+            rows = max(1, round(L / 11))
+            for r_ in range(rows):
+                y_ = lo - side * L * r_ / rows; ye = lo - side * min(L, L * (r_ + 1) / rows + 1.5); x = a - (8 if r_ % 2 else 0)
+                while x < b - .5:
+                    w = g.uniform(14, 18); k = g.uniform(.95, 1.05); part(); quad(max(a, x), min(b, x + w - .8), min(y_, ye), max(y_, ye), tuple(v * k for v in hx('6d665a')), .3 + .08 * r_, 1.)
+                    x += w
+        elif cov in SHK:
             rows = int(L / 4.2)
             for r_ in range(rows + 1):
                 y_ = lo - side * r_ * 4.2; ye = lo - side * min(L, (r_ + 1) * 4.2 + 1); x = a + g.uniform(-1.5, 0); part()
@@ -45,7 +53,7 @@ def roof(name):
                     while q < xb - .2: quad(q, min(xb, q + pitch * .5), min(ya, yb), max(ya, yb), c, up + .5); quad(q + pitch * .5, min(xb, q + pitch), min(ya, yb), max(ya, yb), tuple(v * .8 for v in c), up); q += pitch
                     x += sw
                     if side < 0: part(True); [box(xa + 1 + k * pitch * 2, ya + 1.6, ht(xa, ya + 1.6) + up + .5, xa + 1.6 + k * pitch * 2, ya + 2.2, ht(xa, ya + 1.6) + up + 1, hx('4b4742'), shade=False) for k in range(int((xb - xa) / (pitch * 2)))]
-    X = np.linspace(a - .5, b + .5, 9); rc = hx('7a6548') if cov in SHK or cov in BRD else hx('7f8889'); part(); [rod((x, mid, ht(x, mid) + .8), (x2, mid, ht(x2, mid) + .8), 1.5, rc, 8) for x, x2 in zip(X, X[1:])]      # the ridge
+    X = np.linspace(a - .5, b + .5, 9); rc = hx('7a6548') if cov in SHK or cov in BRD or cov == 'calm' else hx('7f8889'); part(); [rod((x, mid, ht(x, mid) + .8 + (cov == 'calm')), (x2, mid, ht(x2, mid) + .8 + (cov == 'calm')), 1.5 + .5 * (cov == 'calm'), rc, 8) for x, x2 in zip(X, X[1:])]      # the ridge
     for q in (a, b): part(); [rod((q, y_, ht(q, y_) + .4), (q, y2, ht(q, y2) + .4), 1., WOODP[2], 6) for y_, y2 in ((s, mid), (mid, n))]                 # barge boards
     mossy = [hx('454b30'), hx('505638'), hx('3d432b')]
     for _ in range(int((b - a) * (n - s) / 900)):                          # moss where the damp stays: low on the slopes

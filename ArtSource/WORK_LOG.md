@@ -10486,3 +10486,7 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 Yan: "can the interior reveal through windows system be adjust to not be tile by tile like that? it looks bad". The picture of the cut is now sampled 4x4 per tile along straight sight lines from your tile
 (Vision.SeesPoint; swaying 0.45 tile plus the old lean), and blended between samples, so it opens as a wedge from the window. What the rules see (Vision, Open cells, rain mask) is unchanged and still per tile.
 View only, each machine draws its own: nothing to sync in co-op. Render harness: PREVIEW_PLAYER now works in Tools/render, and a half-faded roof blends. Harness passed; NOT run in Unity.
+
+Same day, Yan: "make it so it's a see-through opacity thing, not a full reveal ... also make it so when a player is behind a wall it fully reveals the full extent of the 'behind'" and "see through roof only when looking
+from outside, when inside it's fully gone as is right now". The cut now leaves the roof 30 % opaque (and rain stays on it); a wall covering you or a friend fades its whole east-west run (same look, or any building wall; enemies still
+open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
