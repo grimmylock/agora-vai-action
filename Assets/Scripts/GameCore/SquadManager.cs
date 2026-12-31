@@ -97,11 +97,10 @@ namespace GameCore
 
         static HumanEnemy NewMember(string faction, string rank, bool north, int x, int y, ZoneDef zone)
         {
-            var (min, max) = EncounterGeneration.RankToTierRange(rank);
             var (w, a) = EncounterGeneration.PickFactionLoadout(faction, rank, zone?.Tier ?? 1);
             var member = new HumanEnemy($"{faction} Operative", x, y, faction, rank, w, a) { Card = FactionDeck.Card(rank, north) };
             member.IsAggroed = false;
-            HumanLootSystem.RollSpawnStash(member, max);
+            HumanLootSystem.RollSpawnStash(member, zone?.Tier ?? 1);
             return member;
         }
 
@@ -273,7 +272,7 @@ namespace GameCore
                 if (rank == null) break;
                 var (w, a) = EncounterGeneration.PickFactionLoadout(s.Faction, rank, dest.Tier);
                 var member = new HumanEnemy($"{s.Faction} Operative", lead.X, lead.Y, s.Faction, rank, w, a) { Card = FactionDeck.Card(rank, north) };
-                HumanLootSystem.RollSpawnStash(member, EncounterGeneration.RankToTierRange(rank).Item2);
+                HumanLootSystem.RollSpawnStash(member, dest.Tier);
                 s.Members.Add(member);
             }
             Arm(s);

@@ -167,6 +167,7 @@ static class RenderMain {
       if (Environment.GetEnvironmentVariable("RENDER_X4") is string x4) {   // RENDER_X4=x0,y0,x1,y1: that part of the map at 64 px a tile (WorldArt.Room's pictures at their own size) -> x4_<zone>.raw, nothing else
         WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1"; WorldArt.NormalsPass = Environment.GetEnvironmentVariable("NORMALS") == "1"; var q4 = Array.ConvertAll(x4.Split(','), int.Parse); int w4 = (q4[2] - q4[0]) * 64, h4 = (q4[3] - q4[1]) * 64; var p4 = WorldArt.ComposePreviewAt(id, 4, q4[0], q4[1], q4[2], q4[3]);
         var b4 = new byte[12 + p4.Length * 4]; System.Text.Encoding.ASCII.GetBytes("RAW1").CopyTo(b4, 0); BitConverter.GetBytes(w4).CopyTo(b4, 4); BitConverter.GetBytes(h4).CopyTo(b4, 8); for (int i = 0; i < p4.Length; i++) { b4[12 + i * 4] = p4[i].r; b4[13 + i * 4] = p4[i].g; b4[14 + i * 4] = p4[i].b; b4[15 + i * 4] = 255; } System.IO.File.WriteAllBytes(art + "/x4_" + id + ".raw", b4); continue; }
+      if (Environment.GetEnvironmentVariable("PREVIEW_PLAYER") is string pp) { var xy = Array.ConvertAll(pp.Split(','), int.Parse); Vision.Update(new Player { X = xy[0], Y = xy[1] }, 1); }   // roofs cut away as this player would see them
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
       if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;

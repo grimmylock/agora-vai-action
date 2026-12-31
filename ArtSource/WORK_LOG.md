@@ -10482,6 +10482,29 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
 
+## 2026-12-31 - Roof cut along sight lines (not tile by tile)
+Yan: "can the interior reveal through windows system be adjust to not be tile by tile like that? it looks bad". The picture of the cut is now sampled 4x4 per tile along straight sight lines from your tile
+(Vision.SeesPoint; swaying 0.45 tile plus the old lean), and blended between samples, so it opens as a wedge from the window. What the rules see (Vision, Open cells, rain mask) is unchanged and still per tile.
+View only, each machine draws its own: nothing to sync in co-op. Render harness: PREVIEW_PLAYER now works in Tools/render, and a half-faded roof blends. Harness passed; NOT run in Unity.
+
+Same day, Yan: "make it so it's a see-through opacity thing, not a full reveal ... also make it so when a player is behind a wall it fully reveals the full extent of the 'behind'" and "see through roof only when looking
+from outside, when inside it's fully gone as is right now". The cut now leaves the roof 30 % opaque (and rain stays on it); a wall covering you or a friend fades its whole east-west run (same look, or any building wall; enemies still
+open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
+
+Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhouse, cabin_w) are now 'slate'/'slate2', the shake branch is gone, skin_village repacked with the two new pictures.
+
+The first Unity run of the see-through roof was slower (average frame 5 -> 7 ms, p99 9 -> 19). Cheaper now, pictures identical: roofs re-traced only when line of sight changes (Vision.Moves, not on every aim turn), corner samples first,
+flat cells skip the blending, the fade redraws 20 times a second, no new array per call. Not yet re-measured in Unity.
+
+PC repeat: walk p99 12 -> 21 ms, RoofView.Tick worst 10-16 ms (was 2-4). Now the roofs are traced and redrawn a few a frame (1.5 ms share), buildings with nothing seen or cut are skipped. A faded wall or fence stays at 35 % (the whole row had all but vanished; coordinator's call, easy to change: TacticalGridView.WallSeen). Harness only.
+### Early raiders overgeared, 2026-12-31
+
+Yan: "The first raiders i fought when leaving the village already had tier 2 stuff and several suits of armor each as if they looted someone, armor from other factions as well."
+
+- **Not looting** (his save, day 2: one body with Obelisk Patrol, Hazard Rubber Suit and its own coat). Every A-life human got random pocket loot at creation, whole suits and spare guns included (`HumanLootSystem.RollSpawnStash`), rolled at the rank's top tier (Rookie = 2) instead of the zone's.
+- **Now:** spawn pockets hold no weapon or armor and roll at the zone's tier. Stripping a real fight (`SquadManager.Scavenge`) still adds gear, at most one spare gun and one spare suit a man.
+- **Raider Rookies and Experienced in Tier 1** carry and wear Tier 1 only (`EncounterGeneration.PickFactionLoadout`). This makes them weaker: asked for by Yan's report, not a difficulty tweak.
+- Saves already started keep the gear their squads have. Co-op: all rolled on the host, nothing new to sync. Harness green; not run in Unity.
 ### 2026-12-31: enemies react to combat
 Yan: "enemies do not react to combat?" (clip: a Blind Maw and a Swarm stay "unaware" while their neighbours are shot). Three causes. A shot mutant woke only itself (`Gunplay`, humans already woke their squad): now `Noise.WakePack` wakes loose mutants within 8 tiles, gunshots only. `Noise.Smell` still divided pack health by 8 after mutant health came back down (9bj), so against a full-health player no pack ever came: divisor removed. A squad follower that heard a shot was sent back to the ring round its leader on the next tick: `Mutant.Heard` keeps it going (gives up after 120 game minutes). Host-side only, nothing new to sync in co-op. Harness ALL CHECKS PASSED. Not run in Unity. Not done: mutants still ignore gunfire itself (Yan's older rule), asked him.
 ## RT: Elder Gaunt broken ground drew over everything (2026-12-31, branch `claude/gaunt-marks-order`)

@@ -1106,10 +1106,18 @@ static class Program {
       Check(RoofView.Buildings.Count >= 6 && roofed > 2000, $"roofs found ({RoofView.Buildings.Count} buildings, {roofed} cells)");
       { var rb = RoofView.Buildings.First(b => b.Base != null && b.Px != null); int ci = Enumerable.Range(0, rb.Cell.Length).First(j => rb.Cell[j]); int rcx = rb.X0 + ci % rb.W, rcy = rb.Y0 + ci / rb.W, P = TerrainArt.Px;
         int k0 = (rb.TH - 1 - ((rcy - rb.Y0 + 1) * P)) * rb.TW + (rcx - rb.X0 + 1) * P; byte a0 = rb.Base[k0].a;
-        rb.Open[ci] = true; RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
+        System.Array.Fill(rb.Want, true); RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
         for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f); bool gone = rb.Px[k0].a == 0 && !rb.Moving;
-        rb.Open[ci] = false; for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
+        System.Array.Fill(rb.Want, false); for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
         Check(mid && gone && rb.Px[k0].a == a0, "Roof cut fades per cell: partly see-through after 0.1 s, gone after 1 s, back to the roof when it closes (" + a0 + "/" + aMid + ")"); }
+      // 2026-12-31: the roof's cut is drawn by sight lines to points; a floor tile the rules call seen must (nearly always) show its middle, or whoever stands there is under the roof
+      { int seen = 0, shown = 0;
+        for (int py = 8; py < TerrainMap.Height - 8; py += 5) for (int px = 8; px < TerrainMap.Width - 8; px += 5) {
+          if (RoofView.Roofed(px, py) || TerrainMap.BlocksSight(px, py)) continue;
+          Vision.Reset(); Vision.Update(new Player { X = px, Y = py }, 1);
+          for (int y = py - 6; y <= py + 6; y++) for (int x = px - 6; x <= px + 6; x++) if (RoofView.Roofed(x, y) && !TerrainMap.BlocksSight(x, y) && Vision.InSight(x, y)) { seen++; if (Vision.SeesPoint(x + 0.5f, y + 0.5f)) shown++; }
+        }
+        Vision.Reset(); Check(seen > 50 && shown > seen * 0.9f, $"roof cut: sight lines show the middle of the tiles the rules call seen ({shown}/{seen})"); }
       Check(streetRoofed == 0, $"no roof over the street ({streetRoofed})");
       Console.WriteLine($"  (open-air floor cells in the city: {floorOpen})");
       // every door of a roofed building leads outside on one side
@@ -1789,7 +1797,7 @@ static class Program {
       var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
       int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
       bool marked = Companion.FoeOf(dog) == u && u.Hp == hp0; bool bitOnScreen = false; int pHp = p.Hp;
-      Run(3f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return false; });
+      Run(12f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return bitOnScreen && u.Hp < hp0; });   // a bite can miss: give it more than one
       Check(MutantAttack.Has(dog) && took && marked && bitOnScreen && u.Hp < hp0, $"hound: a mutant that picks it fights it every frame with its bite clip (took {took}, marked {marked}, clip {bitOnScreen}, hound {hp0} -> {u.Hp}, you {pHp} -> {p.Hp})");
       Companion.ResetFights(); MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
       int ph = prey.Hp; bool startNoHit = true, seen = false;
@@ -13254,6 +13262,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); Banter.Reset(); Banter.Now = -1f;
       }
       // Batch 73: Tier 1 Raider gangs are at most 3
+      for (int i = 0; i < 200; i++) { var (gw, ga) = EncounterGeneration.PickFactionLoadout("Raiders", i % 2 == 0 ? "Rookie" : "Experienced", 1, i % 5 == 0); Check(gw.Tier == 1 && HumanLootSystem.FindArmorCategoryKey(ga).category == "tier1", $"a Tier 1 Raider has {gw.Name} / {ga.Name}"); }
+      for (int i = 0; i < 100; i++) { var rh = new HumanEnemy("x", 0, 0, "Raiders", "Legend", null, null); HumanLootSystem.RollSpawnStash(rh, 3); Check(!rh.Inventory.Items.Any(it => it.Type == "weapon" || it.Type == "armor"), "nobody spawns with spare gear"); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); Check(rh.Inventory.Items.Count(it => it.Type == "armor") <= 1 && rh.Inventory.Items.Count(it => it.Type == "weapon") <= 1, "looting adds one spare of each at most"); }
       for (int i = 0; i < 5; i++) { var sq = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 6); Check(sq == null || sq.Members.Count <= SquadManager.MaxStarterGang, "Tier 1 gang of " + sq?.Members.Count); if (sq != null) MacroState.Current.OfflineSquads.Remove(sq); }
       // Batch 80: two weapon slots - Y swaps; a pistol or blade is free, anything else 1 AP; a sniper pairs only with small ones
       { p = Arena(out px, out py); EncounterState.InCombat = true;
