@@ -162,7 +162,7 @@ namespace GameCore
         /// <summary>Where a move's shots leave him (tiles, y down, as BossFrame.Emitter gives it): the mouth of the live body as it lets go, on the picture; false when he is not drawn this way.</summary>
         internal static bool Mouth(Mutant m, string kind, out float x, out float y)
         {
-            x = y = 0f; var g = Get(); var b = _b; if (!On || g == null || b == null || b.Of != m || Time.time - b.At > 0.3f) return false; var a = Loosed(kind); a.Side += b.Look * 0.25f; Pose(g, a, b.Spot, b.Way, 0f, b.Lifted); var q = Muzzle(g); (x, y) = OnMap(b, q); y += 0.35f;          // (BulletKit's shots are drawn 0.35 above their place)
+            x = y = 0f; if (!On) return false; var g = Get(); var b = _b; if (g == null || b == null || b.Of != m || Time.time - b.At > 0.3f) return false; var a = Loosed(kind); a.Side += b.Look * 0.25f; Pose(g, a, b.Spot, b.Way, 0f, b.Lifted); var q = Muzzle(g); (x, y) = OnMap(b, q); y += 0.35f;          // (BulletKit's shots are drawn 0.35 above their place)
             for (int i = 0; i < 8 && BulletKit.Blocks(x, y); i++) { var (cx, cy) = Ballistics.Pos(m); x += (cx - x) * 0.25f; y += (cy - y) * 0.25f; } return true;
         }
         /// <summary>Between the lips, in his own space.</summary>

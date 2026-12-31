@@ -42,7 +42,7 @@ namespace GameCore
 
         public static readonly Bullet[] Pool = new Bullet[Cap];
         public static int Count;
-        public struct Wave { public float X, Y, Start, Done; public int Wear; }
+        public struct Wave { public float X, Y, Start, Done; public int Wear; public List<Player> Struck; }          // Struck: hit once each (2026-12-31: it threw you back 1.2 tiles and then hit you again)
         public static readonly List<Wave> Waves = new List<Wave>();
         public static readonly List<PatternEvent> Sent = new List<PatternEvent>();   // host: the events of the last ResendFor seconds
         public static readonly List<PatternEvent> Pulses = new List<PatternEvent>(); // every cover pulse of this fight (both sides): the snapshot resends them all, so a late or unlucky client wears the same cover
@@ -381,8 +381,8 @@ namespace GameCore
                     for (int k = 0; k < players.Count; k++)
                     {
                         var p = players[k]; var (px, py) = Ballistics.Pos(p); float d = Mathf.Sqrt((px - w.X) * (px - w.X) + (py - w.Y) * (py - w.Y));
-                        if (d <= w.Done || d > r || Rt.Untouchable(p) || Shelter && Sheltered(w.X, w.Y, px, py)) continue;
-                        BrainBoss.Hurt(p, PulseDamage, "The wave of force throws you back"); Rt.MoveBy(p, (px - w.X) / Mathf.Max(0.1f, d) * 1.2f, (py - w.Y) / Mathf.Max(0.1f, d) * 1.2f);
+                        if (d <= w.Done || d > r || Rt.Untouchable(p) || w.Struck != null && w.Struck.Contains(p) || Shelter && Sheltered(w.X, w.Y, px, py)) continue;
+                        (w.Struck ??= new List<Player>()).Add(p); BrainBoss.Hurt(p, PulseDamage, "The wave of force throws you back"); Rt.MoveBy(p, (px - w.X) / Mathf.Max(0.1f, d) * 1.2f, (py - w.Y) / Mathf.Max(0.1f, d) * 1.2f);
                     }
                 w.Done = r; if (r >= PulseReach) Waves.RemoveAt(i--); else Waves[i] = w;
             }

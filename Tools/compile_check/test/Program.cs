@@ -626,7 +626,7 @@ static partial class Program {
     Tier5SpreadChecks();
     Tier6SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
-    LiveGauntCoverChecks(new FakeLink()); LiveMawChecks(new FakeLink()); LiveProwlerChecks(new FakeLink()); ElderRoomChecks();
+    LiveGauntCoverChecks(new FakeLink()); LiveMawChecks(new FakeLink()); LiveProwlerChecks(new FakeLink()); ElderRoomChecks(); LiveBossChecks();
     LiveGauntClimbChecks(null);   // last too: its sixteen Gaunts would shift the dice of the checks after it
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
