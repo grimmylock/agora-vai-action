@@ -1,5 +1,5 @@
 """Rooms with a job each: the tools secret_lab_alpha_v2.py was drawn with, for the next maps (2026-12-30). A plan script: start(W, H), rooms, pieces, runs, then report().
-Letters in g: # wall, n window, . floor, D door, 1 badge, 2 power, W deep water (closed until drained), w shallow, r rubble. proposal(dir) writes <zone>.tsv for the picture renderer; nothing here touches the game."""
+Letters in g: # wall, n window, . floor, D door, 1 badge, 2 power, W deep water (closed until drained), w shallow, r rubble. write(cs) puts the plan in the game: rows (TierDungeons.LabPlans.cs), furniture, floors and room list (TierDungeons.Dress_<cs>.cs)."""
 import collections
 CABLED = {'genset', 'part', 'jbox', 'serverrack', 'gunmount', 'switchgear', 'battery', 'transformer', 'pumpset', 'mimic', 'turbine3'}; PIPED = {'genset', 'part', 'nutrient', 'tank', 'vatsmall', 'pumpset', 'valve', 'turbine0'}
 class Plan:
@@ -62,10 +62,18 @@ class Plan:
             while out: groups += 1; st = [out.pop()]; [st.append(q) or out.discard(q) for p in iter(lambda: st.pop() if st else None, None) for q in [(p[0] + a, p[1] + b) for a in (-1, 0, 1) for b in (-1, 0, 1)] if q in out]
             if n not in one_way: s.check(groups >= 2, f'{n}: {groups} ways out')
         print('PASSED' if s.ok else 'FAILED')
-    def proposal(s, d):
-        with open(f'{d}/{s.zone}.tsv', 'w', encoding='utf-8') as f:
-            for y in range(s.H):
-                for x in range(s.W):
-                    c = s.g[y][x]
-                    if c != '#': f.write(f"{x}\t{y}\t{c}\t{s.fl.get((x, y), 'c')}\t{s.look.get((x, y), '')}\t{int(s.hard.get((x, y), False))}\t{s.deco.get((x, y), '')}\n")
-            f.write(f'size\t{s.W}\t{s.H}\n'); [f.write(f'mark\t{n}\t{x}\t{y}\t{s.exits.get(n, "")}\n') for n, (x, y) in s.marks.items()]; [f.write(f'room\t{n}\t{a}\t{b}\t{c}\t{e}\n') for n, a, b, c, e, _ in s.rooms]
+    def write(s, cs, marks, extra={}):
+        """marks: landmark -> the letter the plan rows have for it (the game's own mark table); extra: letter -> tiles that carry one more letter."""
+        import dress_lib as L
+        assert s.ok; d = L.Dun(s.zone, s.W, s.H, cs); DECO = {'cablerun': '═', 'piperun': '─', 'floordrain': '◎', 'light': 'i', 'redlight': 'e', 'bloodtrail': '~', 'blood': '*', 'bones': '&', 'splat': "'", 'glass': ':', 'scorch': '`', 'papers': '"', 'puddle': '%', 'casings': ';', 'grate': '.'}
+        LETTER = dict(console='o', cabinet='f', labtable='a', labbench='g', jars='j', vatsmall='u', tank=']', sandbags='s', debris='x', block='h', machine='m', lockers='l', crate='c', rustbarrel='b', rubble='r', valve='Π')
+        for y in range(s.H):
+            for x in range(s.W):
+                c = d.g[y][x] = s.g[y][x]
+                if c not in '#n': d.FL[y][x] = 'v' if c in 'wW' else s.fl.get((x, y), 'c')
+        for (x, y), l in s.look.items():
+            if l in LETTER: d.g[y][x] = LETTER[l]
+            else: d.g[y][x] = '.'; d.DR[y][x] = L.GLYPH[l]
+        for (x, y), l in s.deco.items(): assert s.g[y][x] in '.w', (s.zone, l, x, y, 'a wall was put there later'); d.g[y][x] = DECO[l]
+        for k, p in [(marks[n], p) for n, p in s.marks.items()] + list(s.stash.items()) + [(k, p) for k, ps in extra.items() for p in ps]: assert p not in s.look and s.deco.get(p) not in ('cablerun', 'piperun'), (s.zone, k, p, s.look.get(p)); d.g[p[1]][p[0]] = k
+        d.rooms = [(n, a, b, c, e, ' '.join(m for m in must.split() if len(m) > 1) or 'deepwater', (c - a + 1) * (e - b + 1) > 140) for n, a, b, c, e, must in s.rooms]; d.write(s.zone)

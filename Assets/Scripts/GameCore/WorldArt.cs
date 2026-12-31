@@ -144,14 +144,14 @@ namespace GameCore
         private static readonly HashSet<string> Lines = new HashSet<string> { "cablerun", "piperun", "rail", "rail_v", "roadline", "trench", "boardwalk" };
         // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): marks that lie in fields take their drawing from the tile, not a dice roll. The same rule and name as the props' (claude/project-thread-0j8ll5).
         static readonly string[] SpreadDecals = { "clawmarks", "oldblood", "oldbones" };
-        static readonly HashSet<string> Wired = new HashSet<string> { "genset", "part", "jbox", "serverrack" }, Piped = new HashSet<string> { "genset", "part", "nutrient", "tank", "vatsmall" };
-        /// <summary>The sides (1 north, 2 east, 4 south, 8 west) on which a cable channel or a pipe goes on past its own tiles: into a machine it feeds, or straight on into a wall or under a door.</summary>
+        static readonly HashSet<string> Wired = new HashSet<string> { "genset", "part", "jbox", "serverrack", "gunmount", "switchgear", "battery", "transformer", "pumpset", "mimic", "turbine3" }, Piped = new HashSet<string> { "genset", "part", "nutrient", "tank", "vatsmall", "pumpset", "valve", "turbine0" };
+        /// <summary>The sides (1 north, 2 east, 4 south, 8 west) on which a cable channel or a pipe goes on past its own tiles: into a machine it feeds, or straight on into a wall, under a door, into deep water.</summary>
         public static int RunMask(int x, int y, string run)
         {
             int m = 0; for (int k = 0; k < 4; k++)
             {
                 int dx = k == 1 ? 1 : k == 3 ? -1 : 0, dy = k == 0 ? -1 : k == 2 ? 1 : 0; var t = TileAt(x + dx, y + dy);
-                if ((run == "cablerun" ? Wired : Piped).Contains(t.Look ?? "") || (t.Type == TileType.Solid || t.Type == TileType.Door || t.Type == TileType.DoorOpen) && TileAt(x - dx, y - dy).Look == run) m |= 1 << k;
+                if ((run == "cablerun" ? Wired : Piped).Contains(t.Look ?? "") || (t.Type == TileType.Solid || t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Look == "deepwater") && TileAt(x - dx, y - dy).Look == run) m |= 1 << k;
             }
             return m;
         }

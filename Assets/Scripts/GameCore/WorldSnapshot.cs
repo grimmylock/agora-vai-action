@@ -38,6 +38,7 @@ namespace GameCore
             {
                 if (string.IsNullOrEmpty(z?.Zone) || string.IsNullOrEmpty(z.Tiles)) continue;
                 var tiles = DecodeTiles(z.Tiles, z.W, z.H);
+                if (MapLayoutDatabase.All.TryGetValue(z.Zone, out var now) && now?.Tiles != null && (now.Tiles.Length != z.H || now.Tiles[0].Length != z.W)) continue;   // the map has another size now (2026-12-31: Reactor Core, Foundry, Depths)
                 if (Retired.TryGetValue(z.Zone, out var old) && old.y < z.H && old.x < z.W && (tiles[old.y, old.x].Look ?? "").StartsWith(old.look)) continue;
                 m.PersistedZoneTerrain[z.Zone] = tiles;
                 m.PersistedZoneInteractiveObjects[z.Zone] = z.Objects.Select(FromSave).ToList();

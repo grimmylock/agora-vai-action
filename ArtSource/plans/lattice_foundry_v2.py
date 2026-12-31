@@ -1,5 +1,5 @@
-"""The Lattice Foundry, test level: a place that shoots its own gun (proposal, 2026-12-30). Down the lift, washed, searched, then the offices on one side of the spine and what feeds the range on the other. Everything electric runs to the test gun.
-Run: python lattice_foundry_v2.py [picture dir]"""
+"""The Lattice Foundry, test level: a place that shoots its own gun (2026-12-30, Yan: "Build all three"). Down the lift, washed, searched, then the offices on one side of the spine and what feeds the range on the other. Everything electric runs to the test gun.
+Run: python lattice_foundry_v2.py [--write]"""
 import sys; from roomplan import Plan
 p = Plan('lattice_foundry', 76, 44); R, P, F, D, M, T, C, Q = p.room, p.put, p.soft, p.door, p.mark, p.wall, p.cable, p.pipe
 R('Foundry Lift', 3, 4, 12, 12, 'c', ('nw', 'sw'), must='liftdoors crate goodsshelf'); P('liftdoors', (7, 4)); p.marks['Foundry Lift'] = (6, 7); P('goodsshelf', (10, 4), (11, 4)); F('crate', (5, 10), (6, 10), (6, 11), (11, 10))
@@ -27,4 +27,4 @@ for q in ((67, 16), (35, 26), (64, 36), (44, 30)): M('redlight', q)
 M('bloodtrail', (30, 10), (31, 12), (31, 15), (34, 16), (40, 16), (46, 16)); M('blood', (32, 9), (48, 16)); M('glass', (44, 29), (45, 30))
 p.exits = {'Foundry Lift': 'ship_graveyard', 'Service Stair': 'lattice_foundry_lower'}
 p.report((6, 7))
-if len(sys.argv) > 1: p.proposal(sys.argv[1])
+if '--write' in sys.argv: p.write('FoundryUpper', {'Foundry Lift': 'L', 'Decon Lock': 'K', 'Records Office': 'O', 'Observation Room': 'B', 'Firing Range': 'R', 'Service Stair': 'S'})

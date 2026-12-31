@@ -10368,3 +10368,14 @@ Yan: "Then redesign the next three worst maps, pictures first, and wait again."
 - **What would move.** Reactor: the whole building except the Calm Voice's arena, its corridor and the Last Gate; it shrinks from about 280 x 230 tiles to 152 x 100, places keep their names (story finds them by name), squad numbers there need a look. Foundry: 76 x 44 instead of 74 x 36, all named places moved, two exits stay. Depths: a third badge door (control room to yard), lockers, fuse, breaker in the same rooms' jobs but other tiles. Lower Cistern: two flooded ways down instead of one, three stashes moved.
 - Reactor and Foundry have no Blender look in the game today; the pictures borrow the bunker's and the lab's sheets.
 - Not checked: the plans in the game's own harness, today's art for the new pieces, how the Reactor's body joins the arena corridor (not drawn).
+
+### The three maps built, 2026-12-31
+
+Yan: "Build all three".
+
+- **Lattice Foundry (upper), Sub-Station Depths (main level, Lower Cistern), Reactor Core** are the plans of the pictures now, in both looks. `python ArtSource/plans/<map>_v2.py --write` writes rows (`TierDungeons.LabPlans.cs`) and furniture, floors, room list (`TierDungeons.Dress_*.cs`).
+- **Reactor Core is 172 x 194 instead of 300 x 300**: the building (`TierDungeons.StampReactor`) and, joined to its Drain Passage, the Calm Voice's arena with its corridors and way in. Compared tile by tile with the old map: the same but for four tiles inside the wall under the room. Exit still on the west edge. **Obelisk squads 7, was 12** (`SquadManager.Quota`): the plant has half the walkable ground, so about as many tiles a squad as before.
+- **Depths:** third badge door (control room to yard). **Lower Cistern:** two flooded ways down. The spares crate's text no longer speaks of a bunk (pt-BR too).
+- **Art:** 23 new pictures in today's atlas (the 11,052 older ones unchanged), a small sheet of their own for the Blender look (`skin_works`, 1.5 MB on the card with normals about 3) worn on top of a look's sheet: Foundry = lab, Reactor = bunker, Depths = electric. Foundry and Reactor have a Blender look for the first time.
+- **Old saves:** a saved map of another size than today's is built anew on loading (`WorldSnapshot.Restore`), as for Alpha: containers fill again, keys are kept. Whoever saved inside stands on the nearest free tile.
+- **Checks** (`WorksChecks`): declared rooms with their key pieces, everything reached, two ways out, cables and pipes, old saves; the four maps are in the co-op "a friend builds the same tiles" check. The plan writer refuses a decal on a wall (one had knocked a hole past the power door in the Depths).

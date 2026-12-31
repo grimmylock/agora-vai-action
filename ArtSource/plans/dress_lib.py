@@ -115,6 +115,7 @@ class Dun:
         esc = lambda r: r.replace('\\', '\\\\').replace('"', '\\"')
         if rows_key:
             path = os.path.join(GC, 'TierDungeons.LabPlans.cs'); src = open(path, encoding='utf-8').read()
+            if '["%s"] = new[]' % rows_key not in src: k = src.rindex('            },\n') + len('            },\n'); src = src[:k] + '            ["%s"] = new[]\n            {\n            },\n' % rows_key + src[k:]
             a = src.index('            ["%s"] = new[]' % rows_key); b = src.index('            },\n', a) + len('            },\n')
             block = '            ["%s"] = new[]\n            {\n' % rows_key + ''.join('                "%s",\n' % esc(r) for r in rows) + '            },\n'
             open(path, 'w', encoding='utf-8').write(src[:a] + block + src[b:])

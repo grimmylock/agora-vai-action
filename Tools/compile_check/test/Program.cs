@@ -3952,17 +3952,36 @@ static class Program {
     // 2026-12-30 (Yan: a job for each room, everything connects, no dead ends): the rooms of ArtSource/plans/secret_lab_alpha_v2.py on the real map
     DressedRoomChecks(BrainBoss.Lab); RunChecks(BrainBoss.Lab);
     foreach (var k in LabLocks.KeysOf(BrainBoss.Lab)) { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }
-    var rooms = TierDungeons.DressOf(BrainBoss.Lab).rooms; bool Way(int x, int y) => TerrainMap.CanEnterTile(x, y); bool In((string name, int x0, int y0, int x1, int y1, string must, bool hall) r, int x, int y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
-    var nameless = new List<string>(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); if (Way(x, y) && t.Type == TileType.Empty && !rooms.Any(r => In(r, x, y)) && !(x >= 30 && x <= 32 && y >= 31 && y <= 32)) nameless.Add(x + "," + y); }
-    Check(nameless.Count == 0, $"Alpha: every floor tile belongs to a room with a declared job ({string.Join(" ", nameless.Take(5))})");
-    var dead = new List<string>(); foreach (var r in rooms) { if (r.name.Contains("Stall")) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2 && r.name != "Server Lobby" && !r.name.Contains("Gallery")) dead.Add(r.name); }
-    Check(dead.Count == 0, $"Alpha: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
+    PlannedRoomChecks(BrainBoss.Lab, 0, 0, "Toilet Stall A", "Toilet Stall B", "Server Lobby", "Observation Gallery", "Gallery Corridor");
     int Cov(params string[] l) { int n = 0; for (int y = 3; y <= 19; y++) for (int x = 27; x <= 47; x++) if (l.Contains(TerrainMap.GetTile(x, y).Look)) n++; return n; }
     Check(Cov("crate") == 10 && Cov("labtable") == 8 && Cov("cabinet") == 6 && TerrainMap.CanEnterTile(BrainBoss.VatX, BrainBoss.VatY), $"Alpha: the brain has its cover to break: 10 crates, 8 tables, 6 cabinets ({Cov("crate")}, {Cov("labtable")}, {Cov("cabinet")})");
     {   // a save from before the new layout gets the new map (host and friend must stand in the same rooms); one from after it keeps its own
       var m = MacroState.Current; TerrainMap.PersistZoneTerrain(BrainBoss.Lab); var kept = WorldSnapshot.Capture(m); m.PersistedZoneTerrain[BrainBoss.Lab][20, 22].Look = "door_badge_on"; var old = WorldSnapshot.Capture(m);
       m.PersistedZoneTerrain.Remove(BrainBoss.Lab); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab), "Alpha: a save with the old lab gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(BrainBoss.Lab); }
     MacroState.Current.Keys.Clear(); BrainBoss.Reset(); Rt.On = false;
+  }
+  /// <summary>A map drawn room by room (ArtSource/plans/roomplan.py): every floor tile belongs to a declared room, each room has the pieces it is known by, can be reached and has two ways out (but those named). (ox, oy): where the plan stands on the map.</summary>
+  static void PlannedRoomChecks(string Z, int ox, int oy, params string[] oneWay) {
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); foreach (var k in LabLocks.KeysOf(Z)) { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }
+    var (dress, _, rooms) = TierDungeons.DressOf(Z); int W = dress[0].Length, H = dress.Length; bool Way(int x, int y) => TerrainMap.CanEnterTile(x + ox, y + oy); bool In((string name, int x0, int y0, int x1, int y1, string must, bool hall) r, int x, int y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+    var ex = TerrainMap.Exits.First(); var seen = new HashSet<(int, int)> { (ex.X, ex.Y) }; var q = new Queue<(int, int)>(seen); while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.CanEnterTile(x + dx, y + dy) && seen.Add((x + dx, y + dy))) q.Enqueue((x + dx, y + dy)); }
+    var nameless = new List<string>(); var cut = new List<string>(); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!Way(x, y)) continue; if (!seen.Contains((x + ox, y + oy))) cut.Add(x + "," + y); if (TerrainMap.GetTile(x + ox, y + oy).Type == TileType.Empty && !rooms.Any(r => In(r, x, y)) && !(Z == BrainBoss.Lab && x >= 30 && x <= 32 && y >= 31 && y <= 32)) nameless.Add(x + "," + y); }
+    Check(nameless.Count == 0, $"{Z}: every floor tile belongs to a room with a declared job ({string.Join(" ", nameless.Take(5))})"); Check(cut.Count == 0, $"{Z}: every free tile is reached with all keys ({string.Join(" ", cut.Take(5))})");
+    var dead = new List<string>(); foreach (var r in rooms) {
+      var looks = new HashSet<string>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) looks.Add(TerrainMap.GetTile(x + ox, y + oy).Look ?? ""); var miss = r.must.Split(' ').Where(m => !LookIn(looks, m) && m != "deepwater").ToList(); Check(r.must != "" && miss.Count == 0, $"{Z} room {r.name}: known by {r.must} (missing {string.Join(",", miss)})");
+      if (oneWay.Contains(r.name)) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2) dead.Add(r.name); }
+    Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
+  }
+  static void WorksChecks() {   // 2026-12-31 (Yan: "Build all three"): the Foundry's test level, the station, the Lower Cistern, the Reactor Core
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear();
+    PlannedRoomChecks("lattice_foundry", 0, 0); RunChecks("lattice_foundry"); DressedRoomChecks("lattice_foundry");
+    PlannedRoomChecks("sub_station_depths", 0, 0, "Stair Down", "Transformer Vault"); RunChecks("sub_station_depths"); DressedRoomChecks("sub_station_depths");
+    PlannedRoomChecks("sub_station_depths_2", 0, 0); RunChecks("sub_station_depths_2"); DressedRoomChecks("sub_station_depths_2");
+    PlannedRoomChecks("reactor_core", 1, 4, "Approach Tunnel"); RunChecks("reactor_core");
+    { var m = MacroState.Current; foreach (var z in new[] { "reactor_core", "lattice_foundry", "sub_station_depths", "sub_station_depths_2" }) {   // a save from before: the map had another size, so it is built anew
+        m.PersistedZoneTerrain.Remove(z); m.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); TerrainMap.PersistZoneTerrain(z); var kept = WorldSnapshot.Capture(m); var t = m.PersistedZoneTerrain[z]; var small = new TerrainTile[t.GetLength(0) - 2, t.GetLength(1)]; for (int y = 0; y < small.GetLength(0); y++) for (int x = 0; x < small.GetLength(1); x++) small[y, x] = t[y, x];
+        m.PersistedZoneTerrain[z] = small; var old = WorldSnapshot.Capture(m); m.PersistedZoneTerrain.Remove(z); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(z); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(z), $"{z}: a save with the old map gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(z); } }
+    MacroState.Current.Keys.Clear(); Rt.On = false;
   }
   /// <summary>Every cable channel and pipe on a map ends on something at both ends: a machine it feeds, the vat, or on into a wall (2026-12-30).</summary>
   static void RunChecks(string Z) {
@@ -4121,7 +4140,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma", "secret_lab_alpha" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma", "secret_lab_alpha", "lattice_foundry", "sub_station_depths", "sub_station_depths_2", "reactor_core" };
   static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_spike", "gaunt_pound", "gaunt_rock", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
@@ -4148,7 +4167,7 @@ static class Program {
       Net.OnSnapshot(snap);
       Check(TerrainMap.ZoneId == Z && MapSig(Z) == host, $"Co-op {Z}: a client that was in another zone enters the host's map from the snapshot and gets the same furniture, rooms and floors (type, look, ground of every tile)");
       var keys = MacroState.Current.Keys; keys.Clear(); foreach (var k in LabLocks.KeysOf(Z)) keys.Add(k); ushort mask = LabLocks.Mask(); var before = keys.ToList(); keys.Clear(); LabLocks.ApplyMask(mask);
-      Check(keys.Count == before.Count && before.Count > 0 && before.All(keys.Contains), $"Co-op {Z}: the host's key mask round-trips to a client ({before.Count} keys)");
+      Check(keys.Count == before.Count && (before.Count > 0 || Z == "reactor_core" || Z == "lattice_foundry") && before.All(keys.Contains), $"Co-op {Z}: the host's key mask round-trips to a client ({before.Count} keys)");
       keys.Clear(); Net.Reset();
     }
   }
@@ -4535,7 +4554,7 @@ static class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs");
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
@@ -4834,8 +4853,8 @@ static class Program {
     Build(LabLocks.Depths);
     var start = TerrainMap.Landmarks.First(l => l.Name == "Flooded Corridor"); var vault = TerrainMap.Landmarks.First(l => l.Name == "Transformer Vault");
     var down = Exit(LabLocks.Depths1); var lift = Exit(LabLocks.Depths3);
-    Check(Count(TileType.Door, "door_badge") == 2 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "deepwater") > 200 && down != null && lift != null,
-      $"Depths: two badge doors, two power doors, the deep basin, stairs down and the lift ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "deepwater")})");
+    Check(Count(TileType.Door, "door_badge") == 3 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "deepwater") > 200 && down != null && lift != null,
+      $"Depths: three badge doors, two power doors, the deep basin, stairs down and the lift ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "deepwater")})");
     var locker = Obj("depths_staff"); var crate = Obj("depths_fuse"); var breaker = Obj("depths_power");
     Check(locker != null && crate != null && breaker != null && breaker.Requires == "depths_fuse" && Obj("depths_drain") == null,
       "Depths: the locker, the spares crate and the breaker (needs the fuse); no pump up here any more");
@@ -6340,7 +6359,7 @@ static class Program {
           bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == (rock ? "cliff" : "concrete") || t.Look == "window" || t.Look == "metaldoor");
           if (built && st) { walls++; used.Add(s.Spr.Name); if (!pics.ContainsKey(s.Spr.Name)) foreign.Add($"{x},{y} {s.Spr.Name}"); } }
         Check(walls > 150 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
-        string own = zone switch { "pumping_basement" => "pipe", "flooded_bunker" => "rib", "maintenance_tunnels" => "tray", "secret_lab_alpha" => "gas", "crusher_pit" => "plate", "smugglers_tunnel" => "shore", "secret_cave" => "wet", "valley_mine" => "seam", "deep_caverns" => "roots", "loading_annex" => "bolt", "drydock_tunnels" => "hullp", "camp_shelter" => "wash", _ => "insul" }; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
+        string own = zone switch { "pumping_basement" => "pipe", "flooded_bunker" => "rib", "maintenance_tunnels" => "tray", "secret_lab_alpha" or "lattice_foundry" => "gas", "reactor_core" => "rib", "crusher_pit" => "plate", "smugglers_tunnel" => "shore", "secret_cave" => "wet", "valley_mine" => "seam", "deep_caverns" => "roots", "loading_annex" => "bolt", "drydock_tunnels" => "hullp", "camp_shelter" => "wash", _ => "insul" }; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
         Check(used.Count < 200, $"Concrete set on {zone}: few pictures used over and over, never one a tile ({used.Count} for {walls} tiles)");
         Check(dark == 0, $"Concrete set on {zone}: each of {lamps} lit spots has a lamp you can see ({dark} without)");
         var three = new List<string>(); bool Face(string n) => n != null && (n.StartsWith("w_concrete_10_") || n.StartsWith("w_concrete_11c9_") || n.StartsWith("w_concrete_5_")) && !n.Contains("door") && !n.Contains("_x_");
@@ -6406,7 +6425,7 @@ static class Program {
     try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
       UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + q.Substring(8).Replace("_meta", "").Replace("_n", "") + "_meta.txt") } : null;
       reset.Invoke(null, null); Check(!WorldArt.LoadSkinStep(WorldArt.SkinZone), "Blender: nothing is read while the switch is off"); WorldArt.Blender = true; int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep(WorldArt.SkinZone)) stepsTaken++;
-      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("reactor_core"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
+      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("underground_labyrinth"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     const string Z = WorldArt.SkinZone;
     try {
@@ -11965,11 +11984,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var lay = MapLayoutDatabase.All["abandoned_city"];
     SpreadMapChecks("Tier 6", "abandoned_city", "Tier6Old", TierMaps.Tier6Pieces, TierMaps.Tier6Camps, new[] { "exit:antenna_grid", "exit:reactor_core", "exit:abandoned_cathedral", "exit:underground_bunker", "exit:hospital_morgue", "exit:siege_catacombs", "Garrison Barricade", "Bell Tower", "The Wound", "Siege Ward Hospital", "Cinema", "Department Store" }, "exit:antenna_grid", new[] { "The Wound", "The Crater Rim", "Scattered Relics", "Relic Cache", "Obelisk Wall", "Standing Stones", "Lost Expedition", "Petrified Tree" }, 14);   // 14 not 16: the dead land got six more places (2026-12-12), which is the point
     Check(lay.Anchors["exit:antenna_grid"].y >= 295 && lay.Anchors["exit:antenna_grid"].x == 225 && lay.Anchors["exit:reactor_core"].y == 0, "Tier 6 spread: the Tier 5 exit is on the south edge at x 225 (Tier 5's north exit), the Reactor exit on the north");
-    var rl = MapLayoutDatabase.All["reactor_core"]; Check(rl.Tiles.Length == 300 && rl.Tiles[0].Length == 300, "Tier 7 spread: the Reactor Core is 300x300");
+    var rl = MapLayoutDatabase.All["reactor_core"]; Check(rl.Tiles.Length == 194 && rl.Tiles[0].Length == 172, "Tier 7: the Reactor Core is 172x194 (2026-12-31, the building and the arena)");
     { var qm = typeof(SquadManager).GetMethod("Quota", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); MacroState.Current.CurrentZoneId = "reactor_core"; TerrainMap.BuildTerrainForZone("reactor_core");
-      int qn = (int)qm.Invoke(null, new object[] { MacroMapDatabase.Find("reactor_core") }); int open = 0; for (int y = 0; y < 300; y++) for (int x = 0; x < 300; x++) if (TerrainMap.CanEnterTile(x, y)) open++;
+      int qn = (int)qm.Invoke(null, new object[] { MacroMapDatabase.Find("reactor_core") }); int open = 0; for (int y = 0; y < 194; y++) for (int x = 0; x < 172; x++) if (TerrainMap.CanEnterTile(x, y)) open++;
       Console.WriteLine($"Tier 7 spread: {open} walkable tiles, Obelisk squad quota {qn}: {open / qn} tiles per squad");
-      Check(qn == SquadManager.MaxSquadsPerZone && open / qn >= 1500, $"Tier 7 spread: the plant holds the full {qn} Obelisk squads, at least 1500 walkable tiles each ({open / qn}); the old 204x204 plant held the same 12 on about half the ground"); }
+      Check(qn == 7 && open / qn >= 1300, $"Tier 7: the plant holds {qn} Obelisk squads, about as many tiles each as before ({open / qn})"); }
     foreach (var n in new[] { "Control Room", "Containment Hall", "Cooling Tunnels", "The Last Gate", "Obelisk Gatehouse", "Decontamination Wing", "Fuel Rod Gallery", "Turbine Hall", "Obelisk Barracks", "Coolant Sump", "exit:hospital" }) Check(rl.Anchors.ContainsKey(n), "Tier 7 spread: " + n + " is pinned");
     Check(rl.Anchors["exit:hospital"].x <= 3 && rl.Anchors["The Last Gate"].x > rl.Anchors["Containment Hall"].x + 60, "Tier 7 spread: in from the Siege Ward on the west edge, the Last Gate far to the east past the hall and the turbine hall");
     { int Hs(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "")).GetHashCode(); return h; }

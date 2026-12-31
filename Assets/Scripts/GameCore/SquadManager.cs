@@ -143,6 +143,7 @@ namespace GameCore
         static int Quota(ZoneDef zone)
         {
             int n = Mathf.Max(1, zone.BaseHazardModifier / 2 + 1);
+            if (zone.Id == Tier7Story.Zone) return 7;                        // 2026-12-31: the plant is a building now, half the old ground: as many tiles a squad as before
             n += Mathf.RoundToInt(TerrainMap.RegionArea(zone.Id) / 5000f);   // 2026-12-08 (Yan: "npcs don't populate areas very well"): one squad per ~5k tiles (was 12k: Tier 1's three wild regions held 5 squads on 38k tiles)
             return System.Math.Min(n, MaxSquadsPerZone);   // Batch 44: never more than the prune keeps
         }

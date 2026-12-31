@@ -45,6 +45,10 @@ namespace GameCore
         {
             switch (zone)
             {
+                case "lattice_foundry": return (FoundryUpper_Dress, FoundryUpper_Floor, FoundryUpper_Rooms);
+                case "sub_station_depths": return (Depths_Dress, Depths_Floor, Depths_Rooms);
+                case "sub_station_depths_2": return (Depths2_Dress, Depths2_Floor, Depths2_Rooms);
+                case "reactor_core": return (Reactor_Dress, Reactor_Floor, Reactor_Rooms);
                 case "secret_lab_alpha": return (Alpha_Dress, Alpha_Floor, Alpha_Rooms);
                 case "smugglers_tunnel": return (Smugglers_Dress, Smugglers_Floor, Smugglers_Rooms);
                 case "lattice_foundry_lower": return (Foundry_Dress, Foundry_Floor, Foundry_Rooms);
@@ -65,14 +69,14 @@ namespace GameCore
             }
         }
 
-        static void Dress(TerrainCanvas c, string[] rows, string[] dress, string[] floors)
+        static void Dress(TerrainCanvas c, string[] rows, string[] dress, string[] floors, int x0 = 0, int y0 = 0)
         {
             for (int y = 0; y < rows.Length; y++)
                 for (int x = 0; x < rows[y].Length; x++)
                 {
                     char st = rows[y][x]; if (st == '#' || st == 'n') continue;
-                    if (floors != null && floors[y][x] != '.') c.Paint(x, y, 1, 1, Interiors.FloorOf(floors[y][x]));
-                    if (dress[y][x] != '.' && st == '.' && Interiors.Pieces.TryGetValue(dress[y][x], out var pc)) c.Put(x, y, pc.hard ? HardCover : ScatterCover, pc.look);
+                    if (floors != null && floors[y][x] != '.') c.Paint(x0 + x, y0 + y, 1, 1, Interiors.FloorOf(floors[y][x]));
+                    if (dress[y][x] != '.' && st == '.' && Interiors.Pieces.TryGetValue(dress[y][x], out var pc)) c.Put(x0 + x, y0 + y, pc.hard ? HardCover : ScatterCover, pc.look);
                 }
         }
 
@@ -216,22 +220,32 @@ namespace GameCore
             if (lift != null) marks['Y'] = ("Service Lift", lift);
             var stashes = new Dictionary<char, string>(LabLocks.StashesOf(id) ?? new Dictionary<char, string>());
             foreach (var kv in DepthsCaches) stashes[kv.Key] = kv.Value;                          // what a dead end pays (a plan only uses the letters it has)
-            return FloorPlan(id, LabPlans[id], "concrete", floor, marks, stashes);   // floor: what markers stand on (the catwalks' Grate)
+            return FloorPlan(id, LabPlans[id], "concrete", floor, marks, stashes, null, DressOf(id).dress, DressOf(id).floor);   // floor: what markers stand on (the catwalks' Grate)
         }
 
         // ------------------------------------------------------------------ the Lattice Foundry (Tier 5, under the Ship Graveyard)
 
-        /// <summary>Upper floor, the test level: the lift lobby, a two-chamber decon lock, the west checkpoint hall, a row of
-        /// offices between the spine and a service corridor (doors both ways, and into each other), the observation room over
-        /// the Firing Range (a 43-tile lane with concrete blocks: the long-gun ground), the storage room, and the lift's
-        /// maintenance duct that comes out at the range's back door (the close-quarters way round). The Service Stair goes down.</summary>
-        public static MapLayout LatticeUpper() => FloorPlan("lattice_foundry", FoundryUpperPlan, "concrete", LabTile,
+        /// <summary>The Reactor Core's building (ArtSource/plans/reactor_core_v2.py), stamped on a bigger canvas; the arena beyond it is ZoneLayoutRecipes.ReactorCore's.</summary>
+        public static void StampReactor(TerrainCanvas c, int x, int y)
+        {
+            var rows = LabPlans["reactor_core"];
+            StampPlan(c, x, y, rows, "concrete", Concrete, new Dictionary<char, (string, string)>
+            {
+                ['E'] = ("Siege Ward Tunnel", "hospital"), ['P'] = ("Obelisk Gatehouse", null), ['F'] = ("Freight Lift Bottom", null), ['A'] = ("Decontamination Wing", null), ['H'] = ("Containment Hall", null), ['C'] = ("Control Room", null),
+                ['R'] = ("Fuel Rod Gallery", null), ['T'] = ("Turbine Hall", null), ['O'] = ("Obelisk Barracks", null), ['S'] = ("Coolant Sump", null), ['U'] = ("Cooling Tunnels", null), ['K'] = ("Airlock", null), ['G'] = ("Gas Bend", null),
+            });
+            Dress(c, rows, Reactor_Dress, Reactor_Floor, x, y); c.Keep(x, y, rows[0].Length, rows.Length);
+        }
+
+        /// <summary>Upper floor, the test level (ArtSource/plans/lattice_foundry_v2.py): lift, decon lock, checkpoint, then offices on one side of the spine and what feeds the Firing Range on the other;
+        /// the maintenance duct is the close-quarters way round to the range's back. The Service Stair goes down.</summary>
+        public static MapLayout LatticeUpper() => FloorPlan("lattice_foundry", LabPlans["lattice_foundry"], "concrete", LabTile,
             new Dictionary<char, (string, string)>
             {
                 ['L'] = ("Foundry Lift", "ship_graveyard"), ['K'] = ("Decon Lock", null), ['O'] = ("Records Office", null),
                 ['B'] = ("Observation Room", null), ['R'] = ("Firing Range", null), ['S'] = ("Service Stair", "lattice_foundry_lower"),
             },
-            new Dictionary<char, string> { ['T'] = "Foundry Storage" });
+            new Dictionary<char, string> { ['T'] = "Foundry Storage" }, null, FoundryUpper_Dress, FoundryUpper_Floor);
 
         /// <summary>Lower floor, the synthesis level: the stair landing, a ring corridor round the Coil Hall (four doors in;
         /// the Cell Synthesizer at its heart, ringed by machines), the long cable tunnel along the north wall, the crew
@@ -247,45 +261,6 @@ namespace GameCore
             }, new Dictionary<char, string>(LabLocks.StashesOf("lattice_foundry_lower")) { ['K'] = "Pattern Shop Bench", ['J'] = "Shower Lockers", ['L'] = "Crew Lockers", ['M'] = "Cell Store Racks", ['V'] = "Reject Bin" },
             null, Foundry_Dress, Foundry_Floor);   // 2026-12-09 rebuild: the wheel (ArtSource/plans/lattice_foundry_lower_v2.py)
 
-        static readonly string[] FoundryUpperPlan =
-        {
-            "##########################################################################",
-            "##########################################################################",
-            "######################...%......%....%...t........%.%..............t.#####",
-            "#####...##############...###D########################D############D#######",
-            "######..%..###########;..#.%...d.#.....############......###.%%.....######",
-            "#####%...%.######%,,,#...#.......#%......d........#.....\"##...%i..%.%#####",
-            "####..i.....,''`#,e,,D...#d..O...D.....l#x..l.\"...#....d.##..........#####",
-            "####...L...D&*,,#,K',#...#......d#..d...rr........#..\"...##.....S....#####",
-            "####.......#',,,D'&*,#..%##......#.%...d#........#r.....\".#%.........#####",
-            "####.......#,,,,#',,,#.~.###.%%.##%.d...##%l..%.###......##...........####",
-            "####.......###########;~%######.####.#######.###D##########.....%..%.#####",
-            "####%....;.###########...#####D#####.#D#########.####D########D###########",
-            "#######D##############.~........%.......%.######%#.......;%...:.%....#####",
-            "#######.##############%~......i..............%.........%..........e..#####",
-            "#######~##############%.........%...%..................%.........%...#####",
-            "#######~##############.~..#D#################D#####################D######",
-            "#######~##############%...#.############,,,,,i;,%,,################.######",
-            "#######%##############.~.%#.##########,,,,d,:B:,d,,################.######",
-            "#######~####......%###.~..#.############:%,,,,:,,,,################.######",
-            "#######~###cc.....%###~.%##.###########r###D##############.%....###.######",
-            "#######~##.......b.###~..#........%%..x%r.....%rrr.......%.......;..b#####",
-            "#######~##%...T'...~~D...#&....i..............rxrr.\"......i..........#####",
-            "#######e##.....&*~~......#......%......h.......rxx...........h....%..#####",
-            "#######~##..%..%.c.###...#;...h......%.............h...'..'&........%#####",
-            "#######~##.b....b..###%..#....b............%..%R........*&...........#####",
-            "#######.##.%....%.####...#..............\"\"............'..............#####",
-            "#######~######D.######..i#..........'.......h...................h....#####",
-            "#######~######.#######...#.......h.*&...............\"..:.....wwwww&.;#####",
-            "#######.######.#######...#.'.....'.'.......\"............h\"...wwwww...#####",
-            "#######.######.#######...#......\"......;....%....&..b........wwww....#####",
-            "#######.######%#######...#.......%.############D##########################",
-            "#######.######.#####..............#############.##########################",
-            "#######.~p.~p.~p~.p*&############p..p..pe.p..p..##########################",
-            "####################.#####################################################",
-            "##########################################################################",
-            "##########################################################################",
-        };
 
         static readonly string[] FoundryLowerPlan =
         {
