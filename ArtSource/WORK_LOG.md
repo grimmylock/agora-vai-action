@@ -10387,3 +10387,10 @@ Yan, with a picture of the Reactor: "these orange lines are kinda weird and all 
 - **Look:** steel covers with a dark slot, in the floor's own tones (`lab_fit.py run_tile`), in both looks; the cables at wall plates and machines are dark too.
 - **Ends:** a cable or a pipe goes on under its machine (`WorldArt.UnderMask`), so no gap shows where a picture is smaller than the tiles it blocks (reactor, pumps, turbines). Harness: no run stops at the edge of a machine.
 - **Fewer:** reactor hall one line instead of two, none across the Control Room floor; the brain two instead of four; the Foundry's four rooms that only passed a cable on have none; the Depths' stubs and loops gone. Lower Control, Control Passage, the Spine: other key pieces.
+
+### Trial: the new maps in the village's style, 2026-12-31 (waiting for Yan's OK, not in the game)
+
+Yan, on the new maps: "is all this made in blender? doesn't look like the same artstyle as we did the village". Then: "Show one room first". On `realtime-proto` since today: ae53e622 (all five new maps).
+
+- `ArtSource/blender/maps/station.py`: a look for the concrete set by the Medic's House's recipe: lit wall tops, plaster over chipped oil paint, broken off to the brick; floors modelled tile by tile (the lab floors of the game are painted by code). Picture: `maps/renders/rooms_2026-12-30/style_trial_control_room.png` (now / trial / village).
+- Weak so far: the brick patches are few shapes and come back along a long wall; the plate where a cable enters the wall is missing; readability by flashlight (the dark tops were made for it) not measured.
