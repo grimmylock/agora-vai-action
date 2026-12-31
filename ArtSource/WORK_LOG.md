@@ -10537,3 +10537,14 @@ Yan on the finished piece: "seems ok, add some red and orderly-colored accents a
 - States: the hatchery's own tile says whole / burning / burnt; the host sets it, the tile log carries it (late friends too), it is saved with the map. Hatcheries, spawns and fuel did not move.
 - Moved to make room: the three north vents one tile east (165, 173, 181), the east cabinets (into the resin), four of the ten bench tiles, the bench by the door one tile south. The upright charge lane now ends at the middle hatchery, y 9.
 - Checks: `TheatreChecks` (hive part), `HiveFireChecks`; picture `maps/renders/hive_room_2026-12-31.png` (the game's own render).
+
+### One style file and the corner sample, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan: "The new hive models are approved as a direction, but they clash with the old floor, walls and furniture. Fix the room as a whole. RULE FROM NOW ON: no room mixes old sprites and Blender art." He asked for one corner first and an OK before the rest of the room.
+
+- `ArtSource/blender/style.py`: the one look (numbers at the top, 35 materials, each held inside its brightness band; running it checks that and draws the palette). `rooms/hospital.py`: floor kit (14 tiles: plain, cracked, chipped, broken, gone, drain), wall kit (11 faces, cap), autopsy table, drip stand, lamp, duct, west vent. `hive/pieces.py`: slime and small roots at the foot, an arm up the wall for the first mass. `rooms/sample/`: how the sample was put together.
+- Picture `maps/renders/style_corner_2026-12-31.png`: the game's own renderer with scratch sheets. The lamp stands in the corner for the picture only; its place in the room stays (169,17). The flashlight half adds the normal maps' light in Python.
+- How far each thing stands out from the floor in greyscale: floor 3, wall 7, hive 8, table 9, lamp 14, the small Orderly 15, you 22, Pallid Prowler 33. The small Orderly is the weak one: its sprite is dark and broken up.
+- Why the old floor clashed: the game paints floors at 16 px a tile and everything else at 32, then puts soft blotches and specks over them (`WorldArt` ground painter). The sample lays a floor of 32 px a tile over that. In the room this must not hide blood and tracks: to be solved with the room.
+- Graphics memory of the morgue's own sheets now, colour and normals (computed from their sizes, not measured in Unity): furniture 17.3 MB (804 pictures, few used here), plaster 10.1, hive 9.2, theatre 1.3; the shared world atlas 64. A floor as one picture would cost 6.5 MB, as kit tiles 0.1: the room will use the tiles, and a sheet with only the furniture it shows.
+- Not done, waiting for Yan's OK: the rest of the room, the other four hatcheries, doors, benches, shelves, cabinets, trolleys, north and east vents, tipped, bent and open states.
