@@ -158,7 +158,7 @@ namespace GameCore
         /// <summary>Called by Begin: what this map wears. The sprites made so far are dropped when it changes (same names, other pictures).</summary>
         private static void ChooseSkin(string zoneId)
         {
-            string want = _asked = Wanted(zoneId);
+            string want = _asked = Wanted(zoneId); if (zoneId == OrderlyBoss.MorgueZone) LoadSkin("skin_hive");      // here, on the main thread: HivePic is asked from the paint thread too
             Dictionary<string, Spr> own = null; var all = want == null ? null : LoadSkin(Furniture);
             if (!string.IsNullOrEmpty(want)) foreach (var a in want.Split('+')) if (LoadSkin(a) is Dictionary<string, Spr> sheet) { own ??= new Dictionary<string, Spr>(); foreach (var kv in sheet) own[kv.Key] = kv.Value; }
             if (want != null && own == null) want = all == null ? null : "";
@@ -167,7 +167,7 @@ namespace GameCore
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
             _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _wear = 0f; if (Places.TryGetValue(_style, out var place)) (_style, _wear) = place; _rock = System.Array.IndexOf(RockStyles, _style) >= 0; _placeFloors = new PlacedFloor[32];
-            var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
+            var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && !(a == "skin_hive" && zoneId == OrderlyBoss.MorgueZone) && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
             foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
             if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
             {

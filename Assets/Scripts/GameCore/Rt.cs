@@ -421,7 +421,7 @@ namespace GameCore
             for (float d = 0.5f; d <= 1.2f; d += 0.1f)                   // cover just ahead...
             {
                 int cx = Mathf.FloorToInt(px + dx * d), cy = Mathf.FloorToInt(py + dy * d);
-                if ((cx, cy) == (p.X, p.Y) || !Ledge(cx, cy)) continue;
+                if ((cx, cy) == (p.X, p.Y) || !Ledge(cx, cy) || Hive.Resin(TerrainMap.GetTile(cx, cy))) continue;
                 for (float e = d + 0.6f; e <= d + 1.6f; e += 0.1f)       // ...and open floor past it
                 {
                     float ex = px + dx * e, ey = py + dy * e;

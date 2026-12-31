@@ -10526,3 +10526,14 @@ Yan: "Grey model OK".
 - Two small changes to the approved shape: two tendons met in a V and made the sac look like a face, now they wrap the same way; the mouth is wider.
 - Picture `maps/renders/hive_finished_piece_2026-12-31.png`: the game's renderer draws the Taken map (tiles 92-110 x 31-43), the piece and you laid on it at game pixels. The flashlight half is the game's own darkness and cone with the normal maps' light added in Python: a preview, Unity's light was not run.
 - Next, only after Yan's OK: hatchery burning and burnt out, swallowed furniture, the room, blocking, the painted resin out.
+
+### The hive room, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan on the finished piece: "seems ok, add some red and orderly-colored accents as well, then build a few a little different ones so they do not all look the same, some in the right and left walls, maybe one up in a corner of a wall".
+
+- `ArtSource/blender/hive`: `pieces.py` (five hatcheries, each its own: one great sac with a drip stand in its grip, a squat one with a second sac, one torn open, a cluster of three over a bench, a tall one with a small one; a mass on the west wall with a trolley in it, one on the east wall with a cabinet in it, a nest up in the north-west corner), `finish.py` (whole, burning, burnt out), `pack.py` (one picture a row of floor, one flat one for shadow and low growth, three of flames -> `skin_hive`, used by both looks). Accents: red vessels, cords and throats; eggs and some tendons in the Orderly's pale grey, cords in his plum-black.
+- The painted resin (`GroundGrowth`, morgue) is gone; the floor is clean. The hatchery's own creature picture is only the red pulse in its sac now.
+- Blocking: a tile the resin fills over the knee on about half its area (`Hive.Resin`): nobody walks, climbs or vaults it, rounds below head height stop, it cannot be shot away. Tile-sized, so an edge can be off by up to half a tile. Low growth is only a picture. The corner nest hangs overhead and blocks nothing.
+- States: the hatchery's own tile says whole / burning / burnt; the host sets it, the tile log carries it (late friends too), it is saved with the map. Hatcheries, spawns and fuel did not move.
+- Moved to make room: the three north vents one tile east (165, 173, 181), the east cabinets (into the resin), four of the ten bench tiles, the bench by the door one tile south. The upright charge lane now ends at the middle hatchery, y 9.
+- Checks: `TheatreChecks` (hive part), `HiveFireChecks`; picture `maps/renders/hive_room_2026-12-31.png` (the game's own render).

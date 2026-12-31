@@ -4,7 +4,7 @@ import numpy as np
 from scipy.ndimage import map_coordinates
 class Clay:
     def __init__(s, x0, x1, y0, z1, h=.4):
-        s.h = h; s.o = np.array((x0, y0, -1.2)); s.X, s.Y, s.Z = (np.arange(a, b, h, dtype=np.float32) for a, b in ((x0, x1), (y0, 1.2), (-1.2, z1))); s.F = np.full((len(s.X), len(s.Y), len(s.Z)), 9., np.float32); s.M = np.zeros(s.F.shape, np.int8); s.tag = 0      # M: what each spot is made of (pieces.py says which tag is what)
+        s.h = h; s.o = np.array((x0, y0, -1.2)); s.X, s.Y, s.Z = (np.arange(a, b, h, dtype=np.float32) for a, b in ((x0, x1), (y0, 1.2), (-1.2, z1))); s.F = np.full((len(s.X), len(s.Y), len(s.Z)), 9., np.float32); s.M = np.zeros(s.F.shape, np.int8); s.tag = 0; s.side = False      # M: what each spot is made of (pieces.py says which tag is what)
     def cut(s, lo, hi):
         i = [slice(max(0, int((l - o) / s.h)), max(0, int((q - o) / s.h) + 2)) for l, q, o in zip(lo, hi, s.o)]; return tuple(i), (s.X[i[0]][:, None, None], s.Y[i[1]][None, :, None], s.Z[i[2]][None, None, :])
     def melt(s, i, d, k, minus=False):
@@ -32,7 +32,7 @@ class Clay:
         r = np.arange(far, 0, -.4); d = np.array((0, -np.cos(th), np.sin(th))); P = np.array((x, 0, 0)) + r[:, None] * d; P[:, 1] = np.minimum(P[:, 1], -.2); inn = np.nonzero(s.at(P) < 0)[0]; return P[inn[0]] if len(inn) else P[-1]
     def mesh(s):
         """Surface nets: a point in every cell the surface passes through, four round every edge it crosses. The back stops at the wall, the underside at the floor."""
-        F = np.maximum(np.maximum(s.F, s.Y[None, :, None] - .6), -s.Z[None, None, :] - .6); F[[0, -1]] = F[:, [0, -1]] = 1; F[:, :, [0, -1]] = 1; I = F < 0; n = np.array(F.shape) - 1
+        F = np.maximum(np.maximum(s.F, s.Y[None, :, None] - .6), -s.Z[None, None, :] - .6); F = np.maximum(F, s.X[:, None, None] - .6) if s.side else F; F[[0, -1]] = F[:, [0, -1]] = 1; F[:, :, [0, -1]] = 1; I = F < 0; n = np.array(F.shape) - 1
         co = [np.s_[a:a + n[0], b:b + n[1], c:c + n[2]] for a in (0, 1) for b in (0, 1) for c in (0, 1)]; cnt = sum(I[c].astype(np.int8) for c in co); act = (cnt > 0) & (cnt < 8); idx = np.full(act.shape, -1, np.int64); idx[act] = np.arange(act.sum()); cell = np.argwhere(act); V = np.zeros((len(cell), 3)); W = np.zeros(len(cell)); f = [F[c][act] for c in co]
         for a in range(8):
             for ax, bit in enumerate((4, 2, 1)):

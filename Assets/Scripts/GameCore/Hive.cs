@@ -16,16 +16,27 @@ namespace GameCore
         static readonly int[] Xs = { 161, 169, 177, 166, 174 }, Ys = { 7, 7, 7, 31, 31 };
         static readonly Dictionary<Mutant, int> FireHp = new Dictionary<Mutant, int>();
         public static readonly List<Mutant> Sacs = new List<Mutant>(); public static bool Active; static float _next, _last; static int _dead;
+        // ---- its pictures (2026-12-31, ArtSource/blender/hive): the hatchery's own tile says whole, burning or burnt; the host sets it, the tile log carries it to friends, late ones too (DoorAnim.Log), and it is saved with the map
+        static readonly string[] Pieces = { "n0", "n1", "n2", "s0", "s1" }; static readonly float[] BurnUntil = new float[5]; static readonly string[] _state = new string[5]; static readonly Dictionary<Mutant, int> No = new Dictionary<Mutant, int>();
+        public static string StateOf(string piece)
+        {
+            int k = System.Array.IndexOf(Pieces, piece); var look = k < 0 ? null : TerrainMap.GetTile(Xs[k], Ys[k])?.Look; return look != null && look.EndsWith("_burnt", System.StringComparison.Ordinal) ? "burnt" : look != null && look.EndsWith("_burning", System.StringComparison.Ordinal) ? "burning" : "whole";
+        }
+        static void SetState(int k, string state) { if ((object)_state[k] == state) return; _state[k] = state; string look = "hive_" + Pieces[k] + "_" + state; if (TerrainMap.ZoneId == OrderlyBoss.MorgueZone && TerrainMap.GetTile(Xs[k], Ys[k]).Look != look) TerrainMap.SetTileType(Xs[k], Ys[k], TileType.HardCover, look); }
+        /// <summary>That hatchery's state changed (here or at the host): all its pictures are drawn again.</summary>
+        public static void Redraw(string look) { var q = look.Split('_'); foreach (var (x, y, _, l) in TierDungeons.TheatrePieces) if (l.StartsWith("hivepart_" + q[1] + "_", System.StringComparison.Ordinal)) TerrainMap.DirtyTiles.Add((x, y)); }
+        /// <summary>A tile the modelled resin fills over the knee: nobody walks, climbs or vaults it, a round below head height stops in it, nothing but fire marks it. The low growth round it is only a picture.</summary>
+        public static bool Resin(TerrainTile t) => t != null && t.Type == TileType.HardCover && t.Look != null && (t.Look == "resin" || t.Look.StartsWith("hive", System.StringComparison.Ordinal) || t.Look.StartsWith("duct_", System.StringComparison.Ordinal));      // (a duct on the wall behind it keeps its own picture)
         public static bool Is(Mutant m) => m != null && m.Name == Name;
 
-        public static void Reset() { for (int k = 0; k < Sacs.Count; k++) EncounterState.Enemies.Remove(Sacs[k]); Sacs.Clear(); FireHp.Clear(); Active = false; _dead = 0; }
+        public static void Reset() { for (int k = 0; k < Sacs.Count; k++) EncounterState.Enemies.Remove(Sacs[k]); Sacs.Clear(); FireHp.Clear(); No.Clear(); System.Array.Clear(_state, 0, 5); Active = false; _dead = 0; }
         /// <summary>Fire damage (the torch, a molotov pool): the only thing that hurts a hatchery. Called by Swarm.Burn.</summary>
-        public static void Burned(Mutant m, int dmg) { if (!FireHp.TryGetValue(m, out var hp)) hp = m.Hp; hp = Mathf.Max(0, hp - dmg); FireHp[m] = hp; m.Hp = hp; }
+        public static void Burned(Mutant m, int dmg) { if (!FireHp.TryGetValue(m, out var hp)) hp = m.Hp; hp = Mathf.Max(0, hp - dmg); FireHp[m] = hp; m.Hp = hp; if (No.TryGetValue(m, out int k)) BurnUntil[k] = Time.time + 1.2f; }
 
         public static void Start()
         {
             Reset(); if (!GameData.MutantDatabase.Wards.TryGetValue(Name, out var def)) return;
-            for (int k = 0; k < Xs.Length; k++) { var (bx, by) = TerrainMap.FindNearestEnterable(Xs[k], Ys[k]); var m = new Mutant(Name, bx, by, def) { IsAggroed = true }; m.Hp = (int)HatcheryHp; Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); Sacs.Add(m); FireHp[m] = m.Hp; }
+            for (int k = 0; k < Xs.Length; k++) { var m = new Mutant(Name, Xs[k], Ys[k], def) { IsAggroed = true }; m.X = Xs[k]; m.Y = Ys[k]; m.Hp = (int)HatcheryHp; Rt.SetOffset(m, 0f, 0f); EncounterState.Enemies.Add(m); Sacs.Add(m); No[m] = k; BurnUntil[k] = 0f; SetState(k, "whole"); FireHp[m] = m.Hp; }
             if (!Net.Client) Swarm.Resupply(true);
             Active = true; _last = Time.time; _next = Time.time + 4f; Boss.NameCard("THE HIVE", "Five hatcheries on two walls"); Sfx.Play("boss_sting", null, 1f, 0f);
             GameLog.Event("The hive door slams behind you. Along the north and south walls, five amber sacs swell and split, and something small and grey climbs out of each.");
@@ -34,6 +45,7 @@ namespace GameCore
         public static void Tick(float now)
         {
             if (!Active || Net.Client || TerrainMap.ZoneId != OrderlyBoss.MorgueZone) return;
+            foreach (var kv in No) SetState(kv.Value, !Sacs.Contains(kv.Key) || !kv.Key.IsAlive() ? "burnt" : now < BurnUntil[kv.Value] ? "burning" : "whole");
             float dt = Mathf.Min(0.2f, now - _last); _last = now; Swarm.PassTorch(); for (int p = 0; p < Player.All.Count; p++) Swarm.FillReserve(Player.All[p], now, dt);
             for (int k = 0; k < Sacs.Count; k++) if (FireHp.TryGetValue(Sacs[k], out var fh) && Sacs[k].Hp > 0 && Sacs[k].Hp < fh) Sacs[k].Hp = fh;   // a bullet does nothing: only fire counts
             for (int k = Sacs.Count - 1; k >= 0; k--)
@@ -52,6 +64,7 @@ namespace GameCore
 
         static void End()
         {
+            foreach (var k in No.Values) SetState(k, "burnt");
             Active = false; for (int k = 0; k < Swarm.Real.Count; k++) EncounterState.Enemies.Remove(Swarm.Real[k]); Swarm.Real.Clear(); Swarm.Stop(); Story.Set(OrderlyBoss.Done);
             foreach (var p in Player.All) p.AddItem(new InventoryItem { Id = "orderly_tag", Name = OrderlyBoss.Trophy, Type = "misc", Qty = 1, WeightKg = 0.1f, Price = 4200 });
             Story.Journal("The Orderly: the Hospital Morgue was a nest. The hatcheries on the Theatre's wall are burnt out, and the grey things that tended them are still. A ward name tag lies in the ash.");
