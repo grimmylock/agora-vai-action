@@ -38,7 +38,7 @@ put('lockers', (21, 21), (21, 23), (21, 24), (21, 25), (22, 21)); soft('bench', 
 # ---- the spine and the gallery over the brain
 room('Gallery Corridor', 30, 26, 52, 30, 't'); room('Observation Gallery', 30, 21, 45, 25, 't'); room('Server Lobby', 48, 21, 52, 25, 't')
 for x in (31, 32, 33, 34, 40, 41, 42, 43): wall(x, 20, 'n')
-door(37, 20, '2'); door(51, 20, '1'); put('console', *[(x, 21) for x in (31, 32, 33, 34, 40, 42, 43)]); soft('ochair_fn', (32, 22), (40, 22), (43, 22)); put('debris', (33, 22)); soft('bench', (32, 24), (42, 24)); put('sandbags', (49, 23), (50, 23)); put('ocooler', (45, 21))
+door(37, 20, '2'); door(51, 20, '1'); put('console', *[(x, 21) for x in (31, 32, 33, 34, 40, 42, 43)]); soft('ochair_fn', (31, 22), (40, 22), (43, 22)); put('debris', (33, 22)); soft('bench', (32, 24), (42, 24)); put('sandbags', (49, 23), (50, 23)); put('ocooler', (45, 21))
 # ---- the brain: a chamber with its corners cut, everything in it on a line to the vat (37,9)
 room('Brain Chamber', 27, 3, 47, 19, 't', ('nw', 'ne', 'sw', 'se'), 2)
 run('cablerun', (36, 9), (47, 9)); run('cablerun', (36, 19), (36, 9)); run('cablerun', (27, 12), (36, 12)); run('piperun', (27, 7), (35, 7))

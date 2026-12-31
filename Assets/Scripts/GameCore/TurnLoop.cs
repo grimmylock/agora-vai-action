@@ -78,7 +78,8 @@ namespace GameCore
             var exitTo = SquadManager.LeavingExit(enemy);        // Batch 37: a squad on its way out walks to its exit
             var squad = M.OfflineSquads.FirstOrDefault(q => q.Members.Contains(enemy));
             var lead = squad?.Members.FirstOrDefault(m => m.IsAlive() && EncounterState.Enemies.Contains(m)) ?? enemy;
-            bool follower = lead != enemy && exitTo == null;
+            if (enemy.Heard != null && (enemy.PatrolTarget != enemy.Heard || CombatantUtil.Distance(enemy, enemy.Heard.Value.x, enemy.Heard.Value.y) <= 1)) enemy.Heard = null;
+            bool follower = lead != enemy && exitTo == null && enemy.Heard == null;   // 2026-12-31: a follower that heard a shot goes to look, it used to be sent straight back to the ring
             if (exitTo != null) enemy.PatrolTarget = exitTo;
             else if (follower)
             {
@@ -113,7 +114,7 @@ namespace GameCore
             // Ambient wander gets its own small top-up rather than relying on the combat Mp pool,
             // which only ever gets refreshed for enemies that reach the aggroed combat branch.
             if (enemy.PatrolTarget != null && CombatantUtil.Distance(enemy, enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y) > 0
-                && !enemy.WanderToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y)) enemy.PatrolTarget = null;   // one tile a minute at most
+                && !enemy.WanderToward(enemy.PatrolTarget.Value.x, enemy.PatrolTarget.Value.y) && !(enemy.Heard != null && minute < enemy.HeardUntil)) enemy.PatrolTarget = null;   // one tile a minute at most
             if (exitTo != null && CombatantUtil.Distance(enemy, exitTo.Value.x, exitTo.Value.y) <= 1) SquadManager.StepOut(enemy);
         }
 

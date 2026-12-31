@@ -792,6 +792,8 @@ A bigger bag: +{} kg and more room in the case.	Uma mochila maior: +{1} kg e mai
 RESUME	CONTINUAR
 SAVE	SALVAR
 HUD STYLE	ESTILO DA HUD
+MAP ART: NEW	ARTE DO MAPA: NOVA
+MAP ART: OLD	ARTE DO MAPA: ANTIGA
 MAIN MENU	MENU PRINCIPAL
 UP / DOWN   ENTER   ESC RESUME	CIMA / BAIXO   ENTER   ESC CONTINUAR
 Read the job board	Ler o quadro de trabalhos

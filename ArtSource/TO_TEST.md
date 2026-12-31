@@ -373,3 +373,10 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - **Live eel, new fight (2026-12-31):** Testing Ground > BOSS The Drowner > NEW: live. Is his head on the screen when he stands up? Is the parry (F) in time? Do poles vanish from the map exactly when he bites them (never two)? Does being pushed out from under his neck feel right? Dive over a sweep. `[PERF]` line.
 - **Live eel, motion and warnings (2026-12-31):** do the red lanes, discs and the fan lie under him and read at night? Shots at the raised head: does the tracer climb to it (`Gunplay.AimUp`)? A blade against the thrashing neck. Is the fight too short now that shots count in full while he rears (HP unchanged, 20000)? Shake 0.9 per slam too much? Two real players: only the snapshot was tested.
+- **Blender look as the normal one (2026-12-31):** New Game: the village and every map in the new look, without going through the Testing Ground. Pause > MAP ART switches it and draws the map again; it is remembered after a restart. **Memory and loading time on the big maps with it on for a whole session were never measured: watch the `[PERF]` lines and the frame rate.**
+- **Village style on Alpha, Foundry, Reactor Core, the Depths (2026-12-31):** by flashlight: doors, loot and people easy to find? Reactor: no roofs over the rooms.
+- [ ] **Enemies react to combat** (2026-12-31, automatic Unity check passed, in realtime-proto):
+  - [ ] Shoot one of a group of mutants: the others within 8 tiles come at once. A melee kill wakes nobody.
+  - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
+  - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
+- [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.

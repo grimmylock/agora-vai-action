@@ -27,6 +27,8 @@ namespace GameCore
         /// <summary>How much wider than a man's its ground shadow is; 0 = not drawn this way.</summary>
         public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(3.6f, 2.4f, s * s); }
 
+        // Mesh2D-Lit writes depth, so the breaks must lie BEHIND the sprites' plane (z > 0) or they hide him, his spikes and the players whatever their sorting order. The newer break is the nearer one.
+        internal static float BreakDepth(int number) => 0.5f - 0.00005f * (number % 5000);
         /// <summary>The broken ground, the edges and what flies, in the scene. One of it; it hides everything when the switch goes off or the map changes.</summary>
         internal static void NeedGround() => GroundView.Need();
         sealed class GroundView : MonoBehaviour
@@ -53,7 +55,7 @@ namespace GameCore
                     for (int i = 0; i < BreaksMax; i++)
                     {
                         var b = Breaks[i]; bool show = b != null && b.Used && b.Faces > 0; if (_go[i] == null) { if (!show) continue; _go[i] = new GameObject("Break"); _go[i].transform.SetParent(transform, false); _go[i].AddComponent<MeshFilter>().sharedMesh = b.Mesh; _r[i] = _go[i].AddComponent<MeshRenderer>(); _lit[i] = Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, GroundSkin); _flat[i] = Skinned("Sprites/Default", null, GroundSkin); _r[i].sortingOrder = 59; }
-                        if (_go[i].activeSelf != show) _go[i].SetActive(show); if (!show) continue; _go[i].transform.position = new Vector3(b.X, -b.Y, -0.0001f * (b.Number % 5000)); var use = Lighting2D.On && _lit[i] != null ? _lit[i] : _flat[i]; if (_r[i].sharedMaterial != use) _r[i].sharedMaterial = use;          // (the later break over the earlier)
+                        if (_go[i].activeSelf != show) _go[i].SetActive(show); if (!show) continue; _go[i].transform.position = new Vector3(b.X, -b.Y, BreakDepth(b.Number)); var use = Lighting2D.On && _lit[i] != null ? _lit[i] : _flat[i]; if (_r[i].sharedMaterial != use) _r[i].sharedMaterial = use;          // (the later break over the earlier)
                     }
                     ShowScars(); if (_edgeGo == null && EdgeMesh != null) { _edgeGo = new GameObject("Edges"); _edgeGo.transform.SetParent(transform, false); _edgeGo.AddComponent<MeshFilter>().sharedMesh = EdgeMesh; var r = _edgeGo.AddComponent<MeshRenderer>(); r.sharedMaterial = Skinned("Universal Render Pipeline/2D/Sprite-Unlit-Default", "Sprites/Default", GroundSkin); r.sortingOrder = 61; } if (_edgeGo != null && _edgeGo.activeSelf != fresh) _edgeGo.SetActive(fresh);
                     if (_pieces == null) Pieces(); if (_puff == null) { _puff = Soft(); var t = new Texture2D(1, 1, TextureFormat.RGBA32, false); t.SetPixels32(new[] { new Color32(255, 255, 255, 255) }); t.Apply(); _drop = Sprite.Create(t, new Rect(0, 0, 1, 1), new Vector2(0f, 0.5f), 1f); }

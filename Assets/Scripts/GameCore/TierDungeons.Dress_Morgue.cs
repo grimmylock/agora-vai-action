@@ -103,7 +103,7 @@ namespace GameCore
             ("Cleaning Store", 58, 19, 67, 26, "goodsshelf rustbarrel boxstack basin_s", false),
             ("Porters' Lobby", 78, 19, 87, 26, "sofa armchair cardtable officedesk kcounter_s kstove_s kfridge_s", false),
             ("Laundry", 30, 32, 41, 34, "machine goodsshelf boxstack", false),
-            ("Autopsy Theatre", 154, 6, 184, 32, "labtable medcabinet ivstand pew_m bench", true),
+            ("Autopsy Theatre", 154, 6, 184, 32, "steeltable trolley medcabinet pew_m lamprig vent_n vent_floor duct_n", true),
             ("Crematorium Hall", 122, 21, 146, 28, "machine tank valve", true),
             ("Body Store", 108, 21, 120, 28, "fridge_lab gurney bodybag stretcher_s", false),
             ("Crematorium Control", 142, 6, 151, 13, "workbench officedesk lockers jerrycan", false),

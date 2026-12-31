@@ -10388,6 +10388,20 @@ Yan, with a picture of the Reactor: "these orange lines are kinda weird and all 
 - **Ends:** a cable or a pipe goes on under its machine (`WorldArt.UnderMask`), so no gap shows where a picture is smaller than the tiles it blocks (reactor, pumps, turbines). Harness: no run stops at the edge of a machine.
 - **Fewer:** reactor hall one line instead of two, none across the Control Room floor; the brain two instead of four; the Foundry's four rooms that only passed a cable on have none; the Depths' stubs and loops gone. Lower Control, Control Passage, the Spine: other key pieces.
 
+### Trial: the new maps in the village's style, 2026-12-31 (waiting for Yan's OK, not in the game)
+
+Yan, on the new maps: "is all this made in blender? doesn't look like the same artstyle as we did the village". Then: "Show one room first". On `realtime-proto` since today: ae53e622 (all five new maps).
+
+- `ArtSource/blender/maps/station.py`: a look for the concrete set by the Medic's House's recipe: lit wall tops, plaster over chipped oil paint, broken off to the brick; floors modelled tile by tile (the lab floors of the game are painted by code). Picture: `maps/renders/rooms_2026-12-30/style_trial_control_room.png` (now / trial / village).
+- Weak so far: the brick patches are few shapes and come back along a long wall; the plate where a cable enters the wall is missing; readability by flashlight (the dark tops were made for it) not measured.
+
+### Furniture in rows, 2026-12-31
+
+Yan, with a picture of the Control Room's consoles: "theres stuff clipping onto each other like this if you just copy the sprites directly".
+
+- **Cause:** many pieces are drawn a little wider than their tile, so in a row each cut into the next (30 kinds of neighbours on the five new maps, up to 10 map px); and free-standing consoles faced front or back by chance, tile by tile.
+- **Fix, for every map and both looks (`WorldArt.cs`):** pieces of a row are cut at the tile's edge, the two ends keep their sides (`Joined`, `Rowed`: consoles, lab benches and tables, microscopes, shelves, jars, kitchens); benches, workbenches and box stacks are drawn once per two tiles (`TwoWide`); a row faces one way, towards its chairs (`Facing`); the Blender office chair stands in front of its desk.
+- **Checks:** harness: rows are cut at the edge. `CLIP=1 Tools/render/render.sh <map>` measures the drawn pixels: nothing left on the five maps but sandbags (4 px, bags lying into each other on purpose).
 ### Overnight list: Veil and Dread Prowler, live; the Blight Brute's body and paint, 2026-12-30/31 (branch `claude/mutants3d`)
 
 - Yan, going to sleep: "Good Veil body ... work through this list without waiting for my OK." His changes to the Veil: "Make it a mutant, not a healthy panther: torn stumps instead of cat ears, a ragged ridge of spikes along the spine as in today's sprite, a hollow belly with ribs showing. Scale it up to today's 1.5 tiles without the tail. Keep the long low shape."
@@ -10504,3 +10518,48 @@ Yan: "copying the sprite attacks from the eel doesn't look good, we need to make
 - Second threat: while he lies there the tail comes down on another side, with its own lane (`EelDeck.Also`; half the time before 75 %; not after the whole-length fall, which has no tail left over).
 - Hits follow the drawn body (`LiveEel.Hits.cs`): rounds, crosshair and blades, piece by piece, on the host's pose. A shot counts in full while he rears for a blow (it counted 0.3 before), on top of the longer thrash.
 - Harness: 822 of 823 rounds aimed at a drawn part hit, 0 of 722 places beside him count; `EelFair` 6 hits in about 1650 (three tiles beside a pole at the rim, for the test's simple runner); friend: the same warnings in 632 of 632 snapshots, the tail 0.07 tile off.
+### The village's style on the five new maps, and the Blender look as the normal one, 2026-12-31
+
+Yan: "Use village style". Then, testing: "i started a new game to test and it's still on the old sprite-based stuff".
+
+- **Four looks from one recipe** (`ArtSource/blender/maps/station.py`): `skin_concrete_alpha` (teal, cleanest), `_foundry` (ochre), `_reactor` (green), `_depths` (grey-blue, wet, worst; all four Depths levels, so the look does not jump between them). Lit wall tops, whitewash over chipped oil paint, floors and kitchen tiles modelled piece by piece. They replace the sheets `skin_concrete_lab` and `_electric`, which no map wore any more. Fixtures stay each place's own (`WorldArt.Concrete.cs`, `Places`).
+- **Plaster off to the brick over three tiles**, four shapes, on bare stretches, more of it in worse places (0.22 to 0.75).
+- **Tones, measured (0-100):** Reactor face 48, top 46, floor 37; Alpha 52, 56, 38-41. The dark tops of the first concrete look are gone on purpose; floors stay clearly under the walls. By flashlight people, guns and doors read (`Tools/render/readable.sh`, eye check on six spots).
+- **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
+- **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
+
+### 2026-12-31: enemies react to combat
+Yan: "enemies do not react to combat?" (clip: a Blind Maw and a Swarm stay "unaware" while their neighbours are shot). Three causes. A shot mutant woke only itself (`Gunplay`, humans already woke their squad): now `Noise.WakePack` wakes loose mutants within 8 tiles, gunshots only. `Noise.Smell` still divided pack health by 8 after mutant health came back down (9bj), so against a full-health player no pack ever came: divisor removed. A squad follower that heard a shot was sent back to the ring round its leader on the next tick: `Mutant.Heard` keeps it going (gives up after 120 game minutes). Host-side only, nothing new to sync in co-op. Harness ALL CHECKS PASSED. Not run in Unity. Not done: mutants still ignore gunfire itself (Yan's older rule), asked him.
+## RT: Elder Gaunt broken ground drew over everything (2026-12-31, branch `claude/gaunt-marks-order`)
+Yan: "the ground effects on the new gaunt fight show over else, including his attacks effects like the bones coming out of the ground and the boss itself".
+- Cause: the break meshes use URP's Mesh2D-Lit shader, which writes depth (ZWrite On), and sat at z < 0, nearer the camera than every sprite. Sorting order alone could not put them under. Low lighting uses a shader that writes no depth.
+- Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
+- Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
+
+### The Orderly's Autopsy Theatre, plan, 2026-12-31 (nothing in the game yet)
+
+Yan: "Start the theatre" (with the mutants chat, which makes the fight: "have the orderly use ventilation tunnels to move around").
+
+- `ArtSource/plans/autopsy_theatre.py` (checks) and `autopsy_theatre.txt` (the plan as text); picture `maps/renders/theatre_plan_2026-12-31.png`: the game's own render with vents, duct, lamp and lanes marked by hand.
+- Nine vents (3 north, 2 west, 2 east, 2 grates in the floor), 5 tables and 2 trolleys at least 5 tiles apart, four charge lanes wall to wall, cabinets, the students' benches that make it a theatre, a lamp rig over the middle. The hive's five hatcheries keep their places, clear of the vents.
+- Open: the hive's resin (`GroundGrowth`) covers about half the floor and the north wall: vents have to be drawn over it. The big table in the middle goes.
+
+### The Orderly's Autopsy Theatre, room and pictures, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+The mutants chat accepted the plan for the fight ("go ahead with the art of the pieces; the places may still shift by a tile or two"). It has not measured dodging yet: his new attacks are not written.
+
+- `ArtSource/blender/maps/theatre_fit.py`: 26 pictures, exact shapes, no credits. vent_n / vent_w / vent_e / vent_floor and `_open`; duct_n, duct_w, duct_e, two corners, duct_n_burst (where he falls out); steeltable, `_tipped`, `_bent`; trolley, `_tipped`; medcabinet_open; lamprig, lamprig_down. Sheet `skin_theatre` for the Blender look, the same pictures in today's atlas (`props_labfit.py`).
+- `autopsy_theatre.py --write` writes `TierDungeons.Theatre.cs`; `HospitalMorgue()` puts it over the morgue's own plan. Move a piece in the script, never in the C#. Ends on the tile: vent_w and vent_e stand on the lower of their two tiles; vent_n and the tables on the left one.
+- The lamp rig is a light (`LightMap`, `WorldArt.Lights`); taken down it is not. Old saves get the new room (`WorldSnapshot.Retired`).
+- Cabinets are on the side walls only: the duct runs along the north one.
+- Check `TheatreChecks`. Picture `maps/renders/theatre_2026-12-31.png`: before the fight, and every piece in its broken state (render only: nothing in the game breaks them yet).
+- Not done: a burnt look for the resin after the hive.
+
+### The hive, modelled: grey model first, 2026-12-31 (branch claude/blender-maps, not in the game)
+
+Yan rejected the theatre room above ("looks 2d and low quality, it needs to be modeled in blender and added stuff that makes sense, the hatcheries too, everything") and then the hive: "It reads as a flat brown texture painted on the floor. Don't retouch it: remove it and model it." His order: (a) the grey model of one wall mass with one hatchery, (b) the same piece finished at game pixels beside the player and the Taken rock, his OK after each; then this room only, no other maps.
+
+- The room and its 26 pictures stay on this branch as layout and stand-ins only; their look is NOT approved. The painted resin (`GroundGrowth`, morgue profile) goes when the modelled one comes in.
+- `ArtSource/blender/hive/clay.py` (shapes melted in a distance field, one skin round them: real thickness, holes and undercuts), `pieces.py` (the wall mass: bulk, folds, ribs, lip, holes with bars, wall roots, hatchery sac with its tendons, nests in 3 sizes, tendrils, one gripping a pole), `show_grey.py` (grey pictures, no texture). Picture `maps/renders/hive_grey_model_2026-12-31.png`.
+- The picture Yan attached as the quality bar did not reach the session. Not made yet: burning and burnt hatcheries, swallowed furniture, colour, normal maps, blocking.
+- Full harness passed on the room's code (run 24); the grey model touches no game file.

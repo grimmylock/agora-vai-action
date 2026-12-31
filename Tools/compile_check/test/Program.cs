@@ -3980,12 +3980,28 @@ static partial class Program {
       if (oneWay.Contains(r.name)) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2) dead.Add(r.name); }
     Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
   }
+  /// <summary>The Orderly's Autopsy Theatre (2026-12-31, ArtSource/plans/autopsy_theatre.py): on the finished map every piece stands where the plan has it, in both looks and in every state, clear ground before the vents, the hatcheries keep their places, an old save gets the new room.</summary>
+  static void TheatreChecks() {
+    const string Z = "hospital_morgue"; Arena(out _, out _); Rt.On = true; Rt.Reset(); var m = MacroState.Current; m.PersistedZoneTerrain.Remove(Z); m.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+    var P = TierDungeons.TheatrePieces; int off = P.Count(p => TerrainMap.GetTile(p.x, p.y).Look != p.look || TerrainMap.GetTile(p.x, p.y).Type != p.type); Check(off == 0, $"Theatre: all {P.Length} pieces stand where the plan has them ({off} do not)");
+    bool Free(int x, int y) => TerrainMap.CanEnterTile(x, y); var shut = new List<string>();
+    foreach (var p in P) { int x0 = p.x, x1 = p.x, y0 = p.y, y1 = p.y; if (p.look == "vent_n") { x1++; y1++; } else if (p.look == "vent_w") { x1++; y0--; } else if (p.look == "vent_e") { x0--; y0--; } else if (p.look == "vent_floor") { x0 -= 2; x1 += 2; y0 -= 2; y1 += 2; } else continue; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (!Free(x, y)) shut.Add($"{p.look} {x},{y}"); }
+    Check(P.Count(p => p.look.StartsWith("vent_")) == 9 && shut.Count == 0, $"Theatre: nine vents with free ground two tiles deep before each ({string.Join("; ", shut.Take(3))})");
+    int blocked = 0; foreach (var y in new[] { 9, 10, 16, 17, 27, 28 }) for (int x = 154; x <= 184; x++) if (!Free(x, y)) blocked++; for (int y = 6; y <= 32; y++) for (int x = 169; x <= 170; x++) if (!Free(x, y)) blocked++; Check(blocked == 0, $"Theatre: the four charge lanes are clear from wall to wall ({blocked} tiles blocked)");
+    var lm = TerrainMap.Landmarks.First(l => l.Name == OrderlyBoss.Lair); Check(lm.X == 169 && lm.Y == 17, $"Theatre: its landmark is the middle ({lm.X},{lm.Y})");
+    Hive.Start(); var sacs = string.Join(" ", Hive.Sacs.Select(s => $"{s.X},{s.Y}")); Hive.Reset(); Check(sacs == "161,7 169,7 177,7 166,31 174,31", $"Theatre: the five hatcheries stand where they always did ({sacs})");
+    string[] states = { "vent_n", "vent_n_open", "vent_w", "vent_w_open", "vent_e", "vent_e_open", "vent_floor", "vent_floor_open", "steeltable", "steeltable_tipped", "steeltable_bent", "trolley", "trolley_tipped", "medcabinet", "medcabinet_open", "lamprig", "lamprig_down", "duct_n", "duct_n_burst", "duct_nw", "duct_ne", "duct_w", "duct_e" }; var none = new List<string>();
+    foreach (var (file, n) in new[] { ("world_atlas_meta.txt", "old "), ("skin_theatre_meta.txt", "new ") }) { var has = new HashSet<string>(System.IO.File.ReadLines("../../Assets/Resources/Sprites/" + file).Concat(n == "new " ? System.IO.File.ReadLines("../../Assets/Resources/Sprites/skin_furniture_meta.txt") : new string[0]).Select(l => l.Split(' ')[0].Split('~')[0])); foreach (var s in states) if (!has.Contains("p_" + s + "_0")) none.Add(n + s); }
+    Check(none.Count == 0, $"Theatre: every state has its picture in both looks ({string.Join(", ", none.Take(4))})");
+    TerrainMap.PersistZoneTerrain(Z); m.PersistedZoneTerrain[Z][18, 169].Look = "labtable"; var old = WorldSnapshot.Capture(m); m.PersistedZoneTerrain.Remove(Z); WorldSnapshot.Restore(m, old); Check(!m.PersistedZoneTerrain.ContainsKey(Z), "Theatre: a save with the old room gets the new one"); Rt.On = false;
+  }
   static void WorksChecks() {   // 2026-12-31 (Yan: "Build all three"): the Foundry's test level, the station, the Lower Cistern, the Reactor Core
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear();
     PlannedRoomChecks("lattice_foundry", 0, 0); RunChecks("lattice_foundry"); DressedRoomChecks("lattice_foundry");
     PlannedRoomChecks("sub_station_depths", 0, 0, "Stair Down", "Transformer Vault"); RunChecks("sub_station_depths"); DressedRoomChecks("sub_station_depths");
     PlannedRoomChecks("sub_station_depths_2", 0, 0); RunChecks("sub_station_depths_2"); DressedRoomChecks("sub_station_depths_2");
     PlannedRoomChecks("reactor_core", 1, 4, "Approach Tunnel"); RunChecks("reactor_core");
+    { WorldArt.Wish = true; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); bool on = WorldArt.Blender; WorldArt.Wish = false; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Check(on && !WorldArt.Blender, "Map art: a new game starts in the look the player chose"); Rt.On = true; }
     { var m = MacroState.Current; foreach (var z in new[] { "reactor_core", "lattice_foundry", "sub_station_depths", "sub_station_depths_2" }) {   // a save from before: the map had another size, so it is built anew
         m.PersistedZoneTerrain.Remove(z); m.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); TerrainMap.PersistZoneTerrain(z); var kept = WorldSnapshot.Capture(m); var t = m.PersistedZoneTerrain[z]; var small = new TerrainTile[t.GetLength(0) - 2, t.GetLength(1)]; for (int y = 0; y < small.GetLength(0); y++) for (int x = 0; x < small.GetLength(1); x++) small[y, x] = t[y, x];
         m.PersistedZoneTerrain[z] = small; var old = WorldSnapshot.Capture(m); m.PersistedZoneTerrain.Remove(z); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(z); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(z), $"{z}: a save with the old map gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(z); } }
@@ -4563,7 +4579,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
@@ -6197,6 +6213,7 @@ static partial class Program {
       int host = LiveElder.BreaksMade - made0; Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); LiveElder.On = false; LiveElder.Forget(); MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); UnityEngine.Time.time += 100f; int made1 = LiveElder.BreaksMade, seen = 0; bool on = false;
       for (int i = 0; i < 500; i++) { UnityEngine.Time.time += ft; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(ft); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => Gaunt.IsElder(e)); on = LiveElder.On; if (copy != null && LiveElder.PoseNow(copy, UnityEngine.Time.time)) seen++; }
       int friend = LiveElder.BreaksMade - made1; Console.WriteLine($"  Co-op, live Elder: {host} breaks in the ground on the host, {friend} on the friend's ({seen} frames)"); Check(on && plain == with && seen > 450 && host >= 4 && System.Math.Abs(host - friend) <= 1, $"Co-op: the live Elder's switch reaches a friend without a byte more ({plain}, {with}) and the ground breaks there as on the host's ({host} and {friend} breaks, {seen} frames, switch {on})");
+      Check(new[] { 1, 4999, 5000, 9999 }.All(n => LiveElder.BreakDepth(n) > 0.2f), "Live Elder: broken ground lies behind the sprite plane (its shader writes depth: in front it hid him, the spikes and the players)");
     } finally { UnityEngine.Resources.Hook = old; LiveElder.On = false; LiveElder.Forget(); GauntBoss.Reset(); Hazards.Reset(); MutantAttack.Reset(); Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
   }
   static void ElderRoomChecks() { ElderCoopCheck();          // the Elder Gaunt's arms never go through his legs (Yan: "it clips his hands through his legs"), and his claws land inside their mark at the moment the fight says
@@ -6511,6 +6528,8 @@ static partial class Program {
         var pics = System.IO.File.ReadLines(res + sheet + "_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
         MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); int W = TerrainMap.Width, H = TerrainMap.Height;
         WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool flat = !WorldArt.Curved; WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
+        { var gaps = new List<string>(); int pairs = 0; for (int y = 0; y < H; y++) for (int x = 0; x + 1 < W; x++) if (WorldArt.InRow(x, y) && WorldArt.InRow(x + 1, y) && WorldArt.StandingAt(x, y, out var ra) && WorldArt.StandingAt(x + 1, y, out var rb)) { pairs++; if (ra.Left + ra.Spr.W / ra.Spr.S > (x + 1) * 16 || rb.Left < (x + 1) * 16) gaps.Add($"{x},{y} {ra.Spr.Name} | {rb.Spr.Name}"); }
+          Check(gaps.Count == 0, $"Furniture in rows on {zone}: each piece is cut at its tile's edge, none cuts into the next (Yan, 2026-12-31; {pairs} pairs; {string.Join("; ", gaps.Take(3))})"); }
         bool rock = TerrainMap.GetTile(0, 0).Look == "cliff"; var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
         for (int open = 0; open < 2; open++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
           var t = TerrainMap.GetTile(x, y); if (open == 1) { if (t.Type != TileType.Door) continue; shut++; TerrainMap.SetTileType(x, y, TileType.DoorOpen, t.Look); WorldArt.Refresh(x, y); t = TerrainMap.GetTile(x, y); }
@@ -12618,6 +12637,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int hp = p.Hp; p.Hp = 5; Noise.Smell(px + 1, py); bool comes = maw.PatrolTarget != null; p.HealPermanent(5000);
       Check(deaf && wary && comes, $"mutants: deaf to gunfire ({deaf}), a lone Maw ({maw.Hp} HP) won't take on you at full health ({wary}), but comes for blood when you're weak ({comes})");
       EncounterState.Enemies.Clear(); }
+    // Yan, 2026-12-31: "enemies do not react to combat?"
+    { EncounterState.Enemies.Clear(); p.HealPermanent(5000);
+      Mutant Maw(int dx, int dy) { var m = new Mutant("Maw", px + dx, py + dy, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(m); return m; }
+      var m1 = Maw(10, 0); var m2 = Maw(14, 0); var far = Maw(30, 0);
+      Noise.Smell(px + 11, py); bool pack = m1.PatrolTarget != null && m2.PatrolTarget != null;
+      m1.IsAggroed = true; Noise.WakePack(m1); bool woke = m2.IsAggroed && !far.IsAggroed;
+      Check(pack && woke, $"mutants: a healthy player does not scare off a pack smelling blood ({pack}), shooting one wakes its neighbours only ({woke})");
+      EncounterState.Enemies.Clear();
+      var keepSq = MacroState.Current.OfflineSquads.ToList(); MacroState.Current.OfflineSquads.Clear();
+      var sq = new OfflineSquad { ZoneId = TerrainMap.ZoneId, Faction = "Raiders" };
+      for (int i = 0; i < 3; i++) { var m = new HumanEnemy("R", px + 21, py + i, "Raiders", "Rookie", null, null); sq.Members.Add(m); EncounterState.Enemies.Add(m); }
+      MacroState.Current.OfflineSquads.Add(sq);
+      Noise.Make(px + 31, py + 1, Noise.Shot, null);
+      var f = sq.Members[2]; var spot = f.PatrolTarget; int was = spot == null ? 0 : CombatantUtil.Distance(f, spot.Value.x, spot.Value.y), best = was;
+      var turn = GameState.Current.CurrentTurn; GameState.Current.CurrentTurn = Turn.Player;
+      for (int i = 0; i < 40 && spot != null; i++) { TurnLoop.TickAwareness(); best = Math.Min(best, CombatantUtil.Distance(f, spot.Value.x, spot.Value.y)); }
+      Check(best < was - 3, $"humans: a follower that hears a shot walks over to look ({was} -> {best} tiles)");
+      GameState.Current.CurrentTurn = turn; MacroState.Current.OfflineSquads.Clear(); MacroState.Current.OfflineSquads.AddRange(keepSq); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; }
     // "my shots seem to pass straight through them": a step is a slide, so the body you see is where the rounds hit
     { EncounterState.Enemies.Clear(); var dog = new Mutant("Dog", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(dog);
       Rt.Glide(0f); var a0 = Ballistics.Pos(dog); dog.X += 1; Rt.Glide(0f); var a1 = Ballistics.Pos(dog);

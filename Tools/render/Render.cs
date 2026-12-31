@@ -180,6 +180,11 @@ static class RenderMain {
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
         Console.WriteLine($"{id}: ComposeGround {tw.ElapsedMilliseconds / 3} ms per bake"); }
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
+      if (Environment.GetEnvironmentVariable("CLIP") == "1") {   // which pieces of furniture cut into the next one on their row, as drawn (Yan, 2026-12-31): more than the two outlines, in map px
+        var reach = new System.Collections.Generic.Dictionary<string, (float l, float r)>(); int pieces = 0, cuts = 0; for (int y = 0; y < TerrainMap.Height; y++) { float right = -99f; string before = null; for (int x = 0; x < TerrainMap.Width; x++) {
+          if (!WorldArt.StandingAt(x, y, out var st) || !st.Spr.Name.StartsWith("p_") || st.Spr.Name.Contains("light")) continue; if (!reach.TryGetValue(st.Spr.Name, out var q)) reach[st.Spr.Name] = q = WorldArt.Reach(st.Spr); pieces++;
+          if (right - st.X - q.l > 2.6f) { cuts++; Console.WriteLine($"CLIP {id} {x},{y} {before} | {st.Spr.Name}: {right - st.X - q.l:0.0}"); } right = st.X + q.r; before = st.Spr.Name; } }
+        Console.WriteLine($"CLIP {id}: {cuts} of {pieces} pieces cut into the one before"); }
       if (Environment.GetEnvironmentVariable("TONES") == "1" && xs == 2) {   // how light the floor, the wall faces and the wall tops come out on the finished map (0-100): three clearly different tones, or the map does not read
         double Lum(int gx, int gy) { var c = px[(h - 1 - gy) * w + gx]; return (c.r * .3 + c.g * .59 + c.b * .11) / 2.55; }
         bool Bw(int x, int y) { if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return true; var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid; }
