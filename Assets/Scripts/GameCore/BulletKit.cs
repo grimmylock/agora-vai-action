@@ -349,6 +349,7 @@ namespace GameCore
             }
         }
 
+        internal static void Break(int x, int y, string look) => Worn(x, y, look);
         static void Worn(int x, int y, string look) { bool rock = look == "rock" || OrderlyFrame.Active; LiveOrderly.Broke(x + 0.5f, y + 0.5f); TerrainMap.SetTileType(x, y, rock ? TileType.Difficult : TileType.Empty, rock ? "rubble" : "papers"); }
 
         static void Split(int i)

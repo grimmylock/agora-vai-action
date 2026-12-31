@@ -182,7 +182,7 @@ namespace GameCore
 
         /// <summary>2026-12-31: a pole that is torn off is gone from the map too: rubble you can walk over (a friend's machine: NetWorld.ApplyEel).</summary>
         internal static void Fell(float cx, float cy) { int x = Origin.x + Mathf.FloorToInt(cx), y = Origin.y + Mathf.FloorToInt(cy); var t = TerrainMap.GetTile(x, y); if (t != null && t.Look == "pole") TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); }
-        static void Hurt(Player p, int dmg, string what, string kind)
+        internal static void Hurt(Player p, int dmg, string what, string kind)
         {
             int dealt = Mathf.RoundToInt(dmg * (1f - Mathf.Min(0.75f, kind == "Psi" ? p.AnomDR : p.PhysDR)));
             p.Hp = System.Math.Max(0, p.Hp - dealt);
