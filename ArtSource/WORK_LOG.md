@@ -10660,3 +10660,4 @@ Yan: "Do the whole room". All of it is built and painted the bosses' way (`style
 - Not run in Unity: the compressed sheet, smooth filtering, the door frames and the flames are Unity-only or drawn there first.
 - Talked with the maps chat (Yan's wish): nothing in the converted Theatre (d4489240, its look not yet approved by Yan) is in the fight's way, the nine vents stand where he needs them. Merged here. New from that: at half his health the big lamp comes down (`lamprig_down`), a table always breaks as both its tiles, and the vent check reads the new sheet. A look without a picture in `skin_theatre` draws nothing in that room. `Tools/render`: `SETLOOK=x,y,look;...`.
 - The full harness had failed one of the new checks late in the run: the test counted 0.02 s steps on a clock too large to hold them. The tests of his blows now start from a small clock.
+- Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity).
