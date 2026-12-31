@@ -1,33 +1,32 @@
-"""The Trinta e Doze built as its own shape (Yan, 2026-12-31: "it's still the png sprite"): nothing is traced from the drawing and no drawing is wrapped on it.
-Sizes and colours follow the approved Clean sprite; every face is painted here, so left and right differ. Writes live_TrintaEDoze_mesh/_atlas.bytes.
-Units are the sprite's pixels: px along (muzzle right), py down. Model: x = px-gx forward, y = + is the left side, z = gy-py up."""
+"""The Trinta e Doze built part by part with the sprite as the blueprint (Yan, 2026-12-31: the own-paint shape "looks bad compared to the sprite").
+Each part is solid, has the sprite's own outline and drawn thickness, and takes the sprite's pixels on its sides; its top and underside are that part's own flat tones,
+so side on it is the sprite and rolled it shows real round shapes. Writes live_TrintaEDoze_mesh/_atlas.bytes.
+Units are the sprite's pixels: px along (muzzle right), py down. Model: x = px-gx forward, y = + is the left side, z = 43-py up."""
 import math, os, struct, numpy as np
 from PIL import Image
+from scipy import ndimage
 
-STEEL = [(28,26,35),(51,43,42),(79,68,66),(99,88,82),(145,133,119),(212,202,186),(226,219,205)]
-GRIP = [(14,14,18),(28,26,35),(36,24,40),(51,43,42),(71,57,55),(92,82,79)]
-BONE = [(51,43,42),(99,88,82),(136,122,111),(170,157,143),(196,181,164),(212,202,186),(226,219,205)]
-RUST = [(78,46,30),(120,74,42),(150,100,58)]
+HERE = os.path.dirname(os.path.abspath(__file__))
 STEP = 4.0      # longest quad side: small triangles sort properly far-to-near
+ART = np.array(Image.open(os.path.join(HERE, '../../../Assets/Resources/Sprites/Weapons/weapon_TrintaEDoze_hd.png')).convert('RGBA'))
+ON = ART[..., 3] > 127
+# no black lines (Yan picked B, 2026-12-28): an outline pixel takes its nearest inner neighbour's colour, a shade darker
+LINE = ON & (ART[..., :3].astype(int).sum(-1) < 100)
+_i = ndimage.distance_transform_edt(~(ON & ~LINE), return_distances=False, return_indices=True)
+CLEAN = ART[_i[0], _i[1], :3].copy(); CLEAN[LINE] = (CLEAN[LINE]*.7).astype(np.uint8)
 
-# four flat tones a material: under, side, top, the light line along a shoulder
-TONES = {'bright': (STEEL, 1, 3, 4, 5), 'steel': (STEEL, 1, 2, 3, 4), 'dark': (STEEL, 0, 1, 2, 3), 'grip': (GRIP, 1, 3, 4, 5), 'bone': (BONE, 2, 4, 5, 6)}
-# wear as a few chosen shapes, not noise: (px, z, half length, half height, side of the gun or 0 for both)
-CHIPS = [(31, 16, 4.0, 3.0, -1), (43, 32, 3.0, 4.0, -1), (44, 13, 3.5, 3.0, 1), (30, 31, 3.0, 2.5, 1)]
-RUSTS = [(100, 25, 3.0, 2.0, -1), (76, 14, 2.0, 2.5, 0), (114, 34, 2.5, 1.5, 1)]
+def paint(tone, p, n):
+    """p (..., 3) surface points, n outward normals: sides wear the sprite's pixel under them; up and down faces the part's two tones"""
+    x = np.clip(np.floor(p[..., 0]).astype(int), 0, ART.shape[1]-1); y = np.clip(np.floor(43-p[..., 2]).astype(int), 0, ART.shape[0]-1)
+    out = CLEAN[y, x].copy(); nz = n[..., 2]
+    top, under = tone
+    out[nz > .8] = top; out[nz < -.8] = under
+    return out
 
-def paint(mat, p, n):
-    """colours for surface points p (..., 3) with outward normals n; p is in sprite px (x = px, y sideways, z = 43-py)"""
-    nz = n[..., 2]
-    level = np.where(nz < -.35, 0, np.where(nz < .45, 1, np.where(nz < .88, 3, 2)))
-    ramp = TONES[mat][0]; out = np.array(ramp)[np.array(TONES[mat][1:])[level]]
-    def spot(x, z, rx, rz, side):
-        return ((np.abs(p[..., 0]-x)/rx + np.abs(p[..., 2]-z)/rz) < 1.3) & (np.maximum(np.abs(p[..., 0]-x)/rx, np.abs(p[..., 2]-z)/rz) < 1) & ((side == 0) | (p[..., 1]*side > 0))
-    if mat == 'bone':
-        for c in CHIPS: out[spot(*c)] = STEEL[3]
-    if mat != 'grip':
-        for c in RUSTS: out[spot(*c)] = RUST[1]
-    return out.astype(np.uint8)
+def tones(x0, y0, x1, y1):
+    """(top, underside) colours for a part: its own light and dark, read off the sprite"""
+    c = CLEAN[y0:y1, x0:x1][ON[y0:y1, x0:x1]]; c = c[np.argsort(c.astype(int).sum(-1))]
+    return tuple(c[int(len(c)*.45)]), tuple(c[int(len(c)*.15)])
 
 class Build:
     def __init__(s, gx, gy): s.gx, s.gy, s.patches, s.tris = gx, gy, [], []
@@ -58,8 +57,8 @@ class Build:
             def disc(r, th, x=x):
                 ry, rz = radius(x+0*th, th); return np.stack([x+0*th, yc+ry*r*np.sin(th), zc+rz*r*np.cos(th)], -1)
             ry, rz = radius(np.array(float(x)), np.array(0.0)); R = float(max(ry, rz))
-            if end == 0: s.surface(lambda u, v: disc(u/R, v/8.0), R, 2*math.pi*8.0, 'dark', group, nu=2, nv=sides)
-            else: s.surface(lambda u, v: disc(v/R, u/8.0), 2*math.pi*8.0, R, 'dark', group, nu=sides, nv=2)
+            if end == 0: s.surface(lambda u, v: disc(u/R, v/8.0), R, 2*math.pi*8.0, mat, group, nu=2, nv=sides)
+            else: s.surface(lambda u, v: disc(v/R, u/8.0), 2*math.pi*8.0, R, mat, group, nu=sides, nv=2)
     def round(s, x0, x1, zc, ry, rz, mat, group=0, **kw):
         s.lathe(x0, x1, zc, lambda x, th: (ry+0*th, rz+0*th), mat, group, **kw)
     def upright(s, cx, profile, mat, sides=14):
@@ -150,44 +149,42 @@ class Build:
 
 def build(dense, grip):
     gx, gy = grip[0]*dense, grip[1]*dense; m = Build(gx, gy); Z = lambda py: 43-py
-    # the frame: a bone-painted block behind the cylinder, a strap over and under it, the throat the pipes are screwed into
-    m.plate([(28,14),(35,5),(48,5),(48,37),(26,36),(26,26)], 9, 'bone', bevel=3)
-    m.plate([(47,5),(80,5),(80,9),(47,9)], 6, 'steel', bevel=1.2)
-    m.plate([(47,33),(78,33),(78,37),(47,37)], 7, 'steel', bevel=1.2)
-    m.plate([(71,7),(81,8),(81,28),(73,29),(71,34)], 9, 'dark', bevel=3)
-    # the cylinder, five real grooves in it: they go round when it turns
+    def plate(box, poly, hw, group=0, bevel=1.5, **kw): m.plate(poly, hw, tones(*box), group, bevel=bevel, **kw)
+    # frame: the painted block behind the cylinder, the straps over and under it, the neck the pipes screw into
+    plate((35, 6, 46, 35), [(35,6),(46,6),(46,35),(25,35),(20,29),(27,24),(31,19),(34,17),(34,9),(35,9)], 7, bevel=3)
+    plate((47, 6, 79, 9), [(46,6),(79,6),(79,9),(46,9)], 5, bevel=1.2)
+    plate((46, 33, 77, 35), [(46,32),(78,32),(77,36),(25,36),(25,35),(46,35)], 5.5, bevel=1)
+    plate((72, 9, 79, 33), [(72,9),(80,9),(80,28),(78,29),(77,35),(72,35)], 6, bevel=2.5)
+    # the cylinder: round, as tall as drawn, five shallow grooves that go round with it
+    drum = tones(48, 10, 71, 32)
     def flute(x, th):
-        r = 14.5 - 2.8*np.clip((np.cos(5*th)-.4)*6, 0, 1)*((x > 53) & (x < 70)); return r, r
-    def inside(pic, p, n):
-        deep = (np.hypot(p[..., 1], p[..., 2]-22) < 13.5) & (p[..., 0] > 53) & (p[..., 0] < 70) & (np.cos(5*np.arctan2(p[..., 1], p[..., 2]-22)) > .45); pic[deep] = np.where(n[deep, 2:3] > .25, STEEL[1], STEEL[0])
-    m.lathe(48, 53, 22, lambda x, th: (14.5+0*th, 14.5+0*th), 'steel', 3, sides=20, cap=(True, False))
-    m.lathe(53, 70, 22, flute, 'dark', 3, sides=40, cap=(False, False), over=inside)
-    m.lathe(70, 72, 22, lambda x, th: (14.5+0*th, 14.5+0*th), 'steel', 3, sides=20, cap=(False, True))
-    m.round(72, 84, 22, 2.2, 2.2, 'bright', sides=8)                                                 # the cylinder's pin
-    # two lengths of pipe, a little wider than tall so they do not thin out seen from above
-    def bore(z, r):
-        def f(pic, p, n): pic[(n[..., 0] > .9) & (np.hypot(p[..., 1], p[..., 2]-z) < r)] = (14, 14, 18)
-        return f
-    m.round(80, 121, 30, 6.4, 6.2, 'bright', sides=16); m.round(80, 117, 20, 5.6, 5.2, 'steel', sides=16)
-    m.round(121, 121.4, 30, 4.2, 4.0, 'dark', sides=12, over=bore(30, 9)); m.round(117, 117.4, 20, 3.3, 3.2, 'dark', sides=12, over=bore(20, 9))
-    for x in (87, 108):      # straps welded round the pair
-        m.lathe(x, x+4, 25, lambda x, th: (7.6*np.ones_like(th), 12/(np.abs(np.cos(th))**4+np.abs(np.sin(th))**4)**.25), 'dark', sides=20)
-    m.plate([(108,9),(112,3),(116,3),(117,9)], 2.6, 'steel', bevel=1)                                 # front sight
-    for y in (-3.5, 3.5): m.plate([(33,0),(37,0),(37,7),(33,7)], 1.3, 'dark', bevel=.5, y=y)          # rear sight: two welded pins
-    # hammer, trigger, the bent strip of a guard
-    m.plate([(18,8),(24,7),(30,11),(34,18),(29,21),(26,15),(19,12)], 3.2, 'steel', 1, bevel=1)
-    m.plate([(16,6),(22,4),(25,9),(19,11)], 6.0, 'bright', 1, bevel=1.2)
-    m.plate([(31,35),(35,35),(34,41),(37,44),(34,45),(31,41)], 2.2, 'bright', 2, bevel=.8)
-    m.path([(25,36),(27,45),(31,48),(40,48),(44,44),(44,36)], 2.0, 'steel')
-    # grip: rounded all the way, fuller toward the butt. Rows: (z, centre, half length, half width)
-    m.upright(0, [(Z(62),11,5.5,5.5),(Z(60),11,7,7),(Z(54),10.5,7,7.6),(Z(48),12,7.2,7.2),(Z(42),16,8,6.6),(Z(36),21.5,8.5,6.2),(Z(30),26.5,5,5.5)], 'grip', sides=16)
-    # the foregrip under the pipes: collar, grooved handle, flange
-    rows = [(57,7,7),(55,7.8,7.8),(53,7.6,7.6),(52,6,6)]
-    for py in range(49, 35, -5): rows += [(py+1,6.2,6.2),(py,5.2,5.2),(py-1,6.2,6.2)]
-    rows += [(34,5.4,5.4),(32,5.4,5.4),(31,8,8),(27,8,8)]
-    m.upright(95.5, [(Z(py), 0, l, w) for py, l, w in rows], 'grip')
-    # one side only: the crane latch and its screw on the left, two frame screws on the right
-    m.plate([(31,20),(42,18),(44,24),(33,27)], 1.2, 'steel', bevel=.6, y=9.6)
-    for x, py, y in ((39,31,9.4), (32,31,-9.4), (43,11,-9.4)): m.plate([(x-2,py),(x,py-2),(x+2,py),(x,py+2)], .9, 'dark', bevel=.4, y=y)
+        r = 11.5 - 1.6*np.clip((np.cos(5*th)-.4)*6, 0, 1)*((x > 55) & (x < 71)); return r, r
+    m.lathe(47, 55, 22.5, lambda x, th: (11.5+0*th, 11.5+0*th), drum, 3, sides=20, cap=(True, False))
+    m.lathe(55, 71, 22.5, flute, drum, 3, sides=40, cap=(False, False))
+    m.lathe(71, 72, 22.5, lambda x, th: (11.5+0*th, 11.5+0*th), drum, 3, sides=20, cap=(False, True))
+    # the two pipes, their drawn height and as thick as they are tall
+    for x1, zc, r, box in ((120.5, 30, 5.6, (80, 8, 120, 18)), (116.5, 20.5, 4.8, (80, 19, 116, 28))):
+        m.round(80, x1, zc, r, r, tones(*box), sides=16)
+        def bore(pic, p, n, zc=zc, r=r, t=tones(*box)):
+            d = np.hypot(p[..., 1], p[..., 2]-zc); face = n[..., 0] > .9; pic[face] = t[1]; pic[face & (d < r*.65)] = (14, 14, 18)
+        m.round(x1, x1+.3, zc, r*.85, r*.85, tones(*box), sides=12, over=bore)
+    plate((116, 20, 118, 25), [(115,20),(118,20),(118,26),(115,26)], 3, bevel=1)
+    plate((108, 4, 117, 8), [(108,8),(113,6),(114,3),(117,3),(117,6),(120,8),(120,9),(108,9)], 2, bevel=.8)    # front sight
+    plate((34, 6, 36, 13), [(34,5),(36,5),(36,13),(34,13)], 1.5, bevel=.5)                                     # rear post
+    # hammer, trigger, guard
+    plate((21, 5, 34, 20), [(21,12),(29,12),(30,5),(32,5),(32,12),(34,13),(34,20),(30,22),(29,15),(21,14)], 2.4, 1, bevel=.8)
+    plate((30, 36, 35, 44), [(30,35),(33,35),(33,40),(35,42),(35,44),(33,44),(31,41),(30,39)], 1.6, 2, bevel=.6)
+    m.path([(25.5,35),(25.5,40),(28,45),(30,46.5),(38,46.5),(41,44),(41,35)], 1.4, tones(29, 45, 39, 47))
+    # grip: the drawn curve, thick and well rounded at the edges
+    plate((5, 36, 17, 58), [(35,23),(25,25),(16,29),(10,34),(6,40),(5,47),(3,48),(3,56),(6,59),(9,61),(15,61),(17,59),(17,46),(19,42),(23,39),(26,35),(35,35)], 5.5, bevel=3)
+    # the foregrip: round, each row of the drawing its own ring
+    fg = tones(92, 35, 101, 55); rows = []
+    for py in range(56, 27, -1):
+        xs = np.nonzero(ON[py, 85:110])[0]+85
+        if len(xs): a, b = xs[0], xs[-1]+1; rows.append((Z(py+.5), (a+b)/2-96.5, (b-a)/2, (b-a)/2))
+    m.upright(96.5, [(rows[0][0]-.5,)+rows[0][1:]] + rows + [(rows[-1][0]+.5,)+rows[-1][1:]], fg)
+    plate((92, 35, 101, 55), [(92,25),(101,25),(101,29),(92,29)], 3, bevel=1)      # the lug that hangs the foregrip from the lower pipe
+    # the left side only: the latch the cylinder swings out on
+    m.plate([(36,22),(44,21),(45,26),(37,28)], 1.0, tones(48, 25, 71, 31), bevel=.5, y=7.4)
     piv = [26.5-gx, gy-16, 33-gx, gy-37, gy-21, gy-21]
-    return m.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/'), piv)
+    return m.save(os.path.join(HERE, '../../../Assets/Resources/Models/'), piv)

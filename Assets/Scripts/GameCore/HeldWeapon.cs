@@ -1363,8 +1363,8 @@ namespace GameCore
             // no from-above picture (the torch; the Trinta has its own shape, below): no roll for the torch. Flat keeps their side up and down, and on edge they broke into loose bits in Unity
             Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
-            bool trinta = key == "TrintaEDoze";      // its own shape (2026-12-31): rolls only 50 degrees, so grip, hammer and drum still read aimed up and down
-            int roll = trinta || TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt((trinta ? 10f : 18f) * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            bool trinta = key == "TrintaEDoze";      // its own shape (2026-12-31): rolls only 35 degrees: further round, the sprite look goes
+            int roll = trinta || TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt((trinta ? 7f : 18f) * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
             var top = new LiveGun.Top { Step = Mathf.RoundToInt(_topK * 8f), Up = _topUp, Muzzle = _topMuzzle / _bs, Width = LiveGun.TopWide / _bs };
             _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);

@@ -6725,7 +6725,7 @@ static class Program {
         var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("s").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
         float Wide(float x, float y) { for (int i = 0; i < 30; i++) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(x, y, 0f), true); }
           var v = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh.vertices; return v.Max(q => q.y) - v.Min(q => q.y); }
-        float side = Wide(3f, 0f), least = key == "TrintaEDoze" ? 0.6f : 0.9f;      // the Trinta rolls only 50 degrees (2026-12-31): foregrip and grip still stick out sideways
+        float side = Wide(3f, 0f), least = key == "TrintaEDoze" ? 0.6f : 0.9f;      // the Trinta rolls only 35 degrees (2026-12-31): foregrip and grip still stick out sideways
         Check(Wide(0f, 3f) > side * least && Wide(0f, -3f) > side * least, $"Live {key}: aimed up and down it is not a thin line");
       }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back"); LiveGun.On = true;
