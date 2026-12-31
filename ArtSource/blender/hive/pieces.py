@@ -1,10 +1,11 @@
-"""The hive's kit (Yan, 2026-12-31: "MODEL ONE KIT in Blender as real geometry with thickness"). Shapes only: no paint here."""
+"""The hive's kit (Yan, 2026-12-31: "MODEL ONE KIT in Blender as real geometry with thickness"). Shapes only: no paint here.
+What is what (Clay.tag): 0 resin, 1 the hatchery's sac, 2 an egg."""
 import math, random, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clay import Clay
 def egg(c, p, r, lean=(0, 0), k=.5):
     """One egg, sunk in the resin that has crept up round its foot."""
-    x, y, z = p; c.ball((x, y, z - r * .5), (r * 1.7, r * 1.6, r * .95), 3); c.ball((x + lean[0], y + lean[1], z + r * .5), (r, r * .97, r * 1.28), .7)
+    x, y, z = p; c.ball((x, y, z - r * .5), (r * 1.7, r * 1.6, r * .95), 3); c.tag = 2; c.ball((x + lean[0], y + lean[1], z + r * .5), (r, r * .97, r * 1.28), .7); c.tag = 0
 def cluster(c, x, th, size, g):
     """Eggs in a nest: 3, 6 or 10 of them, the biggest in the middle."""
     n, r0 = ((3, 1.7), (6, 2.2), (10, 2.7))[size]; p = c.skin(x, th); P = [(0, 0)]
@@ -43,14 +44,15 @@ def wall_mass(seed=3, h=.4):
         if side: b = A[int(side * 7)]; c.tube([b, (b[0] + dx * .1, -.6, b[2] + 2.2), (b[0] + dx * .28, -.3, min(26.5, b[2] + 4.2)), (b[0] + dx * .38, 0, min(27, b[2] + 6.4))], [w * .6, w * .5, w * .32, w * .1], 1.2)
     # 6 the hatchery: one great taut sac on a flared foot, segments swelling between its seams, a puckered mouth on top
     X, Y = 0, -20.5; c.ball((X, Y + 1, 0), (20, 16.5, 9), 4); sw = lambda a, z: 1 + (.055 * np.abs(np.cos(a * 3.5 + .5)) ** .7 - .03) * np.sqrt(np.clip(1 - z * z, 0, 1)) + .03 * np.sin(a + 1) * (1 - z * z)
-    c.ball((X, Y, 15.5), (15.6, 13.6, 15.5), 1.6, lobes=sw); c.ball((X + .8, Y + .6, 23), (12.2, 10.8, 11.5), 5, lobes=sw)
+    c.tag = 1; c.ball((X, Y, 15.5), (15.6, 13.6, 15.5), 1.6, lobes=sw); c.ball((X + .8, Y + .6, 23), (12.2, 10.8, 11.5), 5, lobes=sw)
     for a, z, r in ((-2.2, 13, 5.2), (-.9, 17, 4.6), (-1.5, 9, 5), (.1, 12, 4.8), (3.3, 16, 4.6)): c.ball((X + math.cos(a) * 11, Y + math.sin(a) * 9.4, z), r, 3.4)      # what lies in it presses on the skin
     for k in range(5): a = k * math.tau / 5 + .3; c.tube([(X + math.cos(a) * 8.6, Y + math.sin(a) * 7.6, 30.4), (X + math.cos(a) * 5.2, Y + math.sin(a) * 4.6, 33.6), (X + math.cos(a) * 3.2, Y + math.sin(a) * 2.8, 34.8)], [1.3, 2.2, 1.5], 1.5)
-    c.ball((X, Y - .4, 35.4), (2.7, 2.4, 5.5), .8, True)
+    c.ball((X + .6, Y - 1.8, 35), (4.2, 3.6, 5.2), 1., True)
+    c.tag = 0
     # 7 what holds it: tendons that climb out of the mass and close round the sac
     def on(a, z, f=1.):
         d = np.array((math.cos(a), math.sin(a), 0)); q = np.arange(17, 0, -.3); inn = np.nonzero(c.at(np.array((X, Y, z)) + q[:, None] * d) < 0)[0]; return tuple(np.array((X, Y, z)) + d * (q[inn[0]] if len(inn) else 4) * f)
-    for a, hi, r, w in ((-3.35, 27, 2.3, .8), (-2.75, 20, 1.7, .55), (-2.25, 30, 2.5, .75), (-1.72, 17, 1.5, .5), (-1.2, 25, 2.2, .7), (-.62, 30, 2.6, -.75), (-.12, 19, 1.7, -.5), (.3, 27, 2.1, -.7)):
+    for a, hi, r, w in ((-3.35, 27, 2.3, .8), (-2.75, 20, 1.7, .55), (-2.25, 30, 2.5, .75), (-1.72, 17, 1.5, .5), (-1.12, 23, 2.2, .62), (-.55, 29, 2.5, .7), (-.02, 21, 1.7, .5), (.42, 27, 2.1, .5)):
         F = (X + math.cos(a) * 23, Y + math.sin(a) * 20, .5); P = [F, (X + math.cos(a) * 18.4, Y + math.sin(a) * 16.2, 3.4)] + [on(a + w * t ** 1.3, 7.5 + (hi - 7.5) * t, 1.03 - .05 * t) for t in np.linspace(0, 1, 7)]; c.tube(P, [r * q for q in (.7, 1.3, 1.2, 1.05, .95, .85, .72, .58, .4)], .75)
     # 8 eggs, three sizes of nest
     cluster(c, -39, .12, 2, g); cluster(c, 27, .22, 1, g); cluster(c, 41, .35, 0, g); cluster(c, -52, .3, 0, g)

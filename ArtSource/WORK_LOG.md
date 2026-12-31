@@ -10517,3 +10517,12 @@ Yan rejected the theatre room above ("looks 2d and low quality, it needs to be m
 - `ArtSource/blender/hive/clay.py` (shapes melted in a distance field, one skin round them: real thickness, holes and undercuts), `pieces.py` (the wall mass: bulk, folds, ribs, lip, holes with bars, wall roots, hatchery sac with its tendons, nests in 3 sizes, tendrils, one gripping a pole), `show_grey.py` (grey pictures, no texture). Picture `maps/renders/hive_grey_model_2026-12-31.png`.
 - The picture Yan attached as the quality bar did not reach the session. Not made yet: burning and burnt hatcheries, swallowed furniture, colour, normal maps, blocking.
 - Full harness passed on the room's code (run 24); the grey model touches no game file.
+
+### The hive, step (b): the same piece finished at game pixels, 2026-12-31 (branch claude/blender-maps, not in the game)
+
+Yan: "Grey model OK".
+
+- `ArtSource/blender/hive/finish.py`: tones come only from the geometry (the Taken props' sun, sky light, folds, ridges), 4 tones a material and a wet highlight, no noise and no texture; normal map with skin.py's strong setting; the shadow is the difference the piece makes to the light on floor and wall. Picture `mass.png`, `mass_n.png`.
+- Two small changes to the approved shape: two tendons met in a V and made the sac look like a face, now they wrap the same way; the mouth is wider.
+- Picture `maps/renders/hive_finished_piece_2026-12-31.png`: the game's renderer draws the Taken map (tiles 92-110 x 31-43), the piece and you laid on it at game pixels. The flashlight half is the game's own darkness and cone with the normal maps' light added in Python: a preview, Unity's light was not run.
+- Next, only after Yan's OK: hatchery burning and burnt out, swallowed furniture, the room, blocking, the painted resin out.

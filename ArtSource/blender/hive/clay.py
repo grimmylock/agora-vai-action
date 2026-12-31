@@ -4,14 +4,14 @@ import numpy as np
 from scipy.ndimage import map_coordinates
 class Clay:
     def __init__(s, x0, x1, y0, z1, h=.4):
-        s.h = h; s.o = np.array((x0, y0, -1.2)); s.X, s.Y, s.Z = (np.arange(a, b, h, dtype=np.float32) for a, b in ((x0, x1), (y0, 1.2), (-1.2, z1))); s.F = np.full((len(s.X), len(s.Y), len(s.Z)), 9., np.float32)
+        s.h = h; s.o = np.array((x0, y0, -1.2)); s.X, s.Y, s.Z = (np.arange(a, b, h, dtype=np.float32) for a, b in ((x0, x1), (y0, 1.2), (-1.2, z1))); s.F = np.full((len(s.X), len(s.Y), len(s.Z)), 9., np.float32); s.M = np.zeros(s.F.shape, np.int8); s.tag = 0      # M: what each spot is made of (pieces.py says which tag is what)
     def cut(s, lo, hi):
         i = [slice(max(0, int((l - o) / s.h)), max(0, int((q - o) / s.h) + 2)) for l, q, o in zip(lo, hi, s.o)]; return tuple(i), (s.X[i[0]][:, None, None], s.Y[i[1]][None, :, None], s.Z[i[2]][None, None, :])
     def melt(s, i, d, k, minus=False):
         f = s.F[i]
         if not f.size: return
         if minus: d = -d; t = np.maximum(k - np.abs(f - d), 0) / k; s.F[i] = np.maximum(f, d) + t * t * k * .25
-        else: t = np.maximum(k - np.abs(f - d), 0) / k; s.F[i] = np.minimum(f, d) - t * t * k * .25
+        else: s.M[i] = np.where(d < f, s.tag, s.M[i]); t = np.maximum(k - np.abs(f - d), 0) / k; s.F[i] = np.minimum(f, d) - t * t * k * .25
     def ball(s, c, r, k=2., minus=False, lobes=None):
         """An ellipsoid; lobes(angle, height -1..1) swells or pinches it."""
         c = np.array(c, float); r = np.array(r if hasattr(r, '__len__') else (r,) * 3, float); pad = k + 2 + (r.max() * .3 if lobes else 0); i, (x, y, z) = s.cut(c - r - pad, c + r + pad); a, b, g = x - c[0], y - c[1], z - c[2]
@@ -43,4 +43,4 @@ class Clay:
             a = [np.s_[:]] * 3; b = [np.s_[:]] * 3; a[ax] = np.s_[:-1]; b[ax] = np.s_[1:]; p, q = I[tuple(a)], I[tuple(b)]; u, v = (ax + 1) % 3, (ax + 2) % 3
             for e, flip in ((p & ~q, False), (~p & q, True)):
                 e = np.argwhere(e); e = e[(e[:, u] > 0) & (e[:, v] > 0) & (e[:, u] < n[u]) & (e[:, v] < n[v])]; du, dv = np.eye(3, dtype=int)[u], np.eye(3, dtype=int)[v]; c = [idx[tuple(g.T)] for g in (e - du - dv, e - dv, e, e - du)]; Q.append(np.stack(c[::-1] if flip else c, 1))
-        return V, np.concatenate(Q)
+        g = np.clip(np.rint((V - s.o) / s.h).astype(int), 0, np.array(s.M.shape) - 1); return V, np.concatenate(Q), s.M[tuple(g.T)]

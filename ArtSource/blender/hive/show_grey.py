@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pieces
 OUT, VIEW = sys.argv[1:3]; H = float(sys.argv[3]) if len(sys.argv) > 3 else .4
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; cache = f'{OUT}/mass_{H}.npz'
 if os.path.exists(cache): d = np.load(cache); V, Q = d['V'], d['Q']
-else: V, Q = pieces.wall_mass(h=H).mesh(); np.savez(cache, V=V, Q=Q)
+else: V, Q, M = pieces.wall_mass(h=H).mesh(); np.savez(cache, V=V, Q=Q, M=M)
 def mat(v, rough=.75): m = bpy.data.materials.new('m'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (v, v, v, 1); b.inputs['Roughness'].default_value = rough; return m
 def obj(V, Q, m, smooth=True):
     me = bpy.data.meshes.new('o'); me.from_pydata(V.tolist() if hasattr(V, 'tolist') else V, [], Q.tolist() if hasattr(Q, 'tolist') else Q); me.materials.append(m); me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons)); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o); return o
