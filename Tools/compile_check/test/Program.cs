@@ -6352,6 +6352,8 @@ static class Program {
         var pics = System.IO.File.ReadLines(res + sheet + "_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
         MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); int W = TerrainMap.Width, H = TerrainMap.Height;
         WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool flat = !WorldArt.Curved; WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
+        { var gaps = new List<string>(); int pairs = 0; for (int y = 0; y < H; y++) for (int x = 0; x + 1 < W; x++) if (WorldArt.InRow(x, y) && WorldArt.InRow(x + 1, y) && WorldArt.StandingAt(x, y, out var ra) && WorldArt.StandingAt(x + 1, y, out var rb)) { pairs++; if (ra.Left + ra.Spr.W / ra.Spr.S > (x + 1) * 16 || rb.Left < (x + 1) * 16) gaps.Add($"{x},{y} {ra.Spr.Name} | {rb.Spr.Name}"); }
+          Check(gaps.Count == 0, $"Furniture in rows on {zone}: each piece is cut at its tile's edge, none cuts into the next (Yan, 2026-12-31; {pairs} pairs; {string.Join("; ", gaps.Take(3))})"); }
         bool rock = TerrainMap.GetTile(0, 0).Look == "cliff"; var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
         for (int open = 0; open < 2; open++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
           var t = TerrainMap.GetTile(x, y); if (open == 1) { if (t.Type != TileType.Door) continue; shut++; TerrainMap.SetTileType(x, y, TileType.DoorOpen, t.Look); WorldArt.Refresh(x, y); t = TerrainMap.GetTile(x, y); }

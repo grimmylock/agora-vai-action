@@ -10394,3 +10394,11 @@ Yan, on the new maps: "is all this made in blender? doesn't look like the same a
 
 - `ArtSource/blender/maps/station.py`: a look for the concrete set by the Medic's House's recipe: lit wall tops, plaster over chipped oil paint, broken off to the brick; floors modelled tile by tile (the lab floors of the game are painted by code). Picture: `maps/renders/rooms_2026-12-30/style_trial_control_room.png` (now / trial / village).
 - Weak so far: the brick patches are few shapes and come back along a long wall; the plate where a cable enters the wall is missing; readability by flashlight (the dark tops were made for it) not measured.
+
+### Furniture in rows, 2026-12-31
+
+Yan, with a picture of the Control Room's consoles: "theres stuff clipping onto each other like this if you just copy the sprites directly".
+
+- **Cause:** many pieces are drawn a little wider than their tile, so in a row each cut into the next (30 kinds of neighbours on the five new maps, up to 10 map px); and free-standing consoles faced front or back by chance, tile by tile.
+- **Fix, for every map and both looks (`WorldArt.cs`):** pieces of a row are cut at the tile's edge, the two ends keep their sides (`Joined`, `Rowed`: consoles, lab benches and tables, microscopes, shelves, jars, kitchens); benches, workbenches and box stacks are drawn once per two tiles (`TwoWide`); a row faces one way, towards its chairs (`Facing`); the Blender office chair stands in front of its desk.
+- **Checks:** harness: rows are cut at the edge. `CLIP=1 Tools/render/render.sh <map>` measures the drawn pixels: nothing left on the five maps but sandbags (4 px, bags lying into each other on purpose).

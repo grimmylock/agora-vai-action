@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _kit.Clear(); _conc = false; _concTiles = null; _placeFloors = new PlacedFloor[32]; SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); lock (_joined) _joined.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _kit.Clear(); _conc = false; _concTiles = null; _placeFloors = new PlacedFloor[32]; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -227,7 +227,9 @@ namespace GameCore
         {
             if (Wallish(x, y - 1)) return null;
             if (Wallish(x, y + 1)) return "n";
-            bool side = SideFacing.Contains(look);
+            bool side = SideFacing.Contains(look); int row = y * _w;
+            if (!side) while (x > 0 && _look[row + x - 1] == look) x--;      // a row faces one way, as its west end does (2026-12-31: one bank of consoles showed fronts and backs mixed) ...
+            for (int e = x; !side && e < _w && _look[row + e] == look; e++) if (y + 1 < _h && _look[row + _w + e] == "ochair_fn") return null;      // ... and towards the chairs in front of it
             if (Wallish(x - 1, y)) return side ? "e" : (H01(x, y, 62) < 0.5f ? null : "n");   // a piece with no side view turns its front or its back to the room
             if (Wallish(x + 1, y)) return side ? "w" : (H01(x, y, 62) < 0.5f ? null : "n");
             float r = H01(x, y, 61);
@@ -504,6 +506,28 @@ namespace GameCore
         // or below, none beside it) uses its _v sprite: the top running up the screen, a face only at the south end.
         private static readonly HashSet<string> Runs = new HashSet<string> { "sandbags", "jersey", "block", "logs", "fence", "fence_torn" };
         private static string RunFamily(string l) => l == "fence_torn" || l == "fence_v" ? "fence" : l;
+        /// <summary>Furniture a little wider than its tile that stands in rows. Side by side the pictures cut into each other (Yan, 2026-12-31), so where a neighbour joins on, each is cut clean at the tile's edge: a row reads as one bank, its two ends keep their sides.</summary>
+        static readonly HashSet<string> Rowed = new HashSet<string> { "console", "labbench", "labtable", "microscope", "goodsshelf", "jars", "kfridge_s", "ksink_s", "kstove_s", "kcounter_s" }, TwoWide = new HashSet<string> { "bench", "workbench", "boxstack" };
+        /// <summary>For Tools/render (CLIP=1): how far a picture's solid part reaches left and right of its tile's middle, in map pixels.</summary>
+        internal static (float left, float right) Reach(Spr s)
+        {
+            var src = s.Src ?? _atlas; int sw = s.Src == null ? _aw : s.SrcW, sh = s.Src == null ? _ah : s.SrcH, lo = int.MaxValue, hi = -1;
+            for (int py = 0; py < s.H; py++) for (int px = 0; px < s.W; px++) if (src[(sh - 1 - (s.Y + py)) * sw + s.X + px].a > 250) { if (px < lo) lo = px; if (px > hi) hi = px; }
+            return hi < 0 ? (0f, 0f) : ((lo - s.PvX) / (float)s.S, (hi + 1 - s.PvX) / (float)s.S);
+        }
+        internal static bool InRow(int x, int y) => _look[y * _w + x] is string l && Rowed.Contains(l);
+        static bool RowMate(int x, int y) => x >= 0 && x < _w && _look[y * _w + x] is string l && (Rowed.Contains(l) || l == "lockers" || l == "fridge_lab" || l == "cabinet");
+        private static readonly Dictionary<(Spr, int), Spr> _joined = new Dictionary<(Spr, int), Spr>();
+        static Spr Joined(Spr s, bool west, bool east)
+        {
+            if (!west && !east) return s;
+            lock (_joined)
+            {
+                var key = (s, (west ? 1 : 0) | (east ? 2 : 0)); if (_joined.TryGetValue(key, out var j)) return j;
+                int a = west ? System.Math.Max(0, s.PvX - Px / 2 * s.S) : 0, b = east ? System.Math.Min(s.W, s.PvX + Px / 2 * s.S) : s.W;
+                return _joined[key] = new Spr { Name = s.Name + "~j" + key.Item2, X = s.X + a, Y = s.Y, W = b - a, H = s.H, PvX = s.PvX - a, PvY = s.PvY, ShW = s.ShW, ShH = s.ShH, ShDx = s.ShDx, ShDy = s.ShDy, Tall = s.Tall, S = s.S, Src = s.Src, NSrc = s.NSrc, SrcW = s.SrcW, SrcH = s.SrcH, Like = s.Like, Tex = s.Tex, Nrm = s.Nrm };
+            }
+        }
         private static string RunLook(int x, int y, string l)
         {
             if (!Runs.Contains(l)) return l;
@@ -663,6 +687,12 @@ namespace GameCore
                     if (kv % 2 == 1) return false;
                     if (y + 1 < _h && _look[(y + 1) * _w + x - k] == "machine") oy = 8;
                 }
+                else if (TwoWide.Contains(l))                                       // wider than a tile: a west-east row draws one per two tiles, centred on them
+                {
+                    int k = 0; while (x - k - 1 >= 0 && _look[y * _w + x - k - 1] == l) k++;
+                    if (k % 2 == 1) return false;
+                    if (x + 1 < _w && _look[y * _w + x + 1] == l) ox = 8;
+                }
                 else
                 if (l == "wreck" || l == "apc" || l == "van")                       // 2026-12-25: drawn exactly as wide as the tiles it blocks (Grit.Widen)
                 {
@@ -681,7 +711,9 @@ namespace GameCore
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
             if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
+            if (_worn != null && l == "ochair_fn" && y > 0 && _look[(y - 1) * _w + x] is string at && (at == "console" || at == "officedesk")) oy = 5;      // drawn up to the desk, not in it: the Blender chair is taller
             if (s != null && !wall && PlaceProp(s, x, y) is Spr mine) { mine.Like = s.Like ?? s; s = mine; }
+            if (s != null && !wall && l != null && Rowed.Contains(l)) s = Joined(s, RowMate(x - 1, y), RowMate(x + 1, y));
             if (s != null && !wall && _growthRes != null && l != null && !Decal.Contains(l) && !Lines.Contains(l) && l != "platform" && t.Type != TileType.Door && t.Type != TileType.DoorOpen) s = GrownWall(s, x, y, true);   // furniture standing in the growth is overgrown from its foot
             if (s != null && wall && t.Type == TileType.Solid && l != null && BuiltWall.Contains(l)) s = GrownWall(s, x, y);   // 2026-12-16: growth creeping up the wall
             if (s != null && t.Opened) s = OpenOf(s) ?? s;   // 2026-12-14: opened furniture

@@ -157,7 +157,7 @@ namespace GameCore
             if (!string.IsNullOrEmpty(want)) foreach (var a in want.Split('+')) if (LoadSkin(a) is Dictionary<string, Spr> sheet) { own ??= new Dictionary<string, Spr>(); foreach (var kv in sheet) own[kv.Key] = kv.Value; }
             if (want != null && own == null) want = all == null ? null : "";
             if (want == _worn) return;
-            _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
+            _worn = want; SkinOn = want == Skins[0].Atlas; _sprites.Clear(); lock (_joined) _joined.Clear(); _doorFrames.Clear(); _boxFrames.Clear();
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
             _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _rock = System.Array.IndexOf(RockStyles, _style) >= 0; _placeFloors = new PlacedFloor[32];
