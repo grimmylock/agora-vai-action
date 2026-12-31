@@ -10512,3 +10512,6 @@ Yan: "the ground effects on the new gaunt fight show over else, including his at
 - Cause: the break meshes use URP's Mesh2D-Lit shader, which writes depth (ZWrite On), and sat at z < 0, nearer the camera than every sprite. Sorting order alone could not put them under. Low lighting uses a shader that writes no depth.
 - Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
 - Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
+
+## 2026-12-31 - Trinta e Doze: why it still looked like the PNG
+Yan: "the trinta-e-doze doesn't have the 3d model i meant, it's still the png sprite". Its live model was in use, but both sides wear the drawing and its roll was switched off (097da4f2: on edge it broke up in Unity), so every aim showed the sprite. Now: a lean toward the camera (15 degrees, up to 60, never on edge) with the gloves following, plus five flutes on the cylinder, welded straps on the pipes, rear sight pins, and a latch and screw on the left only. Seen from renders: at game size the change is very small. Model + HeldWeapon.cs; topchecks; not run in Unity.

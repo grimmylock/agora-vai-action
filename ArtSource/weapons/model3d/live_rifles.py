@@ -1,6 +1,6 @@
 # The assault rifles (2026-12-28). As live_smgs.py: rough polygons saying which part a pixel is and how thick; live_skin.py traces the real outline off the drawing.
 # Names starting 'b ' are boxes (x0, y0, x1, y1), 'p ' polygons, 't ' tubes (x0, x1, height, radius). Third number: half thickness; fourth: group (2 trigger, 11 magazine, 12 charging handle).
-import os, re
+import os, math, re
 import numpy as np
 from PIL import Image
 from live_lib import R
@@ -186,4 +186,23 @@ def build(Model, key):
     while m.g.A[int(pv), int(gx)][3] <= 110 and pv < gy+4: pv += 1      # a short stock sits lower than that: the pin must not hang in the air
     m.ball('selector pin', gx, pv, 6.6, 1.3, (60, 62, 70))          # LEFT side only
     if key in DRUMS: m.drum = (DRUMS[key], DRUMS[key])
+    if key == 'TrintaEDoze': trinta(m)
     return m.export()
+
+def trinta(m):
+    """2026-12-31 (Yan: "it's still the png sprite"): what stands off the drawing, as built. It shows because the game now leans this gun toward the camera.
+    The five flutes turn with the cylinder; the latch and its screw are on the LEFT only."""
+    from live_skin import skin      # (live_skin imports this file)
+    m.skin = .3; skin(m); m.traced = True
+    def tube(name, x0, x1, v, r, col, y=0, group=0):
+        m.g.tube(name, x0, x1, v, r, col, y=y, seg=8); m._done(name, group, False, col)
+    v = DRUMS['TrintaEDoze']
+    for k in range(5):
+        a = 2*math.pi*(k+.5)/5
+        tube(f'flute {k}', 52, 68, v-math.cos(a)*11.4, 1.6, (20, 19, 22), math.sin(a)*11.4, 3)
+        tube(f'flute lip {k}', 52, 68, v-math.cos(a+.3)*11.6, .7, (150, 140, 132), math.sin(a+.3)*11.6, 3)
+    for x in (88, 108):      # the two straps welded round the pair of pipes
+        tube(f'strap {x}', x, x+3, 13, 6.4, (58, 52, 50)); tube(f'strap low {x}', x, x+3, 23, 5.6, (58, 52, 50))
+    for y in (-2.2, 2.2): m.prism(f'rear sight {y}', R(33, 1, 37, 6), .9, (70, 66, 66), rad=.2, y=y)      # two welded pins
+    m.prism('latch', [(30, 20), (41, 18), (43, 24), (32, 27)], 1.0, (178, 168, 150), rad=.3, y=5.8)
+    m.ball('latch screw', 40, 31, 5.6, 1.7, (40, 36, 36)); m.ball('frame screw', 33, 31, -5.6, 1.7, (40, 36, 36))

@@ -1363,7 +1363,9 @@ namespace GameCore
             // no from-above picture (Trinta, the torch): no roll either. Flat keeps their side up and down, and on edge they broke into loose bits in Unity
             Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
-            int roll = TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            // the Trinta (Yan, 2026-12-31: "still the png sprite") always leans its top toward the camera, more when aimed up or down, never on edge
+            bool trinta = key == "TrintaEDoze";
+            int roll = trinta ? TrintaLean + Mathf.RoundToInt((12 - TrintaLean) * sin * sin * (1f - _carryK)) : TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
             var top = new LiveGun.Top { Step = Mathf.RoundToInt(_topK * 8f), Up = _topUp, Muzzle = _topMuzzle / _bs, Width = LiveGun.TopWide / _bs };
             _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
@@ -1382,6 +1384,7 @@ namespace GameCore
                 }
                 Wear(LiveGun.Get(key, left, roll, hammer, part, mag, handle,
                     drum ? turn : 0, top, _shape));
+                if (trinta) LeanHands(rot, left, roll, rr >= 0f && rr < 1f);
                 return;
             }
             int swing = 0, eject = 0; bool empty = false; float p = _reloadTime > 0f ? (Time.time - _reloadAt) / _reloadTime : 1f;
@@ -1392,6 +1395,19 @@ namespace GameCore
             }
             Wear(LiveGun.Get(left, roll, hammer, turn, swing, eject, empty, top, _shape));
             LiveHands(left, rot, roll, swing);
+        }
+        const int TrintaLean = 3;      // 5 degree steps at a level aim
+        const float TrintaBarrel = 7f / 32f;      // tiles from the grip up to between the pipes: the lean is about the grip, so lift it back to where the flash is
+        /// <summary>The leaning model's foregrip points less far down, and the whole gun is lifted to keep its muzzle: the gloves follow.</summary>
+        void LeanHands(float rot, bool left, int roll, bool reloading)
+        {
+            float r = rot * Mathf.Deg2Rad, k = Mathf.Cos(roll * 5f * Mathf.Deg2Rad);
+            Vector3 gun = _gun.transform.localPosition, along = new Vector3(Mathf.Cos(r), Mathf.Sin(r), 0f), lift = new Vector3(-along.y, along.x, 0f) * ((left ? -1f : 1f) * TrintaBarrel * _bs * (1f - k));
+            _live.transform.localPosition = gun + lift;
+            if (_grip.gameObject.activeSelf) _grip.transform.localPosition += lift;
+            if (!_support.gameObject.activeSelf || reloading || _gun2.gameObject.activeSelf) return;
+            Vector3 d = _support.transform.localPosition - gun, on = along * Vector3.Dot(d, along);
+            _support.transform.localPosition = gun + lift + on + (d - on) * k;
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
         static readonly System.Collections.Generic.Dictionary<string, (float travel, bool shot)> LiveHandles = new System.Collections.Generic.Dictionary<string, (float, bool)>
