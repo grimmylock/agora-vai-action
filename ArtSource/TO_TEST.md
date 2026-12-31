@@ -364,3 +364,8 @@ Host and client must be on the same build (the snapshot format changed several t
 - **Blender look as the normal one (2026-12-31):** New Game: the village and every map in the new look, without going through the Testing Ground. Pause > MAP ART switches it and draws the map again; it is remembered after a restart. **Memory and loading time on the big maps with it on for a whole session were never measured: watch the `[PERF]` lines and the frame rate.**
 - **Village style on Alpha, Foundry, Reactor Core, the Depths (2026-12-31):** by flashlight: doors, loot and people easy to find? Reactor: no roofs over the rooms.
 - [ ] **Early raiders, 2026-12-31** (harness only; needs a NEW game): the first Raiders outside the village wear and carry Tier 1, and no body has a spare suit or gun. Do they still feel like a threat?
+- [ ] **Enemies react to combat** (2026-12-31, automatic Unity check passed, in realtime-proto):
+  - [ ] Shoot one of a group of mutants: the others within 8 tiles come at once. A melee kill wakes nobody.
+  - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
+  - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
+- [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.

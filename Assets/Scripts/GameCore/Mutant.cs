@@ -92,6 +92,8 @@ namespace GameCore
         public float Alert, SpottedAt = -99f;
         public int VisionRange = 12;   // Batch 65: was 8; your own daylight sight went 13 -> 20
         public (int x, int y)? PatrolTarget;
+        public (int x, int y)? Heard;             // a noise it is walking over to check: it leaves its squad's ring until it gets there; not saved
+        public int HeardUntil;                   // game minute it stops trying (a mate in the doorway is waited out, a spot it cannot reach is not forever)
         public float AlertUntil;
         public int RestUntil;                    // Batch 67: game minute an idle leader rests until (0 = walking); not saved
         /// <summary>Batch 128: turn to look at a tile (spotting you, shooting another squad, talking to you).</summary>
