@@ -12630,6 +12630,15 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       var rifle = new HumanEnemy("R", 0, 0, "Raiders", "Rookie", WeaponDatabase.Categories.Values.SelectMany(d => d.Values).First(w => CombatRules.Category(w) == "assault"), null);
       Check(behind == 0f && front >= 2f && walking > 0f && walking <= Contact.RearSight && g.VisionRange == 20 && rifle.VisionRange == 30,
         $"stealth: sneaking behind is unseen ({behind}), in front {front:0.0}, walking behind {walking:0.0}; sight bare {g.VisionRange}, rifle {rifle.VisionRange}"); }
+    // co-op: a friend 2 tiles behind a guard (no quarrel with it) does not hide you walking in front of it
+    { int cx = p.X, cy = p.Y; var cp = p; bool sneakKeep = p.Sneaking; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; var q = Player.Join();
+      var turn2 = GameState.Current.CurrentTurn; GameState.Current.CurrentTurn = Turn.Player;
+      var g = new HumanEnemy("Guard", cx + 8, cy, "Raiders", "Rookie", null, null) { Facing = (-1, 0) }; EncounterState.Enemies.Add(g);
+      cp.Sneaking = false; q.X = g.X + 2; q.Y = g.Y; bool hostile = q.GetRepLevel("Raiders") == cp.GetRepLevel("Raiders") || q.GetRepLevel("Raiders") == "Hostile"; q.Reputation["Raiders"] = 3 * Player.RepPoint; Vision.Update(cp, 0);
+      for (int i = 0; i < 20 && !g.IsAggroed; i++) TurnLoop.TickAwareness();
+      Check(hostile, "co-op: raiders are hostile to a friend who just joined, as to a new game's character");
+      Check(g.IsAggroed, $"co-op: a guard notices you in front of it with a friend at its back (alert {g.Alert:0.00})");
+      Player.All.Remove(q); p.Sneaking = sneakKeep; GameState.Current.CurrentTurn = turn2; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; }
     // "my shots seem to pass straight through them": a step is a slide, so the body you see is where the rounds hit
     { EncounterState.Enemies.Clear(); var dog = new Mutant("Dog", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(dog);
       Rt.Glide(0f); var a0 = Ballistics.Pos(dog); dog.X += 1; Rt.Glide(0f); var a1 = Ballistics.Pos(dog);

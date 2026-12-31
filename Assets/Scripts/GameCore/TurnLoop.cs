@@ -28,16 +28,26 @@ namespace GameCore
         public const int MutualSpotExempt = 3;
         static readonly System.Collections.Generic.HashSet<Mutant> Unaware = new System.Collections.Generic.HashSet<Mutant>();   // squads you've been told about (once each)
 
-        /// <summary>Co-op: the nearest player inside this unit's sight, so a friend sneaking behind it does not hide one walking in front. Nobody in sight: the nearest.</summary>
-        private static Player Watched(Mutant e, Player local)
+        /// <summary>Would this idle unit see that player now: hostile to them, inside its sight, and seen back (or right next to it). The local player's "seen back" is what their screen shows; a friend's is their own reach and a clear line.</summary>
+        private static bool CanSee(Mutant e, Player p, IGridService grid)
+        {
+            if (EnemyAI.FriendlyToPlayer(e, p)) return false;
+            int d = CombatantUtil.Distance(e, p);
+            if (d > Contact.IdleSight(e, p)) return false;
+            bool mutual = d <= MutualSpotExempt || (p == Player.Current ? Vision.Shows(e) : d <= Rt.Of(p).LookReach && Contact.Mutual(e, p));
+            return mutual && grid.CheckLineOfSight(e.X, e.Y, p.X, p.Y);
+        }
+
+        /// <summary>Co-op: the nearest player this unit can see, so a friend behind its back, or one it has no quarrel with, does not hide one walking in front. Nobody in sight: the nearest.</summary>
+        private static Player Watched(Mutant e, Player local, IGridService grid)
         {
             Player best = null; int near = int.MaxValue;
-            foreach (var p in Player.All)
-            {
-                if (!p.IsAlive()) continue;
-                int d = CombatantUtil.Distance(e, p);
-                if (d < near && d <= Contact.IdleSight(e, p)) { best = p; near = d; }
-            }
+            if (Player.All.Count > 1)
+                foreach (var p in Player.All)
+                {
+                    int d = CombatantUtil.Distance(e, p);
+                    if (p.IsAlive() && d < near && CanSee(e, p, grid)) { best = p; near = d; }
+                }
             return best ?? Rt.TargetOf(e, local);
         }
 
@@ -52,7 +62,6 @@ namespace GameCore
                 // Batch 74 (Yan: "raiders spotting me from outside of the screen"): seeing is mutual - an enemy only spots
                 // you from somewhere you can see it too (in your sight and light), or from right next to you. The camera then
                 // eases out to show it (TacticalGridView.FollowCamera). Nobody opens a fight from the dark or off screen.
-                bool mutual = Vision.Shows(enemy) || distToPlayer <= MutualSpotExempt;
                 if (Vision.Shows(enemy) && enemy is HumanEnemy hh && !EnemyAI.FriendlyToPlayer(enemy, player) && Unaware.Add(enemy))
                 {
                     // Batch 127 (Yan: "i have yet to win a player vs human enemies fight"): the surprise round was there but nothing said
@@ -61,7 +70,7 @@ namespace GameCore
                     GameLog.Write($"{hh.FactionName} ahead. They haven't seen you - shoot first for a surprise round, or sneak (N) round them.");
                 }
                 float sight = Contact.IdleSight(enemy, player);
-                bool sees = mutual && distToPlayer <= sight && !EnemyAI.FriendlyToPlayer(enemy, player) && grid.CheckLineOfSight(enemy.X, enemy.Y, player.X, player.Y);
+                bool sees = CanSee(enemy, player, grid);
                 if (!Contact.Notice(enemy, player, sees, distToPlayer, sight)) return;   // Batch 127c: not yet - it stops and looks your way
                 if (sees)
                 {
@@ -153,7 +162,7 @@ namespace GameCore
             {
                 if (Hound.Is(enemy)) continue;                                          // 2026-12-18: Hound.Tick moves it (real time)
                 if (Companion.Is(enemy)) Companion.Act(player, grid, false);   // Batch 69: follows you, holds fire while you sneak
-                else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Watched(enemy, player), grid);   // co-op: the nearest player it could see
+                else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Watched(enemy, player, grid), grid);   // co-op: the nearest player it could see
             }
 
             Shakedown.Tick(player);                         // Batch 73
