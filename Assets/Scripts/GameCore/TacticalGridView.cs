@@ -1234,7 +1234,11 @@ namespace GameCore
                 // 2026-12-25 (Unity check: 19 canopies at 22 % add up to solid): all the layers over one unit together stay at most 35 % opaque
                 float a = Mathf.Min(0.22f, 1f - Mathf.Pow(0.65f, 1f / _covering.Count));   // one layer: 0.22 as before (Yan, 2026-12-11: see into small buildings)
                 if (wholeRun) WidenToRun();   // after a: the added pieces stand side by side, not one over another
-                foreach (var sr in _covering) if (!_fadeNow.TryGetValue(sr, out float had) || a < had) _fadeNow[sr] = a;
+                foreach (var sr in _covering)
+                {
+                    float to = wholeRun && _walls.Contains(sr) ? WallSeen : a;
+                    if (!_fadeNow.TryGetValue(sr, out float had) || to < had) _fadeNow[sr] = to;
+                }
                 return true;
             }
             XRay(_playerMarker, Check(_playerMarker));
@@ -1280,9 +1284,12 @@ namespace GameCore
 
         // 2026-12-31 (Yan: behind a wall "it fully reveals the full extent of the behind instead of only where the player is"): the rest of the wall or fence along that row
         private readonly List<int> _runFrom = new List<int>();
+        private const float WallSeen = 0.35f;   // a wall or fence you are behind stays as visible as a see-through roof (at 0.22 and less a long fence all but vanished)
+        private readonly HashSet<SpriteRenderer> _walls = new HashSet<SpriteRenderer>();
         private void WidenToRun()
         {
             int W = TerrainMap.Width;
+            _walls.Clear();
             foreach (int key in _runFrom)
             {
                 var from = TerrainMap.GetTile(key % W, key / W);
@@ -1292,7 +1299,10 @@ namespace GameCore
                     {
                         var t = TerrainMap.GetTile(x, key / W);
                         if (t.Type != TileType.Door && t.Type != TileType.DoorOpen && (t.Type != TileType.Solid || t.Look != from.Look && !RoofView.WallAt(x, key / W))) break;
-                        if (_standing.TryGetValue(key / W * W + x, out var e) && e.st.Fades && !_covering.Contains(e.sr)) _covering.Add(e.sr);
+                        if (!_standing.TryGetValue(key / W * W + x, out var e) || !e.st.Fades) continue;
+                        if (!_covering.Contains(e.sr)) _covering.Add(e.sr);
+                        _walls.Add(e.sr);
+                        if (_standing.TryGetValue(key, out var seed)) _walls.Add(seed.sr);
                     }
             }
         }

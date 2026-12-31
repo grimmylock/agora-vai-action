@@ -37,6 +37,7 @@ namespace GameCore
             public bool[] Open;                          // cells being cut away (the target; Fade follows it)
             public bool[] Want; public float[] Fade;     // the picture's cut, Fine x Fine sight samples a cell: Fade 0 = roof, 1 = gone, eased toward Want over ~0.25 s by Animate
             public bool Moving;
+            public bool Stale, Wanted; public float Drawn;   // waiting to be re-traced; has some cut; when the picture was last redrawn
             public int[] Room;                           // room index per cell (-1: a wall under the roof)
             public int Rooms;
             public SpriteRenderer Sr; public Texture2D Tex;
@@ -540,7 +541,9 @@ namespace GameCore
 
         // ------------------------------------------------------------------ view
         readonly Transform _root;
-        int _seenVersion = -1, _lastInside = -2; float _fadeDt;
+        int _seenVersion = -1, _lastInside = -2, _next;
+        const float Redraw = 0.05f; const double FrameShareMs = 1.5;
+        readonly System.Diagnostics.Stopwatch _budget = new System.Diagnostics.Stopwatch();
 
         public RoofView(Transform root, bool build = true)
         {
@@ -597,17 +600,29 @@ namespace GameCore
         {
             if (p == null || IdMap == null) return;
             int inside = p.X >= 0 && p.Y >= 0 && p.X < _w && p.Y < _h ? IdMap[p.Y * _w + p.X] : -1;
-            _fadeDt += Time.deltaTime; float fade = _fadeDt >= 0.05f ? _fadeDt : 0f; if (fade > 0f) _fadeDt = 0f;   // the cut's picture is redrawn 20 times a second, not every frame
             foreach (var b in Buildings)
             {
-                if (fade > 0f && b.Moving && Animate(b, fade)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
                 float target = b.Id == inside ? 0f : Behind(b) ? 0.3f : 1f;   // 2026-11-18 (Yan: "these walls block vision completely ... when you're behind a building"): a roof drawn over a player standing behind its building goes see-through
                 if (b.Alpha != target) { b.Alpha = Mathf.MoveTowards(b.Alpha, target, Time.deltaTime * 4f); b.Sr.color = new Color(1f, 1f, 1f, b.Alpha); }
             }
-            if (Vision.Moves == _seenVersion && inside == _lastInside) return;   // Moves, not Version: turning the aim must not re-trace the roofs
-            _seenVersion = Vision.Moves; _lastInside = inside;
-            foreach (var b in Buildings)
-                if (b.Id != inside && Cut(b)) b.Moving = true;
+            if (Vision.Moves != _seenVersion || inside != _lastInside)   // Moves, not Version: turning the aim must not re-trace the roofs
+            {
+                _seenVersion = Vision.Moves; _lastInside = inside;
+                foreach (var b in Buildings) b.Stale = true;
+            }
+            // 2026-12-31 (Unity check: all the roofs re-traced and redrawn in one frame took 10-16 ms): a few buildings a frame, round and round, until the frame's share is spent
+            _budget.Restart();
+            for (int n = Buildings.Count; n > 0 && _budget.Elapsed.TotalMilliseconds < FrameShareMs; n--)
+            {
+                _next = (_next + 1) % Buildings.Count; var b = Buildings[_next];
+                if (b.Id == inside) continue;   // its roof is off altogether
+                if (b.Stale) { b.Stale = false; if (Cut(b) && !b.Moving) { b.Moving = true; b.Drawn = Time.time - Redraw; } }
+                if (b.Moving && Time.time - b.Drawn >= Redraw)
+                {
+                    if (Animate(b, Time.time - b.Drawn)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
+                    b.Drawn = Time.time;
+                }
+            }
         }
 
         /// <summary>Eases the cut toward its target (the roof fades out or back in); true if any pixel changed.</summary>
@@ -685,8 +700,11 @@ namespace GameCore
             int P = TerrainArt.Px; bool changed = false;
             // a room is a candidate when any of its floor is in line of sight; only the cells actually in sight open below (the room check just skips unseen rooms cheaply)
             var seen = new bool[b.Rooms];
+            bool anyRoom = false;
             for (int i = 0; i < b.Room.Length; i++)
-                if (b.Room[i] >= 0 && !seen[b.Room[i]] && Vision.InSight(b.X0 + i % b.W, b.Y0 + i / b.W)) seen[b.Room[i]] = true;
+                if (b.Room[i] >= 0 && !seen[b.Room[i]] && Vision.InSight(b.X0 + i % b.W, b.Y0 + i / b.W)) seen[b.Room[i]] = anyRoom = true;
+            if (!anyRoom && !b.Wanted) return false;   // nothing seen and nothing cut: most buildings on the map, every step
+            b.Wanted = false;
             for (int y = b.Y0; y <= b.Y1; y++)
                 for (int x = b.X0; x <= b.X1; x++)
                 {
@@ -707,6 +725,7 @@ namespace GameCore
                         float ox = (n % Fine + 0.5f) / Fine, oy = (n / Fine + 0.5f) / Fine;
                         bool want = corners == 4 || corners > 0 && Vision.SeesPoint(x + ox, y + oy);
                         int k = ((y - b.Y0) * Fine + n / Fine) * b.W * Fine + (x - b.X0) * Fine + n % Fine;
+                        b.Wanted |= want;
                         if (want != b.Want[k]) { b.Want[k] = want; changed = true; }   // the pixels follow in Animate
                     }
                 }

@@ -10495,3 +10495,5 @@ Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhou
 
 The first Unity run of the see-through roof was slower (average frame 5 -> 7 ms, p99 9 -> 19). Cheaper now, pictures identical: roofs re-traced only when line of sight changes (Vision.Moves, not on every aim turn), corner samples first,
 flat cells skip the blending, the fade redraws 20 times a second, no new array per call. Not yet re-measured in Unity.
+
+PC repeat: walk p99 12 -> 21 ms, RoofView.Tick worst 10-16 ms (was 2-4). Now the roofs are traced and redrawn a few a frame (1.5 ms share), buildings with nothing seen or cut are skipped. A faded wall or fence stays at 35 % (the whole row had all but vanished; coordinator's call, easy to change: TacticalGridView.WallSeen). Harness only.
