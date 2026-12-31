@@ -150,12 +150,15 @@ static class RenderMain {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
+      if (Environment.GetEnvironmentVariable("HIVE") is string hv) foreach (var (nm, hx, hy) in new[] { ("n0", 161, 7), ("n1", 169, 7), ("n2", 177, 7), ("s0", 166, 31), ("s1", 174, 31) }) { var ht = TerrainMap.GetTile(hx, hy); if (ht != null) TerrainMap.SetTileType(hx, hy, ht.Type, "hive_" + nm + "_" + hv); }          // the Autopsy Theatre after (burnt) or during (burning) the hive's fire
+      if (Environment.GetEnvironmentVariable("SETLOOK") is string sl) foreach (var one in sl.Split(';')) { var q = one.Split(','); int lx = int.Parse(q[0]), ly = int.Parse(q[1]); if (q[2] == "-") TerrainMap.SetTileType(lx, ly, TileType.Empty, null); else TerrainMap.SetTileType(lx, ly, TerrainMap.GetTile(lx, ly).Type, q[2]); }          // SETLOOK=x,y,look;...: a table broken, a vent torn open; "-" takes a thing away (for films in which they change)
       if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);
       var regAt = Environment.GetEnvironmentVariable("REGIONAT"); if (!string.IsNullOrEmpty(regAt)) foreach (var pt in regAt.Split(';')) { var xy = pt.Split(','); Console.WriteLine($"region {id} {pt} {TerrainMap.RegionAt(int.Parse(xy[0]), int.Parse(xy[1]))}"); }   // 2026-11-21: which region a tile is in (quest checks)   // 2026-11-21: the structural quality check (MapQa below)
       if (Environment.GetEnvironmentVariable("STASHES") == "1")   // Batch 124: where the stashes are
         foreach (var o in TerrainMap.InteractiveObjects) Console.WriteLine($"stash {o.X},{o.Y} {TerrainMap.GetTile(o.X, o.Y).Look} {o.Name}");
       var annexLines = new System.Collections.Generic.List<string>();
+      if (Environment.GetEnvironmentVariable("NOROCKS") is string nr) { var q = nr.Split(',').Select(int.Parse).ToArray(); for (int yy = q[1] - q[2]; yy <= q[1] + q[2]; yy++) for (int xx = q[0] - q[2]; xx <= q[0] + q[2]; xx++) { var tl = TerrainMap.GetTile(xx, yy); if (tl != null && (tl.Look == "rock" || tl.Look == "crate" || tl.Look == "rubble" || tl.Look == "pole" || tl.Look == "labtable" || tl.Look == "cabinet" || tl.Look == "valve")) TerrainMap.SetTileType(xx, yy, TileType.Empty, null); } }          // x,y,r: the floor without its boulders and boxes, for films that draw those themselves
       if (Environment.GetEnvironmentVariable("ANNEX") == "1" && id == "loading_annex") {   // 2026-11-19: what the Annex holds (papers, bags, mutants) as markers: O x y kind name / M x y name
         EncounterState.Enemies.Clear(); Tier3Annex.PlaceForRender();
         foreach (var o in TerrainMap.InteractiveObjects) annexLines.Add($"O\t{o.X}\t{o.Y}\t{(o.Lock == "doc" ? "doc" : "bag")}\t{o.Name}\t{TerrainMap.GetTile(o.X, o.Y).Look}");

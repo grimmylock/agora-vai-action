@@ -738,6 +738,7 @@ namespace GameCore
             // Yan, 2026-11-13 (eel fight): "the aim keeps snapping toward its base in the water". The round is aimed at the part's footing on the ground (that is what the hit test reads), but the part is drawn Z tiles
             // up, so the gun and the round went to the water. The round now RISES to the part's height over that distance (Up), and the gun stays on the crosshair (FxEvent.AtEel).
             Gunplay.AimUp = 0f;
+            bool eel = LiveHits.Of(over) && LiveHits.Aimed(over, at.x, at.y, out float efx, out float efy, out float ehigh); if (eel) { LiveHits.Aimed(over, at.x, at.y, out efx, out efy, out ehigh); dx = at.x - px; dy = efy - py; len = Mathf.Max(0.3f, Mathf.Sqrt(dx * dx + dy * dy)); h = Mathf.Min(0.45f, ehigh); Gunplay.AimUp = (ehigh - h) * Ballistics.BodyTiles / len; }
             bool ambush = over is Mutant u && !u.IsAggroed;
             if (!EncounterState.InCombat) Contact.ShotFrom(p);
             float spread = Gunplay.Spread(hd, aim, Of(p).Moving, p.Sneaking);
@@ -748,7 +749,7 @@ namespace GameCore
             if (!Of(p).Diving && (p.StatusEffects.Suppressed || Time.time < Of(p).PinnedUntil)) spread += 2f * Gunplay.PlayerSpread;   // RT 8 (Yan): no pinning mid-dive
             if (p.Gunslinging) spread *= GunslingerSpread;                                  // RT 7z-c: a gun in each hand
             bool tower = Emplacement.IsMounted(p); if (tower) spread *= Emplacement.SteadyMul;   // 2026-11-19 (Yan: "the height system makes the shots miss too much"): a gun on a tower's mount does not sway like one in your hands
-            Gunplay.AimAtEel = false; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimUnit = over; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimUnit = null; Gunplay.AimFeetAdj = 0f; }
+            Gunplay.AimAtEel = eel; Gunplay.AimOnBody = over != null; Gunplay.AimDist = over != null ? len : 0f; Gunplay.AimUnit = over; Gunplay.AimFeetAdj = over != null ? Ballistics.Feet(over) - Ballistics.FeetBelow : 0f; try { Gunplay.Shoot(p, w, dx / len, dy / len, h, spread, ambush); } finally { Gunplay.AimAtEel = false; Gunplay.AimUp = 0f; Gunplay.AimOnBody = true; Gunplay.AimDist = 0f; Gunplay.AimUnit = null; Gunplay.AimFeetAdj = 0f; }
             if (!tower) aim.Bloom = System.Math.Min(Gunplay.PlayerMaxBloom, aim.Bloom + hd.Kick);   // (a mounted gun does not bloom)   // RT 6d: kick tops out (task #36: lower for the player)
             if (EncounterState.Enemies.Any(e => e.IsAlive() && e.IsAggroed)) EncounterState.InCombat = true;
             TurnLoop.CheckCombatEnd();
@@ -950,7 +951,8 @@ namespace GameCore
             ICombatant best = null; float bd = float.MaxValue;   // (was 9: a point on the far upper corner of a 5-tile boss is more than 9 |dx|+|dy| from its feet and read as no body)
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || !Vision.Shows(u)) continue;     // (the eel: below, by its whole body)
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u) && !LiveEel.Hits(u) || OrderlyRoach.Hides(u)) continue;     // (the eel: by its whole body)
+                if (LiveHits.Of(u)) { if (LiveHits.Aimed(u, x, y, out float efx, out _, out _) && System.Math.Abs(x - efx) < bd) { bd = System.Math.Abs(x - efx); best = u; } continue; }
                 var (ux, uy) = Ballistics.Pos(u);
                 bool mut = u is Mutant mm && !(u is HumanEnemy);
                 // the crosshair is over the SPRITE's own pixels' reach (HitProfiles: the width of the row of the sprite at that height); a body without a silhouette (the bosses) keeps the old box

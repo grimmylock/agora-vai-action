@@ -37,7 +37,7 @@ namespace GameCore
         public static readonly string[][] Bag = { new[] { "spit", "dribble", "hose", "slick", "hop" }, new[] { "brood", "drool" }, new[] { "retch", "downpour" }, new[] { "crossfire" } };
         internal static readonly (int dx, int dy)[] AnchorAt = { (0, 0), (-9, -3), (9, -3), (0, 6) };                 // from the Mutant Den's mark
         static readonly (int dx, int dy)[] MouthAt = { (-13, 5), (-8, 8), (14, 5) };                          // where the west, south and east burrows open on the den (secret_cave_v2.py), from the same mark
-        public static float WindOf(string k) => k == "brood" ? 1.0f : k == "crossfire" ? 0.9f : k == "hose" || k == "slick" || k == "drool" || k == "retch" || k == "downpour" ? 0.6f : 0.55f;
+        public static float WindOf(string k) => k == "brood" ? 1.0f : k == "crossfire" ? 0.9f : k == "hose" || k == "retch" ? 0.8f : k == "slick" || k == "drool" || k == "downpour" ? 0.7f : 0.6f;          // 2026-12-31: a little longer: each can be told by his body
         public static bool LobKind(string k) => k == "slick" || k == "drool" || k == "retch" || k == "downpour" || k == "brood" || k == "";   // head thrown up (the howl clip); the others lower the head (the beam clip)
 
         public static BossFrame Current { get { var f = BossFrame.Current; return f != null && !f.IsMirror && f.Unit?.Db == Def ? f : null; } }
@@ -51,7 +51,7 @@ namespace GameCore
         static readonly List<(Hazard h, int mx, int my)> Lanes = new List<(Hazard, int, int)>();      // the markers of the move that is winding up (a howl or a crossfire: never together)
         static bool _spawnedHere; static int _stage; static float _dyingAt = -1f;
         public static bool Charging(ICombatant u) { if (Charges.Count == 0 || !(u is Mutant m)) return false; for (int i = 0; i < Charges.Count; i++) if (Charges[i].M == m) return true; return false; }
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f; }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; Brood.Clear(); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f; _slam = null; }
 
         /// <summary>Rt.WorldTick: his own frame (the brood, the cracks, the end) and, once her time has come, wake him when a player comes near the den.</summary>
         public static void Tick(float dt)
@@ -69,8 +69,8 @@ namespace GameCore
 
         public static BossFrame Spawn(int x, int y, bool intro)
         {
-            var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f;
-            var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid";
+            var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f); Later.Clear(); Charges.Clear(); Lanes.Clear(); _dyingAt = -1f; _stage = 0; _at = 0; _thud = false; _air = false; _leap = 0f; _slam = null;
+            var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "acid"; BulletKit.Shelter = true;
             f.WakeReach = WakeRange; f.Look = Acid; f.FaceTarget = true; f.RotateTargets = true; f.Swivel = true;  f.EmitDy = -1f; f.GapBase = 5.2f; f.GapStep = 0.6f; f.TwinFrom = 2;       // gentler than the brain (2.2 / 0.3): he is the first boss a player meets
             f.Heavy = k => k == "hose" || k == "slick" || k == "brood" || k == "crossfire" || k == "hop"; f.BagByPhase = Bag; f.Wind = WindOf;
             var anchors = new List<(int x, int y)>(); foreach (var (dx, dy) in AnchorAt) { var a = TerrainMap.FindNearestEnterable(x + dx, y + dy); if (!anchors.Contains(a)) anchors.Add(a); }
@@ -89,6 +89,9 @@ namespace GameCore
         static int LivingPlayers() { int n = 0; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) n++; return System.Math.Max(1, n); }
         public static int Cap => BroodCap + LivingPlayers() - 1;
         static List<Player> Targets(BossFrame f) => Player.All.Where(q => q.IsAlive() && !Body.Down(q)).OrderBy(q => CombatantUtil.Distance(q, f.Unit)).ToList();
+        /// <summary>One of them, for the view (every machine).</summary>
+        internal static bool Burrow(int i, out float x, out float y) { x = y = 0f; if (_lairIn != TerrainMap.ZoneId) { _lairIn = TerrainMap.ZoneId; _lair = null; var all = TerrainMap.Landmarks; for (int k = 0; all != null && k < all.Count; k++) if (all[k].Name == Lair) _lair = all[k]; } if (_lair == null) return false; x = _lair.X + MouthAt[i].dx + 0.5f; y = _lair.Y + MouthAt[i].dy + 0.5f; return true; }
+        static string _lairIn; static LandmarkInstance _lair;
         /// <summary>The three burrow mouths on the den's edge (tile centres): the den's mark + MouthAt (the dark niches' tunnels open there).</summary>
         static List<(int x, int y)> Mouths(BossFrame f)
         {
@@ -129,8 +132,9 @@ namespace GameCore
                 Lanes.Clear(); f.Done(m, now); return;
             }
             bool lob = LobKind(m.Kind); f.EmitDx = lob ? LobDX : MouthDX; f.EmitDy = -(lob ? LobDY : MouthDY);
+            if (LivePallidElder.Mouth(f.Unit, m.Kind, out float mx_, out float my_)) { var (ux, uy) = Ballistics.Pos(f.Unit); f.EmitDx = (mx_ - ux) * (f.FaceLeft ? -1f : 1f); f.EmitDy = my_ - uy; }          // 2026-12-31: the live body: out of his mouth, whichever way he looks (Yan: OK)
             f.Emit(Pats[m.Kind], t); f.EmitDx = 0f; f.EmitDy = -1f;                                                       // (the cover pulse comes from his middle)
-            Sfx.Play("acid_spit", pos, 1f, 0.04f); f.Done(m, now);
+            Sfx.Play("acid_spit", pos, 1f, 0.04f); f.Done(m, now); if (m.Kind == "hose" || m.Kind == "retch") f.Next += m.Kind == "hose" ? 1.6f : 1f;          // 2026-12-31: spent, he hangs his head: your turn
         }
 
         static void SendBrood(BossFrame f, float now)
@@ -175,6 +179,7 @@ namespace GameCore
         static void TickFight(BossFrame f)
         {
             if (Net.Client) return; float now = Time.time;
+            if (f.HoppingOut && _slam == null) { var to = f.Anchors[f.At]; _slam = Hazards.Add(HazardShape.Disc, "slam", "bone", now, Mathf.Max(0.6f, f.HopUntil - now + LeapTime), 0.3f, SlamDamage, f); _slam.Ax = to.x + 0.5f; _slam.Ay = to.y + 0.5f; _slam.R = SlamR; _slam.Say = "The Pallid Elder comes down on you"; } else if (!f.HoppingOut && !_air) _slam = null;          // 2026-12-31: where he will come down is marked, and hurts
             if (f.At != _at) { if (!f.HoppingOut) { var from = f.Anchors[_at]; _at = f.At; Landed(f, from.x, from.y); } }      // (At changes when the hop is chosen, the landing is when HoppingOut ends)
             if (_air) Touchdown(f);
             for (int i = 0; i < Later.Count; i++) if (now >= Later[i].at) { var r = Later[i].run; Later.RemoveAt(i--); r(); }
@@ -190,11 +195,15 @@ namespace GameCore
             }
             if (f.Phase > _stage)
             {
-                _stage = f.Phase; CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y); Shake(0.2f); CombatFx.SoundAt("mother_howl", f.Unit.X, f.Unit.Y, 0.7f, 1.35f);
+                _stage = f.Phase; { Player on = null; for (int i = 0; i < Player.All.Count; i++) { var q = Player.All[i]; if (q.IsAlive() && !Body.Down(q) && (on == null || CombatantUtil.Distance(q, f.Unit) < CombatantUtil.Distance(on, f.Unit))) on = q; } if (on != null) { var (bx, by) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(on); BulletKit.Emit(Pat.Fall, bx, by, 0f, tx, ty, f.Phase, f.Look); } }          // 2026-12-31: his scream brings stones down from the roof: they hurt, and they are the new cover
+                CombatFx.PxAt("elder_stage", f.Unit.X, f.Unit.Y); Shake(0.2f); CombatFx.SoundAt("mother_howl", f.Unit.X, f.Unit.Y, 0.7f, 1.35f);
                 if (_stage == 3) { Boss.Splash("PHASE 4", "The dark niches are open."); CombatFx.SoundAt("boss_sting", f.Unit.X, f.Unit.Y, 0.8f, 1.25f); CombatFx.Push("aura", f.Unit, null, null).Now = true; GameLog.Event("Green light climbs its throat. The burrows round the den begin to glow."); }
             }
         }
 
+        public const float SlamR = 1.9f, LeapTime = 0.42f; public const int SlamDamage = 130; static Hazard _slam;
+        /// <summary>A stone has come down (BulletKit.Drops, every machine): the sound, the shake, the dust.</summary>
+        internal static void Fallen(float x, float y, bool stays) { if (!LivePallidElder.On) CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x), Mathf.FloorToInt(y)); LivePallidElder.StoneDown(x, y, stays); }
         static int _at; static bool _thud, _air;
         static void Shake(float amp) { foreach (var q in Player.All) { var fx = CombatFx.Push("camshake", q, null); fx.Seconds = amp; fx.Now = true; } }
         /// <summary>The hop's end: the view draws the slide to the new anchor as a leap (LiftOf); this is the dust and the thud when it comes down.</summary>
@@ -256,6 +265,7 @@ namespace GameCore
         /// <summary>How high (tiles) he is drawn and hit while he leaps: an arc over the slide from one anchor to the next (the slide is his offset from the tile he has landed on, so it is the same on the host and a friend's screen).</summary>
         public static float LiftOf(ICombatant u)
         {
+            if (OrderlyRoach.On) return OrderlyRoach.LiftOf(u);          // (the live Orderly on a wall or in the air)
             var f = Shown; if (f == null || f.Unit != u || f.Drained) return 0f;
             var (ox, oy) = Rt.Offset(u); float len = Mathf.Sqrt(ox * ox + oy * oy);
             if (len < 0.3f) { _leap = 0f; return 0f; }

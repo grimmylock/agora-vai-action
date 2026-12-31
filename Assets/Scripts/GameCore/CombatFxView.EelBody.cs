@@ -172,6 +172,7 @@ namespace GameCore
         void DrawEelBody()
         {
             var dk = EelArena.Deck; if (dk != null && Net.Client) dk.Now = Time.time;      // a client's mirror runs on its own clock (NetWorld.ApplyEel anchors the times to it)
+            if (LiveEel.On && LiveEel.PoseNow(Time.time)) { LiveEel.Need(); HideFrom(_envFx, 0); HideFrom(_eelBody, 0); HideEelRibbon(); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false); return; }          // 2026-12-31: the live one (LiveEel*.cs) draws himself, the water and the deck
             if (dk == null || !dk.Started || EelArena.Unit == null) { HideFrom(_envFx, 0); HideFrom(_eelBody, 0); HideEelRibbon(); if (_eelHeadSr != null) _eelHeadSr.gameObject.SetActive(false); if (_eelClipSr != null) _eelClipSr.gameObject.SetActive(false); return; }
             float now = dk.Now, t = Time.time; float hp = EelArena.Hp / (float)EelArena.MaxHp; int stage = hp > 0.75f ? 0 : hp > 0.5f ? 1 : hp > 0.25f ? 2 : 3;
             int baseOrder = WorldArt.SortTop - 3000;

@@ -131,7 +131,7 @@ namespace GameCore
                 _tailEdge = Img(_root.transform, "TailBar", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(BossW * 0.5f, 10f), Edge);
                 _tailFill = Img(_tailEdge.transform, "Fill", new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(BossW * 0.5f - 4f, 6f), C("d0642a"));
             }
-            bool grip = false, tailOn = false;           // the tail's bar slot doubles as the jaw-hold's struggle bar
+            bool tailOn = false, grip = OrderlyRoach.HoldsNow(Player.Current, out float free);           // the Orderly has you under him (OrderlySaws.cs)
             _tailEdge.gameObject.SetActive(tailOn && !grip);
             // the jaw-hold's struggle: its own prompt and bar low on the screen (it used to share the boss name's slots and its text overlapped the name)
             if (_mashText == null)
@@ -142,6 +142,7 @@ namespace GameCore
                 _mashFill = Img(_mashEdge.transform, "Fill", new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(376f, 14f), Yellow);
             }
             _mashText.gameObject.SetActive(grip); _mashEdge.gameObject.SetActive(grip);
+            if (grip) { _mashText.text = "MASH PARRY"; _mashFill.rectTransform.sizeDelta = new Vector2(376f * free, 14f); }
 
             float age = Time.unscaledTime - Boss.SplashAt;
             bool splash = age >= 0f && age < Boss.SplashSeconds && !GameState.Current.ModalOpen;

@@ -52,7 +52,7 @@ namespace GameCore
                 if (!Sacs[k].IsAlive() || !EncounterState.Enemies.Contains(Sacs[k]))
                 {
                     Sacs.RemoveAt(k); _dead++; foreach (var p in new List<Player>(Swarm.Fuel.Keys)) Swarm.Fuel[p] = Mathf.Min(Swarm.FuelMax, Swarm.Fuel[p] + FuelBack);
-                    GameLog.Event(Sacs.Count > 0 ? "A hatchery bursts, and the gas in the room catches the torch's heat. The rest of them shudder and hatch faster." : "The last hatchery bursts. The room goes quiet, and the grey things stop where they stand.");
+                    GameLog.Event(Sacs.Count > 0 ? "A hatchery bursts, and the gas in the room catches the torch's heat. The rest of them shudder and hatch faster." : "The last hatchery bursts. The room goes quiet, and the grey things stop where they stand. Above the lamps, something heavy shifts its weight.");
                 }
             if (Sacs.Count == 0) { End(); return; }
             int alive = 0; for (int p = 0; p < Player.All.Count; p++) if (Player.All[p].IsAlive()) alive++;
@@ -65,10 +65,9 @@ namespace GameCore
         static void End()
         {
             foreach (var k in No.Values) SetState(k, "burnt");
-            Active = false; for (int k = 0; k < Swarm.Real.Count; k++) EncounterState.Enemies.Remove(Swarm.Real[k]); Swarm.Real.Clear(); Swarm.Stop(); Story.Set(OrderlyBoss.Done);
-            foreach (var p in Player.All) p.AddItem(new InventoryItem { Id = "orderly_tag", Name = OrderlyBoss.Trophy, Type = "misc", Qty = 1, WeightKg = 0.1f, Price = 4200 });
-            Story.Journal("The Orderly: the Hospital Morgue was a nest. The hatcheries on the Theatre's wall are burnt out, and the grey things that tended them are still. A ward name tag lies in the ash.");
-            TurnLoop.CheckCombatEnd();
+            Active = false; for (int k = 0; k < Swarm.Real.Count; k++) EncounterState.Enemies.Remove(Swarm.Real[k]); Swarm.Real.Clear(); Swarm.Stop();
+            Story.Journal("The Orderly: the Hospital Morgue was a nest. The hatcheries on the Theatre's walls are burnt out. What tended them has come down from the ceiling.");
+            OrderlyBoss.Descend();          // 2026-12-31 (Yan: "bring him back as a boss after burning the hives in the morgue"): the flag and the name tag are his now (OrderlyFrame.TickEnd)
         }
     }
 }
