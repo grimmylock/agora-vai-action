@@ -10494,3 +10494,13 @@ Yan: "copying the sprite attacks from the eel doesn't look good, we need to make
 - Also: sparks where he lies on the live grating, water thrown over the edge, steam from the valve if he falls on it. Only a long fall, a torn pole and a thrown one break the floor.
 - Harness: `EelFair`: somebody on every second tile who stands still until the eel is set on him, then takes 0.3 s and runs: 0 hits in about 1700 cases. The fight, the friend's copy, the old eel checks pass.
 - Not checked: Unity; two or more players in one fight with these blows (rules are per player, only the friend's picture is tested); a friend who joins late does not see poles thrown before.
+
+### The eel: motion and warnings (2026-12-31, Yan's brief, part 1; part 2, the look, waits for his OK)
+
+- Build-up: every blow draws him back into a tight S, held about half a second, then he snaps out of it in 0.2 s: tall for a fall, reared to the sky for the whole length, coiled low to one side for a sweep, low and level for a bite, the tail like a mast. Warning times: fall 2.1 s (again 1.55), whole 2.5, sweep 2.1, bite 1.9, tail 1.6-1.7; he stops following 1.0 s before the blow.
+- After the blow: a moment stunned, then he thrashes, then hauls himself back in three heaves. A wave runs down him all the time; it is pulled out of him only as he lands, so that he lies in his lane (0.00 tile off at a fall, 0.42 at the end of a sweep; the lane is 1.05 to each side).
+- Weight: contact shadow under every piece on the deck, shake 0.9, spray and water over the edge, a wet trail, grating that buckles where he crosses it (a picture: it stays as dangerous).
+- Warnings: the hazard kit's own lanes, discs and fan ("ember", `EelArena.Mark`), drawn under him (`LiveEel.Marks`): the damage uses the same shapes and numbers (`EelDeck.LaneHalf`, `HeadHalf`, `SlapHalf`, `Fan`). The bite and the tail grab now mark, and hurt along, the way they cross too.
+- Second threat: while he lies there the tail comes down on another side, with its own lane (`EelDeck.Also`; half the time before 75 %; not after the whole-length fall, which has no tail left over).
+- Hits follow the drawn body (`LiveEel.Hits.cs`): rounds, crosshair and blades, piece by piece, on the host's pose. A shot counts in full while he rears for a blow (it counted 0.3 before), on top of the longer thrash.
+- Harness: 822 of 823 rounds aimed at a drawn part hit, 0 of 722 places beside him count; `EelFair` 6 hits in about 1650 (three tiles beside a pole at the rim, for the test's simple runner); friend: the same warnings in 632 of 632 snapshots, the tail 0.07 tile off.

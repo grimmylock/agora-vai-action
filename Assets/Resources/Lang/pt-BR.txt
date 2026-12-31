@@ -1473,6 +1473,7 @@ The tail sweeps you	A cauda te varre
 The eel falls on you	A enguia desaba sobre você
 The neck sweeps you off your feet	O pescoço te derruba
 The pole hits you	O poste te acerta
+The tail comes down on you	A cauda desaba sobre você
 The tail winds round you	A cauda se enrola em você
 The eel crashes into the pole. The current runs through it.	A enguia se choca contra o poste. A corrente atravessa ela.
 The eel drags you toward the water.	A enguia te arrasta em direção à água.

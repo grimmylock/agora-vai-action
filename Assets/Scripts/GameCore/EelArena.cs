@@ -109,6 +109,19 @@ namespace GameCore
             if (TerrainMap.CanEnterTile(Mathf.FloorToInt(wx), Mathf.FloorToInt(wy))) Place(p, nx, ny);
         }
 
+        // ---- the live eel's warnings (EelDeck.Slams.cs): the hazard kit's own lanes, discs and fan, exactly what the deck hurts with; they follow him while he aims, and the kit carries them to a friend
+        static void Mark(EelDeck.Tell c)
+        {
+            float tele = c.Hit - Deck.Now, now = Time.time; bool Off() => Deck == null || Deck.Cur != c && Deck.Also != c || c.Kind == "grab" && c.SerpPhase >= 2f || c.Kind == "bite" && c.Side >= 2; void Ends(Hazard z, float t) { if (Off() && t < z.TautAt) z.GoneAt = z.SlackAt = z.TautAt = t; }
+            void Lane(float half) { var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, 0.3f, 0, Deck); z.Width = half * 2f; z.Upd = (q, t) => { Ends(q, t); if (Off()) return; var (gx, gy) = c.Kind == "slap" || c.Kind == "grab" ? EelDeck.Gate(c.Side, c.Centre) : (Deck.HomeX, Deck.HomeYNow); (q.Ax, q.Ay) = ToWorld(gx, gy); (q.Bx, q.By) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            void Disc(float r) { var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, 0.3f, 0, Deck); z.R = r; z.Upd = (q, t) => { Ends(q, t); if (!Off()) (q.Ax, q.Ay) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            switch (c.Kind)
+            {
+                case "fall": case "whole": Lane(EelDeck.LaneHalf); Disc(EelDeck.HeadHalf); break; case "slap": Lane(EelDeck.SlapHalf); break; case "grab": Lane(EelDeck.SlapHalf); Disc(EelDeck.GrabReach); break; case "bite": Lane(EelDeck.LaneHalf); Disc(EelDeck.BiteReach); break; case "hurl": Disc(EelDeck.PoleReach); break;
+                case "sweep": { var z = Hazards.Add(HazardShape.Cone, "cone", "ember", now, tele, System.Math.Abs(c.Y - c.X) / EelDeck.Fine / 0.75f + 0.25f, 0, Deck); (z.Ax, z.Ay) = ToWorld(Deck.HomeX, Deck.HomeYNow); (z.Angle, z.Span) = EelDeck.Fan(c); z.R = EelDeck.SweepReach + EelDeck.HeadHalf; z.Upd = Ends; break; }
+            }
+        }
+
         // ---- the telegraphs as hazard-kit markers (harmless: EelDeck does the damage): drawn by the kit's view and carried to co-op clients by the hazard block of the snapshot
         static void MarkHead(float cx, float cy, float tele)
         {
@@ -140,15 +153,18 @@ namespace GameCore
             var c = Deck.Cur; float tele = c != null ? Mathf.Max(Hazards.MinTele, c.Hit - Deck.Now) : Hazards.DefaultTele;
             switch (e.Kind)
             {
+                case "tell:fall": case "tell:whole": case "tell:sweep": case "tell:grab": case "tell:hurl": if (c != null) Mark(c); break;
+                case "tell:slap": if (Deck.Also != null) Mark(Deck.Also); break;
+                case "tell:bite" when EelDeck.Live: if (c != null && c.Done == 0) Mark(c); break;
                 case "tell:head": if (c != null) MarkHead(c.X, c.Y, tele); break;
                 case "tell:bite": if (c != null) MarkHead(e.X, e.Y, tele); break;
                 case "tell:tail": if (c != null) MarkTail(c, tele); break;
                 case "tell:serp": case "tell:serp2": if (c != null) MarkSerp(c, tele); break;
                 case "shield_timeout": GameLog.Event("Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own."); break;
                 case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
-                case "ring": case "hazard": case "head": case "tail": case "bite": case "crush": case "sweep": case "pole":
+                case "ring": case "hazard": case "head": case "tail": case "bite": case "crush": case "sweep": case "pole": case "slap":
                     if (p == null) break; int dmg = Mathf.Max(1, Mathf.RoundToInt(e.Dmg * 10f));         // the deck's numbers are per 100 HP; the game's players have 1000
-                    string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : e.Kind == "crush" ? "The eel falls on you" : e.Kind == "sweep" ? "The neck sweeps you off your feet" : e.Kind == "pole" ? "The pole hits you" : EelDeck.Live ? "The tail winds round you" : "The tail sweeps you"; if (e.Kind == "crush" || e.Kind == "sweep" || e.Kind == "pole") Rt.Knockdown(p, 0.5f);
+                    string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : e.Kind == "crush" ? "The eel falls on you" : e.Kind == "sweep" ? "The neck sweeps you off your feet" : e.Kind == "pole" ? "The pole hits you" : e.Kind == "slap" ? "The tail comes down on you" : EelDeck.Live ? "The tail winds round you" : "The tail sweeps you"; if (e.Kind == "crush" || e.Kind == "sweep" || e.Kind == "pole" || e.Kind == "slap") Rt.Knockdown(p, 0.5f);
                     if (e.Kind == "ring" || e.Kind == "hazard") { Acc.TryGetValue(p, out int acc); acc += dmg; if (acc < 25) { Acc[p] = acc; break; } dmg = acc; Acc[p] = 0; }          // per-second damage arrives in small steps: apply it in lumps so the log is not spammed
                     Hurt(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
                 case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
