@@ -10690,3 +10690,13 @@ Yan: "orderly is done, his arena is done ... build the dungeon accordingly with 
 - The swarm run, torch and hive already existed; what was missing was a place to stand and hold. Crematorium Hall west door (20 s) and Body Store south door (25 s) shut when the swarm wakes; a crank beside each (LabLocks crank1/crank2, the torch needed first) winds it open (Swarm.Holds). While it winds the swarm comes all the way in from every side, breakaways come twice as fast, and an empty tank fills back to a quarter. Co-op: two bytes in the swarm block, the cranks ride the key mask, the doors the tile log.
 - LiveOrderly.On is now true by default (Testing Ground can still switch it off).
 - Not run in Unity. Numbers (20 s, 25 s) are guesses. `swarmwalk` bot not updated for the doors.
+
+### The eel moves like an animal (2026-12-31)
+
+Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "How he moves" and "The arena around him" (not the body): "arena should be remade just like the orderlies was, to fit the fight".
+- The slam: low S at the edge, then straight up out of the water (8.6 tiles, 10 for his whole length) and a topple of 0.46 s that gathers speed. Before, he went from the S to lying flat in 0.2 s. Warning and lane are the same.
+- On the deck: twice the wave, longer curves, dying down. Bitten into a pole: wilder.
+- Leaving: he turns round beside himself, slides back along his own body and goes head first over the edge, his length running out through the bend after him (`LiveEel.Slams.Slides`, 1.85 s). Before, he was pulled out backwards like a rod.
+- Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
+- The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity).
