@@ -29,7 +29,7 @@ namespace GameCore
                     for (int k = 0; k < 2; k++) { var arm = when == 0 ? A(k, V(62f, 12f, 72f), V(1f, 0f, -0.3f), V(-0.3f, 0f, -1f), V(-0.8f, 0.3f, 1f), 0f, 0f) : A(k, V(x + 6f, 9f, z), stab, back, V(-0.9f, 0.3f, 0.6f), when == 2 ? 0.4f : 0f, 0.4f); if (k == 0) a.R = arm; else a.L = arm; } break;
                 default:          // "slam" and "pound": he drops like a felled tree, both fists first
                     a.Hips = when == 0 ? V(8f, 0f, 6f) : V(when == 1 ? 14f : 10f, 0f, when == 1 ? -40f : -34f); a.Bow = when == 0 ? -0.05f : 0.16f; a.Bend = when == 0 ? -0.08f : when == 1 ? 0.44f : 0.36f; a.Nod = when == 0 ? -0.05f : when == 1 ? 0.50f : 0.25f; a.Jaw = when == 1 ? 0.1f : 1.1f; if (when == 0) { a.Fr = V(6f, 0f, 9f); a.Fl = V(6f, 0f, 9f); a.HeelR = a.HeelL = 0.6f; }
-                    for (int k = 0; k < 2; k++) { var arm = when == 0 ? A(k, V(56f, 7f, 150f), V(1f, 0f, 0.2f), V(0.2f, 0f, -1f), V(0f, 1f, 0.3f), 1f) : A(k, V(42f, 8f, 13f), V(0.35f, 0f, -1f), V(-1f, 0f, -0.35f), V(-0.8f, 0.6f, 0.4f), 1f); if (k == 0) a.R = arm; else a.L = arm; } break;
+                    for (int k = 0; k < 2; k++) { var arm = when == 0 ? A(k, V(56f, 7f, 150f), V(1f, 0f, 0.2f), V(0.2f, 0f, -1f), V(0f, 1f, 0.3f), 1f) : A(k, V(16f, 9f, 13f), V(0.35f, 0f, -1f), V(-1f, 0f, -0.35f), V(-0.8f, 0.6f, 0.4f), 1f); if (k == 0) a.R = arm; else a.L = arm; } break;
             }
             return a;
         }
@@ -45,7 +45,7 @@ namespace GameCore
 
         static Key[] Row(string clip)
         {
-            if (Rows.TryGetValue(clip, out var made)) return made; var k = new List<Key>(); float end = ElderClips.Seconds(clip == "press" ? "pound" : clip) * 1000f; k.Add(new Key(0f, Stand, Ease.Smooth));
+            if (Rows.TryGetValue(clip, out var made)) return made; var k = new List<Key>(); float end = ElderClips.Seconds(clip) * 1000f; k.Add(new Key(0f, Stand, Ease.Smooth));
             switch (clip)
             {
                 case "combo2": case "combo3": case "combo4":
@@ -58,7 +58,7 @@ namespace GameCore
                 {
                     float a = GauntBoss.RakeTele * 1000f; var w = Of("rake"); var wide = Act.Mix(Stand, w, 0.45f); wide.R.At = V(-8f, -52f, 50f); k.Add(new Key(210f, wide, Ease.Smooth)); k.Add(new Key(460f, Act.Mix(Stand, w, 0.93f), Ease.Out)); k.Add(new Key(a - 60f, w, Ease.Smooth));
                     Act Drag(P at, P hand, float twist, float curl) { var d = w; d.Hips = V(8f, 0f, -28f); d.Turn = 0f; d.Twist = twist; d.Bend = 0.16f; d.Jaw = 1.2f; d.R = A(0, at, hand, V(1f, 0f, -0.3f), V(-0.8f, 0.2f, 0.8f), curl, 0.9f); d.L = Folded(1); return d; }
-                    k.Add(new Key(a, Drag(V(-10f, 44f, 23f), V(-0.3f, 0f, -1f), 0f, 0.2f), Ease.Hit)); k.Add(new Key(a + 70f, Drag(V(54f, 16f, 22f), V(0.3f, 0f, -1f), 0.24f, 0.2f), Ease.Smooth)); k.Add(new Key(a + 150f, Drag(V(74f, 8f, 66f), V(1f, 0f, 0.4f), 0.30f, 0.3f), Ease.Out)); k.Add(new Key(a + 400f, Drag(V(70f, 8f, 60f), V(1f, 0f, 0.2f), 0.28f, 0.3f), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
+                    k.Add(new Key(a, Drag(V(8f, 44f, 23f), V(-0.3f, 0f, -1f), 0f, 0.2f), Ease.Hit)); k.Add(new Key(a + 70f, Drag(V(54f, 16f, 22f), V(0.3f, 0f, -1f), 0.24f, 0.2f), Ease.Smooth)); k.Add(new Key(a + 150f, Drag(V(74f, 8f, 66f), V(1f, 0f, 0.4f), 0.30f, 0.3f), Ease.Out)); k.Add(new Key(a + 400f, Drag(V(70f, 8f, 60f), V(1f, 0f, 0.2f), 0.28f, 0.3f), Ease.Smooth)); k.Add(new Key(end, Stand, Ease.Smooth)); break;
                 }
                 case "crouch":          // before the charge: he drops on all fours, rakes the floor twice with the bare hand like a bull, then sinks back
                 {

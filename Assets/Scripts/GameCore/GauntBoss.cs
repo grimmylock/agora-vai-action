@@ -57,7 +57,7 @@ namespace GameCore
                 case "run": return -14f;
                 case "rake": return t < 1100f ? 7f * Mathf.Clamp01(t / 700f) : t < 1320f ? -10f : 0f;
                 case "crouch": return 6f * Mathf.Clamp01(t / 600f);
-                case "pound": return t >= 1200f && t < 1380f || t >= 2000f && t < 2200f ? -8f : t >= 540f && t < 1140f || t >= 1500f && t < 1940f ? 5f : 0f;
+                case "pound": case "press": return t >= 1200f && t < 1380f || t >= 2000f && t < 2200f ? -8f : t >= 540f && t < 1140f || t >= 1500f && t < 1940f ? 5f : 0f;
                 case "crash": return t < 220f ? -16f : t < 1290f ? -6f : 0f;
                 case "smash": return t < 240f ? -10f : 0f;
                 default: return 0f;
@@ -274,7 +274,7 @@ namespace GameCore
                 var (px, py) = Ballistics.Pos(p); var z = Hazards.Add(HazardShape.Disc, "burrow", "bone", now, BurrowTele, 0.25f, BurrowDamage, e); z.R = BurrowRadius; z.Ax = px; z.Ay = py; z.Once = true; z.Hit = Blow(BurrowDamage, 0.4f, "The ground bursts open under you");
                 bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay)); CombatFx.SoundAt("explosion", Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), 0.4f, 1f); } };
             }
-            Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0f);
+            Gaunt.ForcePose(e, "press", ElderClips.Seconds("press")); Done(now, ElderClips.Seconds("press"), 0f);          // (2026-12-31: a pose of its own; today's sprite still shows the pound's pictures for it)
         }
 
         // 2026-12-11 (combo blows had no floor mark): the Elder's claws hit inside a disc of ClawReach round it, the combo's slam inside SlamRadius, and ComboMarks draws exactly those discs (bone, harmless: the blow itself

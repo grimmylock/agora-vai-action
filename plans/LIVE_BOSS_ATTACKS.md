@@ -46,7 +46,7 @@ His own body, not the little one scaled up. Steps: grey body, OK, paint, OK, the
 - Shots may leave from the real mouth, also when he faces up or down (born up to half a tile elsewhere; speed and damage stay).
 - The Elder Gaunt first, then the Pallid Elder. The Blight Brute's movement waits.
 
-## The Elder's effects (2026-12-31, plan, nothing built)
+## The Elder's effects (2026-12-31, built in `LiveElder.Floor.cs`; the game's view does not draw them yet, only the films do)
 
 Three layers, each with one job.
 1. **The marks on the floor** (rings, lanes, the echo's cuts, the charge's arrows) stay as they are: `CombatFxView.Hazards.cs`, tint "bone". They are the rules of the fight. The burst itself (dust, spikes) is what gets a better start.
