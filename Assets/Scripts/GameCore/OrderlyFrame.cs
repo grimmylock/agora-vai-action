@@ -62,6 +62,7 @@ namespace GameCore
         /// <summary>Walk at the target (a step every WalkStep s, RunStep from the second crack) until in range with a clear line; true = in position. After GiveUp s of trying (a table in the way) he attacks from where he is.</summary>
         static bool Roam(BossFrame f, Player t, float now)
         {
+            if (OrderlyRoach.On) return OrderlyRoach.Ready && now >= f.Next;          // the live one gets about by himself (OrderlyRoach.cs) and strikes from a dead stop
             var u = f.Unit; int d = CombatantUtil.Distance(u, t); int want = f.Phase >= 2 ? 4 : f.Phase == 1 ? 5 : 6;
             bool seen = d <= 2 || GameServices.Grid != null && GameServices.Grid.CheckLineOfSight(u.X, u.Y, t.X, t.Y);
             if (d <= want && seen || _roamSince >= 0f && now - _roamSince > GiveUp) { _roamSince = -1f; return true; }
@@ -137,8 +138,10 @@ namespace GameCore
         public static void Tick(float dt)
         {
             var s = Shown; if (s == null) { _lamps = false; return; } if (s.Phase < 2) _lamps = false; else if (!_lamps) { _lamps = true; LampTear(); }          // (every machine: a friend's theatre goes dark too)
+            if (OrderlyRoach.On && Net.Client && !s.Drained) { Rt.HoldSlide(s.Unit); OrderlyRoach.Put(s.Unit, Time.time); }
             var f = Current; if (f == null || Net.Client) return; if (_drop > 0f && Time.time > _drop) { _drop = -1f; f.WakeReach = 40f; }
-            if (f.Drained) { TickEnd(f); return; }
+            if (f.Drained) { OrderlyRoach.End(); TickEnd(f); return; }
+            if (LiveOrderly.On && f.Started && _drop < 0f) { float t = Time.time; if (!OrderlyRoach.On) OrderlyRoach.Begin(f.Unit); if (f.Moves.Count > 0 || f.PulseAt >= 0f) OrderlyRoach.Rest(f.Unit, t); else { var near = f.Unit; Player p = null; float bd = 1e9f; for (int i = 0; i < Player.All.Count; i++) { var q = Player.All[i]; if (!q.IsAlive() || Body.Down(q)) continue; float d = CombatantUtil.Distance(q, near); if (d < bd) { bd = d; p = q; } } OrderlyRoach.Tick(f.Unit, p, t); } }
             if (f.Phase > _stage) { _stage = f.Phase; var l = Targets(f); if (l.Count > 0) { var (bx, by) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(l[0]); BulletKit.Emit(Pat.Fall, bx, by, 0f, tx, ty, f.Phase, f.Look); } }          // 2026-12-31: at every crack he tears at the ceiling: marked pieces come down, hurt, and stay as cover
         }
 

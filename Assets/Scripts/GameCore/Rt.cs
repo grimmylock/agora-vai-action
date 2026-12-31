@@ -951,7 +951,7 @@ namespace GameCore
             ICombatant best = null; float bd = float.MaxValue;   // (was 9: a point on the far upper corner of a 5-tile boss is more than 9 |dx|+|dy| from its feet and read as no body)
             foreach (var u in Gunplay.Bodies())
             {
-                if (u is Player || !u.IsAlive() || !Vision.Shows(u) && !LiveEel.Hits(u)) continue;     // (the eel: by its whole body)
+                if (u is Player || !u.IsAlive() || !Vision.Shows(u) && !LiveEel.Hits(u) || OrderlyRoach.Hides(u)) continue;     // (the eel: by its whole body)
                 if (LiveEel.Hits(u)) { if (LiveEel.Aimed(x, y, out float efx, out _, out _) && System.Math.Abs(x - efx) < bd) { bd = System.Math.Abs(x - efx); best = u; } continue; }
                 var (ux, uy) = Ballistics.Pos(u);
                 bool mut = u is Mutant mm && !(u is HumanEnemy);

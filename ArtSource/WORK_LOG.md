@@ -10563,3 +10563,12 @@ Yan rejected the theatre room above ("looks 2d and low quality, it needs to be m
 - `ArtSource/blender/hive/clay.py` (shapes melted in a distance field, one skin round them: real thickness, holes and undercuts), `pieces.py` (the wall mass: bulk, folds, ribs, lip, holes with bars, wall roots, hatchery sac with its tendons, nests in 3 sizes, tendrils, one gripping a pole), `show_grey.py` (grey pictures, no texture). Picture `maps/renders/hive_grey_model_2026-12-31.png`.
 - The picture Yan attached as the quality bar did not reach the session. Not made yet: burning and burnt hatcheries, swallowed furniture, colour, normal maps, blocking.
 - Full harness passed on the room's code (run 24); the grey model touches no game file.
+
+## The Orderly: his way about, first step (2026-12-31, branch `claude/mutants3d`)
+
+Yan: "orderly first, also work with the map thread to rework their arenas", "integrate them into the fight", "have the orderly use ventilation tunnels to move around"; earlier: "purely physical with no ranged, moves like a cockroach, fast, jumps into the walks, flies over, attacks with his saws".
+- `OrderlyRoach.cs`: his way is a chain of legs the host picks: bursts of 9.5 tiles/s in crooked lines round you, dead stops with only a twitch, up a wall and along it, a cling and a drop near you, a flight on the body bag, into a vent and out of another (dust falls where he crawls, the grille rattles half a second before he comes out, the first time it flies off). Everything else follows from the leg and the clock; a friend gets the leg (`NetWorld.WriteRoach`, 20 bytes).
+- `LiveOrderly.cs`: low scuttle, wall (the whole body turned up against it), leap, flight, half in a hole (`LiveMaw.Cuts`). In the pipes he can be neither seen nor hit.
+- The room is the maps thread's plan of 2026-12-31 (`TierDungeons.Theatre.cs`, merged from `claude/blender-maps`; its pictures are stand-ins and will be replaced).
+- **Not done:** his new attacks. Until then the old ranged ones still come between the moves in the game; the film leaves them out. The shelter check of the theatre is only told now: the wave goes with the old attacks. An open floor vent does not block yet. Nothing run in Unity.
+- Harness: all ten ways used, never in a wall, at most 2.0 s out of sight, a friend sees him 0.03 tile off.

@@ -15,6 +15,16 @@ namespace GameCore
         static float Roll(int seed, int k) => LiveElder.Roll(seed, k);
 
         static void Trod(float x, float y, float fast) { y += LiveMutants.Ground; Gore.Dust(x, y, 0.3f, fast > 4f ? 3 : 1, 0.25f + 0.1f * fast, _b.At); BossScene.Sound("step_hard", x, y, fast > 4f ? 0.7f : 0.45f, 0.75f, fast > 4f ? 0.05f : 0f); }
+        /// <summary>A grille has come off (every machine): it and dust fly out into the room.</summary>
+        internal static void Torn(float x, float y, int side) { BossScene.Sound("hz_slam_heavy", x, y, 1f, 1.5f, 0.3f); if (!On || Get() == null) return; float now = Time.time; Gore.Chips(x, y, 16, 3.6f, now); Gore.Dust(x, y, 1.2f, 10, 2.4f, now); }
+        static float _pipeAt; static OrderlyRoach.Way _wayWas;
+        /// <summary>The noises and marks of his way about: claws on the wall, the leap that lands, dust out of the ceiling where he crawls above it, and a rattle at the vent he is about to come out of.</summary>
+        static void Roach(Body b, float now, float dt)
+        {
+            if (!OrderlyRoach.On || dt <= 0f) return; var l = OrderlyRoach.Now; float x = b.X / Unit, y = -b.Y * Sin / Unit, u = OrderlyRoach.K(now); bool first = l.Kind != _wayWas; var was = _wayWas; _wayWas = l.Kind;
+            if (first && l.Kind == OrderlyRoach.Way.Stop && (was == OrderlyRoach.Way.Drop || was == OrderlyRoach.Way.Fly)) { Gore.Dust(x, y + LiveMutants.Ground, 1.0f, 8, 1.8f, now); Gore.Chips(x, y + LiveMutants.Ground, 6, 2f, now); BossScene.Sound("hz_slam_dull", x, y, 0.8f, 1.2f, 0.18f); } if (first && l.Kind == OrderlyRoach.Way.Fly) BossScene.Sound("hz_lash", x, y, 0.8f, 0.6f); if (first && (l.Kind == OrderlyRoach.Way.In || l.Kind == OrderlyRoach.Way.Out)) { Gore.Dust(x, y, 0.8f, 6, 1.6f, now); BossScene.Sound("hz_slam_dull", x, y, 0.8f, 1.6f, 0.08f); }
+            _pipeAt -= dt; if (_pipeAt > 0f) return; if (l.Kind == OrderlyRoach.Way.Pipe) { _pipeAt = 0.13f; var (px, py, _) = OrderlyRoach.At(now); Gore.Dust(px, py, 0.35f, 2, 0.4f, now); if (l.Hole < OrderlyRoach.Vents.Count && l.Long - (now - l.Born) < 0.55f) { var v = OrderlyRoach.Vents[l.Hole]; Gore.Chips(v.X, v.Y, 3, 1.6f, now); Gore.Dust(v.X, v.Y, 0.6f, 3, 1f, now); BossScene.Sound("step_hard", v.X, v.Y, 1f, 1.9f, 0.05f); } else BossScene.Sound("step_hard", px, py, 0.6f, 1.5f); } else if (b.Stuck > 0.5f && l.Kind != OrderlyRoach.Way.Cling) { _pipeAt = 0.10f; Gore.Dust(x, y + 0.2f, 0.4f, 1, 0.5f, now); BossScene.Sound("step_hard", x, y, 0.6f, 1.3f); }
+        }
         /// <summary>A piece of the ceiling has come down (every machine).</summary>
         internal static void PieceDown(float x, float y, bool stays) { BossScene.Sound("hz_slam_rock", x, y, 0.9f, stays ? 0.95f : 1.15f, 0.22f); if (!On || Get() == null) return; float now = Time.time; LiveElder.Crack(LiveElder.Dig.Crater, x, y, stays ? 0.40f : 0.55f, now); Gore.Dust(x, y, 0.95f, 7, 1.3f, now); Gore.Chips(x, y, stays ? 7 : 14, 2.2f, now); }
         /// <summary>Cover has gone to pieces under a blow (BulletKit.Worn, every machine).</summary>
@@ -24,13 +34,14 @@ namespace GameCore
         {
             float x = b.X / Unit, y = -b.Y * Sin / Unit + LiveMutants.Ground; bool starts = show != null && r < 0.05f && b.Mark_ != show; if (starts || show == null) b.Mark_ = show; if (starts) switch (show)
             {
-                case "land": LiveElder.Crack(LiveElder.Dig.Crater, x, y, 0.62f, now); Gore.Dust(x, y, 1.5f, 14, 2.6f, now); Gore.Chips(x, y, 14, 3f, now); BossScene.Sound("hz_slam_heavy", x, y, 1f, 0.95f, 0.45f); BossScene.Sound("saw_scrape", x, y, 0.9f, 0.9f); break;
+                case "land": if (OrderlyRoach.On) break; LiveElder.Crack(LiveElder.Dig.Crater, x, y, 0.62f, now); Gore.Dust(x, y, 1.5f, 14, 2.6f, now); Gore.Chips(x, y, 14, 3f, now); BossScene.Sound("hz_slam_heavy", x, y, 1f, 0.95f, 0.45f); BossScene.Sound("saw_scrape", x, y, 0.9f, 0.9f); break;
                 case "!cross": Stuck(b, g, now, 0.34f); BossScene.Sound("hz_lash", x, y, 0.9f, 0.8f, 0.10f); break;
                 case "!wave": LiveElder.Crack(LiveElder.Dig.Crater, x, y, 0.55f, now); Stuck(b, g, now, 0.40f); Gore.Dust(x, y, 1.4f, 12, 3f, now); BossScene.Sound("hz_slam_heavy", x, y, 0.9f, 1f, 0.35f); break;
                 case "!curtain": Stuck(b, g, now, 0.42f); BossScene.Sound("saw_scrape", x, y, 1f, 0.8f, 0.15f); break;
                 case "!rain": { var q = Under(b, Turns[5] * (g.Throat - g.J[5]) + To[5]); for (int i = 0; i < 26; i++) Gore.Add(Splashes.Bit.Drop, q.x, q.y, q.high, (Roll(i, 1) - 0.5f) * 2.4f, (Roll(i, 2) - 0.5f) * 1.6f, 5f + 5f * Roll(i, 3), 0.10f + 0.08f * Roll(i, 4), 1.5f, now); BossScene.Sound("hz_squelch", x, y, 1f, 0.7f, 0.08f); break; }
                 case "hurt": { var q = Under(b, To[0]); Gore.Splash(q.x, q.y, q.high, 1.3f, now); BossScene.Sound("gaunt_scream", x, y, 0.7f, 1.35f); break; }
             }
+            Roach(b, now, dt); if (b.Gone) return;
             if (show == "rake" || show == "!rake" && fast > 2f) Sparks(b, g, now, show == "!rake");
             if (show == "!rake" && fast > 2f && Mathf.Repeat(now, 0.10f) < dt) { Gore.Dust(x, y, 0.6f, 3, 1.0f, now); var q = Under(b, Tip(g, 0)); Gore.Chips(q.x, q.y, 2, 2.4f, now); }
             if (_spill) { _spill = false; var q = Under(b, BagAt(g)); Gore.Splash(q.x, q.y, q.high, 1.8f, now); for (int i = 0; i < 30; i++) { float a = Roll(i, 8) * 6.2832f, v = 0.6f + 2.4f * Roll(i, 9); Gore.Add(Splashes.Bit.Drop, q.x, q.y, q.high, Mathf.Cos(a) * v, Mathf.Sin(a) * v, 1.5f + 3f * Roll(i, 10), 0.10f + 0.10f * Roll(i, 11), 1.6f, now); } LiveElder.Stain(q.x, q.y, 0.95f, (int)(now * 7f)); BossScene.Sound("hz_splash", q.x, q.y, 1f, 0.8f, 0.15f); }

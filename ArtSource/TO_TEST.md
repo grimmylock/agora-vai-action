@@ -380,3 +380,4 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
   - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
 - [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.
+- **Live Orderly, movement (2026-12-31):** Testing Ground > BOSS The Orderly > Him: NEW, live. Is he too fast to follow? On the side walls and the north wall: does he lie on the wall, is anything drawn over him that should not be? Half in a vent: is he cut off cleanly at the wall?

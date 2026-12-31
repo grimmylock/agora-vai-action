@@ -250,7 +250,7 @@ namespace GameCore
             ICombatant best = null; float bestT = float.MaxValue, bestSide = 0f; string bestPart = null;
             foreach (var u in bodies)
             {
-                if (u == null || u == shooter || !u.IsAlive()) continue;
+                if (u == null || u == shooter || !u.IsAlive() || OrderlyRoach.Hides(u)) continue;
                 if (u is Mutant fm && Emplacement.Elevated(shooter) && EnemyAI.FriendlyToPlayer(fm)) continue;   // from a tower the round flies over your own side
                 if (LiveEel.Hits(u)) { if (LiveEel.Struck(x0, y0, dx, dy, range, h, behind, shooter is Player ? (pad < 0f ? PlayerHitPad : pad) : 0f, out float et, out float es) && et < bestT) { best = u; bestT = et; bestPart = "Body"; bestSide = es; } continue; }          // the live eel: the body as it is drawn
                 var (ux, uy) = Pos(u);

@@ -138,7 +138,7 @@ namespace GameCore
             WriteHazards(w);
             WriteBullets(w);
             WriteSwarm(w);
-            WriteEel(w);
+            WriteEel(w); WriteRoach(w);
             WriteExecs(w, execs);
             Cine.Write(w);                                                                      // 2026-12-07: which cutscene plays and how far in (3 bytes)
             WriteScene(w);
@@ -325,6 +325,16 @@ namespace GameCore
         // ------------------------------------------------------------------ 2026-12-07: the deck eel (EelDeck): state, the attack it is in, where its head / tail last slammed, the juveniles and cables, with every time as "seconds ago / from now"
         // (1/100 s) so a client's mirror, on its own clock, plays the same view. At most ~170 bytes. The client's deck is dormant (never ticked); the telegraphs ride the hazard block.
         static short Q16(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), -32000, 32000); static ushort Cs(float t) => (ushort)Mathf.Clamp(Mathf.RoundToInt(t * 100f), 0, 65535);
+        // 2026-12-31: the live Orderly's way about (OrderlyRoach.cs): the leg he is on, 20 bytes; 1 when he is not there. Where he is follows from it.
+        public static void WriteRoach(BinaryWriter w)
+        {
+            bool on = OrderlyRoach.On && !Net.Client; w.Write(on); if (!on) return; var l = OrderlyRoach.Now; float now = Time.time; w.Write((byte)((int)l.Kind | l.Side << 4)); w.Write(l.Hole); w.Write(Q16(l.Ax)); w.Write(Q16(l.Ay)); w.Write(Q16(l.Az)); w.Write(Q16(l.Bx)); w.Write(Q16(l.By)); w.Write(Q16(l.Bz)); w.Write(Cs(now - l.Born)); w.Write(Cs(l.Long));
+        }
+        public static (bool on, OrderlyRoach.Leg leg) ReadRoach(BinaryReader r)
+        {
+            if (!r.ReadBoolean()) return (false, default); int k = r.ReadByte(); var l = new OrderlyRoach.Leg { Kind = (OrderlyRoach.Way)(k & 15), Side = (byte)(k >> 4), Hole = r.ReadByte() }; l.Ax = r.ReadInt16() / 16f; l.Ay = r.ReadInt16() / 16f; l.Az = r.ReadInt16() / 16f; l.Bx = r.ReadInt16() / 16f; l.By = r.ReadInt16() / 16f; l.Bz = r.ReadInt16() / 16f; l.Born = -r.ReadUInt16() / 100f; l.Long = r.ReadUInt16() / 100f; return (true, l);
+        }
+        public static void ApplyRoach((bool on, OrderlyRoach.Leg leg) o) { var l = o.leg; l.Born += Time.time; OrderlyRoach.Set(l, o.on); }
         public static void WriteEel(BinaryWriter w)
         {
             var d = EelArena.Deck; bool has = d != null && d.Started && !Net.Client; w.Write(has); if (!has) return; float now = d.Now;
@@ -559,7 +569,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public List<ThrownIn> Thrown; public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public (bool on, OrderlyRoach.Leg leg) Roach; public List<ThrownIn> Thrown; public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -585,7 +595,7 @@ namespace GameCore
             o.Hazards = ReadHazards(r);
             o.Bullets = ReadBullets(r);
             o.Swarm = ReadSwarm(r);
-            o.Eel = ReadEel(r);
+            o.Eel = ReadEel(r); o.Roach = ReadRoach(r);
             o.Execs = ReadExecs(r); o.Cine = Cine.Read(r); o.Scene = ReadScene(r); o.Talk = TalkBox.Read(r); o.Doors = DoorAnim.Read(r); o.PrB = r.ReadByte(); if ((o.PrB & 1) != 0) { o.PrX = r.ReadInt16(); o.PrY = r.ReadInt16(); } o.T5 = r.ReadByte(); o.Keys = r.ReadUInt16(); o.Thrown = ReadThrown(r);
             return o;
         }
@@ -694,7 +704,7 @@ namespace GameCore
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); ApplyThrown(o.Thrown); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
+            ApplyRoach(o.Roach); ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); ApplyThrown(o.Thrown); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

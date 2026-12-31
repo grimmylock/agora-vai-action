@@ -265,6 +265,7 @@ namespace GameCore
         /// <summary>How high (tiles) he is drawn and hit while he leaps: an arc over the slide from one anchor to the next (the slide is his offset from the tile he has landed on, so it is the same on the host and a friend's screen).</summary>
         public static float LiftOf(ICombatant u)
         {
+            if (OrderlyRoach.On) return OrderlyRoach.LiftOf(u);          // (the live Orderly on a wall or in the air)
             var f = Shown; if (f == null || f.Unit != u || f.Drained) return 0f;
             var (ox, oy) = Rt.Offset(u); float len = Mathf.Sqrt(ox * ox + oy * oy);
             if (len < 0.3f) { _leap = 0f; return 0f; }
