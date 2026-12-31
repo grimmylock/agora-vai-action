@@ -189,7 +189,7 @@ namespace GameCore
         {
             var (px, py) = Ballistics.Pos(by);
             var over = Rt.UnitUnder(at.x, at.y);
-            var (tx, ty) = over != null && !LiveEel.Hits(over) ? Ballistics.Pos(over) : at;                       // over a body: at its footprint, as guns aim
+            var (tx, ty) = over != null && !LiveHits.Of(over) ? Ballistics.Pos(over) : at;                       // over a body: at its footprint, as guns aim
             float dx = tx - px, dy = ty - py, len = Mathf.Sqrt(dx * dx + dy * dy);
             if (len < 0.05f) return (0f, 0f, 0f);
             return (dx / len, dy / len, over != null ? Ballistics.AimHeight(over, at.y) : ThrowHeight);

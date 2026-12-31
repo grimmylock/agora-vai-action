@@ -121,6 +121,11 @@ namespace GameCore
             h.Hp = Mathf.Min(h.MaxHp, h.Hp + Mathf.RoundToInt(MaxHp * DripHeal)); GameLog.Write("It squeezes the bag on its pole. Dark fluid runs down the tube into it, and it straightens.");
         }
 
+        // the live one drinks on the wall (OrderlySaws.cs)
+        internal static bool MayDrip => !_burst && _drips < DripMax && Current != null && !Current.Drained;
+        internal static void DripBegins() { var f = Current; if (f == null) return; _dripHp = f.Unit.Hp; Sfx.Play("drip_squeeze", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.05f); GameLog.Write("It hangs from the wall and squeezes the bag on its pole. Shoot the bag!"); }
+        internal static bool DripBroken => Current != null && _dripHp - Current.Unit.Hp >= MaxHp * DripBreak;
+        internal static void DripEnds() { if (!_burst && Current != null) Drip(Current); }
         /// <summary>A round in the IV bag (Ballistics: the crosshair on the upper back): x2.5 damage; the bag only holds BagIntegrity of it, then it bursts: no more mending, he bleeds, and he is stunned for 2.5 s.</summary>
         public static float BagHit(float raw)
         {
@@ -130,7 +135,7 @@ namespace GameCore
         }
         static void Burst(BossFrame f, string line)
         {
-            _burst = true; f.Unit.StatusEffects.Bleeding = true; f.Next = Mathf.Max(f.Next, Time.time + 2.5f); f.Moves.Clear();
+            _burst = true; f.Unit.StatusEffects.Bleeding = true; f.Next = Mathf.Max(f.Next, Time.time + 2.5f); f.Moves.Clear(); OrderlyRoach.Fell();
             Sfx.Play("hit_hard", null, 1f, 0.03f, 0.7f); CombatFx.PxAt("ord_bag", f.Unit.X, f.Unit.Y); GameLog.Event(line);
         }
 

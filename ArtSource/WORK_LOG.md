@@ -10618,3 +10618,13 @@ Yan: "Fix the attacks first" (he did not say which part; these are the faults fo
 - The full harness had failed: 10 of 23 who backed off from the combo in time were cut (3 of 23 in the short run). Now: wind-up 0.85 s (0.62), lunge at most 0.85 tile (1.25), he stops 1.9 tiles off you instead of on top of you, and after two cuts that land he draws back.
 - The saws were drawn outside the mark (pass 1.8 tiles, rail 1.2, swoop 0.8): the arms are held in, the lanes are 2.8 / 2.4 / 2.8 wide (2.2 / 2.0 / 2.2) and run on 1.4 tiles past the place he stops at. New check: at most 4 % of the frames with a saw more than 0.3 tile outside.
 - Full harness on this state: ALL CHECKS PASSED (nothing run in Unity).
+
+### The Orderly: rounds hit the body you see, the pin, the drip (2026-12-31)
+
+Yan: "fix the bullet hits, then build the pin and drip / Then talk with the map thread about the bossfight, make sure the vents are there and stuff".
+- Hits: `LiveOrderly.Hits.cs` tests a round, the crosshair and a blade against the mesh as it is drawn, on the wall and in the air too; `LiveHits.cs` asks him or the eel. The blood bag counts (x2.5) whenever the line of the round runs through it. Harness: 1679 of 1679 rounds at drawn skin hit, 0 of 368 beside him.
+- Pin (from 75 %): crouch 0.8 s, pounce (circle 1.15, up to 7 tiles), holds you 3.3 s: 10, then 12 three times, 28 when the saws close (before armour). Out: 9 presses of the parry key, or 2600 damage to him by anybody; then he reels 1.7 s. The old mash prompt of the HUD is used again.
+- Drip (from 75 %, three times at most, 28 s apart): hangs on the north wall 4.2 s and mends 6 %. Bag burst, or 3900 damage while he drinks: he falls and lies open 3.4 s. The bag burst at any other time: he reels 2.5 s.
+- He climbs only where there is wall (not a door); never longer than 2.4 s in the pipes (was up to 3.7).
+- The Theatre's vents: all nine are in the map, each can be run into and jumped out of and has its picture shut and torn open (new check).
+- Not run in Unity. Still open: tables tip only in the plan (the rail saw breaks them), the torn lamps are only lights going out.
