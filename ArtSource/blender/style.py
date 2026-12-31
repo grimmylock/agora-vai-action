@@ -27,12 +27,13 @@ RESIN = '0c0705 1c100a 33200f 4d3219 6b4826 86613a a27f54 bfa077'; SAC = '24120b
 # material: band, ramp, base tone 0-1, grain (coarse, middle, fine), fibres (how strong, along which axis they run), dark lines, and what else is painted on it
 def M(band, ramp, base, grain=(.10, .07, .05), fibre=0., along='z', cord=0., extra=()): return dict(band=band, ramp=ramp, base=base, grain=grain, fibre=fibre, along=along, cord=cord, extra=extra)
 MATERIALS = dict(
-    tile_a=M('floor', TILE, .53, (.025, .035, .035), extra=('hair', 'scuff')), tile_b=M('floor', TILE, .50, (.025, .035, .035), extra=('hair', 'scuff')), tile_c=M('floor', TILE, .56, (.025, .035, .035), extra=('hair', 'scuff')), mortar=M('floor', TILE, .40, (.04, .05, .05)), under=M('floor', PLASTER, .34, (.12, .12, .12), extra=('pits',)),
-    glaze=M('wall', GLAZE, .60, (.10, .06, .04), extra=('run', 'hair')), glaze_b=M('wall', GLAZE, .52, (.10, .06, .04), extra=('run', 'hair')), joint=M('wall', GLAZE, .40, (.06, .06, .05)), band=M('wall', '0a1410 11211a 1a3127 244236 305646 3f6b58 53806d 6e9886', .52, extra=('chip',)), plaster=M('wall', PLASTER, .58, (.13, .09, .05), extra=('run', 'chip')), brick=M('wall', BRICK, .50, (.12, .12, .10), extra=('pits',)), cap=M('wall', STONE, .44, (.035, .04, .04), extra=('pits', 'hair')), base=M('wall', GLAZE, .34, (.10, .08, .05), extra=('scuff',)),
+    tile_a=M('floor', TILE, .53, (.025, .035, .035), extra=('scuff',)), tile_b=M('floor', TILE, .50, (.025, .035, .035), extra=('scuff',)), tile_c=M('floor', TILE, .56, (.025, .035, .035), extra=('scuff',)), mortar=M('floor', TILE, .40, (.04, .05, .05)), under=M('floor', PLASTER, .34, (.12, .12, .12), extra=('pits',)),
+    glaze=M('wall', GLAZE, .60, (.10, .06, .04), extra=('run', 'hair')), glaze_b=M('wall', GLAZE, .52, (.10, .06, .04), extra=('run', 'hair')), joint=M('wall', GLAZE, .40, (.06, .06, .05)), band=M('wall', '0a1410 11211a 1a3127 244236 305646 3f6b58 53806d 6e9886', .52, extra=('chip',)), plaster=M('wall', PLASTER, .58, (.13, .09, .05), extra=('run', 'chip')), brick=M('wall', BRICK, .50, (.12, .12, .10), extra=('pits',)), cap=M('wall', STONE, .44, (.05, .04, .03), extra=('hair', 'scuff')), base=M('wall', GLAZE, .34, (.10, .08, .05), extra=('scuff',)),
     steel=M('prop', STEEL, .74, (.09, .05, .04), .10, 'x', extra=('worn', 'rust', 'scratch')), steel_dark=M('prop', STEEL, .48, (.12, .07, .05), .08, 'x', extra=('worn', 'rust', 'run', 'scratch')), iron=M('prop', STEEL, .27, (.10, .07, .05), extra=('worn', 'rust')), enamel=M('prop', GAUZE, .80, (.07, .05, .03), extra=('chip', 'run')), rubber=M('prop', BAG, .52, (.10, .08, .06)), sheet=M('prop', CLOTH, .74, (.09, .07, .05), .08, 'y', extra=('soak',)), leather=M('prop', RUST, .42, (.12, .08, .06), extra=('worn',)),
     rust=M('prop', RUST, .56, (.18, .14, .10)), blood=M('prop', MEAT, .52, (.16, .10, .06)), hole=M('prop', BAG, .10, (.03, .03, .03)), glass=M('prop', '0c1618 16272a 233c40 34555a 4a7076 648d93 86abb0 b0ccd0', .58, (.06, .03, .02)),
     resin=M('hive', RESIN, .74, (.13, .10, .09), .20, 'yz', .20, ('raw', 'vein')), sac=M('hive', SAC, .80, (.12, .08, .07), .12, 'z', .10, ('vein', 'bruise')), egg=M('hive', SKIN, .84, (.10, .09, .08), extra=('bruise',)), vessel=M('hive', MEAT, .72, (.12, .09, .06), .12, 'yz'), pale=M('hive', SKIN, .80, (.12, .07, .05), .14, 'yz', .12, ('bruise', 'raw')), plum=M('hive', BAG, .72, (.14, .08, .06), .12, 'yz', .08), slime=M('hive', SLIME, .56, (.18, .10, .05)),
-    ember=M('fire', FIRE, .62, (.2, .1, .05)), lit=M('fire', GAUZE, .74, (.04, .02, .01)), char=M('hive', BAG, .56, (.16, .12, .10), .12, 'yz', .10))
+    wood=M('prop', '100b08 1f1610 33261b 483829 5f4c39 77624b 907a60 aa9478', .54, (.10, .07, .05), .16, 'x', .10, ('worn', 'scuff')), glow=M('fire', '3a0d04 7a2408 b04a14 d87428 f09a3c fabf5e ffdc8c fff0bc', .70, (.16, .10, .06), .10, 'z', .16), scorch=M('hive', '0d0503 2a0f06 4f1f0c 7d3714 a9561f cc7a35 e09c54 efbd7c', .72, (.15, .10, .08), .20, 'yz', .22),
+    ember=M('fire', FIRE, .62, (.2, .1, .05)), lit=M('fire', GAUZE, .74, (.04, .02, .01)), char=M('hive', '0a0a0b 171516 272425 393536 4e494a 676160 847d79 a39b94', .56, (.18, .12, .10), .16, 'yz', .20, ('worn', 'pits')))
 NAMES = list(MATERIALS)
 
 def lum(c): return np.asarray(c, float) @ (.299, .587, .114) * 100
@@ -49,25 +50,26 @@ def lumps(p, size, seed=0.):
     return out * 1.3
 def paint(m, p, n, ao, ridge):
     """m material, p place (map px), n which way it faces, ao how open it lies, ridge how far it stands out (all per pixel) -> colour. Everything is worked out a texel at a time, so the squares show as they do on a boss."""
-    q = np.floor(p / TEXEL) * TEXEL + TEXEL / 2; m1, m2, m3, m4 = lumps(q + 3, 6.), lumps(q + 57, 2.6), lumps(q + 21, 1.2), lumps(q + 90, .6); C = np.zeros((len(p), 3)); pick = lambda R, v: R[np.clip(np.rint(np.clip(v, 0, 1) * 8 - .5), 0, 7).astype(int)]; other = lambda name: RAMPS[NAMES.index(name)]
+    cell = np.floor(p / TEXEL).astype(np.int64); C = np.zeros((len(p), 3)); pick = lambda R, v: R[np.clip(np.rint(np.clip(v, 0, 1) * 8 - .5), 0, 7).astype(int)]; other = lambda name: RAMPS[NAMES.index(name)]
     for k in np.unique(m):
-        w = m == k; M_ = MATERIALS[NAMES[k]]; R = RAMPS[k]; g1, g2, g3 = M_['grain']; Q = q[w]; a, b, c, d = m1[w], m2[w], m3[w], m4[w]; ao_ = ao[w]; rg = ridge[w]; s = dict(x=(.12, .9, .9), y=(.9, .16, .9), z=(.9, .9, .16), yz=(.95, .20, .24))[M_['along']]; g = Q * s; f1, f2, f3 = lumps(g + 11, 1.5), lumps(g + 47, .8), lumps(g + 83, .42); fold = .86 if NAMES[k] in ('mortar', 'joint') else .30 + .70 * np.clip(ao_, 0, 1) ** GRIME      # (a joint is filled, not a trench)
+        w = m == k; M_ = MATERIALS[NAMES[k]]; R = RAMPS[k]; g1, g2, g3 = M_['grain']; one, back = np.unique(((cell[w, 0] + 2 ** 20) << 42) | ((cell[w, 1] + 2 ** 20) << 21) | (cell[w, 2] + 2 ** 20), return_inverse=True); Q = (np.stack([one >> 42, (one >> 21) & (2 ** 21 - 1), one & (2 ** 21 - 1)], 1) - 2 ** 20) * TEXEL + TEXEL / 2; noise = lambda q, size: lumps(q, size)[back]      # each square is worked out once
+        a, b, c, d = noise(Q + 3, 6.), noise(Q + 57, 2.6), noise(Q + 21, 1.2), noise(Q + 90, .6); ao_ = ao[w]; rg = ridge[w]; s = dict(x=(.12, .9, .9), y=(.9, .16, .9), z=(.9, .9, .16), yz=(.95, .20, .24))[M_['along']]; g = Q * s; f1, f2, f3 = noise(g + 11, 1.5), noise(g + 47, .8), noise(g + 83, .42); fold = .86 if NAMES[k] in ('mortar', 'joint') else .30 + .70 * np.clip(ao_, 0, 1) ** GRIME      # (a joint is filled, not a trench)
         v = (M_['base'] + g1 * a + g2 * b + g3 * c + .5 * g3 * d + M_['fibre'] * (.6 * f1 + .5 * f2 + .3 * f3)) * fold
         if M_['cord']: v -= M_['cord'] * np.clip(1 - np.abs(f1) / .16, 0, 1) + .35 * M_['cord'] * np.clip(1 - np.abs(f2) / .18, 0, 1)
         E = M_['extra']; calm = M_['band'] == 'floor'
         if 'worn' in E: v += .22 * np.clip(rg * 2.2 - .25 + .35 * c, 0, 1)                      # an edge rubbed bright
-        if 'scratch' in E: v += .13 * (np.abs(lumps(Q * (.10, .8, .8) + 31, .9)) < .035)
-        if 'scuff' in E: v -= .09 * np.clip(lumps(Q * (.5, 1, 1) + 14, 5.) + .5 * c - .45, 0, 1)
-        if 'run' in E: v -= .16 * np.clip(lumps(Q * (1, 1, .10) + 71, 2.2) + .25 * b - .30, 0, 1)      # water has run down it
+        if 'scratch' in E: v += .13 * (np.abs(noise(Q * (.10, .8, .8) + 31, .9)) < .035)
+        if 'scuff' in E: v -= .09 * np.clip(noise(Q * (.5, 1, 1) + 14, 5.) + .5 * c - .45, 0, 1)
+        if 'run' in E: v -= .16 * np.clip(noise(Q * (1, 1, .10) + 71, 2.2) + .25 * b - .30, 0, 1)      # water has run down it
         col = pick(R, v)
-        if 'hair' in E: h = np.abs(lumps(Q + 77, 9.) + .16 * c) < (.012 if calm else .016); col[h] = col[h] * .66
-        if 'pits' in E: h = lumps(Q + 25, 1.3) > .80; col[h] = col[h] * .62
-        if 'rust' in E: h = lumps(Q + 4, 3.4) + .5 * c + .25 * (1 - ao_) > 1.12; col[h] = pick(other('rust'), .40 + .22 * b + .2 * c)[h]
-        if 'chip' in E: r_ = lumps(Q + 133, 3.2) + .45 * c; h = r_ > .92; col[h] = pick(other('rust' if M_['band'] == 'prop' else 'brick'), .34 + .16 * b + .1 * d)[h]; h = (r_ > .84) & (r_ <= .92); col[h] = R[1]
-        if 'soak' in E: r_ = lumps(Q * (1, .6, .6) + 61, 4.2) + .3 * c; h = r_ > .86; col[h] = col[h] * .5 + pick(other('blood'), .62 + .2 * b)[h] * .5
-        if 'vein' in E: h = np.abs(lumps(Q * (1, 1, .6) + 77, 7.) + .20 * c) < .030; col[h] = col[h] * (.74, .46, .46)
-        if 'bruise' in E: h = np.clip(lumps(Q + 140, 9.) - .15, 0, 1)[:, None]; col = col * (1 - h * (.10, .34, .30))
-        if 'raw' in E: r_ = lumps(Q * (1, .55, .6) + 170, 4.6) + .26 * b + .12 * c; h = r_ > .86; col[h] = R[0]; h = r_ > .96; col[h] = pick(other('vessel'), .40 + .2 * f2 + .16 * c)[h]; h = h & (f2 > .5); col[h] = pick(other('pale'), .5 + .2 * f3)[h]      # split open: black rim, meat, a pale string in it
+        if 'hair' in E: h = np.abs(noise(Q + 77, 9.) + .16 * c) < (.012 if calm else .016); col[h] = col[h] * .66
+        if 'pits' in E: h = noise(Q + 25, 1.3) > .80; col[h] = col[h] * .62
+        if 'rust' in E: h = noise(Q + 4, 3.4) + .5 * c + .25 * (1 - ao_) > 1.12; col[h] = pick(other('rust'), .40 + .22 * b + .2 * c)[h]
+        if 'chip' in E: r_ = noise(Q + 133, 3.2) + .45 * c; h = r_ > .92; col[h] = pick(other('rust' if M_['band'] == 'prop' else 'brick'), .34 + .16 * b + .1 * d)[h]; h = (r_ > .84) & (r_ <= .92); col[h] = R[1]
+        if 'soak' in E: r_ = noise(Q * (1, .6, .6) + 61, 4.2) + .3 * c; h = r_ > .86; col[h] = col[h] * .5 + pick(other('blood'), .62 + .2 * b)[h] * .5
+        if 'vein' in E: h = np.abs(noise(Q * (1, 1, .6) + 77, 7.) + .20 * c) < .030; col[h] = col[h] * (.74, .46, .46)
+        if 'bruise' in E: h = np.clip(noise(Q + 140, 9.) - .15, 0, 1)[:, None]; col = col * (1 - h * (.10, .34, .30))
+        if 'raw' in E: r_ = noise(Q * (1, .55, .6) + 170, 4.6) + .26 * b + .12 * c; h = r_ > .86; col[h] = R[0]; h = r_ > .96; col[h] = pick(other('vessel'), .40 + .2 * f2 + .16 * c)[h]; h = h & (f2 > .5); col[h] = pick(other('pale'), .5 + .2 * f3)[h]      # split open: black rim, meat, a pale string in it
         C[w] = col
     return C
 

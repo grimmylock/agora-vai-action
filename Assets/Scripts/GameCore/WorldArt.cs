@@ -81,15 +81,8 @@ namespace GameCore
         }
 
         public static Spr Get(string name) { Load(); if (name == null) return null; if (_worn != null && _skin.TryGetValue(name, out var k)) return k; return _spr.TryGetValue(name, out var s) ? s : null; }
-        /// <summary>A picture of the hive (ArtSource/blender/hive): one sheet for both looks. The sprite knows where on the map it stands and which line it is sorted by.</summary>
-        static Spr HivePic(string name) => LoadSkin("skin_hive") is Dictionary<string, Spr> d && d.TryGetValue(name, out var s) ? s : null;
-        static bool HiveAt(string look, int x, int y, out Standing st)
-        {
-            var q = look.Split('_'); var s = HivePic($"p_hive_{q[1]}_{Hive.StateOf(q[1])}_{q[2]}"); st = default; if (s == null) return false;
-            st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = s.ShDx, Y = s.ShDy }; return true;
-        }
         /// <summary>The two other pictures of something that moves in place (a tree in the wind, a flame), or null.</summary>
-        public static Spr Sway(int k, Spr s) => Get("sway" + k + "_" + s.Name) ?? (s.Name.StartsWith("p_hive_", StringComparison.Ordinal) ? HivePic("sway" + k + "_" + s.Name) : null);
+        public static Spr Sway(int k, Spr s) => Get("sway" + k + "_" + s.Name) ?? (s.Name.StartsWith("p_hive_", StringComparison.Ordinal) ? RoomPic("sway" + k + "_" + s.Name) : null);
 
         /// <summary>variant k of "p_tree" style families (k wraps), or the exact name.</summary>
         private static Spr Pick(string family, float roll)
@@ -569,6 +562,7 @@ namespace GameCore
         public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
         {
             if (_atlas == null || AtlasTexture == null) return null;
+            if (InRoom(x, y)) return RoomDoorFrames(opening);
             if (_conc) return ConcDoorFrames(x, y, look, opening);
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
@@ -648,7 +642,7 @@ namespace GameCore
                 if (t.Type == TileType.Solid && _look[y * _w + x] == "cliff") return false;
             }
             string l = _look[y * _w + x];
-            if (l != null && l.StartsWith("hivepart_", StringComparison.Ordinal)) return HiveAt(l, x, y, out st);
+            if (InRoom(x, y)) return RoomAt(x, y, t, l, out st);
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;
             if (_conc && t.Type == TileType.Solid && l == WallLook && !ConcDrawn(x, y)) return false;

@@ -368,4 +368,11 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
   - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
 - [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.
-- [ ] **The hive room** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both looks): burn a hatchery: it lights up, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn, stand in front of it and behind it rightly; the two south heaps fade when somebody is behind them. By flashlight on Low, Medium and High: do the folds catch the light, are roaches and the vents easy to see? Host and friend: the same hatcheries burnt, also for a friend who joins late. Console: no red, `[PERF]` while two burn.
+- [ ] **The Autopsy Theatre in the bosses' style** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both map looks):
+  - [ ] Console: no red when the map loads; how long does the load stall? `[PERF]` while two hatcheries burn; graphics memory in the Profiler (worked out: 14.5 MB for the room's sheet).
+  - [ ] No thin lines between floor quarters or wall tiles, nothing blurred or blocky, no green or purple tint from the compression.
+  - [ ] Blood, dropped loot, casings and floor marks lie ON the new floor, not under it. The hanging lamps never hide you for long.
+  - [ ] The door: three steel leaves run back into the wall and come out again; you walk through without standing under or behind them.
+  - [ ] Burn a hatchery: it glows, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn. The two south heaps fade when somebody is behind them.
+  - [ ] By flashlight on Low, Medium and High: do the folds catch the light, are roaches and vents easy to find?
+  - [ ] Host and friend, also one who joins late: the same hatcheries burnt.

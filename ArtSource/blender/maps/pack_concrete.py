@@ -1,12 +1,12 @@
-"""One style of the concrete set as the game's sheet: skin_concrete_<style> (plaster, works, theatre: skin_plaster ...){,_n}.bytes + _meta.txt. First concrete.py for that style. Then: python pack_concrete.py <atlas dir> <style> [out dir]"""
+"""One style of the concrete set as the game's sheet: skin_concrete_<style> (plaster, works: skin_plaster, skin_works){,_n}.bytes + _meta.txt. First concrete.py for that style. Then: python pack_concrete.py <atlas dir> <style> [out dir]"""
 import glob, os, sys
 from PIL import Image
 ROCK = sys.argv[2] in ('smuggler', 'cave', 'mine', 'cavern', 'cut')      # cliff.py's looks: their stones lean 6 map px out over the floor
-K = f'{sys.argv[1]}/conc_{sys.argv[2]}/'; R = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../..'); OUT = (sys.argv[3] if len(sys.argv) > 3 else R + '/Assets/Resources/Sprites') + '/skin_' + ('' if sys.argv[2] in ('plaster', 'works', 'theatre') else 'concrete_') + sys.argv[2]; W = 1024; E = []
+K = f'{sys.argv[1]}/conc_{sys.argv[2]}/'; R = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../../..'); OUT = (sys.argv[3] if len(sys.argv) > 3 else R + '/Assets/Resources/Sprites') + '/skin_' + ('' if sys.argv[2] in ('plaster', 'works') else 'concrete_') + sys.argv[2]; W = 1024; E = []
 for p in sorted(glob.glob(K + '*_n.png')):
     n = os.path.basename(p)[:-6]; c = Image.open(f'{K}{n}.png').convert('RGBA')
-    f = (17, c.height - 1 - (12 if ROCK else 0), 0, 0, 0, 0, 0, 2) if n[0] == 'w' else (0, 0, 0, 0, 0, 0, 0, 1) if n[0] in 'gf' else (*map(int, open(f'{K}{n}.txt').read().split()), *((0, 0) if n[2:].startswith(('duct', 'vent', 'lamprig_0')) else (1, 1)), 0, 0, 1 if 'light' in n else 0, 2); E.append((n, c, Image.open(p).convert('RGBA'), f))
-assert len(E) > (60 if ROCK or sys.argv[2] == 'works' else 20 if sys.argv[2] == 'theatre' else 140), f'{len(E)} pictures: a part of concrete.py is missing'
+    f = (17, c.height - 1 - (12 if ROCK else 0), 0, 0, 0, 0, 0, 2) if n[0] == 'w' else (0, 0, 0, 0, 0, 0, 0, 1) if n[0] in 'gf' else (*map(int, open(f'{K}{n}.txt').read().split()), 1, 1, 0, 0, 1 if 'light' in n else 0, 2); E.append((n, c, Image.open(p).convert('RGBA'), f))
+assert len(E) > (60 if ROCK or sys.argv[2] == 'works' else 140), f'{len(E)} pictures: a part of concrete.py is missing'
 E.sort(key=lambda e: (-e[1].height, e[0])); at = []; x = y = row = 0
 for e in E:
     if x + e[1].width > W: x = 0; y += row + 1; row = 0

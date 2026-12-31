@@ -114,12 +114,12 @@ def corner(seed=5, h=.4):
     for x, y, z in ((-7, -5, 13), (-16, -3, 17), (-4, -10, 13)): c.tube([(x, y, z), (x - .6, y - .5, z - 4), (x + .3, y - .4, z - 8.5)], [1.3, .7, .2], .8)      # drips
     return c
 # every piece in the room: how it is made, which wall it grows from (n s w e, or nw: the corner), and the map px where the wall's foot meets its middle
-HATCH = {'n0': dict(climb=(29, 33, 13), lean=-2.6, reach=1.25, seed=3, left=38, right=48, holes=((-24, .95, 4.2), (23.5, 1., 3.4), (-14, 1.25, 2.4)), nests=((-31, .12, 1), (36, .22, 2))),
-         'n1': dict(seed=8, left=26, right=38, sacs=((0, 1.12, .8), (25, .55, .66)), wraps=1, grip=False, tail=False, nests=((-22, .2, 0), (38, .3, 0)), holes=((-21, 1.05, 3.6), (12, 1.3, 2.4))),
-         'n2': dict(slit=True, seed=13, left=26, right=38, tail=False, sacs=((0, .92, 1.1),), grip=False, nests=((29, .15, 2), (-22, .3, 0)), holes=((21, 1.05, 4.),)),
-         's0': dict(free=True, seed=18, left=46, right=34, tall=.9, sacs=((0, .84, .86), (19, .6, .72), (-17, .5, .5)), grip=False, nests=((-30, .3, 1), (24, .3, 0)), holes=()),
-         's1': dict(free=True, seed=22, left=34, right=48, tall=.9, sacs=((0, .95, 1.04), (-22, .5, .5)), wraps=1, grip=False, tail=False, nests=((28, .3, 2), (42, .3, 0)), holes=())}
-MASS = {'w0': dict(seed=27, left=22, right=18, tall=.72, sacs=(), grip=False, tail=False, nests=((-6, .3, 1), (12, .35, 0)), holes=((3, .9, 2.8),)), 'e0': dict(seed=31, left=30, right=26, tall=.95, sacs=(), grip=False, tail=False, nests=((8, .2, 2), (-19, .3, 0)), holes=((-6, 1., 3.4),))}
+HATCH = {'n0': dict(climb=(29, 33, 13), lean=-2.6, reach=1.25, seed=3, left=38, right=48, holes=((-24, .95, 4.2), (23.5, 1., 3.4), (-14, 1.25, 2.4)), nests=((-31, .12, 1), (36, .22, 2))),      # the piece Yan approved: one great sac, an arm up the wall
+         'n1': dict(seed=8, left=26, right=38, tall=.84, sacs=((-2, 1.28, .70), (26, .62, .80)), lean=3.2, reach=1.5, wraps=1, grip=False, tail=False, nests=((-22, .2, 0), (40, .3, 0)), holes=((12, 1.3, 2.4),)),      # squat and wide, a second one swelling beside it
+         'n2': dict(climb=(27, 38, 10), slit=True, seed=13, left=26, right=38, tail=False, tall=1.12, sacs=((0, .86, 1.2),), lean=1.8, reach=.9, grip=False, nests=((29, .15, 2), (-22, .3, 0)), holes=((21, 1.05, 4.),)),      # tall and torn open
+         's0': dict(free=True, seed=18, left=46, right=34, tall=.9, sacs=((2, .80, .80), (21, .66, .62), (-17, .52, .92)), reach=1.4, grip=False, nests=((-30, .3, 1), (24, .3, 0)), holes=()),      # three, none like the next
+         's1': dict(free=True, seed=22, left=34, right=48, tall=.78, sacs=((0, .98, 1.12), (-23, .5, .42)), lean=-4., reach=1.1, wraps=1, grip=False, tail=True, nests=((26, .3, 2), (40, .3, 1)), holes=())}      # one leaning hard, eggs trailing off
+MASS = {'w0': dict(seed=27, left=22, right=18, tall=.72, sacs=(), grip=False, tail=False, reach=1.3, nests=((-6, .3, 1), (12, .35, 0)), holes=((3, .9, 2.8),)), 'e0': dict(seed=31, left=30, right=26, tall=.95, sacs=(), grip=False, tail=False, reach=.8, climb=(-14, 34, 9), nests=((8, .2, 2), (-19, .3, 0)), holes=((-6, 1., 3.4),))}
 AT = {'n0': (161.5, 6, 'n'), 'n1': (169.5, 6, 'n'), 'n2': (177.5, 6, 'n'), 's0': (166.5, 30.375, 's'), 's1': (174.5, 30.375, 's'), 'w0': (154, 14.5, 'w'), 'e0': (185, 25, 'e'), 'c0': (154, 6, 'nw')}
 MIRROR = {'n0', 'c0'}                                                          # n0 is the piece Yan approved, turned round: its drip stand would stand in front of a vent
 def build(name, h=.33, burnt=False): return corner(h=h) if name == 'c0' else wall_mass(h=h, burnt=burnt, **(HATCH.get(name) or MASS[name]))
