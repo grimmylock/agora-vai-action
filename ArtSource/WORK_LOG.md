@@ -10548,3 +10548,12 @@ Yan: "The new hive models are approved as a direction, but they clash with the o
 - Why the old floor clashed: the game paints floors at 16 px a tile and everything else at 32, then puts soft blotches and specks over them (`WorldArt` ground painter). The sample lays a floor of 32 px a tile over that. In the room this must not hide blood and tracks: to be solved with the room.
 - Graphics memory of the morgue's own sheets now, colour and normals (computed from their sizes, not measured in Unity): furniture 17.3 MB (804 pictures, few used here), plaster 10.1, hive 9.2, theatre 1.3; the shared world atlas 64. A floor as one picture would cost 6.5 MB, as kit tiles 0.1: the room will use the tiles, and a sheet with only the furniture it shows.
 - Not done, waiting for Yan's OK: the rest of the room, the other four hatcheries, doors, benches, shelves, cabinets, trolleys, north and east vents, tipped, bent and open states.
+
+### The style file goes the bosses' way, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan on the corner: "i'd prefer if they where done in a similar fashion to the bosses, with the textures and stuff looking similar in construction", then "share the artstyle". This replaces the flat 4-tone pixel look of the entry above.
+
+- `style.py` rewritten after `ArtSource/mutants3d` (texels.py, hide.py, render.py, the Orderly's and Elder Gaunt's paint.py): their noise, their colour ramps (skin, bone, meat, steel, gauze, bag) and new ones in the same range, 8 steps, texels of .46 map px, fibres along the form, grime by how closed a spot lies, worn edges, rust, chips, runs, split skin; edges their own colour a little darker; 64 px a tile, smooth. 34 materials, each still held in a brightness band.
+- The hive is one closed low skin now (first mass 10,565 faces, corner nest 4,164, west mass 4,277), facets left visible. The bosses themselves are about 2,900.
+- Sample: `rooms/sample/pieces2.py`, `compose2.py`; picture `maps/renders/style_corner_boss_way_2026-12-31.png` with the real Orderly boss, painted from the mutants chat's own files, in it. It is put together in Python, not by the game: the game draws map art at 32 px a tile at most in the offline renderer.
+- To solve with the room: sheets at 64 px a tile take four times the graphics memory unless they are compressed on the card (about a quarter); people stay pixel sprites.

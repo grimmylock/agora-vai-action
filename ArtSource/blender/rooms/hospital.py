@@ -81,6 +81,6 @@ def lamp(m):
     """The theatre lamp: a white enamel dish on a jointed arm from the ceiling, tipped so you see its lenses edge on."""
     q = np.array((0, -.90, -.43)); q /= np.linalg.norm(q); side = np.array((1., 0, 0)); up = np.cross(q, side); C = np.array((0, 4., 33.)); P = lambda a, b, d: tuple(C + side * a + up * b + q * d)
     m.solid('iron').rod((3, 16, 62), (3, 14, 47), 1.1); m.solid('iron').rod((3, 14, 47), (0, 8, 38), 1.1); m.solid('steel_dark').turn((3, 14.4, 45.4), [(2.2, 0), (2.2, 3.2)], seg=14)
-    m.solid('enamel').turn(P(0, 0, 0), [(13.4, 0), (13.2, 1.2), (10.8, 4), (6.4, 6.6), (3, 7.4)], seg=40, axis=-q); m.solid('steel').turn(P(0, 0, -.1), [(13.9, 0), (13.9, 1.3), (13.2, 1.3), (13.2, 0)], seg=40, axis=-q); m.solid('steel_dark').turn(P(0, 0, .1), [(13, 0), (13, .3)], seg=40, axis=q)
+    m.solid('enamel').turn(P(0, 0, 0), [(13.4, 0), (13.2, 1.2), (10.8, 4), (6.4, 6.6), (3, 7.4)], seg=20, axis=-q); m.solid('steel').turn(P(0, 0, -.1), [(13.9, 0), (13.9, 1.3), (13.2, 1.3), (13.2, 0)], seg=20, axis=-q); m.solid('steel_dark').turn(P(0, 0, .1), [(13, 0), (13, .3)], seg=20, axis=q)
     for k in range(7): a = k * math.tau / 6; r = 0 if k == 6 else 8.4; dead = k in (1, 4); m.solid('steel', True).turn(P(r * math.cos(a), r * math.sin(a), .3), [(3.6, 0), (3.6, .5)], seg=20, axis=q); m.solid('rubber' if dead else 'lit', True).turn(P(r * math.cos(a), r * math.sin(a), .8), [(2.9, 0), (2.9, .2)], seg=20, axis=q)
     m.solid('steel').rod(P(-15.4, -2, .4), P(-15.4, 3.4, .4), .6); [m.rod(P(-15.4, b, .4), P(-13.4, b, -.4), .5) for b in (-2, 3.4)]

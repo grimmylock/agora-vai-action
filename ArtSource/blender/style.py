@@ -1,5 +1,7 @@
-"""THE STYLE. One file for everything made in Blender for the maps: floors, walls, lamps, furniture, the hive (Yan, 2026-12-31: "Write ONE shared style file that every model uses").
-A model says only WHAT a part is made of; how it looks is decided here. No colour, light or outline anywhere else.
+"""THE STYLE. One file for everything made in Blender for the maps: floors, walls, lamps, furniture, the hive (Yan, 2026-12-31: "Write ONE shared style file that every model uses", then: "done in a similar fashion to the
+bosses, with the textures and stuff looking similar in construction ... share the artstyle"). So it is the bosses' way (ArtSource/mutants3d: texels.py, hide.py, render.py): low solid shapes with real facets, a PAINTED skin of small square texels in 8 steps
+(grain, fibres along the form, grime in the folds, worn edges, raw spots), no pixel filter, no outline: only the thing's own skin a little darker at an edge.
+A model says only WHAT a part is made of; how it looks is decided here. No colour, light or edge anywhere else.
 
 RULE: no room mixes old sprites and these. Order: floor, walls and doors, lamps, furniture, special props; a room goes in only when all of it is converted.
 """
@@ -9,38 +11,65 @@ from mathutils import Matrix, Vector
 from scipy import ndimage
 
 # ---------------------------------------------------------------- the numbers
-PX = 2                                    # pixels to a map pixel: 32 to a tile. Never scaled afterwards
-SUN = (-.5, .25, .83)                     # light from the upper left, behind (the Taken's): tops bright, left sides next, fronts and right sides dark
-SKY, SUNLIGHT, FOLDS = .58, .44, .30      # how much of a tone is open sky, sun, and lying in a fold or on a ridge
-SHADE1, SHADE2 = .20, .38                 # a shadow has two flat steps and a hard edge, like everything else
-SHADOW, CONTACT = .34, .34                # a cast shadow; the dark where a thing meets the floor. Together never over .46 (the game's lights ignore anything under half)
-OUTLINE = .72                             # one pixel, the part's own tone (never its darkest) times this, so never black. Only where a part stands in front of something
-TONES = 4                                 # flat tones to a material
-WET = 1 / 150                             # at most this share of a wet thing may shine, in spots of 3 to 14 pixels
-CUTS = (.27, .50, .80)                    # light below the first is tone 0, and so on
-BLACK, WHITE = 8, 54                      # nothing in a room is darker or brighter (0-100, as a grey picture). Above it: lamps that are lit, fire, enemies' own highlights
-BANDS = dict(floor=(21, 32), wall=(17, 38), prop=(13, 47), hive=(12, 45), fire=(38, 96))      # who may be how strong. You: jacket 11, face 62
+PX = 4                                    # pixels to a map pixel: 64 to a tile, about what the bosses are drawn at on a 1080p screen. Edges are smooth
+SS = 2                                    # drawn this much finer, then averaged
+TEXEL = .46                               # the painted squares, map px (the bosses': 512 texels over some six tiles)
+SUN = (-.5, .25, .83)                     # light from the upper left, behind: tops bright, left sides next, fronts and right sides dark
+SKY, SUNLIGHT = .64, .46                  # what is painted in; the game's lamps and the normal map do the rest
+GRIME = 1.2                               # how fast a fold goes dark in the paint (the bosses' ao ** 1.2)
+EDGE = .42                                # its own colour, darker by this much within about a pixel of an edge
+SHADOW, CONTACT = .34, .30                # a cast shadow; the dark where a thing meets the floor. Together never over .46 (the game's lights ignore anything under half)
+BANDS = dict(floor=(12, 34), wall=(9, 42), prop=(5, 60), hive=(4, 62), fire=(30, 97))      # darkest and brightest paint allowed (0-100, as a grey picture): floors calmest and darkest, then walls, then props; enemies and fire above them
 
-# material: (band, darkest and brightest within it 0-1, four colours from fold to light: only their HUE counts, the brightness comes from the band), wet
+# the bosses' own ramps, dark to light (orderly_boss/paint.py, elder_gaunt/paint.py)
+SKIN = '17110f 302521 4d3f37 6b5b4e 877665 a2917c baa992 cdbfa8'; BONE = '2c241a 4f4534 766a50 9c9072 bdb292 d6ccb0 e8e0ca f4efe0'; MEAT = '0a0405 1a090a 300f10 4a1417 641c20 80292c 9c443f b46a58'; BAG = '08080a 0e0e11 151519 1d1c22 27252c 332f37 423d45 57505a'; STEEL = '121314 212324 33373a 4a5055 656c72 848c92 a7afb4 cdd4d8'; GAUZE = '2a241c 4a4134 6c604e 8b7e68 a6997f bfb397 d3c9b0 e4dcc8'
+RESIN = '0c0705 1c100a 33200f 4d3219 6b4826 86613a a27f54 bfa077'; SAC = '24120b 432413 653c1f 87572f a47343 bb8e5c d0ab7c e4caa2'; TILE = '14181a 1f2527 2b3336 384245 465154 556164 667275 7b8789'; GLAZE = '10170f 1c2620 2b3932 3b4d45 4e6259 637a6f 7b9387 9aafa4'; PLASTER = '17140f 29241c 3d372c 524b3e 686052 7e7667 958d7d ada596'; BRICK = '120a08 24130f 391d17 4f2a21 65392d 7a4a3c 8f5e4e a47666'; STONE = '101112 1c1e20 2a2d30 393d41 4a4f53 5c6166 70757a 888d91'; RUST = '120906 28130b 43210f 5f3116 7a4420 935a2f ab7547 c1946a'; SLIME = '0a0a05 17180b 272a12 3a3f1b 4f5627 666e36 7f874b 9ba36a'; CLOTH = '1c2120 323a38 4b5552 67726d 838e88 9ea8a1 b6bfb7 ced5cd'; FIRE = '3a0d04 7a1f08 b83d10 e06a1c f59a34 ffc45c ffe594 fff8d8'
+# material: band, ramp, base tone 0-1, grain (coarse, middle, fine), fibres (how strong, along which axis they run), dark lines, and what else is painted on it
+def M(band, ramp, base, grain=(.10, .07, .05), fibre=0., along='z', cord=0., extra=()): return dict(band=band, ramp=ramp, base=base, grain=grain, fibre=fibre, along=along, cord=cord, extra=extra)
 MATERIALS = dict(
-    tile_a=('floor', .22, .80, '3c4446 454e50 4e5759 586264'), tile_b=('floor', .10, .68, '3d4546 464e4e 4f5757 596161'), tile_c=('floor', .30, .92, '40474a 4a5154 535b5e 5e6669'), mortar=('floor', 0, .30, '33322f 3a3935 42403b 4b4842'), under=('floor', 0, .34, '2d2c2a 343330 3b3a36 43413c'),
-    glaze=('wall', .30, 1, '4a5c56 5f746c 75897f 8c9f93'), glaze_b=('wall', .22, .88, '4c5a54 61716a 76867d 8a9a90'), band=('wall', 0, .45, '22382f 2f4a3f 3d5a4d 4c6b5c'), plaster=('wall', .25, .85, '545249 68655a 7c786c 918c7e'), brick=('wall', .02, .5, '43261e 57342a 6b4236 7d5042'), cap=('wall', .05, .5, '34363a 42454a 50545a 5f646a'), joint=('wall', .02, .30, '2b3432 353f3c 3f4a46 4a5551'), base=('wall', 0, .4, '25312f 32403d 3f4f4b 4d5f5a'),
-    steel=('prop', .16, 1, '3d4a50 62727a 8b9ba2 b4c1c5'), steel_dark=('prop', .02, .55, '20272b 364147 4e5b62 69777e'), iron=('prop', 0, .36, '16191b 262b2e 373d41 4a5156'), enamel=('prop', .30, 1, '6a6a5e 8d8d80 afaf9f cfcfbd'), rubber=('prop', 0, .22, '121414 1c1f20 282c2d 363b3c'), sheet=('prop', .28, .95, '66706c 87918b a5aea6 c0c7bd'), leather=('prop', .04, .40, '2a1d16 412d22 593f30 71523f'),
-    rust=('prop', .04, .42, '3a2016 57301f 74422b 8e5638'), blood=('prop', 0, .26, '2a0b0d 45131a 5f1c22 7a282c'), hole=('prop', 0, 0, '0f1112 0f1112 0f1112 0f1112'), glass=('prop', .15, .8, '2c4a50 44686f 648a90 8cb0b4'),
-    resin=('hive', 0, .60, '2a1a12 4a2f1e 6c4a2e 8c653f', 1), sac=('hive', .22, .95, '5a2c20 85532f a8763f c79a5c', 1), egg=('hive', .20, 1, '4a3f40 746863 9d9187 c2b7a8', 1), vessel=('hive', .02, .48, '3a0f16 5f1a22 86282d ab3b38', 1), pale=('hive', .12, .92, '463a3b 6c5d58 938579 b6a998'), plum=('hive', 0, .36, '17121a 2a222c 40364a 584c62'), slime=('hive', .05, .42, '2c2812 454020 625b2e 80783e', 1),
-    ember=('fire', 0, 1, 'a83410 e8741c ffb43c fff0a8'), lit=('fire', .30, .46, 'd8c890 e8dca8 f4ecc4 fff8dc'), glow=('fire', .10, .70, '8a3412 c25a1c e8892e ffc05c'), char=('hive', 0, .30, '100f10 1e1b1c 302b2c 453f40'))
+    tile_a=M('floor', TILE, .53, (.025, .035, .035), extra=('hair', 'scuff')), tile_b=M('floor', TILE, .50, (.025, .035, .035), extra=('hair', 'scuff')), tile_c=M('floor', TILE, .56, (.025, .035, .035), extra=('hair', 'scuff')), mortar=M('floor', TILE, .40, (.04, .05, .05)), under=M('floor', PLASTER, .34, (.12, .12, .12), extra=('pits',)),
+    glaze=M('wall', GLAZE, .60, (.10, .06, .04), extra=('run', 'hair')), glaze_b=M('wall', GLAZE, .52, (.10, .06, .04), extra=('run', 'hair')), joint=M('wall', GLAZE, .40, (.06, .06, .05)), band=M('wall', '0a1410 11211a 1a3127 244236 305646 3f6b58 53806d 6e9886', .52, extra=('chip',)), plaster=M('wall', PLASTER, .58, (.13, .09, .05), extra=('run', 'chip')), brick=M('wall', BRICK, .50, (.12, .12, .10), extra=('pits',)), cap=M('wall', STONE, .44, (.035, .04, .04), extra=('pits', 'hair')), base=M('wall', GLAZE, .34, (.10, .08, .05), extra=('scuff',)),
+    steel=M('prop', STEEL, .74, (.09, .05, .04), .10, 'x', extra=('worn', 'rust', 'scratch')), steel_dark=M('prop', STEEL, .48, (.12, .07, .05), .08, 'x', extra=('worn', 'rust', 'run', 'scratch')), iron=M('prop', STEEL, .27, (.10, .07, .05), extra=('worn', 'rust')), enamel=M('prop', GAUZE, .80, (.07, .05, .03), extra=('chip', 'run')), rubber=M('prop', BAG, .52, (.10, .08, .06)), sheet=M('prop', CLOTH, .74, (.09, .07, .05), .08, 'y', extra=('soak',)), leather=M('prop', RUST, .42, (.12, .08, .06), extra=('worn',)),
+    rust=M('prop', RUST, .56, (.18, .14, .10)), blood=M('prop', MEAT, .52, (.16, .10, .06)), hole=M('prop', BAG, .10, (.03, .03, .03)), glass=M('prop', '0c1618 16272a 233c40 34555a 4a7076 648d93 86abb0 b0ccd0', .58, (.06, .03, .02)),
+    resin=M('hive', RESIN, .74, (.13, .10, .09), .20, 'yz', .20, ('raw', 'vein')), sac=M('hive', SAC, .80, (.12, .08, .07), .12, 'z', .10, ('vein', 'bruise')), egg=M('hive', SKIN, .84, (.10, .09, .08), extra=('bruise',)), vessel=M('hive', MEAT, .72, (.12, .09, .06), .12, 'yz'), pale=M('hive', SKIN, .80, (.12, .07, .05), .14, 'yz', .12, ('bruise', 'raw')), plum=M('hive', BAG, .72, (.14, .08, .06), .12, 'yz', .08), slime=M('hive', SLIME, .56, (.18, .10, .05)),
+    ember=M('fire', FIRE, .62, (.2, .1, .05)), lit=M('fire', GAUZE, .74, (.04, .02, .01)), char=M('hive', BAG, .56, (.16, .12, .10), .12, 'yz', .10))
 NAMES = list(MATERIALS)
 
-def lum(c): return float(np.dot(c, (.299, .587, .114)) * 100)
-def hx(s): return np.array([int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)])
-def at_lum(c, l):
-    """The colour c at brightness l, its hue kept."""
-    for _ in range(4): c = np.clip(c * l / max(lum(c), 1e-3), 0, 1)
-    return c
+def lum(c): return np.asarray(c, float) @ (.299, .587, .114) * 100
 def ramp(name):
-    band, a, b, cols = MATERIALS[name][:4]; lo, hi = BANDS[band]; top = 96 if band == 'fire' else WHITE; L = [max(BLACK, lo + (hi - lo) * (a + (b - a) * t)) for t in (0, .34, .68, 1)]
-    return np.array([at_lum(hx(c), min(l, top)) for c, l in zip(cols.split(), L)] + [at_lum(hx(cols.split()[3]), min(L[3] + 9, top))])      # and the wet highlight
+    """Eight steps, held inside the band the thing may use."""
+    q = MATERIALS[name]; C = np.array([[int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)] for c in q['ramp'].split()]); lo, hi = BANDS[q['band']]; L = lum(C); return np.clip(C * (np.clip(L, lo, hi) / np.maximum(L, .5))[:, None], 0, 1)
 RAMPS = np.array([ramp(n) for n in NAMES])
+
+# ---------------------------------------------------------------- the paint
+def lumps(p, size, seed=0.):
+    """The bosses' noise (texels.py), one value a point: soft lumps of about `size` map px."""
+    q = p / size + 90 + seed; i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
+    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
+    return out * 1.3
+def paint(m, p, n, ao, ridge):
+    """m material, p place (map px), n which way it faces, ao how open it lies, ridge how far it stands out (all per pixel) -> colour. Everything is worked out a texel at a time, so the squares show as they do on a boss."""
+    q = np.floor(p / TEXEL) * TEXEL + TEXEL / 2; m1, m2, m3, m4 = lumps(q + 3, 6.), lumps(q + 57, 2.6), lumps(q + 21, 1.2), lumps(q + 90, .6); C = np.zeros((len(p), 3)); pick = lambda R, v: R[np.clip(np.rint(np.clip(v, 0, 1) * 8 - .5), 0, 7).astype(int)]; other = lambda name: RAMPS[NAMES.index(name)]
+    for k in np.unique(m):
+        w = m == k; M_ = MATERIALS[NAMES[k]]; R = RAMPS[k]; g1, g2, g3 = M_['grain']; Q = q[w]; a, b, c, d = m1[w], m2[w], m3[w], m4[w]; ao_ = ao[w]; rg = ridge[w]; s = dict(x=(.12, .9, .9), y=(.9, .16, .9), z=(.9, .9, .16), yz=(.95, .20, .24))[M_['along']]; g = Q * s; f1, f2, f3 = lumps(g + 11, 1.5), lumps(g + 47, .8), lumps(g + 83, .42); fold = .86 if NAMES[k] in ('mortar', 'joint') else .30 + .70 * np.clip(ao_, 0, 1) ** GRIME      # (a joint is filled, not a trench)
+        v = (M_['base'] + g1 * a + g2 * b + g3 * c + .5 * g3 * d + M_['fibre'] * (.6 * f1 + .5 * f2 + .3 * f3)) * fold
+        if M_['cord']: v -= M_['cord'] * np.clip(1 - np.abs(f1) / .16, 0, 1) + .35 * M_['cord'] * np.clip(1 - np.abs(f2) / .18, 0, 1)
+        E = M_['extra']; calm = M_['band'] == 'floor'
+        if 'worn' in E: v += .22 * np.clip(rg * 2.2 - .25 + .35 * c, 0, 1)                      # an edge rubbed bright
+        if 'scratch' in E: v += .13 * (np.abs(lumps(Q * (.10, .8, .8) + 31, .9)) < .035)
+        if 'scuff' in E: v -= .09 * np.clip(lumps(Q * (.5, 1, 1) + 14, 5.) + .5 * c - .45, 0, 1)
+        if 'run' in E: v -= .16 * np.clip(lumps(Q * (1, 1, .10) + 71, 2.2) + .25 * b - .30, 0, 1)      # water has run down it
+        col = pick(R, v)
+        if 'hair' in E: h = np.abs(lumps(Q + 77, 9.) + .16 * c) < (.012 if calm else .016); col[h] = col[h] * .66
+        if 'pits' in E: h = lumps(Q + 25, 1.3) > .80; col[h] = col[h] * .62
+        if 'rust' in E: h = lumps(Q + 4, 3.4) + .5 * c + .25 * (1 - ao_) > 1.12; col[h] = pick(other('rust'), .40 + .22 * b + .2 * c)[h]
+        if 'chip' in E: r_ = lumps(Q + 133, 3.2) + .45 * c; h = r_ > .92; col[h] = pick(other('rust' if M_['band'] == 'prop' else 'brick'), .34 + .16 * b + .1 * d)[h]; h = (r_ > .84) & (r_ <= .92); col[h] = R[1]
+        if 'soak' in E: r_ = lumps(Q * (1, .6, .6) + 61, 4.2) + .3 * c; h = r_ > .86; col[h] = col[h] * .5 + pick(other('blood'), .62 + .2 * b)[h] * .5
+        if 'vein' in E: h = np.abs(lumps(Q * (1, 1, .6) + 77, 7.) + .20 * c) < .030; col[h] = col[h] * (.74, .46, .46)
+        if 'bruise' in E: h = np.clip(lumps(Q + 140, 9.) - .15, 0, 1)[:, None]; col = col * (1 - h * (.10, .34, .30))
+        if 'raw' in E: r_ = lumps(Q * (1, .55, .6) + 170, 4.6) + .26 * b + .12 * c; h = r_ > .86; col[h] = R[0]; h = r_ > .96; col[h] = pick(other('vessel'), .40 + .2 * f2 + .16 * c)[h]; h = h & (f2 > .5); col[h] = pick(other('pale'), .5 + .2 * f3)[h]      # split open: black rim, meat, a pale string in it
+        C[w] = col
+    return C
 
 # ---------------------------------------------------------------- building: x east, y north, z up, in map px (16 a tile). solid(material) starts a part of its own
 class Model:
@@ -54,7 +83,7 @@ class Model:
         if bev: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=2, affect='EDGES', profile=.5)
         if rot: bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(rot, 3, 'Z'))
         bmesh.ops.translate(bm, verts=bm.verts, vec=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); return s._bm(bm, mat)
-    def turn(s, at, prof, mat=None, seg=24, axis=(0, 0, 1), ry=1.):
+    def turn(s, at, prof, mat=None, seg=14, axis=(0, 0, 1), ry=1.):
         """A turned shape: prof = [(radius, height)] along the axis from `at`."""
         q = Vector((0, 0, 1)).rotation_difference(Vector(axis)).to_matrix(); V, F = [], []
         for r, h in prof: V += [tuple(q @ Vector((r * math.cos(math.tau * k / seg), r * ry * math.sin(math.tau * k / seg), h)) + Vector(at)) for k in range(seg)]
@@ -67,14 +96,14 @@ class Model:
     def cloth(s, f, nu, nv, mat=None): return s.mesh([f(u / nu, v / nv) for v in range(nv + 1) for u in range(nu + 1)], [(v * (nu + 1) + u, v * (nu + 1) + u + 1, (v + 1) * (nu + 1) + u + 1, (v + 1) * (nu + 1) + u) for v in range(nv) for u in range(nu)], mat, True)
 
 # ---------------------------------------------------------------- drawing
-def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=96, tag='s'):
-    """-> dict: c colours (alpha under half = shadow), n normal map, y and z of what each pixel shows, m its material (-1 none). Canvas in map px: x, and y + z, since the game draws height straight up the picture. wall: y of a wall's face that takes shadow too."""
-    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; r = sc.render; W, H = round((x1 - x0) * PX), round((v1 - v0) * PX); sun = np.array(SUN) / np.linalg.norm(SUN); things, tmp = [], tempfile.mkdtemp()
+def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s'):
+    """-> dict: c colours (alpha under half = shadow), n normal map, y and z of what each pixel shows, m its material (-1 none), at = (x0, v1). Canvas in map px: x, and y + z, since the game draws height straight up the picture. wall: y of a wall's face that takes shadow too."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; r = sc.render; F_ = PX * SS; W, H = round((x1 - x0) * F_), round((v1 - v0) * F_); sun = np.array(SUN) / np.linalg.norm(SUN); things, tmp = [], tempfile.mkdtemp()
     def add(V, F, smooth, attr):
         me = bpy.data.meshes.new('o'); me.from_pydata(np.asarray(V).tolist(), [], F if isinstance(F, list) else F.tolist()); me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons)); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o)
         for k, v in attr.items(): a = me.attributes.new(k, 'FLOAT_COLOR', 'FACE'); q = np.ones((len(me.polygons), 4), np.float32); q[:, :3] = np.asarray(v, np.float32).reshape(-1, 1); a.data.foreach_set('color', q.ravel())
         return o
-    for V, F, m, smooth, k, thin in model.parts: things.append(add(V, F, smooth, dict(what=(m + 1) / 64, part=np.full(len(F), (k * 2 + thin) / 4096))))
+    for V, F, m, smooth, k, thin in model.parts: things.append(add(V, F, smooth, dict(what=(m + 1) / 64)))
     catch = ([add([(-900, -900, 0), (900, -900, 0), (900, 900 if wall is None else wall, 0), (-900, 900 if wall is None else wall, 0)], [(0, 1, 2, 3)], False, {})] if ground else []) + ([add([(-900, wall, 0), (900, wall, 0), (900, wall, 40), (-900, wall, 40)], [(0, 1, 2, 3)], False, {})] if wall is not None else [])
     def mat(kind):
         m = bpy.data.materials.new(kind); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial')
@@ -92,33 +121,29 @@ def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=96, tag='s'):
         for o in catch: o.hide_render = hide
         for o in things + catch: o.data.materials.clear(); o.data.materials.append(m)
         r.filepath = f'{tmp}/{tag}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); p = np.array(i.pixels[:], np.float32).reshape(H, W, 4)[::-1].copy(); bpy.data.images.remove(i); return p
-    q = shot('what', hide=True); a = q[..., 3] > .5; m = np.where(a, np.rint(q[..., 0] * 64).astype(int) - 1, -1); part = np.rint(shot('part', hide=True)[..., 0] * 4096).astype(int); thin = part % 2 == 1; part = np.where(a, part // 2, 0); n = shot('nrm', hide=True)[..., :3] * 2 - 1; pos = (shot('pos', hide=True)[..., :3] - .5) * 2000
+    q = shot('what', hide=True); a = q[..., 3] > .5; m = np.where(a, np.rint(q[..., 0] * 64).astype(int) - 1, -1); n = shot('nrm', hide=True)[..., :3] * 2 - 1; pos = (shot('pos', hide=True)[..., :3] - .5) * 2000
     lit = shot('white', s=1, n=quality // 2)[..., 0]; sky = shot('white', sky=1, n=quality)[..., 0]
     if catch:
         for o in things: o.hide_render = True
         lit0 = shot('white', s=1, n=8)[..., 0]; sky0 = shot('white', sky=1, n=32)[..., 0]
-    near = pos @ np.array((0, -1, 1)) / 2 ** .5; soft = lambda f, s: ndimage.gaussian_filter(np.where(a, f, 0), s) / np.maximum(ndimage.gaussian_filter(a.astype(float), s), 1e-3); ridge = np.clip((near - soft(near, 3)) * .5, -1, 1)
-    light = SKY * np.clip(sky, 0, 1) ** 1.25 + SUNLIGHT * np.clip(lit, 0, 1) + FOLDS * ridge + .10 * np.clip(-n[..., 1], 0, 1); inside = np.isin(m, [NAMES.index(q) for q in ('sac',)]); light = np.where(inside & (sky > .42), light * .72 + .26, light); light = np.where(np.isin(m, [k for k, q in enumerate(NAMES) if MATERIALS[q][0] == 'fire']), .55 + .4 * sky, light)
-    light = np.where(a, soft(light, .5), 0); T = np.digitize(light, CUTS)
-    for t in range(TONES):                                             # no loose pixels: a patch of a tone under 5 px takes its neighbours'
-        lab, cnt = ndimage.label((T == t) & a); size = ndimage.sum(np.ones_like(lab), lab, range(cnt + 1)); T = np.where((size[lab] < 5) & (lab > 0), ndimage.median_filter(T, 5), T)
-    wetm = np.isin(m, [k for k, q in enumerate(NAMES) if len(MATERIALS[q]) > 4])
-    if wetm.any():
-        half = np.array((-.36, -.42, .84)); half /= np.linalg.norm(half); shine = np.where(wetm & (ridge > .03) & (sky > .45), np.clip(n @ half, 0, 1), 0); lim = np.quantile(shine[wetm], 1 - WET * 1.6); lab, cnt = ndimage.label(shine > max(lim, .9), np.ones((3, 3))); size = ndimage.sum(np.ones_like(lab), lab, range(cnt + 1)); T[(size[lab] >= 3) & (size[lab] <= 14) & (lab > 0)] = 4
-    col = RAMPS[np.maximum(m, 0), T] * a[..., None]; P, B = np.pad(part, 1), np.pad(np.where(a, near, -1e6), 1, constant_values=-1e6); edge = np.zeros_like(a)
-    for sl in ((slice(0, -2), slice(1, -1)), (slice(2, None), slice(1, -1)), (slice(1, -1), slice(0, -2)), (slice(1, -1), slice(2, None))): edge |= a & (P[sl] != part) & (B[sl] < near - 1.6)
-    if ground is None: edge[[0, -1]] = edge[:, [0, -1]] = False
-    edge &= ~thin; col = np.where(edge[..., None], RAMPS[np.maximum(m, 0), np.clip(T, 1, 3)] * OUTLINE, col); sh = np.zeros((H, W))
-    if catch: ok = sky0 > .05; sh = SHADOW * np.clip(1 - lit / np.maximum(lit0, .05), 0, 1) * (lit0 > .05) + CONTACT * np.clip(1 - sky / np.maximum(sky0, .05), 0, 1) * ok; sh = np.select([sh > .30, sh > .14], [SHADE2, SHADE1], 0)
+    near = pos @ np.array((0, -1, 1)) / 2 ** .5; soft = lambda f, s: ndimage.gaussian_filter(np.where(a, f, 0), s) / np.maximum(ndimage.gaussian_filter(a.astype(float), s), 1e-3); ridge = np.clip((near - soft(near, 1.6 * F_)) * .5, -1, 1)
+    out = np.zeros((H, W, 3)); out[a] = paint(m[a], pos[a], n[a], np.clip(sky[a], 0, 1), ridge[a]); fire = np.isin(m, [k for k, q in enumerate(NAMES) if MATERIALS[q]['band'] == 'fire'])
+    lin = lambda c: np.clip(c, 0, 1) ** 2.2; sky_ = np.where(np.isin(m, [NAMES.index('mortar'), NAMES.index('joint')]), np.maximum(sky, .8), sky); lit = np.where(sky_ > sky, np.maximum(lit, .5), lit); k = SKY * (.62 + .38 * np.clip(sky_, 0, 1)) + SUNLIGHT * np.clip(lit, 0, 1); k = np.where(fire, 1., k); out = lin(out) * (k ** 1.35)[..., None]
+    zz = np.where(a, near, -1e6); dark = np.zeros((H, W))                                        # render.py's edge: a step down in depth within a pixel or so
+    for rad, g in ((.5 * SS, 1.), (1.2 * SS, .7), (2. * SS, .35)):
+        for an in np.arange(8) * math.pi / 4: dy, dx = int(round(rad * math.sin(an))), int(round(rad * math.cos(an))); dark = np.maximum(dark, g * (zz - np.roll(zz, (dy, dx), (0, 1)) > 1.6))
+    if ground is None or ground is False: dark[[0, 1, 2, -1, -2, -3]] = 0; dark[:, [0, 1, 2, -1, -2, -3]] = 0
+    out *= (1 - EDGE * dark * a)[..., None]; sh = np.zeros((H, W))
+    if catch: ok = sky0 > .05; sh = SHADOW * np.clip(1 - lit / np.maximum(lit0, .05), 0, 1) * (lit0 > .05) + CONTACT * np.clip(1 - sky / np.maximum(sky0, .05), 0, 1) * ok; sh = np.clip(sh, 0, .46) * (sh > .03)
     nn = n * .92 + np.array((0, 0, .08)); nn[..., 2] = np.maximum(nn[..., 2], .18); nn /= np.linalg.norm(nn, axis=-1, keepdims=True) + 1e-6; nn[~a] = (0, 0, 1)
-    return dict(c=(np.dstack([np.where(a[..., None], col, 0), np.where(a, 1, sh)]) * 255 + .5).astype(np.uint8), n=(np.dstack([nn * .5 + .5, np.ones((H, W))]) * 255 + .5).astype(np.uint8), y=np.where(a, pos[..., 1], 0), x=np.where(a, pos[..., 0], 0), z=np.where(a, pos[..., 2], 0), m=m, part=part, at=(x0, v1))
+    down = lambda f: f.reshape(H // SS, SS, W // SS, SS, -1).mean((1, 3)); al = down(a * 1.); C = down(out * a[..., None]) / np.maximum(al, 1e-6); s_ = down(np.where(a, 0, sh)) ; A = al + (1 - al) * np.where(al < 1, s_ / np.maximum(1 - al, 1e-6), 0); A = np.clip(np.where(al > 0, al + s_, s_), 0, 1); C = C * (al / np.maximum(A, 1e-6))[..., :1]; N_ = down(nn); N_ /= np.linalg.norm(N_, axis=-1, keepdims=True) + 1e-6; mid = np.s_[SS // 2::SS, SS // 2::SS]
+    return dict(c=(np.concatenate([np.clip(C, 0, 1) ** (1 / 2.2), A], -1) * 255 + .5).astype(np.uint8), n=(np.concatenate([N_ * .5 + .5, np.ones_like(A)], -1) * 255 + .5).astype(np.uint8), y=np.where(a, pos[..., 1], 0)[mid], x=np.where(a, pos[..., 0], 0)[mid], z=np.where(a, pos[..., 2], 0)[mid], m=m[mid], at=(x0, v1))
 
-if __name__ == '__main__':                                                # the palette on one sheet, and the rule that every tone keeps to its band
-    from PIL import Image, ImageDraw
-    for k, n in enumerate(NAMES):
-        L = [lum(c) for c in RAMPS[k]]; top = 96.5 if MATERIALS[n][0] == 'fire' else WHITE + .5; assert all(BLACK - .5 <= l <= top for l in L), (n, L); assert L == sorted(L), (n, L)
-    im = Image.new('RGB', (760, len(NAMES) * 20 + 8), (40, 40, 42)); d = ImageDraw.Draw(im)
-    for k, n in enumerate(NAMES):
-        d.text((6, 8 + k * 20), f'{MATERIALS[n][0]:6}{n}', (230, 226, 214))
-        for t in range(5): c = tuple(int(v * 255) for v in RAMPS[k][t]); g = int(lum(RAMPS[k][t]) * 2.55); d.rectangle((150 + t * 60, 6 + k * 20, 206 + t * 60, 22 + k * 20), fill=c); d.rectangle((460 + t * 56, 6 + k * 20, 512 + t * 56, 22 + k * 20), fill=(g, g, g))
-    import sys; im.save(sys.argv[1]); print('palette ok', len(NAMES), 'materials')
+if __name__ == '__main__':                                                # every material as a painted ball and slab, and the rule that its ramp keeps to its band
+    import sys; from PIL import Image, ImageDraw
+    for k, n in enumerate(NAMES): lo, hi = BANDS[MATERIALS[n]['band']]; L = lum(RAMPS[k]); assert L.max() <= hi + 1 and (np.diff(L) > -.5).all(), (n, L)
+    m = Model(); cols = 9
+    for k, n in enumerate(NAMES): x, y = k % cols * 24, -(k // cols) * 30; m.solid(n).turn((x, y, 0), [(8 * math.cos(t), 8 + 8 * math.sin(t)) for t in np.linspace(-1.4, 1.5, 7)], seg=14)
+    r_ = render(m, -12, cols * 24 - 12, -30 * (len(NAMES) // cols) - 14, 22); im = Image.new('RGBA', (r_['c'].shape[1], r_['c'].shape[0]), (58, 64, 66, 255)); im.alpha_composite(Image.fromarray(r_['c'])); d = ImageDraw.Draw(im)
+    for k, n in enumerate(NAMES): d.text((k % cols * 24 * PX + 12, (22 + k // cols * 30 + 7) * PX), n, (230, 226, 214))
+    im.convert('RGB').save(sys.argv[1]); print('style ok', len(NAMES), 'materials')
