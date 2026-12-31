@@ -30,7 +30,7 @@ namespace GameCore
         /// <summary>The broken ground, the edges and what flies, in the scene. One of it; it hides everything when the switch goes off or the map changes.</summary>
         sealed class GroundView : MonoBehaviour
         {
-            static GroundView _one; readonly GameObject[] _go = new GameObject[BreaksMax]; readonly MeshRenderer[] _r = new MeshRenderer[BreaksMax]; readonly UnityEngine.Material[] _lit = new UnityEngine.Material[BreaksMax], _flat = new UnityEngine.Material[BreaksMax]; readonly float[] _left = new float[BreaksMax]; GameObject _edgeGo; readonly List<Bit> _bits = new List<Bit>(BitsMax); readonly List<SpriteRenderer> _drawn = new List<SpriteRenderer>(); readonly List<int> _shows = new List<int>(); readonly List<Noise> _heard = new List<Noise>(16); Sprite[] _pieces; Sprite _puff, _drop; string _map;
+            static GroundView _one; readonly GameObject[] _go = new GameObject[BreaksMax]; readonly MeshRenderer[] _r = new MeshRenderer[BreaksMax]; readonly UnityEngine.Material[] _lit = new UnityEngine.Material[BreaksMax], _flat = new UnityEngine.Material[BreaksMax]; GameObject _edgeGo; readonly List<SpriteRenderer> _scars = new List<SpriteRenderer>(); readonly List<Texture2D> _scarTex = new List<Texture2D>(); readonly List<Bit> _bits = new List<Bit>(BitsMax); readonly List<SpriteRenderer> _drawn = new List<SpriteRenderer>(); readonly List<int> _shows = new List<int>(); readonly List<Noise> _heard = new List<Noise>(16); Sprite[] _pieces; Sprite _puff, _drop; string _map;
             public static void Need() { if (_one == null) { var go = new GameObject("ElderGround"); _one = go.AddComponent<GroundView>(); } }
             void Pieces()
             {
@@ -45,21 +45,30 @@ namespace GameCore
             }
             void LateUpdate()
             {
-                bool on = On && Rt.On && GroundSkin != null; if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; ClearGround(); } if (!on) { for (int i = 0; i < BreaksMax; i++) if (_go[i] != null && _go[i].activeSelf) _go[i].SetActive(false); if (_edgeGo != null && _edgeGo.activeSelf) _edgeGo.SetActive(false); Sprites(0); return; }
+                bool on = On && Rt.On && GroundSkin != null; if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; ClearGround(); } if (!on) { for (int i = 0; i < BreaksMax; i++) if (_go[i] != null && _go[i].activeSelf) _go[i].SetActive(false); if (_edgeGo != null && _edgeGo.activeSelf) _edgeGo.SetActive(false); for (int i = 0; i < _scars.Count; i++) if (_scars[i].gameObject.activeSelf) _scars[i].gameObject.SetActive(false); Sprites(0); return; }
                 using (Perf.Sec("elder ground"))
                 {
                     float now = Time.time; bool fresh = now - _drawnAt < 0.5f; if (!fresh) Work(now);          // (he is out of sight or gone: what is broken still fades)
                     for (int i = 0; i < BreaksMax; i++)
                     {
-                        var b = Breaks[i]; bool show = b != null && b.Used && b.Faces > 0; if (_go[i] == null) { if (!show) continue; _go[i] = new GameObject("Break"); _go[i].transform.SetParent(transform, false); _go[i].AddComponent<MeshFilter>().sharedMesh = b.Mesh; _r[i] = _go[i].AddComponent<MeshRenderer>(); _lit[i] = Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, GroundSkin); _flat[i] = Skinned("Sprites/Default", null, GroundSkin); _r[i].sortingOrder = 59; _left[i] = -1f; }
+                        var b = Breaks[i]; bool show = b != null && b.Used && b.Faces > 0; if (_go[i] == null) { if (!show) continue; _go[i] = new GameObject("Break"); _go[i].transform.SetParent(transform, false); _go[i].AddComponent<MeshFilter>().sharedMesh = b.Mesh; _r[i] = _go[i].AddComponent<MeshRenderer>(); _lit[i] = Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, GroundSkin); _flat[i] = Skinned("Sprites/Default", null, GroundSkin); _r[i].sortingOrder = 59; }
                         if (_go[i].activeSelf != show) _go[i].SetActive(show); if (!show) continue; _go[i].transform.position = new Vector3(b.X, -b.Y, -0.0001f * (b.Number % 5000)); var use = Lighting2D.On && _lit[i] != null ? _lit[i] : _flat[i]; if (_r[i].sharedMaterial != use) _r[i].sharedMaterial = use;          // (the later break over the earlier)
-                        float left = Left(b, now); if (left != _left[i]) { _left[i] = left; var c = new Color(1f, 1f, 1f, left); _lit[i]?.SetColor("_White", c); _flat[i]?.SetColor("_Color", c); }
                     }
-                    if (_edgeGo == null && EdgeMesh != null) { _edgeGo = new GameObject("Edges"); _edgeGo.transform.SetParent(transform, false); _edgeGo.AddComponent<MeshFilter>().sharedMesh = EdgeMesh; var r = _edgeGo.AddComponent<MeshRenderer>(); r.sharedMaterial = Skinned("Universal Render Pipeline/2D/Sprite-Unlit-Default", "Sprites/Default", GroundSkin); r.sortingOrder = 61; } if (_edgeGo != null && _edgeGo.activeSelf != fresh) _edgeGo.SetActive(fresh);
+                    ShowScars(); if (_edgeGo == null && EdgeMesh != null) { _edgeGo = new GameObject("Edges"); _edgeGo.transform.SetParent(transform, false); _edgeGo.AddComponent<MeshFilter>().sharedMesh = EdgeMesh; var r = _edgeGo.AddComponent<MeshRenderer>(); r.sharedMaterial = Skinned("Universal Render Pipeline/2D/Sprite-Unlit-Default", "Sprites/Default", GroundSkin); r.sortingOrder = 61; } if (_edgeGo != null && _edgeGo.activeSelf != fresh) _edgeGo.SetActive(fresh);
                     if (_pieces == null) Pieces(); if (_puff == null) { _puff = Soft(); var t = new Texture2D(1, 1, TextureFormat.RGBA32, false); t.SetPixels32(new[] { new Color32(255, 255, 255, 255) }); t.Apply(); _drop = Sprite.Create(t, new Rect(0, 0, 1, 1), new Vector2(0f, 0.5f), 1f); }
                     Mutant who = null; foreach (var kv in Bodies) if (who == null || kv.Value.At > Bodies[who].At) who = kv.Key; if (who == null || _pieces == null) { Sprites(0); return; } Bits(who, now, _bits); Sprites(_bits.Count); for (int i = 0; i < _bits.Count; i++) Draw(_drawn[i], i, _bits[i]);
                     Hear(_heard); for (int i = 0; i < _heard.Count; i++) { var q = _heard[i]; if (q.Sound != null) Sfx.Play(q.Sound, new Vector3(q.X, -q.Y, 0f), q.Loud, 0.05f, q.Pitch); if (q.Shake > 0f && Player.Current != null) { var (px, py) = Rt.Centre(Player.Current); float far = Mathf.Sqrt((px - q.X) * (px - q.X) + (py - q.Y) * (py - q.Y)), amp = q.Shake * Mathf.Clamp01(1.2f - far / 10f); if (amp > 0.01f) CombatFxView.ShakeHere(amp); } }
                 }
+            }
+            /// <summary>The scars: a lit picture a square, under every break; only the ones just painted are handed over again, three in a picture.</summary>
+            void ShowScars()
+            {
+                int sent = 0; for (int i = 0; i < Scars.Count; i++)
+                {
+                    var s = Scars[i]; if (_scars.Count <= i) { var go = new GameObject("Scar"); go.transform.SetParent(transform, false); var made = go.AddComponent<SpriteRenderer>(); var t = new Texture2D(ScarSize, ScarSize, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; made.sprite = Sprite.Create(t, new Rect(0, 0, ScarSize, ScarSize), new Vector2(0f, 1f), ScarPx); made.sortingOrder = 58; Lighting2D.OnSprite?.Invoke(made); _scars.Add(made); _scarTex.Add(t); s.New = true; }
+                    var r = _scars[i]; if (!r.gameObject.activeSelf) { r.gameObject.SetActive(true); s.New = true; } r.transform.position = new Vector3(s.X * ScarSide, -s.Y * ScarSide, 0f); if (s.New && sent < 3) { s.New = false; sent++; _scarTex[i].SetPixels32(s.Px); _scarTex[i].Apply(); }
+                }
+                for (int i = Scars.Count; i < _scars.Count; i++) if (_scars[i].gameObject.activeSelf) _scars[i].gameObject.SetActive(false);
             }
             void Sprites(int n)
             {

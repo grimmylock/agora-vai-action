@@ -10,11 +10,13 @@ AT = Image.open(HERE + '/../../../../Assets/Resources/Models/live_elder_fx.bytes
 for l in open(HERE + '/../../../../Assets/Resources/Models/live_elder_fx_places.txt'): n, x, y, w, h, fx, fy = l.split(); x, y, w, h = map(int, (x, y, w, h)); PIECE.append((AT.crop((x, 512 - y - h, x + w, 512 - y)), float(fx), float(fy)))
 mt = {q[0]: list(map(int, q[1:5])) for q in (l.split() for l in open(META)) if len(q) > 5}; sk = Image.open(SKINP); ROCK = [sk.crop((q[0], q[1], q[0] + q[2], q[1] + q[3])) for q in (mt[f'p_rock_{i}'] for i in (0, 11, 2, 4))]; RUB = [sk.crop((q[0], q[1], q[0] + q[2], q[1] + q[3])) for q in (mt[n] for n in ('p_rubble_1',) if n in mt)]
 def index():
-    at = 0; out = []
+    at = 0; out = []; scar = None
     def get(f): nonlocal at; f = '<' + f; n = struct.calcsize(f); q = struct.unpack(f, bytes(B[at:at + n])); at += n; return q
     def text(): nonlocal at; n = int(B[at]); q = bytes(B[at + 1:at + 1 + n]).decode(); at += 1 + n; return q
     while at < len(B):
         f = dict(name=text()); f['phase'], x, y, f['shake'], f['shook'], f['now'] = get('B5f'); f['p'] = (x, y); f['rocks'] = [get('ii?') for _ in range(get('i')[0])]; f['hz'] = [(text(),) + get('i11f') for _ in range(get('i')[0])]; f['px'] = [(text(),) + get('3f') for _ in range(get('i')[0])]; f['bits'] = [get('Bi7f?') for _ in range(get('i')[0])]; f['ground'] = []
+        if get('?')[0]: n, = get('i'); scar = (at, n); at += n
+        f['scar'] = scar
         for _ in range(2): n, = get('i'); f['ground'].append((at, n)); at += n
         f['who'] = []
         for _ in range(get('i')[0]): k, x, y, n = get('B2fi'); f['who'].append((k, x, y, at, n)); at += n * 16
@@ -41,7 +43,9 @@ def cams():
     return out
 CAM = cams()
 def frame(a):
-    i, dark = a; f = FILM[i]; im = over(floor.copy(), f, 0)
+    i, dark = a; f = FILM[i]; im = floor.copy()
+    if f['scar']: q = Image.fromarray(np.frombuffer(zlib.decompress(bytes(B[f['scar'][0]:f['scar'][0] + f['scar'][1]])), np.uint8).reshape(GH, GW, 4), 'RGBA'); im.paste(q, (PADX * U, PADY * U), q)
+    im = over(im, f, 0)
     if not dark: im = over(im, f, 1)
     before = np.asarray(im).copy(); D = ImageDraw.Draw(im, 'RGBA'); mx, my = to(f['p'][0], f['p'][1] + .45); man = m.L.MAN.resize((U, U), 0); D.ellipse((mx - 18, my - 7, mx + 18, my + 7), fill=(0, 0, 0, 90)); draw = [(my, lambda: im.paste(man, (int(mx - U / 2), int(my - U * .97)), man))]
     for j, (x_, y_, on) in enumerate(f['rocks']):
