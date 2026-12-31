@@ -12,6 +12,9 @@ namespace GameCore
         public static byte AlphaOf(Spr s, int i, int j) => At(s, i, j).a;
         /// <summary>The map being drawn wears the concrete set.</summary>
         private static bool _conc; private static string _style = "";                                              // which look of it: pump, bunker, tunnel, lab, crusher; in rock: smuggler, cave, mine, cavern, cut
+        /// <summary>Places in the village's look (maps/station.py): which look's fixtures they carry, and how much of the plaster is gone (0..1).</summary>
+        static readonly Dictionary<string, (string style, float wear)> Places = new Dictionary<string, (string, float)> { ["alpha"] = ("lab", 0.22f), ["foundry"] = ("lab", 0.42f), ["reactor"] = ("bunker", 0.55f), ["depths"] = ("electric", 0.75f) };
+        private static float _wear;
         /// <summary>The kit is a rock one (maps/cliff.py): the walls it stands for are the map's "cliff", the corners round everywhere, but for rock cut by machine.</summary>
         private static bool _rock; static string WallLook => _rock ? "cliff" : "concrete";
         static bool ConcWall(int x, int y) { if (x < 0 || y < 0 || x >= _w || y >= _h) return true; var t = TerrainMap.Tiles[y, x]; return t != null && t.Type == TileType.Solid && (_look[y * _w + x] == WallLook || _look[y * _w + x] == "window" || _look[y * _w + x] == "metaldoor") || IsDoorTile(x, y); }
@@ -23,6 +26,14 @@ static bool Earth(int x, int y) => (_solidTop == null || x < 0 || y < 0 || x >= 
         static bool Wet(int x, int y) { for (int dy = 1; dy <= 2; dy++) for (int dx = -1; dx <= 1; dx++) { var t = TileAt(x + dx, y + dy); if (t != null && (t.Ground == GroundType.Water || t.Look == "floorpipe" || t.Look != null && t.Look.StartsWith("wc") || t.Look != null && t.Look.StartsWith("basin"))) return true; } return false; }
         /// <summary>What is fixed to a wall you look at. Pipes run a stretch of it and come down at its end; a drain's mouth is where the water is; rungs, vents and bare stretches between.</summary>
         static string ConcFixture(int x, int y)
+        {
+            string f = Fixed(x, y); if (_wear <= 0f || f != "0" || !Front(x, y)) return f;
+            int b = x / 5, i = x - b * 5 - 1; if (i < 0 || i > 2 || H01(b, y, 93) > _wear) return f;                 // plaster come off down to the brick, three tiles wide, on a bare stretch
+            for (int q = 0; q < 3; q++) if (!Front(b * 5 + 1 + q, y) || Fixed(b * 5 + 1 + q, y) != "0") return f;
+            return Flak[(int)(H01(b, y, 94) * 3.99f) * 3 + i];
+        }
+        static readonly string[] Flak = { "flakal", "flakam", "flakar", "flakbl", "flakbm", "flakbr", "flakcl", "flakcm", "flakcr", "flakdl", "flakdm", "flakdr" };
+        static string Fixed(int x, int y)
         {
             string under = LookAt(x, y + 1); if (under == "light") return "lamp"; if (under == "redlight") return "lampred"; if (under == "cablerun" && Front(x, y) && _skin.ContainsKey("w_concrete_10_port~0")) return "port";
             if (!Front(x, y)) return "0";

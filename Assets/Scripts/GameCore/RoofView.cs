@@ -101,7 +101,7 @@ namespace GameCore
         {
             _w = TerrainMap.Width; _h = TerrainMap.Height;
             int W = _w, H = _h;
-            if (ZoneLayoutRecipes.IsInterior(TerrainMap.ZoneId))
+            if (ZoneLayoutRecipes.IsInterior(TerrainMap.ZoneId) || TerrainMap.ZoneId == Tier7Story.Zone)
             {
                 // underground there is no sky to roof over: a crypt or bunker is all "indoors" and must stay visible
                 IdMap = new int[W * H]; for (int i = 0; i < IdMap.Length; i++) IdMap[i] = -1;
