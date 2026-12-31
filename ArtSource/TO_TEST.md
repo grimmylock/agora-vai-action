@@ -366,3 +366,9 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] (2026-12-31) Roof cut through windows/doors: the roof should turn see-through (not vanish) with straight soft edges; inside the house it is still fully off. Stand outside the big house in Bonfire Village, walk past its windows; watch for someone inside who is targetable but still under the roof, and for stutter.
 - [ ] (2026-12-31) Stand behind a wall or fence: the whole row of it fades, not only the bit over you. Check a long palisade and a house's back wall; does anything fade that shouldn't? Harness only.
 - [ ] (2026-12-31) Village roofs: the big house and the west cabin now have calm slates. Do they look right in daylight and by flashlight, and is the see-through through a window readable on them? Harness renders only.
+- [ ] **Early raiders, 2026-12-31** (harness only; needs a NEW game): the first Raiders outside the village wear and carry Tier 1, and no body has a spare suit or gun. Do they still feel like a threat?
+- [ ] **Enemies react to combat** (2026-12-31, automatic Unity check passed, in realtime-proto):
+  - [ ] Shoot one of a group of mutants: the others within 8 tiles come at once. A melee kill wakes nobody.
+  - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
+  - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
+- [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.

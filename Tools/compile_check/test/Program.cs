@@ -1797,7 +1797,7 @@ static class Program {
       var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
       int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
       bool marked = Companion.FoeOf(dog) == u && u.Hp == hp0; bool bitOnScreen = false; int pHp = p.Hp;
-      Run(3f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return false; });
+      Run(12f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return bitOnScreen && u.Hp < hp0; });   // a bite can miss: give it more than one
       Check(MutantAttack.Has(dog) && took && marked && bitOnScreen && u.Hp < hp0, $"hound: a mutant that picks it fights it every frame with its bite clip (took {took}, marked {marked}, clip {bitOnScreen}, hound {hp0} -> {u.Hp}, you {pHp} -> {p.Hp})");
       Companion.ResetFights(); MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
       int ph = prey.Hp; bool startNoHit = true, seen = false;
@@ -6188,6 +6188,7 @@ static class Program {
       int host = LiveElder.BreaksMade - made0; Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); LiveElder.On = false; LiveElder.Forget(); MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); UnityEngine.Time.time += 100f; int made1 = LiveElder.BreaksMade, seen = 0; bool on = false;
       for (int i = 0; i < 500; i++) { UnityEngine.Time.time += ft; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(ft); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => Gaunt.IsElder(e)); on = LiveElder.On; if (copy != null && LiveElder.PoseNow(copy, UnityEngine.Time.time)) seen++; }
       int friend = LiveElder.BreaksMade - made1; Console.WriteLine($"  Co-op, live Elder: {host} breaks in the ground on the host, {friend} on the friend's ({seen} frames)"); Check(on && plain == with && seen > 450 && host >= 4 && System.Math.Abs(host - friend) <= 1, $"Co-op: the live Elder's switch reaches a friend without a byte more ({plain}, {with}) and the ground breaks there as on the host's ({host} and {friend} breaks, {seen} frames, switch {on})");
+      Check(new[] { 1, 4999, 5000, 9999 }.All(n => LiveElder.BreakDepth(n) > 0.2f), "Live Elder: broken ground lies behind the sprite plane (its shader writes depth: in front it hid him, the spikes and the players)");
     } finally { UnityEngine.Resources.Hook = old; LiveElder.On = false; LiveElder.Forget(); GauntBoss.Reset(); Hazards.Reset(); MutantAttack.Reset(); Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
   }
   static void ElderRoomChecks() { ElderCoopCheck();          // the Elder Gaunt's arms never go through his legs (Yan: "it clips his hands through his legs"), and his claws land inside their mark at the moment the fight says
@@ -12610,6 +12611,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int hp = p.Hp; p.Hp = 5; Noise.Smell(px + 1, py); bool comes = maw.PatrolTarget != null; p.HealPermanent(5000);
       Check(deaf && wary && comes, $"mutants: deaf to gunfire ({deaf}), a lone Maw ({maw.Hp} HP) won't take on you at full health ({wary}), but comes for blood when you're weak ({comes})");
       EncounterState.Enemies.Clear(); }
+    // Yan, 2026-12-31: "enemies do not react to combat?"
+    { EncounterState.Enemies.Clear(); p.HealPermanent(5000);
+      Mutant Maw(int dx, int dy) { var m = new Mutant("Maw", px + dx, py + dy, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(m); return m; }
+      var m1 = Maw(10, 0); var m2 = Maw(14, 0); var far = Maw(30, 0);
+      Noise.Smell(px + 11, py); bool pack = m1.PatrolTarget != null && m2.PatrolTarget != null;
+      m1.IsAggroed = true; Noise.WakePack(m1); bool woke = m2.IsAggroed && !far.IsAggroed;
+      Check(pack && woke, $"mutants: a healthy player does not scare off a pack smelling blood ({pack}), shooting one wakes its neighbours only ({woke})");
+      EncounterState.Enemies.Clear();
+      var keepSq = MacroState.Current.OfflineSquads.ToList(); MacroState.Current.OfflineSquads.Clear();
+      var sq = new OfflineSquad { ZoneId = TerrainMap.ZoneId, Faction = "Raiders" };
+      for (int i = 0; i < 3; i++) { var m = new HumanEnemy("R", px + 21, py + i, "Raiders", "Rookie", null, null); sq.Members.Add(m); EncounterState.Enemies.Add(m); }
+      MacroState.Current.OfflineSquads.Add(sq);
+      Noise.Make(px + 31, py + 1, Noise.Shot, null);
+      var f = sq.Members[2]; var spot = f.PatrolTarget; int was = spot == null ? 0 : CombatantUtil.Distance(f, spot.Value.x, spot.Value.y), best = was;
+      var turn = GameState.Current.CurrentTurn; GameState.Current.CurrentTurn = Turn.Player;
+      for (int i = 0; i < 40 && spot != null; i++) { TurnLoop.TickAwareness(); best = Math.Min(best, CombatantUtil.Distance(f, spot.Value.x, spot.Value.y)); }
+      Check(best < was - 3, $"humans: a follower that hears a shot walks over to look ({was} -> {best} tiles)");
+      GameState.Current.CurrentTurn = turn; MacroState.Current.OfflineSquads.Clear(); MacroState.Current.OfflineSquads.AddRange(keepSq); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; }
     // "my shots seem to pass straight through them": a step is a slide, so the body you see is where the rounds hit
     { EncounterState.Enemies.Clear(); var dog = new Mutant("Dog", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(dog);
       Rt.Glide(0f); var a0 = Ballistics.Pos(dog); dog.X += 1; Rt.Glide(0f); var a1 = Ballistics.Pos(dog);
@@ -13215,6 +13234,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); Banter.Reset(); Banter.Now = -1f;
       }
       // Batch 73: Tier 1 Raider gangs are at most 3
+      for (int i = 0; i < 200; i++) { var (gw, ga) = EncounterGeneration.PickFactionLoadout("Raiders", i % 2 == 0 ? "Rookie" : "Experienced", 1, i % 5 == 0); Check(gw.Tier == 1 && HumanLootSystem.FindArmorCategoryKey(ga).category == "tier1", $"a Tier 1 Raider has {gw.Name} / {ga.Name}"); }
+      for (int i = 0; i < 100; i++) { var rh = new HumanEnemy("x", 0, 0, "Raiders", "Legend", null, null); HumanLootSystem.RollSpawnStash(rh, 3); Check(!rh.Inventory.Items.Any(it => it.Type == "weapon" || it.Type == "armor"), "nobody spawns with spare gear"); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); Check(rh.Inventory.Items.Count(it => it.Type == "armor") <= 1 && rh.Inventory.Items.Count(it => it.Type == "weapon") <= 1, "looting adds one spare of each at most"); }
       for (int i = 0; i < 5; i++) { var sq = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 6); Check(sq == null || sq.Members.Count <= SquadManager.MaxStarterGang, "Tier 1 gang of " + sq?.Members.Count); if (sq != null) MacroState.Current.OfflineSquads.Remove(sq); }
       // Batch 80: two weapon slots - Y swaps; a pistol or blade is free, anything else 1 AP; a sniper pairs only with small ones
       { p = Arena(out px, out py); EncounterState.InCombat = true;
