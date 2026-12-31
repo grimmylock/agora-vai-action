@@ -589,7 +589,7 @@ namespace GameCore
             {
                 int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
                 if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
-                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                var f = kv.Value[(int)(Time.time / (e.st.Spr.Name[0] == 'p' && e.st.Spr.Name.StartsWith("p_hive_", System.StringComparison.Ordinal) ? 0.12f : 0.55f) + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
                 if (e.sr.sprite != f) e.sr.sprite = f;
             }
         }
@@ -1164,8 +1164,8 @@ namespace GameCore
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
-            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
-            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
+            var w1 = WorldArt.Sway(1, st.Spr);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Sway(2, st.Spr)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>

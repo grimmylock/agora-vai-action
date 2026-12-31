@@ -31,9 +31,7 @@ namespace GameCore
             public string[] SourceLooks = new string[0];      // props that also feed it (a tank)
         }
         // Pilot: the Specimen's rematch lab. Always on (not story-gated) so a client needs no extra flag.
-        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } },
-            new Profile { Zone = "hospital_morgue", Look = Resin, Rooms = new[] { (154, 6, 184, 10), (154, 28, 184, 32) }, Amount = 0.5f,
-                Strands = new[] { (158f, 9f, 1.95f, 30f), (163f, 9f, 1.6f, 30f), (171f, 9f, 1.25f, 32f), (174f, 9f, 1.9f, 28f), (180f, 9f, 1.65f, 30f), (183f, 9f, 1.45f, 27f) } } };   // 2026-12-17 (Yan: replace the sparse blood): the Orderly's hive, the Autopsy Theatre, grown over with flesh (the morgue's blood pools were only this profile before)
+        public static readonly Profile[] Profiles = { new Profile { Zone = "secret_lab_gamma", Rooms = new[] { (58, 30, 82, 46) }, Amount = 0.4f, SourceLooks = new[] { "tank" } } };   // 2026-12-31: the morgue's painted resin is gone (Yan: "a flat brown texture painted on the floor"): the hive is modelled (ArtSource/blender/hive)
         public static Profile For(string zone) { foreach (var p in Profiles) if (p.Zone == zone) return p; return null; }
 
         public class Result { public uint[] Px; public int W, H; public float[] Field; public int Tiles; public Mat Look; public int[] AnimIdx; public uint[] AnimCol; public int RowLo, RowHi;   // pixels whose colour differs between frames: index (gy*W+gx), then 3 colours each
