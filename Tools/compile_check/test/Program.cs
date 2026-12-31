@@ -12602,6 +12602,24 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       int hp = p.Hp; p.Hp = 5; Noise.Smell(px + 1, py); bool comes = maw.PatrolTarget != null; p.HealPermanent(5000);
       Check(deaf && wary && comes, $"mutants: deaf to gunfire ({deaf}), a lone Maw ({maw.Hp} HP) won't take on you at full health ({wary}), but comes for blood when you're weak ({comes})");
       EncounterState.Enemies.Clear(); }
+    // Yan, 2026-12-31: "enemies do not react to combat?"
+    { EncounterState.Enemies.Clear(); p.HealPermanent(5000);
+      Mutant Maw(int dx, int dy) { var m = new Mutant("Maw", px + dx, py + dy, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(m); return m; }
+      var m1 = Maw(10, 0); var m2 = Maw(14, 0); var far = Maw(30, 0);
+      Noise.Smell(px + 11, py); bool pack = m1.PatrolTarget != null && m2.PatrolTarget != null;
+      m1.IsAggroed = true; Noise.WakePack(m1); bool woke = m2.IsAggroed && !far.IsAggroed;
+      Check(pack && woke, $"mutants: a healthy player does not scare off a pack smelling blood ({pack}), shooting one wakes its neighbours only ({woke})");
+      EncounterState.Enemies.Clear();
+      var keepSq = MacroState.Current.OfflineSquads.ToList(); MacroState.Current.OfflineSquads.Clear();
+      var sq = new OfflineSquad { ZoneId = TerrainMap.ZoneId, Faction = "Raiders" };
+      for (int i = 0; i < 3; i++) { var m = new HumanEnemy("R", px + 21, py + i, "Raiders", "Rookie", null, null); sq.Members.Add(m); EncounterState.Enemies.Add(m); }
+      MacroState.Current.OfflineSquads.Add(sq);
+      Noise.Make(px + 31, py + 1, Noise.Shot, null);
+      var f = sq.Members[2]; var spot = f.PatrolTarget; int was = spot == null ? 0 : CombatantUtil.Distance(f, spot.Value.x, spot.Value.y), best = was;
+      var turn = GameState.Current.CurrentTurn; GameState.Current.CurrentTurn = Turn.Player;
+      for (int i = 0; i < 40 && spot != null; i++) { TurnLoop.TickAwareness(); best = Math.Min(best, CombatantUtil.Distance(f, spot.Value.x, spot.Value.y)); }
+      Check(best < was - 3, $"humans: a follower that hears a shot walks over to look ({was} -> {best} tiles)");
+      GameState.Current.CurrentTurn = turn; MacroState.Current.OfflineSquads.Clear(); MacroState.Current.OfflineSquads.AddRange(keepSq); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; }
     // "my shots seem to pass straight through them": a step is a slide, so the body you see is where the rounds hit
     { EncounterState.Enemies.Clear(); var dog = new Mutant("Dog", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(dog);
       Rt.Glide(0f); var a0 = Ballistics.Pos(dog); dog.X += 1; Rt.Glide(0f); var a1 = Ballistics.Pos(dog);
