@@ -13,7 +13,7 @@ namespace GameCore
     {
         /// <summary>The live eel instead of today's drawing: a Testing Ground choice, off by default; the host's goes to a friend (Net.EncodeSnapshot).</summary>
         public static bool On;
-        const float Sin = 0.5f, Cos = 0.8660254f, Long = 34f, Piece = 0.25f, Size = 0.86f, HeadLong = 3.6094f * Size; const float HeadMid = 1.25f;          // his nose lies this far past the middle of what his head hits
+        const float Sin = 0.5f, Cos = 0.8660254f, Long = 34f, Piece = 0.25f, Size = 0.86f, HeadLong = 3.9813f * Size; const float HeadMid = 1.25f;          // his nose lies this far past the middle of what his head hits
         const int K = 137, Round = 17, Links = 58, PerChunk = 6;
         static LiveRig _head; static bool _tried; static Texture2D[] _skins;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -140,7 +140,7 @@ static readonly P[] _way = new P[(EelFightSpec.CoreW + 6) * 4 + 1]; static reado
         // ---- the skin ----
         /// <summary>A stretch of him that is sorted among the bodies by where it stands on the floor (Y, map tiles down): its mesh lies round the deck's corner, y up.</summary>
         internal sealed class Part { public UnityEngine.Mesh Mesh = new UnityEngine.Mesh(); public float Y; public bool Shows; public int From; }
-        internal static readonly Part[] Parts = new Part[(K - 1 + PerChunk - 1) / PerChunk]; internal static readonly Part Skull = new Part(), Under = new Part(); static readonly Vector3[] Vv = new Vector3[K * (Round + 2)], Nn = new Vector3[K * (Round + 2)]; static readonly Vector2[] Uu = new Vector2[K * (Round + 2)]; static readonly int[] Tt = new int[K * (Round + 2) * 6]; static readonly P[] Hv = new P[2048], Hn = new P[2048]; static readonly M[] Ht = new M[2]; static readonly P[] Hp = new P[2]; static readonly int[] Order = new int[PerChunk]; static readonly float[] Depth = new float[PerChunk];
+        internal static readonly Part[] Parts = new Part[(K - 1 + PerChunk - 1) / PerChunk]; internal static readonly Part Skull = new Part(), Under = new Part(); static readonly Vector3[] Vv = new Vector3[K * (Round + 2)], Nn = new Vector3[K * (Round + 2)]; static readonly Vector2[] Uu = new Vector2[K * (Round + 2)]; static readonly int[] Tt = new int[K * (Round + 2) * 6]; static readonly P[] Hv = new P[4096], Hn = new P[4096]; static readonly M[] Ht = new M[2]; static readonly P[] Hp = new P[2]; static readonly int[] Order = new int[PerChunk]; static readonly float[] Depth = new float[PerChunk];
         static Vector3 See(P p, bool dry) { float z = dry ? Mathf.Max(0f, p.z) : p.z; return new Vector3(p.x, p.y * Sin + z * Cos, 0f); }
         static Vector3 Face(P q) => new Vector3(q.x, q.z * Cos + q.y * Sin, q.y * Cos - q.z * Sin);
         static void Skin()
@@ -154,7 +154,7 @@ static readonly P[] _way = new P[(EelFightSpec.CoreW + 6) * 4 + 1]; static reado
             // what is under the surface: one dark shape, under everything
             { int vn = 0, tn = 0; for (int i = 0; i < K; i++) { Rings(i, vn, false); vn += C; } for (int i = K - 2; i >= 0; i--) if (Wet(i) && Wet(i + 1)) tn = Segment(i * C, tn, i); Under.Shows = tn > 0; if (tn > 0) Put(Under.Mesh, vn, tn); }
             // the head
-            var g = _head; var f = _d; var up = Up[0]; var left = up.Cross(f).One; up = f.Cross(left).One; var turn = new M { a = f.x, b = left.x, c = up.x, d = f.y, e = left.y, f = up.y, g = f.z, h = left.z, i = up.z }; float sc = Size / 32f; Ht[0] = turn; Hp[0] = V(0f, 0f, 0f); Ht[1] = turn * M.Sy(0.42f * _jaw); Hp[1] = turn * g.J[1]; g.Skin(Ht, Hp, Hv, Hn); var at = _h - _d * HeadLong; for (int i = 0; i < g.Of.V.Length; i++) { var q = Hv[i]; q = q * sc + at; if (q.z < 0f) q.z = 0f; Hv[i] = q * 32f; } LiveMaw.Build(Hv, Hn, 0f, false, g.Of, Skull.Mesh); Skull.Shows = _h.z > -0.75f; Skull.Y = -(_h.y * Sin) + 0.45f;
+            var g = _head; var f = _d; var up = Up[0]; var left = up.Cross(f).One; up = f.Cross(left).One; var turn = new M { a = f.x, b = left.x, c = up.x, d = f.y, e = left.y, f = up.y, g = f.z, h = left.z, i = up.z }; float sc = Size / 32f; Ht[0] = turn; Hp[0] = V(0f, 0f, 0f); Ht[1] = turn * M.Sy(0.42f * Mathf.Max(_jaw, -0.55f) - 0.02f); Hp[1] = turn * g.J[1]; g.Skin(Ht, Hp, Hv, Hn); var at = _h - _d * HeadLong; for (int i = 0; i < g.Of.V.Length; i++) { var q = Hv[i]; q = q * sc + at; if (q.z < 0f) q.z = 0f; Hv[i] = q * 32f; } LiveMaw.Build(Hv, Hn, 0f, false, g.Of, Skull.Mesh); Skull.Shows = _h.z > -0.75f; Skull.Y = -(_h.y * Sin) + 0.45f;
         }
         static bool Dry(int i) => Sp[i].z > -Thick(i * Piece) && (Sp[i].z > 0.45f || Water(Sp[i].x, -Sp[i].y * Sin));          // (what swims under the deck is not seen on it)
         internal static bool FacesAway => _d.y > 0.1f;

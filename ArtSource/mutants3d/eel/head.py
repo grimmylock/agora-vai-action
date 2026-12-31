@@ -1,56 +1,64 @@
-"""The eel's head, second build (Yan: the first was "a different thickness from the body and looks wrong and cartoonish"). One closed skin whose back end IS the first ring of the body: the same 16 corners, the same circle of 32, so the tube the game bends (GameCore/LiveEel.cs) goes on where it stops.
-After Yan's own drawing (ArtSource/refs/eel/yan_eel_reference.jpg): as deep as the body, a cheek, a gill cover whose torn edge lies on the neck, a long snout, a mouth split to behind the eye, thin uneven teeth that stand inside the lips, sunken eyes under a brow, thin barbs. 32 = one tile before `Size`; x to the nose, y to his left, z up.
-/tmp/bl/bin/python head.py <out.npz>"""
+"""The eel's head, third build (Yan on the second: "still looks goofy and doesn't match the sprite"). Every line is measured off his sprite (ArtSource/refs/eel/eel_native.png, facing left there): the crown, the lips, the underside, the eye, each horn. x = 42 + 1.05 * (112 - px), z = 1.05 * (63.5 - py): the gills stand at x 42, the nose at 127;
+behind the gills his throat pouch; the back end at x 0 is the body's first ring (the 16-sided tube of GameCore/LiveEel.cs). What he is: a wedge of a snout, a huge dead eye high and far forward, a mouth split far behind the eye that never shuts, a thin long jaw that juts and turns up, long separate fangs in raw gums, cheeks of loose plates, crooked horns.
+The skin is one closed piece; eyes, fangs and horns are pieces of their own that stand in it. /tmp/bl/bin/python head.py <out.npz>"""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from shell import *
-A = lambda *q: np.array(q, float); unit = lambda q: q / np.linalg.norm(q); SPINE, FANG, GILL, EYE, LIP = (set() for _ in range(5)); N = 16; rng = np.random.default_rng(9)
-def hring(x, top, bot, w, sq=1., push=None):
-    """A slice at x; push: how far each corner stands out or in, by its angle (0 the crown, 180 the throat)."""
-    out = []
+A = lambda *q: np.array(q, float); unit = lambda q: q / np.linalg.norm(q); N = 28; Q = N // 4; LIP = set(); at = lambda T, x: float(np.interp(x, [q[0] for q in T], [q[1] for q in T]))
+TOP = ((0, 32), (30, 32), (42, 31.5), (63, 31.5), (70, 30.8), (76, 29), (84, 27), (91, 24), (97, 21), (104, 18.6), (109, 17.5), (114, 16), (118, 14.6), (122, 13), (125, 10.4), (127, 7))
+LIPU = ((61, -8), (70, -5), (76, -3.2), (82, -2.8), (90, -2.4), (97, -1.6), (103, .8), (109, 2.4), (117, 1.6), (124, 2.2), (127, 3))
+WIDE = ((0, 32), (20, 33.4), (38, 32), (43, 33.2), (52, 34.4), (61, 33.4), (72, 30.5), (84, 26), (97, 20), (109, 15.4), (118, 11.6), (124, 7.6), (127, 4))
+LOWL = ((61, -9), (68, -12), (76, -16), (90, -22.4), (102, -25.7), (110, -27.4), (114, -27.6), (117, -27.6)); UNDER = ((61, -31.2), (70, -31), (84, -34), (97, -38.4), (105, -39.6), (111, -37.8), (114, -34.6), (117, -30.4)); JAWW = ((61, 33.4), (68, 30.5), (76, 27), (90, 21), (102, 15.5), (110, 11), (114, 7.6), (117, 3.6))
+BOT = ((0, -32), (8, -34.6), (18, -37), (28, -36.6), (36, -33.4), (40, -32.2), (43, -34.2), (50, -33), (61, -31.2)); MID = ((0, 0), (42, -3), (61, -8.5))
+EYE = A(84, 0, 15.2); ER = 7.7; JO = A(61, -8.5)
+def skin_(p, s):          # the loose plates of the cheek, the folds round the eye: how far the skin stands out here
+    x, z = p[0], p[2]; d = 0.
+    for cx, cz, rx, rz, h in ((62, 14, 9, 8, 2.6), (50, 3, 8, 10, 3.0), (52, 21, 7, 6, 1.6), (67, -1, 7, 5, 1.8), (107, 11, 5, 4, 1.8)): r = math.hypot((x - cx) / rx, (z - cz) / rz); d += h * max(0, 1 - r ** 3)
+    r = math.hypot(x - EYE[0], z - EYE[2]); d += 2.4 * math.exp(-((r - 10.5) / 2.4) ** 2) + (1.5 if z > EYE[2] else 0) * math.exp(-((r - 10) / 3) ** 2) - 3.4 * max(0, 1 - (r / 8.2) ** 2); return d
+def push(p): s = np.sign(p[1]); k = min(1, abs(p[1]) / 12); q = p.copy(); q[1] += s * k * skin_(p, s); return q
+def slice_(x):
+    out = []; t, b, m, w = at(TOP, x), at(BOT, x), at(MID, x), at(WIDE, x)
     for i in range(N):
-        a = i / N * math.tau; c, s = math.cos(a), math.sin(a); z_ = c * (top if c > 0 else -bot); y = w * math.copysign(abs(s) ** sq, s); k, dx = push(math.degrees(a if a <= math.pi else math.tau - a)) if push else (1., 0.); out.append(put((x + dx, y * k, z_ * k), 'head'))
+        a = i / N * math.tau; c, s = math.cos(a), math.sin(a); k = math.cos(math.pi / 16) / math.cos((a % (math.pi / 8)) - math.pi / 16); f = min(1, x / 14); k = k * (1 - f) + f; z_ = m + (t - m if c > 0 else m - b) * c * k; y = w * math.copysign(abs(s) ** (1 - .1 * f), s) * k; out.append(put(push(A(x, y, z_)) if x > 38 else (x, y, z_), 'head'))
     return out
-side = lambda d: max(0., math.sin(math.radians(np.clip((d - 35) / 125 * 180, 0, 180)))) ** .6          # strong on the cheeks, nothing on the crown and the throat
-R = [hring(0, 32, -32, 32), hring(7, 32, -32.5, 32), hring(13, 32, -33, 32, 1., lambda d: (1 - .05 * side(d), 0)), hring(15, 32, -33.5, 32.3, 1., lambda d: (1 + .055 * side(d), -5.5 * side(d))), hring(22, 32, -34, 33, 1., lambda d: (1 + .05 * side(d), -1.5 * side(d))), hring(32, 32, -33.5, 33.5, .95), hring(43, 32.5, -34, 34.6, .92), hring(54, 32.5, -33.5, 33.2, .9), hring(65, 28, -31, 29.5, .88)]
-GILL.update(R[3])
-for i in range(5, 12): w_ = math.sin((i - 4) / 8 * math.pi); R[-1][i].co.x -= 4 * w_; R[-1][i].co.z -= 3.0 * w_
-orbit, brow = R[-1], R[-2]
-for k, (a, b) in enumerate(zip(R, R[1:])): loft(a, b, {4: (0, 15), 5: (1, 14), 6: (0, 15), 7: (2, 13)}.get(k, ()))
-def spine(q, high, back, out=0., part='head', thick=.30):
-    """A thin barb: a small collar, a bend, a point; the skin closes round its foot."""
-    m = sum((v.co for v in q), q[0].co * 0) / len(q); V_ = type(m); back, high = back * .75, high * .72; d = V_((-back, out, high)); L = [[put(m + (v.co - m) * f_ + d * t_ + V_((-back * .25 * t_ * t_, 0, 0)), part) for v in q] for t_, f_ in ((.04, thick), (.45, thick * .55), (.78, thick * .30))]; tip = put(m + d + V_((-back * .45, 0, -high * .10)), part); [SPINE.update(l) for l in L[1:]]; SPINE.add(tip); loft(q, L[0]); [loft(a, b) for a, b in zip(L, L[1:])]; [face(L[-1][k], L[-1][(k + 1) % len(q)], tip) for k in range(len(q))]
-for k, (i, j), h, bk, o in ((4, (0, 1), 15, 17, 3), (4, (15, 0), 20, 15, -4), (5, (1, 2), 13, 13, 8), (5, (14, 15), 15, 15, -9), (6, (0, 1), 24, 16, 4), (6, (15, 0), 17, 13, -5)): spine([R[k][i], R[k][j], R[k + 1][j], R[k + 1][i]], h, bk, o)
-eyes = []
-for s in (1, -1):          # the eye: a heavy brow over it, a pit, and in the pit a dull white ball that hardly stands out
-    i, j = (2, 3) if s > 0 else (14, 13); q = [brow[i], brow[j], orbit[j], orbit[i]]; m = np.array(sum((v.co for v in q), q[0].co * 0) / 4) + A(0, 0, -.5); u1 = unit(np.array((orbit[i].co + orbit[j].co - brow[i].co - brow[j].co) / 2)); u2 = unit(np.array((brow[i].co - brow[j].co) / 2)); n_ = unit(np.cross(u1, u2)); n_ = n_ * np.sign(n_[1] * s); up2 = u2 * np.sign(u2[2])
-    def eye(r, off, brow_=0.): return [put(m + (u1 * math.cos(a) + up2 * math.sin(a) * .86) * r + n_ * (off + brow_ * max(0, math.sin(a))), 'head') for a in np.arange(12) / 12 * math.tau]
-    rim, edge, deep, wide, near = eye(8.6, .2, 1.4), eye(5.6, .5, 2.0), eye(4.9, -2.4), eye(4.2, -1.8), eye(2.6, .2); bridge(q, rim); loft(rim, edge); loft(edge, deep); loft(deep, wide); loft(wide, near); t_ = put(m + n_ * .9, 'head'); [face(near[k], near[(k + 1) % 12], t_) for k in range(12)]; EYE.update(wide + near + [t_]); eyes.append(m)
-gape = put((53, 0, -6), 'head'); FIXED = set(PART); OPEN = math.radians(-15); JO = np.array((46.0, -6.0))
-def J_(x, y, z): d = np.array((x, z)) - JO; return (JO[0] + d[0] * math.cos(OPEN) - d[1] * math.sin(OPEN), y, JO[1] + d[0] * math.sin(OPEN) + d[1] * math.cos(OPEN))
-XU = np.r_[np.linspace(68, 110, 16), 113.5]; XD = np.r_[np.linspace(68, 107, 15), 110.]
-def lerp(rows, x): q = np.array(rows, float); return [np.interp(x, q[:, 0], q[:, k]) for k in range(1, q.shape[1])]
-# x, crown, half width, height of the lip, where the gum stands (a share of the width), the roof of the mouth
-UP = ((65, 28, 29.5, 0, .80, 5), (75, 22.5, 26.5, -2.5, .80, 5), (86, 19.5, 23.5, -4, .80, 5), (96, 18.5, 20.5, -4, .78, 4), (105, 16.5, 17, -3, .75, 3), (111, 12.5, 12, -1.5, .7, 2), (114, 8, 7, 0, .6, 1))
-DN = ((65, -27, 30, -2, .80, -9), (76, -24, 26.5, -3.5, .80, -10), (88, -21, 22.5, -4.5, .80, -10), (98, -18, 18, -4.5, .78, -9), (105, -14.5, 13, -3.5, .72, -7), (110, -9, 7, -2.5, .6, -5))          # the same downward: keel, half width, lip, gum, the floor of the mouth
-def upper(x): t, w, l, g, p = lerp(UP, x); S = [(w * math.sin(a) ** .88, l + (t - l) * math.cos(a)) for a in (math.pi / 8, math.pi / 4, 3 * math.pi / 8, math.pi / 2)] + [(w * g, l - .5)]; return [put((x, 0, t), 'head')] + [put((x, y, h), 'head') for y, h in S] + [put((x, 0, p), 'head')] + [put((x, -y, h), 'head') for y, h in S[::-1]]
-def lower(x): t, w, l, g, f = lerp(DN, x); P_ = lambda y, h: put(J_(x, y, h), 'jaw'); S = [(w * g, l - .5), (w, l)] + [(w * math.sin(a) ** .88, l + (t - l) * math.cos(a)) for a in (3 * math.pi / 8, math.pi / 4, math.pi / 8)]; return [P_(y, h) for y, h in S] + [P_(0, t)] + [P_(-y, h) for y, h in S[::-1]] + [P_(0, f)]
-cU = [put((57, s * 23, -1), 'head') for s in (1, -1)]; cD = [put((57, s * 23, -8), 'head') for s in (1, -1)]          # the corner of the mouth, inside
-upF = orbit[:5] + [cU[0], gape, cU[1]] + orbit[12:]; dnF = [cD[0]] + orbit[4:13] + [cD[1], gape]; face(cU[0], orbit[4], cD[0]); face(cU[0], cD[0], gape); face(cU[1], cD[1], orbit[12]); face(cU[1], gape, cD[1])
-U = [upper(x) for x in XU]; D = [lower(x) for x in XD]; loft(upF, U[0]); loft(dnF, D[0])
-def fang(q, tip, part):
-    m = sum((v.co for v in q), q[0].co * 0) / 4; foot = [put(m + (v.co - m) * .62, part) for v in q]; loft(q, foot); mid = [put(m + (v.co - m) * .34 + (type(m)(tip) - m) * .55 + type(m)((-.9, 0, 0)), part) for v in q]; loft(foot, mid); FANG.update(mid); t = put(tip, part); FANG.add(t); [face(mid[k], mid[(k + 1) % 4], t) for k in range(4)]
-for k, (a, b) in enumerate(zip(U, U[1:])):
-    bite = k < 15; big = k in (3, 6, 9, 11, 13); have = {s: bite and (big or rng.random() < .72) for s in (0, 1)}; loft(a, b, tuple(i for i, s in ((4, 0), (7, 1)) if have[s]))
-    for s, i, j in ((0, 4, 5), (1, 7, 8)):
-        if have[s]: x = (XU[k] + XU[k + 1]) / 2; q = lerp(UP, x); l = (13.5 if big else 5.5 + 4 * rng.random()) * (1 - .3 * (k < 3)); fang([a[i], a[j], b[j], b[i]], (x - 2.2 + rng.normal(0, .8), (1 - 2 * s) * q[1] * .93, q[2] - l), 'head')
-for k, (a, b) in enumerate(zip(D, D[1:])):
-    bite = 0 < k < 14; big = k in (3, 6, 8, 10, 12); have = {s: bite and (big or rng.random() < .72) for s in (0, 1)}; loft(a, b, tuple(i for i, s in ((0, 0), (9, 1)) if have[s]))
-    for s, i, j in ((0, 0, 1), (1, 9, 10)):
-        if have[s]: x = (XD[k] + XD[k + 1]) / 2; q = lerp(DN, x); l = 12.5 if big else 5 + 4 * rng.random(); fang([a[i], a[j], b[j], b[i]], J_(x - 1.5 + rng.normal(0, .8), (1 - 2 * s) * q[1] * .90, q[2] + l), 'jaw')
-INNER.update([gape] + cU + cD + [r[6] for r in U] + [r[11] for r in D]); LIP.update([r[i] for r in U for i in (4, 8)] + [r[i] for r in D for i in (1, 9)])
-nose = put((115.5, 0, 3.5), 'head'); chin = put(J_(111.5, 0, -5), 'jaw'); [face(U[-1][i], U[-1][(i + 1) % 12], nose) for i in range(12)]; [face(D[-1][i], D[-1][(i + 1) % 12], chin) for i in range(12)]
-back = put((-3, 0, 0), 'head'); [face(R[0][i], R[0][(i + 1) % N], back) for i in range(N)]
-JOINT['spine'] = [(0, 0, 0)] * 3
-finish(sys.argv[1], 5000, tips={nose, chin}, fang=FANG, spines=SPINE, gill=GILL, lip=LIP, eyes=eyes, ball=EYE, cap={back}, moves={v for v in PART if v not in FIXED and PART[v] == 'jaw'}, head=[0, 0, 0, 0, JO[0], JO[1], OPEN], throat=gape.co[:])
-z = dict(np.load(sys.argv[1])); z['k'] = 1.; np.savez(sys.argv[1], **z)
+XS = (0, 5, 10, 16, 22, 28, 34, 38, 39.5, 43, 46.5, 50, 53.5, 57, 61); R = [slice_(x) for x in XS]
+for i in range(N):          # the edge of the gill cover hangs over the neck
+    w_ = max(0, math.sin((i / N * 2 % 1) * math.pi)) ** .6; R[9][i].co.x -= 5.0 * w_; R[9][i].co.y *= 1 + .035 * w_; R[8][i].co.y *= 1 - .035 * w_
+for a, b in zip(R, R[1:]): loft(a, b)
+XU = np.r_[np.arange(64, 125, 3.0), 125.5]; XD = np.r_[np.arange(64, 115, 3.4), 115.6]
+def upper(x):
+    t, l, w = at(TOP, x), at(LIPU, x), at(WIDE, x); S = [push(A(x, w * math.sin(a) ** .86, l + (t - l) * math.cos(a) ** .92 if a < 1.57 else l)) for a in np.arange(1, Q + 1) / Q * math.pi / 2]; roof = l + 6 * min(1, (127 - x) / 14); G = [A(x, w * .80, l + .4)]
+    return [put((x, 0, t), 'head')] + [put(p, 'head') for p in S] + [put(G[0], 'head'), put((x, 0, roof), 'head'), put(G[0] * (1, -1, 1), 'head')] + [put(p * (1, -1, 1), 'head') for p in S[::-1]]
+def lower(x):
+    b, l, w = at(UNDER, x), at(LOWL, x), at(JAWW, x); S = [A(x, w * math.sin(a) ** .8, l + (b - l) * -math.cos(a) if a > 1.58 else l) for a in np.arange(Q, 2 * Q) / Q * math.pi / 2]; floor = l - 4.5 * min(1, (117 - x) / 12); G = A(x, w * .78, l - .2)
+    return [put(G, 'jaw')] + [put(p, 'jaw') for p in S] + [put((x, 0, b), 'jaw')] + [put(p * (1, -1, 1), 'jaw') for p in S[::-1]] + [put(G * (1, -1, 1), 'jaw'), put((x, 0, floor), 'jaw')]
+U = [upper(x) for x in XU]; D = [lower(x) for x in XD]; C = R[-1]; cU = [put((60, s * 27, -7.6), 'head') for s in (1, -1)]; cD = [put((60, s * 27, -10), 'head') for s in (1, -1)]; gape = put((52, 0, -9), 'head')
+loft(C[:Q + 1] + [cU[0], gape, cU[1]] + C[3 * Q:], U[0]); loft([cD[0]] + C[Q:3 * Q + 1] + [cD[1], gape], D[0]); face(cU[0], C[Q], cD[0]); face(cU[0], cD[0], gape); face(cU[1], cD[1], C[3 * Q]); face(cU[1], gape, cD[1])
+for L in (U, D): [loft(a, b) for a, b in zip(L, L[1:])]
+nose = put((127.4, 0, 5), 'head'); chin = put((117.6, 0, -29.6), 'jaw'); [face(U[-1][i], U[-1][(i + 1) % len(U[-1])], nose) for i in range(len(U[-1]))]; [face(D[-1][i], D[-1][(i + 1) % len(D[-1])], chin) for i in range(len(D[-1]))]
+INNER.update([gape] + cU + cD + [r[i] for r in U for i in (Q + 1, Q + 2, Q + 3)] + [r[i] for r in D for i in (0, -2, -1)]); LIP.update([r[i] for r in U for i in (Q, Q + 4)] + [r[i] for r in D for i in (1, len(D[0]) - 3)])
+back = put((-3, 0, 0), 'head'); [face(R[0][i], R[0][(i + 1) % N], back) for i in range(N)]; JOINT['spine'] = [(0, 0, 0)] * 3
+finish(sys.argv[1], 5000, lip=LIP, cap={back}, moves={v for v in PART if PART[v] == 'jaw'}, throat=(52, 0, -9))
+# ---- pieces that stand in the skin: each a closed little body ----
+z = dict(np.load(sys.argv[1])); n = len(z['v']); Vx, Fx, Tag, Up, Jaw = [z['v']], [z['f']], [np.zeros(n)], [np.zeros(n)], [z['moves']]
+def piece(v, f, tag, up, jaw=False): m = sum(map(len, Vx)); v = np.array(v, float); f = np.array(f); c = v.mean(0); t = v[f]; vol = np.einsum('ij,ij->i', t[:, 0] - c, np.cross(t[:, 1] - c, t[:, 2] - c)).sum(); f = f if vol > 0 else f[:, ::-1]; Vx.append(v); Fx.append(f + m); Tag.append(np.full(len(v), tag)); Up.append(np.array(up, float)); Jaw.append(np.full(len(v), jaw))
+def stalk(way, radii, sides, tag, jaw=False):
+    """A thing that grows along `way`: rings of `sides` corners, a point at the end."""
+    way = [A(*q) for q in way]; v, up = [], []; prev = A(0, 1, .2)
+    for k, (c, r) in enumerate(zip(way[:-1], radii)): d = unit(way[k + 1] - way[max(0, k - 1)]); a = unit(prev - d * (prev @ d)); b = np.cross(d, a); prev = a; v += [c + (a * math.cos(q) + b * math.sin(q)) * r for q in np.arange(sides) / sides * math.tau]; up += [k / (len(way) - 1)] * sides
+    m = len(v); v += [way[-1], way[0]]; up += [1, 0]; f = [q for k in range(len(way) - 2) for i in range(sides) for q in ((k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + (i + 1) % sides), (k * sides + i, (k + 1) * sides + (i + 1) % sides, (k + 1) * sides + i))]; o = (len(way) - 2) * sides; f += [(o + i, o + (i + 1) % sides, m) for i in range(sides)] + [((i + 1) % sides, i, m + 1) for i in range(sides)]; piece(v, f, tag, up, jaw)
+for s in (1, -1):          # the eye: a ball that fills its socket and stands out of it
+    c = A(EYE[0], s * (at(WIDE, 84) * .86 - 4.2), EYE[2]); b_ = bmesh.new(); bmesh.ops.create_icosphere(b_, subdivisions=3, radius=ER); b_.verts.index_update(); piece([c + A(*q.co) for q in b_.verts], [[q.index for q in g.verts] for g in b_.faces], 1, np.zeros(len(b_.verts))); z['eye' + ('L' if s > 0 else 'R')] = c
+rng = np.random.default_rng(5)
+UPT = ((122.5, 11, 2.0), (117.5, 9, 1.7), (112, 15, 2.3), (105.5, 10, 1.8), (100, 15.5, 2.3), (93.5, 11, 2.0), (88, 6, 1.4), (84, 8, 1.6), (79.5, 6.5, 1.4), (75, 5.5, 1.3), (71, 4, 1.1)); DNT = ((114, 11, 1.9), (110, 7, 1.5), (105.5, 13, 2.1), (100.5, 9.5, 1.8), (96, 12, 2.0), (90.5, 6, 1.4), (86, 8.5, 1.6), (82, 6, 1.4), (78, 6.5, 1.4), (74, 4.5, 1.1))
+for s in (1, -1):
+    for x, l, r in UPT: x += rng.normal(0, .7); l *= .85 + .3 * rng.random(); w = at(WIDE, x) * .90; b = A(x, s * w, at(LIPU, x) + 1.6); r *= 1.25; stalk((b, b + A(.6, s * .5, -l * .45), b + A(-.9, s * .2, -l * .8), b + A(-2.6, -s * .3, -l - 1.2)), (r, r * .82, r * .46), 5, 2)
+    for x, l, r in DNT: x += rng.normal(0, .7); l *= .85 + .3 * rng.random(); w = at(JAWW, x) * .86; b = A(x, s * w, at(LOWL, x) - 1.6); r *= 1.25; stalk((b, b + A(.8, s * .6, l * .45), b + A(.2, s * .5, l * .8), b + A(-1.4, s * .1, l + 1.2)), (r, r * .82, r * .46), 5, 2, True)
+P_ = lambda px, py, y: A(42 + 1.05 * (112 - px), y, 1.05 * (63.5 - py))
+def horn(pts, r, y0, y1): w = [P_(px, py, y0 + (y1 - y0) * k / (len(pts) - 1)) for k, (px, py) in enumerate(pts)]; stalk(w, [r * q for q in np.linspace(1, .42, len(w) - 1)], 6, 3)
+for pts, r, y0, y1 in (([(107, 36), (109, 30), (113, 28), (115, 24)], 2.2, 8, 13), ([(94, 36), (98, 27), (103, 22), (107, 17), (114, 12)], 3.4, 6, 14), ([(97, 36), (101, 28), (106, 24), (110, 20)], 2.7, -9, -17), ([(82, 37), (83, 29), (86, 25), (89, 20)], 2.7, -6, -12), ([(80, 37), (82, 31), (86, 28)], 2.2, 9, 15), ([(88, 36), (89, 31), (91, 28)], 1.9, 1, 2),
+                       ([(65, 41), (65, 33), (67, 28), (69, 23)], 2.2, 4, 6), ([(67, 41), (68, 34), (71, 30)], 1.8, -6, -9), ([(55, 46), (56, 39), (57, 33)], 1.9, 0, 1), ([(45, 52), (42, 46), (38, 41), (37, 31)], 1.9, 6, 9), ([(44, 53), (40, 47), (37, 43), (33, 36)], 1.8, -7, -12), ([(37, 54), (31, 48), (27, 45), (24, 38)], 1.8, 4, 10), ([(36, 56), (30, 53), (26, 53), (20, 47)], 1.7, -5, -12), ([(34, 57), (28, 55), (24, 58), (18, 59)], 1.7, 3, 12), ([(35, 58), (29, 58), (25, 61), (20, 64)], 1.6, -4, -13)): horn(pts, r, y0, y1)
+for s in (1, -1):
+    for px, py, l in ((119, 55, 1.), (121, 61, .8)): x = 42 + 1.05 * (112 - px); zz = 1.05 * (63.5 - py); y = at(WIDE, x) * .93; stalk((A(x, s * y, zz), A(x - 6 * l, s * (y + 3.5), zz + 2.5), A(x - 13 * l, s * (y + 5), zz + 3.5), A(x - 20 * l, s * (y + 4.5), zz + 8)), (2.0, 1.5, .9), 5, 3)          # feelers behind the gills
+v = np.vstack(Vx); m = len(v); o = m - n; pad = lambda q, w: np.r_[q, np.full(o, w)]; z.update(v=v, f=np.vstack(Fx), tag=np.concatenate(Tag).astype(int), up=np.concatenate(Up), moves=np.concatenate(Jaw).astype(bool), part=np.r_[z['part'], np.where(np.concatenate(Jaw)[n:].astype(bool), 'jaw', 'head')], hinge=pad(z['hinge'], False), inner=pad(z['inner'], False), lip=pad(z['lip'], False), cap=pad(z['cap'], False))
+z['head'] = [0, 0, 0, 0, JO[0], JO[1], 0]; z['k'] = 1.; np.savez(sys.argv[1], **z); print('ALL', len(z['f']), 'triangles', len(v), 'corners')

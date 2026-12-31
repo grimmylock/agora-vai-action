@@ -210,7 +210,7 @@ namespace GameCore
         }
 
         // ---- the drawing: turned, seen from 30 degrees up, far triangles first. No outline and no darker edge (Yan) ----
-        static readonly Vector3[] Verts = new Vector3[8000], Norms = new Vector3[8000], Way = new Vector3[2048]; static readonly int[] Tris = new int[12000], Items = new int[4000]; static readonly float[] Sx = new float[2048], Sy = new float[2048], Sz = new float[2048], Keys = new float[4000]; static readonly bool[] Below = new bool[2048];
+        static readonly Vector3[] Verts = new Vector3[9000], Norms = new Vector3[9000], Way = new Vector3[3072]; static readonly int[] Tris = new int[15000], Items = new int[5000]; static readonly float[] Sx = new float[3072], Sy = new float[3072], Sz = new float[3072], Keys = new float[5000]; static readonly bool[] Below = new bool[3072];
         static void Build(Body b, Model m, UnityEngine.Mesh mesh) => Build(b.V, b.N, b.Yaw, b.Dead, m, mesh);
         /// <summary>once: a see-through body: what lies wholly behind a nearer part of it is left out, so it shows once and not twice.</summary>
         internal static void Build(P[] bV, P[] bN, float yaw, bool dead, Model m, UnityEngine.Mesh mesh, bool once = false)

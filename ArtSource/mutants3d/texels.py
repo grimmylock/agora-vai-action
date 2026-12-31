@@ -23,12 +23,16 @@ uv = np.array([l.uv[:] for l in me.uv_layers[0].data]).reshape(-1, 3, 2); assert
 def bary(q, p): a, b, c = p; d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); w1 = ((q[:, 0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (q[:, 1] - a[1])) / d; w2 = ((b[0] - a[0]) * (q[:, 1] - a[1]) - (q[:, 0] - a[0]) * (b[1] - a[1])) / d; return np.stack([1 - w1 - w2, w1, w2], 1)
 own = np.full(N * N, -1); W = np.zeros((N * N, 3)); far = np.full(N * N, 9.); g = (np.stack(np.meshgrid(np.arange(N), np.arange(N)), -1).reshape(-1, 2) + .5) / N          # each texel belongs to the triangle it lies on, or, at the rim, to the nearest one
 for i, t in enumerate(uv):
-    n = np.flatnonzero(((g > t.min(0) - 2.5 / N) & (g < t.max(0) + 2.5 / N)).all(1))
+    lo, hi = np.clip(np.ceil(t.min(0) * N - 3), 0, N - 1).astype(int), np.clip(np.floor(t.max(0) * N + 2), 0, N - 1).astype(int); n = (np.arange(lo[1], hi[1] + 1)[:, None] * N + np.arange(lo[0], hi[0] + 1)).ravel()
     if abs(np.cross(t[1] - t[0], t[2] - t[0])) < 1e-9: continue
     w = bary(g[n], t); c = np.clip(w, 0, None); c /= c.sum(1, keepdims=True); d = np.linalg.norm(c @ t - g[n], axis=1) * N; k = (d < far[n]) & (d < 1.6); own[n[k]], far[n[k]], W[n[k]] = i, d[k], c[k]
 on = np.flatnonzero(own >= 0); T = own[on]; w = W[on]; p = (v[f[T]] * w[..., None]).sum(1); tri = v[f]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(v); [np.add.at(vn, f[:, k], fn) for k in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True); nrm = (vn[f[T]] * w[..., None]).sum(1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
 tree = BVHTree.FromPolygons(v.tolist(), f.tolist()); r = np.random.default_rng(5).normal(size=(40, 3)); r /= np.linalg.norm(r, axis=1, keepdims=True); ao = np.zeros(len(p))
-for i, (q, n) in enumerate(zip(p, nrm)): s = np.where((r @ n)[:, None] < 0, -r, r); k = s @ n; b = Vector(q + n * .12); ao[i] = sum(c for d, c in zip(s, k) if tree.ray_cast(b, Vector(d), 7.)[0] is None) / k.sum()
+shade = lambda q, n: (lambda s, k: sum(c for d, c in zip(s, k) if tree.ray_cast(Vector(q + n * .12), Vector(d), 7.)[0] is None) / k.sum())(*(lambda s: (s, s @ n))(np.where((r @ n)[:, None] < 0, -r, r)))
+if os.environ.get('AO') == 'corner':          # worked out at the corners of the skin and spread between them: a hundred times quicker, for a body with many small faces
+    fn_ = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); vn_ = np.zeros_like(v); [np.add.at(vn_, f[:, k], fn_) for k in range(3)]; vn_ /= np.linalg.norm(vn_, axis=1, keepdims=True) + 1e-9; ao = (w * np.array([shade(q, n) for q, n in zip(v, vn_)])[f[T]]).sum(1)
+else:
+    for i, (q, n) in enumerate(zip(p, nrm)): ao[i] = shade(q, n)
 if os.environ.get('FLAT'): nrm = np.zeros_like(nrm) + (0, 0, .25); ao = .40 + .60 * ao          # for the game: no light painted in, only a soft dark where he folds; its own lamps do the rest
 def save(C, glow, eyes, **more):
     """C: colour a texel, glow: how much of it shines by itself."""
