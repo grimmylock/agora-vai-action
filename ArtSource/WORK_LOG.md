@@ -10481,3 +10481,9 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **Tones, measured (0-100):** Reactor face 48, top 46, floor 37; Alpha 52, 56, 38-41. The dark tops of the first concrete look are gone on purpose; floors stay clearly under the walls. By flashlight people, guns and doors read (`Tools/render/readable.sh`, eye check on six spots).
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
+
+## RT: Elder Gaunt broken ground drew over everything (2026-12-31, branch `claude/gaunt-marks-order`)
+Yan: "the ground effects on the new gaunt fight show over else, including his attacks effects like the bones coming out of the ground and the boss itself".
+- Cause: the break meshes use URP's Mesh2D-Lit shader, which writes depth (ZWrite On), and sat at z < 0, nearer the camera than every sprite. Sorting order alone could not put them under. Low lighting uses a shader that writes no depth.
+- Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
+- Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
