@@ -10484,3 +10484,8 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 
 ### 2026-12-31: enemies react to combat
 Yan: "enemies do not react to combat?" (clip: a Blind Maw and a Swarm stay "unaware" while their neighbours are shot). Three causes. A shot mutant woke only itself (`Gunplay`, humans already woke their squad): now `Noise.WakePack` wakes loose mutants within 8 tiles, gunshots only. `Noise.Smell` still divided pack health by 8 after mutant health came back down (9bj), so against a full-health player no pack ever came: divisor removed. A squad follower that heard a shot was sent back to the ring round its leader on the next tick: `Mutant.Heard` keeps it going (gives up after 120 game minutes). Host-side only, nothing new to sync in co-op. Harness ALL CHECKS PASSED. Not run in Unity. Not done: mutants still ignore gunfire itself (Yan's older rule), asked him.
+## RT: Elder Gaunt broken ground drew over everything (2026-12-31, branch `claude/gaunt-marks-order`)
+Yan: "the ground effects on the new gaunt fight show over else, including his attacks effects like the bones coming out of the ground and the boss itself".
+- Cause: the break meshes use URP's Mesh2D-Lit shader, which writes depth (ZWrite On), and sat at z < 0, nearer the camera than every sprite. Sorting order alone could not put them under. Low lighting uses a shader that writes no depth.
+- Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
+- Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
