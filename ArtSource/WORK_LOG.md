@@ -10601,3 +10601,13 @@ Yan on the finished piece: "seems ok, add some red and orderly-colored accents a
 - States: the hatchery's own tile says whole / burning / burnt; the host sets it, the tile log carries it (late friends too), it is saved with the map. Hatcheries, spawns and fuel did not move.
 - Moved to make room: the three north vents one tile east (165, 173, 181), the east cabinets (into the resin), four of the ten bench tiles, the bench by the door one tile south. The upright charge lane now ends at the middle hatchery, y 9.
 - Checks: `TheatreChecks` (hive part), `HiveFireChecks`; picture `maps/renders/hive_room_2026-12-31.png` (the game's own render).
+
+### The Orderly: weight, and five saw attacks (2026-12-31)
+
+Yan: "fix how the orderly jumps and flies, theres no impact, THEN start on the orderly's saw attacks".
+- Why there was no impact: `Rt.Glide` still smoothed him on the host (it is for walkers), so he was drawn up to 4 tiles behind where he was and drifted on after he had landed. `OrderlyRoach.Put` now switches it off every frame. On top of that: he bunches up before he leaps or flies (`Way.Coil`), kicks dust back off floor or wall, flies in an arc with wing beats that press dust off the floor, dives nose down, is crushed flat and skids (`Way.Land`); camera shake 0.42 at a heavy landing.
+- His blows (`OrderlySaws.cs`), only with the live body; his bullets, the wave and the falling ceiling are off for it, the sprite keeps them: PASS (both saws open, ends at a table; can be parried), COMBO (2 cuts, 3 from half health, 4 in the last quarter; each can be parried), LEAP off a wall (from 75 %; saws stick in the floor 1.9 s, 1.3 in the last quarter), SWOOP on his wings (from 50 %), RAIL saw from him to the wall, through tables (sticks 3 s, 2.2 in the last quarter). A perfect parry makes him reel 1.7 s. From half health he keeps out of the 76 degrees you look at when he picks a place. He changes target after every blow; in the last quarter he chains two. Damage before armour: 30, 22 a cut, 38, 30, 40.
+- Marks: the Elder Gaunt's crumbs; the mark is the hazard itself. The Theatre's crumbs and cracks take the concrete's colours (the resin floor is gone, its picture `live_ground_morgue_skin` deleted).
+- Harness (`OrderlyFair`): everybody who stands still is hit; of those who start to move 0.33 s after the mark the combo catches 3 of 23, the others nobody; parried in time nobody. A friend sees him 0.03 tile off.
+- Not built yet: the pin, the drip high on the wall, the torn lamps as part of his phase 3 (the lights do go out as before), table tipping (they break). Rounds still hit him on the old drawn outline. Not run in Unity.
+- `Tools/render`: `HIVE=burnt` and `BARE=1` for the film's floor.

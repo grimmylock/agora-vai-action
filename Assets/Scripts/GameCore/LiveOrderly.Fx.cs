@@ -110,7 +110,18 @@ namespace GameCore
             for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Kind == "lane" && now < h.SlackAt) Gore.Lane(F, h, now); }
             if (b_.Falling) { float left = b_.Born + FallFrom + FallFor - now, u = Mathf.Clamp01(1f - left / (FallFrom + FallFor)), x = b_.X / Unit, y = -b_.Y * Sin / Unit + LiveMutants.Ground; BossScene.Lay(F, _glow, x, y, 0f, 6.5f - 2f * u, 4.2f - 1.2f * u, 0f, BossScene.Tint(0f, 0f, 0f, 0.10f + 0.6f * u)); for (int k = 0; k < 10; k++) BossScene.Lay(A, _white, x + (Roll(k, 20) - 0.5f) * 2.4f, y + (Roll(k, 30) - 0.5f) * 1.2f, 8f * (1f - Mathf.Repeat(now * (1.1f + 0.5f * Roll(k, 5)) + Roll(k, 9), 1f)), 0.05f, 0.16f, 0f, BossScene.Tint(0.62f, 0.60f, 0.54f, 0.3f + 0.4f * u)); }
             if (now - _sparkAt < 0.03f && _sparkAt <= now) for (int k = 0; k < 9; k++) { int s = (int)(now * 40f) * 11 + k; float a = b_.Yaw + Mathf.PI + (Roll(s, 1) - 0.5f) * 1.3f, d = Roll(s, 2) * 1.1f * _sparkBack, h = Roll(s, 3) * 0.7f * _sparkBack; BossScene.Lay(A, _white, _sparkX + Mathf.Cos(a) * d, _sparkY - Mathf.Sin(a) * d * 0.6f, 0.05f + h * (1f - d * 0.5f), 0.13f, 0.035f, Mathf.Atan2(Mathf.Sin(a) * 0.6f + h, Mathf.Cos(a)) * Mathf.Rad2Deg, BossScene.Tint(1f, 0.80f - 0.35f * d, 0.45f - 0.35f * d, 0.95f)); }
-            Gore.Draw(now);
+            Smear(b_, g, now); Gore.Draw(now);
+        }
+        static readonly float[] _tipX = new float[2 * 8], _tipY = new float[2 * 8], _tipZ = new float[2 * 8], _tipT = new float[2 * 8]; static int _tipAt;
+        /// <summary>Where a striking saw has just been: a dull streak that is gone in a tenth of a second.</summary>
+        static void Smear(Body b, LiveRig g, float now)
+        {
+            string s = b.Shown_; bool on = s == "!cutr" || s == "!cutl" || s == "!chop" || s == "!pass" || s == "!rake" || s == "fly" && OrderlyRoach.Now.Hole == OrderlyRoach.Swoop; _tipAt = (_tipAt + 1) % 8; for (int k = 0; k < 2; k++) { int i = k * 8 + _tipAt; if (!on || s == "!cutr" && k == 1 || s == "!cutl" && k == 0) { _tipT[i] = -9f; continue; } var q = Under(b, Tip(g, k)); _tipX[i] = q.x; _tipY[i] = q.y; _tipZ[i] = Mathf.Max(0.02f, q.high); _tipT[i] = now; }
+            for (int k = 0; k < 2; k++) for (int n = 0; n < 7; n++)
+            {
+                int i = k * 8 + (_tipAt - n + 8) % 8, j = k * 8 + (_tipAt - n + 7) % 8; float a0 = 1f - (now - _tipT[i]) / 0.15f, a1 = 1f - (now - _tipT[j]) / 0.15f; if (a0 <= 0f || a1 <= 0f) break; float x0 = _tipX[i], y0 = _tipZ[i] - _tipY[i], x1 = _tipX[j], y1 = _tipZ[j] - _tipY[j], dx = x1 - x0, dy = y1 - y0, d = Mathf.Sqrt(dx * dx + dy * dy); if (d < 0.04f || d > 3f) continue; float w0 = 0.05f * a0, w1 = 0.05f * a1, nx = -dy / d, ny = dx / d;
+                BossScene.Band(BossScene.Air, _white, x0, y0, nx * w0, ny * w0, x1, y1, nx * w1, ny * w1, 0f, 1f, BossScene.Tint(0.80f, 0.70f, 0.64f, 0.34f * a0), BossScene.Tint(0.70f, 0.42f, 0.38f, 0.34f * a1 * a1));
+            }
         }
         /// <summary>A spot behind a wall or in it: nothing is seen of what comes down there.</summary>
         static bool Walled(float x, float y) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y)); return t == null || t.Type == TileType.Solid; }

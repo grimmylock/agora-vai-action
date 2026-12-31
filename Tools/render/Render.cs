@@ -150,6 +150,8 @@ static class RenderMain {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
+      if (Environment.GetEnvironmentVariable("HIVE") is string hv) foreach (var (nm, hx, hy) in new[] { ("n0", 161, 7), ("n1", 169, 7), ("n2", 177, 7), ("s0", 166, 31), ("s1", 174, 31) }) { var ht = TerrainMap.GetTile(hx, hy); if (ht != null) TerrainMap.SetTileType(hx, hy, ht.Type, "hive_" + nm + "_" + hv); }          // the Autopsy Theatre after (burnt) or during (burning) the hive's fire
+      if (Environment.GetEnvironmentVariable("BARE") == "1") for (int by = 0; by < TerrainMap.Height; by++) for (int bx = 0; bx < TerrainMap.Width; bx++) if (TerrainMap.GetTile(bx, by)?.Look is "steeltable" or "trolley") TerrainMap.SetTileType(bx, by, TileType.Empty, null);          // (for films in which they can break)
       if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);
       var regAt = Environment.GetEnvironmentVariable("REGIONAT"); if (!string.IsNullOrEmpty(regAt)) foreach (var pt in regAt.Split(';')) { var xy = pt.Split(','); Console.WriteLine($"region {id} {pt} {TerrainMap.RegionAt(int.Parse(xy[0]), int.Parse(xy[1]))}"); }   // 2026-11-21: which region a tile is in (quest checks)   // 2026-11-21: the structural quality check (MapQa below)

@@ -26,7 +26,7 @@ namespace GameCore
         // ---- the floor it is made of (2026-12-31, for the other live bosses): the cavern's dirt, the cave's, the deck's concrete ----
         static readonly Dictionary<string, Texture2D> Themes = new Dictionary<string, Texture2D>();
         /// <summary>What the ground of this map is made of: "" the Elder Gaunt's cavern.</summary>
-        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 ? "concrete" : TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "morgue" : "";
+        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 || TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "concrete" : "";
         static bool OwnFloor(TerrainTile t) { string k = Theme; return k == "" ? WorldArt.SkinOn && t.Ground == GroundType.CaveFloor : WorldArt.Skinned && t.Ground == (k == "cave" ? GroundType.CaveFloor : GroundType.Concrete); }
         static Texture2D SkinNow() { var g = Soil(); string k = Theme; if (g == null || k == "") return g?.Skin; if (!Themes.TryGetValue(k, out var t) || t == null) { var s = LiveMaw.Skins_("Models/live_ground_" + k + "_skin", FilterMode.Point); Themes[k] = t = s.Length > 0 ? s[0] : g.Skin; } return t; }
         /// <summary>Breaks the ground here, for a boss that has no mark on the floor for it: r tiles wide (Melt: a pit eaten by acid).</summary>
