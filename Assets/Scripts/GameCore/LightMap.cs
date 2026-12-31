@@ -10,7 +10,7 @@ namespace GameCore
         static object _tiles;
         static int _w;
 
-        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "lamprig" ? 8f : look == "redlight" ? 4f : 0f;
+        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "lamprig" ? 8f : look == "redlight" ? 4f : look == "pole" && TerrainMap.ZoneId == LabLocks.Depths3 ? 6f : 0f;      // the eel's poles carry the lamps of his hall
 
         // ponytail: baked once per map; a door opened later doesn't let light through. Rebake on door changes if it shows.
         static void Ensure()
@@ -52,6 +52,8 @@ namespace GameCore
             }
         }
 
+        /// <summary>A lamp went (or came): worked out again when next asked.</summary>
+        public static void Forget() => _lit = null;
         /// <summary>2026-11-22 (the Orderly tears the lamp down in phase 2): every placed light in the rectangle goes out.</summary>
         public static void Snuff(int x0, int y0, int x1, int y1)
         {

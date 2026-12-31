@@ -37,7 +37,8 @@ MATERIALS = dict(
     ember=M('fire', FIRE, .62, (.2, .1, .05)), lit=M('fire', GAUZE, .74, (.04, .02, .01)), char=M('hive', '0a0a0b 171516 272425 393536 4e494a 676160 847d79 a39b94', .56, (.18, .12, .10), .16, 'yz', .20, ('worn', 'pits')),
     # the pump hall (the eel's arena): nothing green, he is
     conc=M('floor', CONC, .41, (.05, .05, .04), extra=('scuff',)), conc_b=M('floor', CONC, .37, (.05, .05, .04), extra=('scuff',)), gap=M('floor', CONC, .22, (.04, .04, .04)), water=M('water', '050809 070b0d 0a0f12 0d1418 11191e 151f25 1a262d 202e36', .42, (.16, .06, .03)), conc_wall=M('wall', CONC, .56, (.13, .09, .05), extra=('run', 'pits')), old_brick=M('wall', BRICK, .56, (.13, .12, .07), extra=('run',)), tide=M('wall', '0b0c0a 14150f 1e1f17 2a2a1f 383729 494634 5e5842 787056', .42, (.16, .12, .08), extra=('run',)),
-    grate=M('floor', STEEL, .38, (.08, .06, .05), .06, 'y', extra=('rust',)), scraped=M('prop', STEEL, .54, (.12, .08, .06), .10, 'y', extra=('worn', 'rust')), brass=M('prop', '1a1206 2e2009 48330f 654a18 846325 a58038 c49f55 dcc080', .66, (.08, .05, .04), extra=('worn',)), porcelain=M('prop', GAUZE, .86, (.05, .04, .03), extra=('run',)), ochre=M('prop', '1c1407 32240c 4d3813 6a4e1b 876726 a48136 bd9b50 d2b674', .60, (.10, .07, .05), extra=('chip',)), buoy=M('prop', '1c0806 330e0a 501610 6e2118 8a3022 a24433 b8604c cc8470', .62, (.08, .05, .04), extra=('run',)))
+    grate=M('floor', STEEL, .38, (.08, .06, .05), .06, 'y', extra=('rust',)), scraped=M('prop', STEEL, .54, (.12, .08, .06), .10, 'y', extra=('worn', 'rust')), brass=M('prop', '1a1206 2e2009 48330f 654a18 846325 a58038 c49f55 dcc080', .66, (.08, .05, .04), extra=('worn',)), porcelain=M('prop', GAUZE, .86, (.05, .04, .03), extra=('run',)), ochre=M('prop', '1c1407 32240c 4d3813 6a4e1b 876726 a48136 bd9b50 d2b674', .60, (.10, .07, .05), extra=('chip',)), buoy=M('prop', '1c0806 330e0a 501610 6e2118 8a3022 a24433 b8604c cc8470', .62, (.08, .05, .04), extra=('run',)),
+    silt=M('floor', '0c0a08 16130f 211d17 2d2820 3a342a 474035 544c40 625a4d', .44, (.14, .10, .06), extra=('pits',)))
 NAMES = list(MATERIALS)
 
 def lum(c): return np.asarray(c, float) @ (.299, .587, .114) * 100
@@ -82,7 +83,7 @@ class Model:
     def __init__(s): s.parts = []; s.k = 0; s.mat = 'steel'; s.xf = None
     def solid(s, mat, thin=False): s.k += 1; s.mat = mat; s.thin = thin; return s
     def mesh(s, V, F, mat=None, smooth=False):
-        V = np.asarray(V, float); V = np.array([s.xf(v) for v in V]) if s.xf else V; m = mat if mat is not None else s.mat; m = np.full(len(F), NAMES.index(m)) if isinstance(m, str) else np.asarray(m); s.parts.append((V, F, m, smooth, s.k, getattr(s, 'thin', False))); return s
+        V = np.asarray(V, float); V = np.array([s.xf(v) for v in V]) if s.xf else V; m = mat if mat is not None else s.mat; m = np.full(len(F), NAMES.index(m)) if isinstance(m, str) else np.asarray(m); s.parts.append((V, F, m, smooth, s.k, 'ghost' if getattr(s, 'ghost', False) else getattr(s, 'thin', False))); return s
     def _bm(s, bm, mat, smooth=False): bm.normal_update(); bm.verts.index_update(); V = [tuple(v.co) for v in bm.verts]; F = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); return s.mesh(V, F, mat, smooth)
     def box(s, x0, y0, z0, x1, y1, z1, mat=None, bev=0., rot=0.):
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(x1 - x0, y1 - y0, z1 - z0), verts=bm.verts)
@@ -109,7 +110,7 @@ def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s'):
         me = bpy.data.meshes.new('o'); me.from_pydata(np.asarray(V).tolist(), [], F if isinstance(F, list) else F.tolist()); me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons)); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o)
         for k, v in attr.items(): a = me.attributes.new(k, 'FLOAT_COLOR', 'FACE'); q = np.ones((len(me.polygons), 4), np.float32); q[:, :3] = np.asarray(v, np.float32).reshape(-1, 1); a.data.foreach_set('color', q.ravel())
         return o
-    for V, F, m, smooth, k, thin in model.parts: things.append(add(V, F, smooth, dict(what=(m + 1) / 64)))
+    for V, F, m, smooth, k, thin in model.parts: things.append(add(V, F, smooth, dict(what=(m + 1) / 64))); things[-1].visible_camera = thin != 'ghost'      # a ghost only throws its shadow
     catch = ([add([(-900, -900, 0), (900, -900, 0), (900, 900 if wall is None else wall, 0), (-900, 900 if wall is None else wall, 0)], [(0, 1, 2, 3)], False, {})] if ground else []) + ([add([(-900, wall, 0), (900, wall, 0), (900, wall, 40), (-900, wall, 40)], [(0, 1, 2, 3)], False, {})] if wall is not None else [])
     def mat(kind):
         m = bpy.data.materials.new(kind); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial')

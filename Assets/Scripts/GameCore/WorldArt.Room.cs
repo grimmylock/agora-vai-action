@@ -1,5 +1,6 @@
 // 2026-12-31 (Yan: "no room mixes old sprites and Blender art", "share the artstyle" with the bosses): a ROOM that is converted as a whole. Inside its walls every picture comes from its own sheet, in both looks of the map; an old one
-// cannot get in, a look without a picture there draws nothing. First room: the Autopsy Theatre (ArtSource/blender/rooms: theatre.py makes the pictures, pack_theatre.py the sheet). 64 px a tile, smooth, as the bosses are drawn.
+// cannot get in, a look without a picture there draws nothing. First room: the Autopsy Theatre (ArtSource/blender/rooms: theatre.py makes the pictures, pack_theatre.py the sheet); then the whole of Sub-Station Depths, level 3, the eel's arena
+// (sump.py, pack_sump.py). 64 px a tile, smooth, as the bosses are drawn.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -8,17 +9,22 @@ namespace GameCore
 {
     public static partial class WorldArt
     {
-        public const string RoomSheet = "skin_theatre";
+        /// <summary>The sheet of the converted room a map has, or null. A map is one room at most so far.</summary>
+        static string RoomSheetOf(string zone) => RoomZone(zone) ? "skin_theatre" : zone == LabLocks.Depths3 ? "skin_sump" : null;
+        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_sump";
         static readonly (int x0, int y0, int x1, int y1) Room = (153, 5, 185, 33);      // its walls included (ArtSource/plans/autopsy_theatre.py)
         static bool RoomZone(string zone) => zone == OrderlyBoss.MorgueZone;
-        public static bool InRoom(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId);      // and the wall tile under its south-west corner, whose top leans in
+        public static bool InRoom(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3;      // and the wall tile under its south-west corner, whose top leans in
         /// <summary>A picture of the room's sheet by name, or null.</summary>
-        static Spr RoomPic(string name) => LoadSkin(RoomSheet) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s) ? s : null;
+        static Spr RoomPic(string name) => RoomSheetOf(TerrainMap.ZoneId) is string sheet && LoadSkin(sheet) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s) ? s : null;
+
+        /// <summary>What the game puts down by itself (a stash, a note): its old picture if the room has none, for a thing you can use must never be invisible.</summary>
+        static Spr Loose(string l) => l.StartsWith("stash_", StringComparison.Ordinal) || l == "papers" ? Get("p_" + l + "_0") : null;
 
         /// <summary>What stands on a tile of the room: a wall, a door, a piece of furniture (r_&lt;look&gt;_&lt;variant&gt;), or one of the hive's or the floor's pictures, which know their own place.</summary>
         static bool RoomAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
-            st = default;
+            st = default; if (TerrainMap.ZoneId == LabLocks.Depths3) return SumpAt(x, y, t, l, out st);
             if (x == Room.x0 || x == Room.x1 || y == Room.y0 || y >= Room.y1)
             {
                 var w = t.Type == TileType.DoorOpen ? null : RoomPic(t.Type == TileType.Door ? "r_door" : $"w_at_{x}_{Math.Min(y, Room.y1)}"); if (w == null) return false;
@@ -32,14 +38,28 @@ namespace GameCore
             }
             if (l == "medcabinet" && t.Opened) l = "medcabinet_open";
             if (l == "pew_m") l += LookAt(x - 1, y) != "pew_m" ? "_l" : LookAt(x + 1, y) != "pew_m" ? "_r" : H01(x, y, 21) < .4f ? "_m" : H01(x, y, 22) < .5f ? "_n" : "_o";
-            var s = RoomPic("r_" + l + "_" + (int)(H01(x, y, 3) * 3f)) ?? RoomPic("r_" + l + "_0"); if (s == null) return false;
+            var s = RoomPic("r_" + l + "_" + (int)(H01(x, y, 3) * 3f)) ?? RoomPic("r_" + l + "_0") ?? Loose(l); if (s == null) return false;
             st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = x * Px + 8 + (PairWide.Contains(l) ? 8 : 0), Y = y * Px + 13 - (WallHung.Contains(l) ? 13 : 0), SortOff = l.StartsWith("vent_floor", StringComparison.Ordinal) ? -13 : 0 }; return true;
         }
 
-        /// <summary>The room's steel doors run back into the wall: the leaf gets shorter from its near end.</summary>
-        static Sprite[] RoomDoorFrames(bool opening)
+        const int SumpGround = 16;      // the water, the floors: big pictures that know their own place, carried by the first tiles of the map's top row (solid, nothing of their own there)
+        /// <summary>The eel's arena: everything that stands still is one drawing of the whole place, cut up by tile (s_x_y); what can change has its own: water that drains, grating (g_x_y_state), doors (d_x_y), looks (r_look).</summary>
+        static bool SumpAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
-            var d = RoomPic("r_door"); if (d == null) return null; string key = "r_door|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
+            st = default; Spr s; string at = x + "_" + y;
+            if (y == 0 && x < SumpGround) s = LabLocks.Drained(LabLocks.Depths3) ? RoomPic($"p_pit_{x}_dry") ?? RoomPic("p_pit_" + x) : RoomPic("p_pit_" + x);
+            else if (t.Type == TileType.Door || t.Type == TileType.DoorOpen) s = RoomPic(t.Type == TileType.Door ? "d_" + at : "d_" + at + "_open");
+            else if (l != null && (RoomPic("r_" + (l == "pole" && x > 27 ? "pole_east" : l) + "_0") ?? Loose(l)) is Spr own)      // (each pole's cable runs to the nearer side)
+                { st = new Standing { Spr = own, CellX = x, CellY = y, Fades = own.Tall, X = x * Px + 8, Y = y * Px + 13, SortOff = l == "blood" ? -y * Px - 113 : 0 }; return true; }
+            else { int g = Sump.State(x, y); s = g >= 0 ? RoomPic($"g_{at}_{(g == 2 ? "gone" : g == 1 ? "bent" : "whole")}") : RoomPic("s_" + at); }
+            if (s == null) return false;
+            st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = s.ShDx, Y = s.ShDy }; return true;
+        }
+
+        /// <summary>The room's steel doors run back into the wall: the leaf gets shorter from its near end.</summary>
+        static Sprite[] RoomDoorFrames(int x, int y, bool opening)
+        {
+            var d = RoomPic("r_door") ?? RoomPic($"d_{x}_{y}"); if (d == null) return null; string key = d.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {

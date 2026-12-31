@@ -34,6 +34,7 @@ namespace GameCore
             var c = new TerrainCanvas(rows[0].Length, rows.Length, TerrainCanvas.Seed(id));
             if (under != null) c.Paint(0, 0, rows[0].Length, rows.Length, under.Value);   // Batch 120: what shows round an upper floor's walls
             StampPlan(c, 0, 0, rows, wallLook, floor, marks, stashes);
+            if (id == LabLocks.Depths3) Sump(c);
             if (dress != null) Dress(c, rows, dress, floors);
             return Finish(c, wallLook);
         }
@@ -95,6 +96,8 @@ namespace GameCore
                         case '#': c.Put(x, y, Solid, wallLook); continue;
                         case '_': c.Put(x, y, Empty); c.Paint(x, y, 1, 1, Dirt); continue;    // Batch 120: outside a non-rectangular footprint
                         case 'n': c.Put(x, y, Solid, "window"); continue;
+                        case '▓': c.Put(x, y, Solid, "pitwall"); continue;      // the wall of the eel's pit: far below the booth's windows, you see over it
+                        case '◯': c.Put(x, y, Solid, "outfall"); continue;      // a pipe's mouth in it, three tiles square
                         case 's': c.Put(x, y, HardCover, "sandbags"); break;
                         case ',': c.Put(x, y, Empty); c.Paint(x, y, 1, 1, Concrete); continue;
                         case '=': c.Put(x, y, Empty); c.Paint(x, y, 1, 1, Grate); continue;     // a steel catwalk deck

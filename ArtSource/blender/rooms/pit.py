@@ -77,18 +77,18 @@ def outfall(m, cx, y, r=21.5, cz=9, bent=True):
         else:
             s = 1 if x > 0 else -1; m.rod((cx + x, y - 7, zt), (cx + x + s * 1.6, y - 9, zt - 7), .95, seg=6); m.rod((cx + x + s * 1.6, y - 9, zt - 7), (cx + x + s * (5 + k % 2 * 2), y - 15, zt - 12 - k % 3), .9, seg=6)
     m.solid('tide'); [m.box(cx + a, y - 9.1, cz - r * .5 - l, cx + a + w, y - 8.4, cz - r * .42) for a, w, l in ((-r * .93, 2.6, 5), (r * .80, 3, 6))]
-def booth(m, x0, x1, y):
+def booth(m, x0, x1, y, centres=None):
     """The control booth's front, on top of the wall: every other tile a window."""
-    m.solid('conc_wall').box(x0, y - 5.4, HIGH - 6, x1, y + 2, HIGH + 1.5, bev=.4); m.solid('conc_wall').box(x0, y - 1, HIGH + 1.5, x1, y + 2, HIGH + 38); m.solid('cap').box(x0, y - 1.6, HIGH + 37, x1, y + 40, HIGH + 40)
+    m.solid('conc_wall').box(x0, y - 5.4, HIGH - 6, x1, y + 2, HIGH + 1.5, bev=.4); m.solid('conc_wall').box(x0, y - 1, HIGH + 1.5, x1, y + 2, HIGH + 38); m.solid('cap').box(x0, y - 1.6, HIGH + 37, x1, y + 17, HIGH + 40)
     g = random.Random(12)
-    for n, x in enumerate(range(int(x0), int(x1), 32)):
+    for n, x in enumerate(range(int(x0), int(x1), 32) if centres is None else [c - 13 for c in centres]):      # centres: where the plan's windows are
         a, b = x + 1.5, min(x + 24.5, x1); c = (a + b) / 2; z0, z1 = HIGH + 10.8, HIGH + 29.2
         if b - a < 12: continue
         m.solid('steel_dark').box(a, y - 2.2, HIGH + 9, b, y - .8, HIGH + 31, bev=.2); m.solid('hole', True).box(a + 1.6, y - 2.4, z0, b - 1.6, y - 2.1, z1)
         for q0, q1, how in ((a + 1.8, c - .5, (n * 2) % 5), (c + .5, b - 1.8, (n * 3 + 1) % 5)):       # each half its own: whole, whole, broken low, broken high, gone; one is boarded up
             m.solid('glass'); P = {0: [(0, 0), (1, 0), (1, 1), (0, 1)], 1: [(0, 0), (1, 0), (1, 1), (0, 1)], 2: [(0, 0), (1, 0), (1, .42), (.62, .22), (.36, .56), (0, .74)], 3: [(0, .55), (.3, .36), (.55, .70), (1, .48), (1, 1), (0, 1)]}.get(how)
             if P: m.mesh([(q0 + (q1 - q0) * u, y - 2.6, z0 + (z1 - z0) * v) for u, v in P], [tuple(range(len(P)))])
-        if n == 3: m.solid('wood'); [m.box(a - 1, y - 3.6, HIGH + z, b + 1, y - 2.6, HIGH + z + 4, rot=0) for z in (12, 18.4, 25)]
+        if n in (3, 9): m.solid('wood'); [m.box(a - 1, y - 3.6, HIGH + z, b + 1, y - 2.6, HIGH + z + 4, rot=0) for z in (12, 18.4, 25)]
         m.solid('steel_dark').box(c - .6, y - 3, HIGH + 10, c + .6, y - 2, HIGH + 30)
 
 # ---------------------------------------------------------------- what stands there

@@ -3625,3 +3625,5 @@ The acid burns into it.	O ácido corrói a carne.
 The bite opens a bleeding wound.	A mordida abre um ferimento que sangra.
 The tail cuts it open.	A cauda o rasga.
 {} walks with the squad ({} HP)	{1} anda com o esquadrão ({2} HP)
+[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
+Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.

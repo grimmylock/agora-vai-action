@@ -372,7 +372,14 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
   - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
 - [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.
-- [ ] **The Autopsy Theatre in the bosses' style** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both map looks):
+- [ ] **The eel's arena** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > BOSS eel):
+  - [ ] No red in the Console on loading, on walking behind the south walls of the booth and the side rooms, and behind the pumps (they fade).
+  - [ ] You start on the ledge; down the walkway onto the deck; the fight starts as before. Nothing sticks out where you can walk through it, or blocks where nothing stands.
+  - [ ] Water black and still, no lines between floor pieces; bodies, blood and loot lie on the floors; the four poles light their corners; your lamp throws shadows on the floor.
+  - [ ] From the booth's windows you see down into the pit.
+  - [ ] After him: turn the pump: the water goes, mud and puddles show, you reach the boat, the box beside it and the lift. Host and friend see the same.
+  - [ ] Load time and `[PERF]`; graphics memory (worked out: 18.5 MB for the sheet).
+- [ ] **The Autopsy Theatre in the bosses' style** (first check: walk behind a wall or a hatchery; on 840811f6 that throws errors, fixed since) (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both map looks):
   - [ ] Console: no red when the map loads; how long does the load stall? `[PERF]` while two hatcheries burn; graphics memory in the Profiler (worked out: 14.5 MB for the room's sheet).
   - [ ] No thin lines between floor quarters or wall tiles, nothing blurred or blocky, no green or purple tint from the compression.
   - [ ] Blood, dropped loot, casings and floor marks lie ON the new floor, not under it. The hanging lamps never hide you for long.

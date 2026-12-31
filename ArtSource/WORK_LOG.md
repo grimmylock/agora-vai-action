@@ -10607,3 +10607,13 @@ Yan: "Build the corner". `ArtSource/blender/rooms/pit.py` (shapes) with ten-odd 
 - No green anywhere: he is green. Measured as grey against the floor: floor 4, grating 10, wall 10, pole 12, he 9, you 22. So he stands out by colour, much less by brightness; to watch once he is in it for real.
 - He is cut out of the mutants chat's film and laid in; the flashlight is a preview. Not run in Unity; no harness run (no game file changed).
 - Waiting for Yan's OK, then the whole arena.
+
+### The eel's arena built, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the arena". The whole of Sub-Station Depths, level 3 is one converted place: `depths_v3_3.py --write` (plan, `TierDungeons.Sump.cs`), `ArtSource/blender/rooms/sump.py` (pictures), `pack_sump.py` (sheet `skin_sump`, 941 pictures, 4096 x 3784), `boxes.py` (loot boxes, both rooms), `sheet.py` (cutting and packing, shared with the theatre, whose sheet came out byte for byte the same before the boxes went in).
+- What stands still is ONE drawing of the place, cut up by the tile each thing stands on; water, floors, grating, doors, poles, lamps have pictures of their own. The map skips the dressers (`ZoneLayoutRecipes.Finish`): nothing is strewn over it.
+- `Sump.cs` for the fight, on every machine: `Break(x, y, to)` bends or takes a grating tile (seven tiles and the walkway only bend), `State`, `Fell(x, y)` tears out a pole (stump, its corner dark). Gone = deep water; pumped out, the holes can be walked.
+- The pit wall is seen over from the booth (`TerrainMap.BlocksSight`). `EelFightSpec.Middle` is 2 x 1. The dungeon's reward box used to land on the live grating: it is by the boat at the bottom now.
+- **A bug in the theatre as it is on realtime-proto (840811f6), fixed here:** in Unity a room's sheet keeps no pixels, but the code that fades what hides you reads them every frame: an error as soon as somebody stands behind a wall or a hatchery there. `Spr.Solid` (one entry a 4 x 4 pixels) answers instead, in the harness too. Also: the rooms' floors lie on the "Ground" layer now, so lamps throw shadows on them; a stash in a room can no longer be invisible, nor play a door's opening.
+- Graphics memory worked out, not measured: the sheet 18.5 MB compressed; this map no longer loads `skin_concrete_depths`.
+- Not run in Unity. The fight does not use any of this yet: the mutants chat fits it.

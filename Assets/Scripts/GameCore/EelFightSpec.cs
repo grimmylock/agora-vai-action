@@ -11,7 +11,7 @@ namespace GameCore
     {
         public const int CoreW = 21, CoreH = 13;
         public static readonly (int x, int y)[] Poles = { (2, 2), (18, 2), (2, 10), (18, 10) };      // the four coils / power poles: blocked tiles (hard cover)
-        public static readonly (int x, int y)[] Middle = { (9, 6), (10, 6), (11, 6) };               // the crane base and valve, where the body lies: blocked tiles
+        public static readonly (int x, int y)[] Middle = { (10, 6), (11, 6) };               // the pump and its valve: blocked tiles
 
         // the player: the slowest fair assumption (sprint, a human reaction, no dive and no hazard hopping): the dive and a jump over a one-tile hazard are extra margin
         public const float PlayerSpeed = 4.4f, Reaction = 0.30f, PlayerRadius = 0.40f;
