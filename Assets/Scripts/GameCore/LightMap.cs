@@ -10,7 +10,7 @@ namespace GameCore
         static object _tiles;
         static int _w;
 
-        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "redlight" ? 4f : 0f;
+        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "lamprig" ? 8f : look == "redlight" ? 4f : 0f;
 
         // ponytail: baked once per map; a door opened later doesn't let light through. Rebake on door changes if it shows.
         static void Ensure()

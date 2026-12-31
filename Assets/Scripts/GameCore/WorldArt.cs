@@ -516,6 +516,8 @@ namespace GameCore
             return hi < 0 ? (0f, 0f) : ((lo - s.PvX) / (float)s.S, (hi + 1 - s.PvX) / (float)s.S);
         }
         internal static bool InRow(int x, int y) => _look[y * _w + x] is string l && Rowed.Contains(l);
+        /// <summary>The Autopsy Theatre's pieces (maps/theatre_fit.py): hung on the wall to the north, standing on the wall's foot line, so whoever walks along it is in front; and those as wide as their tile and the next.</summary>
+        static readonly HashSet<string> WallHung = new HashSet<string> { "duct_n", "duct_nw", "duct_ne", "duct_n_burst", "vent_n", "vent_n_open" }, PairWide = new HashSet<string> { "vent_n", "vent_n_open", "steeltable", "steeltable_tipped", "steeltable_bent" };
         static bool RowMate(int x, int y) => x >= 0 && x < _w && _look[y * _w + x] is string l && (Rowed.Contains(l) || l == "lockers" || l == "fridge_lab" || l == "cabinet");
         private static readonly Dictionary<(Spr, int), Spr> _joined = new Dictionary<(Spr, int), Spr>();
         static Spr Joined(Spr s, bool west, bool east)
@@ -711,6 +713,7 @@ namespace GameCore
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
             if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
+            if (l != null && !wall && WallHung.Contains(l)) oy = -13; if (l != null && PairWide.Contains(l)) ox = 8;
             if (_worn != null && l == "ochair_fn" && y > 0 && _look[(y - 1) * _w + x] is string at && (at == "console" || at == "officedesk")) oy = 5;      // drawn up to the desk, not in it: the Blender chair is taller
             if (s != null && !wall && PlaceProp(s, x, y) is Spr mine) { mine.Like = s.Like ?? s; s = mine; }
             if (s != null && !wall && l != null && Rowed.Contains(l)) s = Joined(s, RowMate(x - 1, y), RowMate(x + 1, y));
@@ -723,7 +726,7 @@ namespace GameCore
                 Spr = s, CellX = x, CellY = y, Fades = wall || s.Tall,
                 X = x * Px + 8 + ox,
                 Y = wall ? y * Px + Px - 1 : y * Px + 13 + oy,
-                SortOff = l == "deck_steps" || l == "deck_face" || l == "deck_rail" ? -13 : 0,   // the Barrier's steps, skirt and rail are flat: you walk over them, never behind them
+                SortOff = l == "deck_steps" || l == "deck_face" || l == "deck_rail" || l == "vent_floor" || l == "vent_floor_open" ? -13 : 0,   // the Barrier's steps, skirt and rail are flat: you walk over them, never behind them
             };
             return true;
         }

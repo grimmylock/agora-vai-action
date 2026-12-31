@@ -3976,6 +3976,21 @@ static class Program {
       if (oneWay.Contains(r.name)) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2) dead.Add(r.name); }
     Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
   }
+  /// <summary>The Orderly's Autopsy Theatre (2026-12-31, ArtSource/plans/autopsy_theatre.py): on the finished map every piece stands where the plan has it, in both looks and in every state, clear ground before the vents, the hatcheries keep their places, an old save gets the new room.</summary>
+  static void TheatreChecks() {
+    const string Z = "hospital_morgue"; Arena(out _, out _); Rt.On = true; Rt.Reset(); var m = MacroState.Current; m.PersistedZoneTerrain.Remove(Z); m.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
+    var P = TierDungeons.TheatrePieces; int off = P.Count(p => TerrainMap.GetTile(p.x, p.y).Look != p.look || TerrainMap.GetTile(p.x, p.y).Type != p.type); Check(off == 0, $"Theatre: all {P.Length} pieces stand where the plan has them ({off} do not)");
+    bool Free(int x, int y) => TerrainMap.CanEnterTile(x, y); var shut = new List<string>();
+    foreach (var p in P) { int x0 = p.x, x1 = p.x, y0 = p.y, y1 = p.y; if (p.look == "vent_n") { x1++; y1++; } else if (p.look == "vent_w") { x1++; y0--; } else if (p.look == "vent_e") { x0--; y0--; } else if (p.look == "vent_floor") { x0 -= 2; x1 += 2; y0 -= 2; y1 += 2; } else continue; for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) if (!Free(x, y)) shut.Add($"{p.look} {x},{y}"); }
+    Check(P.Count(p => p.look.StartsWith("vent_")) == 9 && shut.Count == 0, $"Theatre: nine vents with free ground two tiles deep before each ({string.Join("; ", shut.Take(3))})");
+    int blocked = 0; foreach (var y in new[] { 9, 10, 16, 17, 27, 28 }) for (int x = 154; x <= 184; x++) if (!Free(x, y)) blocked++; for (int y = 6; y <= 32; y++) for (int x = 169; x <= 170; x++) if (!Free(x, y)) blocked++; Check(blocked == 0, $"Theatre: the four charge lanes are clear from wall to wall ({blocked} tiles blocked)");
+    var lm = TerrainMap.Landmarks.First(l => l.Name == OrderlyBoss.Lair); Check(lm.X == 169 && lm.Y == 17, $"Theatre: its landmark is the middle ({lm.X},{lm.Y})");
+    Hive.Start(); var sacs = string.Join(" ", Hive.Sacs.Select(s => $"{s.X},{s.Y}")); Hive.Reset(); Check(sacs == "161,7 169,7 177,7 166,31 174,31", $"Theatre: the five hatcheries stand where they always did ({sacs})");
+    string[] states = { "vent_n", "vent_n_open", "vent_w", "vent_w_open", "vent_e", "vent_e_open", "vent_floor", "vent_floor_open", "steeltable", "steeltable_tipped", "steeltable_bent", "trolley", "trolley_tipped", "medcabinet", "medcabinet_open", "lamprig", "lamprig_down", "duct_n", "duct_n_burst", "duct_nw", "duct_ne", "duct_w", "duct_e" }; var none = new List<string>();
+    foreach (var (file, n) in new[] { ("world_atlas_meta.txt", "old "), ("skin_theatre_meta.txt", "new ") }) { var has = new HashSet<string>(System.IO.File.ReadLines("../../Assets/Resources/Sprites/" + file).Concat(n == "new " ? System.IO.File.ReadLines("../../Assets/Resources/Sprites/skin_furniture_meta.txt") : new string[0]).Select(l => l.Split(' ')[0].Split('~')[0])); foreach (var s in states) if (!has.Contains("p_" + s + "_0")) none.Add(n + s); }
+    Check(none.Count == 0, $"Theatre: every state has its picture in both looks ({string.Join(", ", none.Take(4))})");
+    TerrainMap.PersistZoneTerrain(Z); m.PersistedZoneTerrain[Z][18, 169].Look = "labtable"; var old = WorldSnapshot.Capture(m); m.PersistedZoneTerrain.Remove(Z); WorldSnapshot.Restore(m, old); Check(!m.PersistedZoneTerrain.ContainsKey(Z), "Theatre: a save with the old room gets the new one"); Rt.On = false;
+  }
   static void WorksChecks() {   // 2026-12-31 (Yan: "Build all three"): the Foundry's test level, the station, the Lower Cistern, the Reactor Core
     GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear();
     PlannedRoomChecks("lattice_foundry", 0, 0); RunChecks("lattice_foundry"); DressedRoomChecks("lattice_foundry");
@@ -4560,7 +4575,7 @@ static class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks

@@ -10497,3 +10497,23 @@ Yan: "Start the theatre" (with the mutants chat, which makes the fight: "have th
 - `ArtSource/plans/autopsy_theatre.py` (checks) and `autopsy_theatre.txt` (the plan as text); picture `maps/renders/theatre_plan_2026-12-31.png`: the game's own render with vents, duct, lamp and lanes marked by hand.
 - Nine vents (3 north, 2 west, 2 east, 2 grates in the floor), 5 tables and 2 trolleys at least 5 tiles apart, four charge lanes wall to wall, cabinets, the students' benches that make it a theatre, a lamp rig over the middle. The hive's five hatcheries keep their places, clear of the vents.
 - Open: the hive's resin (`GroundGrowth`) covers about half the floor and the north wall: vents have to be drawn over it. The big table in the middle goes.
+
+### The Orderly's Autopsy Theatre, room and pictures, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+The mutants chat accepted the plan for the fight ("go ahead with the art of the pieces; the places may still shift by a tile or two"). It has not measured dodging yet: his new attacks are not written.
+
+- `ArtSource/blender/maps/theatre_fit.py`: 26 pictures, exact shapes, no credits. vent_n / vent_w / vent_e / vent_floor and `_open`; duct_n, duct_w, duct_e, two corners, duct_n_burst (where he falls out); steeltable, `_tipped`, `_bent`; trolley, `_tipped`; medcabinet_open; lamprig, lamprig_down. Sheet `skin_theatre` for the Blender look, the same pictures in today's atlas (`props_labfit.py`).
+- `autopsy_theatre.py --write` writes `TierDungeons.Theatre.cs`; `HospitalMorgue()` puts it over the morgue's own plan. Move a piece in the script, never in the C#. Ends on the tile: vent_w and vent_e stand on the lower of their two tiles; vent_n and the tables on the left one.
+- The lamp rig is a light (`LightMap`, `WorldArt.Lights`); taken down it is not. Old saves get the new room (`WorldSnapshot.Retired`).
+- Cabinets are on the side walls only: the duct runs along the north one.
+- Check `TheatreChecks`. Picture `maps/renders/theatre_2026-12-31.png`: before the fight, and every piece in its broken state (render only: nothing in the game breaks them yet).
+- Not done: a burnt look for the resin after the hive.
+
+### The hive, modelled: grey model first, 2026-12-31 (branch claude/blender-maps, not in the game)
+
+Yan rejected the theatre room above ("looks 2d and low quality, it needs to be modeled in blender and added stuff that makes sense, the hatcheries too, everything") and then the hive: "It reads as a flat brown texture painted on the floor. Don't retouch it: remove it and model it." His order: (a) the grey model of one wall mass with one hatchery, (b) the same piece finished at game pixels beside the player and the Taken rock, his OK after each; then this room only, no other maps.
+
+- The room and its 26 pictures stay on this branch as layout and stand-ins only; their look is NOT approved. The painted resin (`GroundGrowth`, morgue profile) goes when the modelled one comes in.
+- `ArtSource/blender/hive/clay.py` (shapes melted in a distance field, one skin round them: real thickness, holes and undercuts), `pieces.py` (the wall mass: bulk, folds, ribs, lip, holes with bars, wall roots, hatchery sac with its tendons, nests in 3 sizes, tendrils, one gripping a pole), `show_grey.py` (grey pictures, no texture). Picture `maps/renders/hive_grey_model_2026-12-31.png`.
+- The picture Yan attached as the quality bar did not reach the session. Not made yet: burning and burnt hatcheries, swallowed furniture, colour, normal maps, blocking.
+- Full harness passed on the room's code (run 24); the grey model touches no game file.
