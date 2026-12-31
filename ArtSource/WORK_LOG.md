@@ -10481,3 +10481,12 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **Tones, measured (0-100):** Reactor face 48, top 46, floor 37; Alpha 52, 56, 38-41. The dark tops of the first concrete look are gone on purpose; floors stay clearly under the walls. By flashlight people, guns and doors read (`Tools/render/readable.sh`, eye check on six spots).
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
+
+### Early raiders overgeared, 2026-12-31
+
+Yan: "The first raiders i fought when leaving the village already had tier 2 stuff and several suits of armor each as if they looted someone, armor from other factions as well."
+
+- **Not looting** (his save, day 2: one body with Obelisk Patrol, Hazard Rubber Suit and its own coat). Every A-life human got random pocket loot at creation, whole suits and spare guns included (`HumanLootSystem.RollSpawnStash`), rolled at the rank's top tier (Rookie = 2) instead of the zone's.
+- **Now:** spawn pockets hold no weapon or armor and roll at the zone's tier. Stripping a real fight (`SquadManager.Scavenge`) still adds gear, at most one spare gun and one spare suit a man.
+- **Raider Rookies and Experienced in Tier 1** carry and wear Tier 1 only (`EncounterGeneration.PickFactionLoadout`). This makes them weaker: asked for by Yan's report, not a difficulty tweak.
+- Saves already started keep the gear their squads have. Co-op: all rolled on the host, nothing new to sync. Harness green; not run in Unity.

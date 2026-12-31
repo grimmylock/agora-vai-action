@@ -67,7 +67,7 @@ namespace GameCore
         {
             if (npc == null) return;
             for (int i = 0; i < RollExtraCount(npc.Rank); i++)
-                AddRolledItemToStash(npc, zoneTier);
+                AddRolledItemToStash(npc, zoneTier, spareGear: false);
         }
 
         /// <summary>New (Batch 10): lightweight A-Life-style scavenging - each offscreen migration
@@ -80,7 +80,7 @@ namespace GameCore
         public static void TakeSpoils(HumanEnemy npc, int zoneTier, int ru)
         {
             if (npc == null || !npc.IsAlive()) return;
-            AddRolledItemToStash(npc, zoneTier + 1);           // the spoils' "abandoned gear" is a high-tier roll
+            AddRolledItemToStash(npc, zoneTier + 1, spareGear: true);   // the spoils' "abandoned gear" is a high-tier roll
             npc.Ru += ru;
         }
 
@@ -290,10 +290,12 @@ namespace GameCore
         /// <summary>New (Batch 10): same roll table as GrantRolledItem, applied silently to an
         /// NPC's own stash (spawn seed / scavenging) instead of the player - no GameLog line,
         /// nothing has happened the player would witness.</summary>
-        private static void AddRolledItemToStash(HumanEnemy npc, int zoneTier)
+        private static void AddRolledItemToStash(HumanEnemy npc, int zoneTier, bool spareGear)
         {
             var loot = RollLoot(zoneTier);
             if (loot == null) return;
+            // Yan, 2026-12-31 ("several suits of armor each"): nobody spawns carrying a spare gun or suit; only loot picked off a real fight adds one, and at most one of each.
+            if ((loot.Kind == LootKind.Weapon || loot.Kind == LootKind.Armor) && (!spareGear || npc.Inventory.Items.Any(i => i.Type == loot.Item.Type))) return;
 
             switch (loot.Kind)
             {

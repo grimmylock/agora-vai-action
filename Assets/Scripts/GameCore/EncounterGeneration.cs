@@ -123,8 +123,10 @@ namespace GameCore
         public static (WeaponDef weapon, ArmorDef armor) PickFactionLoadout(string faction, string rank, int zoneTier, bool isLeader = false)
         {
             var (min, max) = RankToTierRange(rank);
+            bool starter = zoneTier <= 1 && min == 1 && faction == "Raiders";   // Yan, 2026-12-31: the gangs by the starting village carry and wear Tier 1 only
+            if (starter) max = 1;
             var weapon = PickFactionWeapon(faction, min, max) ?? PickRandomWeaponByTier(min, max);
-            var armor = FactionArmorDatabase.PickArmor(faction, rank, zoneTier, isLeader, FactionArmorDatabase.VariantFor(CombatRules.Category(weapon))) ?? PickRandomArmorByTier(min, max);   // 2026-11-23: the armour follows the weapon (heavy for shotguns, machine guns and melee; standard for rifles and pistols; light for SMGs and snipers)
+            var armor = FactionArmorDatabase.PickArmor(faction, rank, starter ? 0 : zoneTier, isLeader, FactionArmorDatabase.VariantFor(CombatRules.Category(weapon))) ?? PickRandomArmorByTier(min, max);   // 2026-11-23: the armour follows the weapon (heavy for shotguns, machine guns and melee; standard for rifles and pistols; light for SMGs and snipers)
             return (weapon, armor);
         }
 
