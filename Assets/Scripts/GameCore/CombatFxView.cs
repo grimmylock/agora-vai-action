@@ -1062,6 +1062,7 @@ namespace GameCore
         void PxAimed(FxEvent e, Vector3 from)
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
+            if (LiveEel.Owns && (e.Px == "splash" || e.Px.StartsWith("eel_"))) return;
             if (LivePallidElder.OwnAcid && (e.Px == "acid_splash" || e.Px.StartsWith("elder_") || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Pallid Elder draws his own (LivePallidElder.Fx.cs)
             if (LiveElder.OwnGround && (e.Px == "gaunt_pound" || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Elder breaks the ground himself (LiveElder.Ground.cs); the white flash is today's sprite's
             if (e.EndX < 0f) { if (PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf) && e.Px == "smoke_bomb" && e.Rounds > 0) _live[_live.Count - 1].Born -= e.Rounds / PxFps; return; }      // the strip's first 10 frames are a bomb flying in: skipped when the can itself was seen in the air (Lob)

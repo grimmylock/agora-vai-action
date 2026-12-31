@@ -35,7 +35,7 @@ namespace GameCore
         internal static void Rip(float x0, float y0, float x1, float y1, float wide, float takes, float now) { if (Soil() == null) return; float dx = x1 - x0, dy = y1 - y0; var b = Open(Dig.Run, x0, y0, now); b.Way = Mathf.Atan2(dy, dx); b.Long = Mathf.Sqrt(dx * dx + dy * dy); b.Wide = wide; b.Sweep = takes; Lie(b); }
         /// <summary>Once a picture, by the live bosses that use this ground: moves it on.</summary>
         internal static void GroundNow(float now) { if (_drawnAt == now) return; _drawnAt = now; Work(now); }
-        internal static bool GroundWanted => On || LivePallidElder.On;
+        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On;
         static float Frac(float v) => v - Mathf.Floor(v);
         static float Ramp(float v) => v <= 0f ? 0f : v >= 1f ? 1f : v * v * (3f - 2f * v);
         static float Hump(float v) => Mathf.Exp(-v * v);
@@ -186,7 +186,7 @@ namespace GameCore
             var c = Soil().Lane; float ca = Mathf.Cos(-b.Way), sa = Mathf.Sin(-b.Way), L = b.Long * 16f, ph = Roll(b.Seed, 2) * 6.283f, calm = Ramp(b.Calm), wide = (b.Kind == Dig.Run ? 2.6f : 5.6f * b.Wide) * (1f - 0.66f * calm), take = b.Kind == Dig.Run ? b.Sweep : 0.34f; bool run = b.Kind == Dig.Run, trail = b.Kind == Dig.Trail;
             float Mid(float x) => (4.2f * Mathf.Sin(x / 21f + ph) + 2f * Mathf.Sin(x / 8.3f + ph * 2f)) * Mathf.Min(1f, x / 26f) * (run ? 0.6f : 1f); float Opened(float x) => Ramp((t - take * x / L) / 0.10f); float Passed(float x) => run ? -1f : a - b.Sweep * x / L;
             float Width(float x) { float h = Passed(x), hold = trail ? 0.16f : 0.45f; return wide * Mathf.Min(1f, x / 12f + 0.2f) * Mathf.Min(1f, (L - x) / 26f + 0.12f) * (1f + 0.3f * Mathf.Sin(x / 5f + ph)) * Opened(x) * (run ? 1f : hold + (h > 0f ? (1f - hold) * Ramp(h / 0.08f) : 0f)); }
-            for (float x = 0f; x < L; x += 2.4f) { float x2 = Mathf.Min(L, x + 2.4f), w = Width(x) * 0.5f, w2 = Width(x2) * 0.5f; if (w + w2 < 0.25f) continue; float m = Mid(x), m2 = Mid(x2); Swath(x, m - w - 0.6f, x2, m2 - w2 - 0.6f, x2, m2 + w2 + 0.6f, x, m + w + 0.6f, ca, sa, Plain(8 + (int)(Roll(b.Seed, (int)(x * 3f)) * 2.99f), 4)); }
+            for (float x = 0f; x < L; x += 2.4f) { float x2 = Mathf.Min(L, x + 2.4f), w = Width(x) * 0.5f, w2 = Width(x2) * 0.5f; if (w + w2 < 0.25f) continue; float m = Mid(x), m2 = Mid(x2); Swath(x, m - w - 0.6f, x2, m2 - w2 - 0.6f, x2, m2 + w2 + 0.6f, x, m + w + 0.6f, ca, sa, run && calm > 0.25f && Theme == "concrete" ? Plain(1 + (int)(Roll(b.Seed, (int)(x * 3f)) * 1.99f), 3) : Plain(8 + (int)(Roll(b.Seed, (int)(x * 3f)) * 2.99f), 4)); }          // (a crack in a slab fills with grit; a gorge in the dirt stays dark)
             int n = 0; for (int i = 0; i < c.Length; i++)
             {
                 float x = c.X[i] * 16f; if (x > L) break; if (b.Floor[i] == 0) continue; float y = c.Y[i] * 16f, w = Width(x), o = Opened(x), h = Passed(x), jolt = h > 0f ? Mathf.Exp(-h / 0.16f) * Ramp(h / 0.05f) : 0f, q = Hump((Mathf.Abs(y) - w * 0.5f) / (run ? 3.4f : 4.6f)) * Mathf.Min(1f, (L - x) / 26f + 0.15f) * o * (trail && h < 0f ? 0.55f : 1f); if (calm > 0f && Mathf.Abs(y) > w * 0.5f + 2f) q = Settled(q, c.N[i], calm); if (q < 0.10f || Mathf.Abs(y) < w * 0.40f && o > 0.3f) continue;

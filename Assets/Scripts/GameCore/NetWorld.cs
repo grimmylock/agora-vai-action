@@ -360,7 +360,7 @@ namespace GameCore
             if (o == null || !o.Has) return;
             if (EelArena.Deck == null && TerrainMap.ZoneId == LabLocks.Depths3) EelArena.OnEnterZone(LabLocks.Depths3); var d = EelArena.Deck; if (d == null) return;
             float now = Time.time; d.Now = now; d.Started = true; d.Dead = o.Dead; d.Held = o.Held; d.Pinned = o.Pinned; d.Phase = o.Phase; d.PinnedPole = o.PinnedPole; d.HomeSide = o.Side; d.HomeX = o.HomeX; d.HomeYNow = o.HomeY; EelArena.LastPole = o.LastPole; d.Hp = Mathf.RoundToInt(o.Hp * EelArena.MaxHp);
-            d.Poles.Clear(); for (int i = 0; i < EelFightSpec.Poles.Length; i++) if ((o.Mask & (1 << i)) != 0) d.Poles.Add(EelFightSpec.Poles[i]);
+            d.Poles.Clear(); for (int i = 0; i < EelFightSpec.Poles.Length; i++) if ((o.Mask & (1 << i)) != 0) d.Poles.Add(EelFightSpec.Poles[i]); else EelArena.Fell(EelFightSpec.Poles[i].x, EelFightSpec.Poles[i].y);
             d.LastSlamAt = now - o.SlamAgo; d.LastSlamKind = o.SlamKind; d.LastSlamX = o.SlamX; d.LastSlamY = o.SlamY; d.DeadAt = o.Dead ? now - o.DeadAgo : -99f;
             d.Cur = o.CurKind == 0 ? null : new EelDeck.Tell { Kind = o.CurKind == 1 ? "head" : o.CurKind == 2 ? "tail" : o.CurKind == 3 ? "serp" : o.CurKind == 5 ? "bite" : "serp2", X = o.CurX, Y = o.CurY, Side = o.CurSide, Centre = o.CurCentre, SerpPhase = o.CurPhase, Start = now - o.CurAge, Hit = now + o.CurToHit };
             d.NetRun(o.Run, o.RunX, o.CurCentre, o.CurPhase);

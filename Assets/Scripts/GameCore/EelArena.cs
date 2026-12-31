@@ -104,11 +104,11 @@ namespace GameCore
         // ---- the telegraphs as hazard-kit markers (harmless: EelDeck does the damage): drawn by the kit's view and carried to co-op clients by the hazard block of the snapshot
         static void MarkHead(float cx, float cy, float tele)
         {
-            var (wx, wy) = ToWorld(cx, cy); var z = Hazards.Add(HazardShape.Disc, "disc", "ember", Time.time, tele, 0.3f, 0, Deck); z.Ax = wx; z.Ay = wy; z.R = EelFightSpec.HeadRadius;
+            var (wx, wy) = ToWorld(cx, cy); var z = Hazards.Add(HazardShape.Disc, "disc", LiveEel.On ? "bone" : "ember", Time.time, tele, 0.3f, 0, Deck); z.Ax = wx; z.Ay = wy; z.R = EelFightSpec.HeadRadius;
         }
         static void MarkTail(EelDeck.Tell c, float tele)
         {
-            bool horiz = c.Side < 2; float L = EelFightSpec.TailLength; var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele, 0.3f, 0, Deck); z.Width = EelFightSpec.TailHalfWidth * 2f;
+            bool horiz = c.Side < 2; float L = EelFightSpec.TailLength; var z = Hazards.Add(HazardShape.Line, "lane", LiveEel.On ? "bone" : "ember", Time.time, tele, 0.3f, 0, Deck); z.Width = EelFightSpec.TailHalfWidth * 2f;
             float ax, ay, bx, by; if (horiz) { ay = by = c.Y; ax = c.Side == 0 ? 0f : EelFightSpec.CoreW; bx = c.Side == 0 ? L : EelFightSpec.CoreW - L; } else { ax = bx = c.X; ay = c.Side == 2 ? 0f : EelFightSpec.CoreH; by = c.Side == 2 ? L : EelFightSpec.CoreH - L; }
             var (wax, way) = ToWorld(ax, ay); var (wbx, wby) = ToWorld(bx, by); z.Ax = wax; z.Ay = way; z.Bx = wbx; z.By = wby;
         }
@@ -119,7 +119,7 @@ namespace GameCore
             for (float x = -3f; x < EelFightSpec.CoreW + 3f; x += step)
             {
                 float y0 = EelFightSpec.SerpY(x, c.Centre, c.SerpPhase), y1 = EelFightSpec.SerpY(x + step, c.Centre, c.SerpPhase);
-                var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele + (x + 3f) / EelFightSpec.HeadSpeed, step / EelFightSpec.HeadSpeed + 0.25f, 0, Deck); z.Width = EelFightSpec.BandHalf * 2f;
+                var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele + (c.Side == 1 ? EelFightSpec.CoreW + 3f - x - step : x + 3f) / EelFightSpec.HeadSpeed, step / EelFightSpec.HeadSpeed + 0.25f, 0, Deck); z.Width = EelFightSpec.BandHalf * 2f;
                 var (ax, ay) = ToWorld(x, y0); var (bx, by) = ToWorld(x + step, y1); z.Ax = ax; z.Ay = ay; z.Bx = bx; z.By = by;
             }
         }
@@ -151,10 +151,12 @@ namespace GameCore
                 case "juvenile_land": Px("zap_hit", e.X, e.Y); break;
                 case "parry": if (p != null) { GameLog.Event("You catch its jaws! Mash the parry key to shut them."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
                 case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); break;
-                case "torn": Px("eel_torn", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
+                case "torn": Fell(e.X, e.Y); Px("eel_torn", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
             }
         }
 
+        /// <summary>2026-12-31: a pole that is torn off is gone from the map too: rubble you can walk over (a friend's machine: NetWorld.ApplyEel).</summary>
+        internal static void Fell(float cx, float cy) { int x = Origin.x + Mathf.FloorToInt(cx), y = Origin.y + Mathf.FloorToInt(cy); var t = TerrainMap.GetTile(x, y); if (t != null && t.Look == "pole") TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); }
         static void Hurt(Player p, int dmg, string what, string kind)
         {
             int dealt = Mathf.RoundToInt(dmg * (1f - Mathf.Min(0.75f, kind == "Psi" ? p.AnomDR : p.PhysDR)));

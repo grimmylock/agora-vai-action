@@ -241,6 +241,7 @@ namespace GameCore
                 case "bite": Cur.Who = t.Id; Cur.Hit = now + BiteTell; Homing(Cur.X > EelFightSpec.CoreW / 2f ? 1 : -1, Cur.Y); break;
                 case "tail": Cur.Side = R.Next(4); Snap(Cur, "tail"); Cur.Hits = 2; Cur.Hit = now + EelFightSpec.TailTelegraph(Phase); Homing(Cur.Side == 1 ? 1 : -1, Cur.Y); break;
                 default:
+                    Cur.Side = HomeX > EelFightSpec.CoreW / 2f ? 1 : 0; Homing(Cur.Side == 1 ? 1 : -1, HomeYNow);
                     Cur.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; Cur.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
                     Cur.Hit = now + EelFightSpec.SerpTelegraph(Phase); serpRunsLeft = k == "serp2" ? 2 : 1; break;
             }
@@ -274,7 +275,7 @@ namespace GameCore
             }
             else
             {   // serpentine (or the double): the telegraph is over, the head runs the band west to east
-                running = true; runX = -3f; runCentre = c.Centre; runPhase = c.SerpPhase; bitten.Clear(); Events.Add(new Ev("run")); return;
+                running = true; runX = RunFrom(c.Side); runCentre = c.Centre; runPhase = c.SerpPhase; bitten.Clear(); Events.Add(new Ev("run")); return;
             }
             Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase);
         }
@@ -321,21 +322,23 @@ namespace GameCore
             return best;
         }
 
+        /// <summary>2026-12-31: a run starts in the water on the side where the eel is (Tell.Side: 0 from the west, 1 from the east) and ends on the other, where it then rests: the body has gone where the head went.</summary>
+        public static float RunFrom(int side) => side == 1 ? EelFightSpec.CoreW + 3f : -3f;
         void Run(float dt, IList<DeckPlayer> ps, float now)
         {
-            float nx = runX + EelFightSpec.HeadSpeed * dt;
+            float way = Cur != null && Cur.Side == 1 ? -1f : 1f, nx = runX + way * EelFightSpec.HeadSpeed * dt, lo = Math.Min(runX, nx), hi = Math.Max(runX, nx);
             foreach (var p in ps)
             {
                 if (p.Dead || p.Dragged || bitten.Contains(p.Id) || !p.OnCore) continue;
-                if (p.X >= runX - 0.5f && p.X <= nx + 0.5f && EelFightSpec.DistToSerp(p.X, p.Y, runCentre, runPhase) < EelFightSpec.BandHalf + EelFightSpec.PlayerRadius)
+                if (p.X >= lo - 0.5f && p.X <= hi + 0.5f && EelFightSpec.DistToSerp(p.X, p.Y, runCentre, runPhase) < EelFightSpec.BandHalf + EelFightSpec.PlayerRadius)
                 { bitten.Add(p.Id); Hurt(p, BiteDmg, "bite", now); if (!p.Dead) Drag(p, now); }
             }
             runX = nx;
-            if (runX < EelFightSpec.CoreW + 3f) return;
-            running = false; serpRunsLeft--;
+            if (way > 0f ? runX < EelFightSpec.CoreW + 3f : runX > -3f) return;
+            running = false; serpRunsLeft--; HomeX = runX; HomeYNow = Math.Max(1f, Math.Min(EelFightSpec.CoreH - 1f, EelFightSpec.SerpY(runX, runCentre, runPhase))); Homing(way > 0f ? 1 : -1, HomeYNow);
             if (serpRunsLeft > 0)
             {   // the second band appears once the first head has left the deck
-                var c = Cur; c.Second = true; c.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; c.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
+                var c = Cur; c.Second = true; c.Side = 1 - c.Side; c.Centre = EelFightSpec.SerpCentres[R.Next(EelFightSpec.SerpCentres.Length)]; c.SerpPhase = EelFightSpec.SerpPhases[R.Next(EelFightSpec.SerpPhases.Length)];
                 c.Hit = now + EelFightSpec.SerpTelegraph2; Events.Add(new Ev("tell:serp2")); return;
             }
             Cur = null; NextAttack = now + EelFightSpec.AttackGap(Phase);
