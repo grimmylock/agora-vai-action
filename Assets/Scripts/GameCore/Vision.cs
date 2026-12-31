@@ -57,6 +57,7 @@ namespace GameCore
             _radius = System.Math.Min(radius, MaxRadius); _cone = System.Math.Min(cone, MaxRadius); _aim = aim; _look = System.Math.Min(look, MaxRadius);
             Version++;
             if (!moved) return;
+            Moves++;
             _px = p.X; _py = p.Y; _stamp = worldStamp; _tiles = TerrainMap.Tiles;
             _w = TerrainMap.Width; _h = TerrainMap.Height;
             if (_los == null || _los.Length != _w * _h) _los = new bool[_w * _h]; else System.Array.Clear(_los, 0, _los.Length);
@@ -182,7 +183,9 @@ namespace GameCore
             return v;
         }
 
-        public static void Reset() { Spotlight = null; _los = null; _show = null; _px = int.MinValue; _radius = MaxRadius; _cone = 0f; _look = 0f; Version++; }
+        /// <summary>Counts line-of-sight passes only (Version also moves when the light or the aim does): what InSight and SeesPoint answer changes only with it.</summary>
+        public static int Moves { get; private set; }
+        public static void Reset() { Moves++; Spotlight = null; _los = null; _show = null; _px = int.MinValue; _radius = MaxRadius; _cone = 0f; _look = 0f; Version++; }
 
         /// <summary>0..1 how lit a cell is from the player's own light (1 inside the radius, the cone
         /// fading toward its edges and its reach). Line of sight not included.</summary>

@@ -540,7 +540,7 @@ namespace GameCore
 
         // ------------------------------------------------------------------ view
         readonly Transform _root;
-        int _seenVersion = -1, _lastInside = -2;
+        int _seenVersion = -1, _lastInside = -2; float _fadeDt;
 
         public RoofView(Transform root, bool build = true)
         {
@@ -597,14 +597,15 @@ namespace GameCore
         {
             if (p == null || IdMap == null) return;
             int inside = p.X >= 0 && p.Y >= 0 && p.X < _w && p.Y < _h ? IdMap[p.Y * _w + p.X] : -1;
+            _fadeDt += Time.deltaTime; float fade = _fadeDt >= 0.05f ? _fadeDt : 0f; if (fade > 0f) _fadeDt = 0f;   // the cut's picture is redrawn 20 times a second, not every frame
             foreach (var b in Buildings)
             {
-                if (b.Moving && Animate(b, Time.deltaTime)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
+                if (fade > 0f && b.Moving && Animate(b, fade)) { b.Tex.SetPixels32(b.Px); b.Tex.Apply(); }
                 float target = b.Id == inside ? 0f : Behind(b) ? 0.3f : 1f;   // 2026-11-18 (Yan: "these walls block vision completely ... when you're behind a building"): a roof drawn over a player standing behind its building goes see-through
                 if (b.Alpha != target) { b.Alpha = Mathf.MoveTowards(b.Alpha, target, Time.deltaTime * 4f); b.Sr.color = new Color(1f, 1f, 1f, b.Alpha); }
             }
-            if (Vision.Version == _seenVersion && inside == _lastInside) return;
-            _seenVersion = Vision.Version; _lastInside = inside;
+            if (Vision.Moves == _seenVersion && inside == _lastInside) return;   // Moves, not Version: turning the aim must not re-trace the roofs
+            _seenVersion = Vision.Moves; _lastInside = inside;
             foreach (var b in Buildings)
                 if (b.Id != inside && Cut(b)) b.Moving = true;
         }
@@ -612,36 +613,55 @@ namespace GameCore
         /// <summary>Eases the cut toward its target (the roof fades out or back in); true if any pixel changed.</summary>
         public static bool Animate(Building b, float dt)
         {
-            int P = TerrainArt.Px, pw = b.TW, ph = b.TH, fw = b.W * Fine; bool any = false, left = false; float step = dt * 4f;
-            var dirty = new bool[b.W * b.H];
+            int P = TerrainArt.Px, pw = b.TW, ph = b.TH, fw = b.W * Fine; bool any = false, left = false; float step = dt * 4f, blend = 1f;
+            if (_dirty.Length < b.W * b.H) _dirty = new bool[b.W * b.H]; else System.Array.Clear(_dirty, 0, b.W * b.H);
+            var dirty = _dirty;
             for (int k = 0; k < b.Fade.Length; k++)
             {
                 float t = b.Want[k] ? 1f : 0f;
                 if (b.Fade[k] == t) continue;
                 b.Fade[k] = Mathf.MoveTowards(b.Fade[k], t, step); any = true; if (b.Fade[k] != t) left = true;
-                int cx = k % fw / Fine, cy = k / fw / Fine;   // the next cells blend with it
-                for (int y = System.Math.Max(0, cy - 1); y <= System.Math.Min(b.H - 1, cy + 1); y++)
-                    for (int x = System.Math.Max(0, cx - 1); x <= System.Math.Min(b.W - 1, cx + 1); x++) dirty[y * b.W + x] = true;
+                int sx = k % fw, sy = k / fw;   // a sample by a tile's side also blends into the next tile
+                int x0 = System.Math.Max(0, (sx - 2) / Fine), x1 = System.Math.Min(b.W - 1, (sx + 2) / Fine), y0 = System.Math.Max(0, (sy - 2) / Fine), y1 = System.Math.Min(b.H - 1, (sy + 2) / Fine);
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) dirty[y * b.W + x] = true;
             }
             for (int y = b.Y0; y <= b.Y1; y++)
                 for (int x = b.X0; x <= b.X1; x++)
                 {
                     int i = (y - b.Y0) * b.W + x - b.X0;
                     if (!dirty[i] || !b.Cell[i]) continue;
+                    float flat = Flat(b, x - b.X0, y - b.Y0);   // most cells are wholly roof or wholly cut: no blending there
                     if (b.Dens > 0)
                     {   // a pitched roof: the part that hides this floor tile on the screen (a border tile also has the overhang beside it)
+                        if (flat < 1f && (x == b.X0 || x == b.X1 || y == b.Y0 || y == b.Y1)) flat = -1f;   // the overhang past the last tile has no sample: it stays roof, so blend pixel by pixel
                         int S = b.Dens, l = x == b.X0 ? 0 : (x * P - b.OX) * S, r = x == b.X1 ? b.PW : ((x + 1) * P - b.OX) * S, t0 = y == b.Y0 ? 0 : (y * P - b.OY) * S, bt = y == b.Y1 ? b.PH : ((y + 1) * P - b.OY) * S;
-                        for (int py = System.Math.Max(0, t0); py < System.Math.Min(b.PH, bt); py++) for (int q = System.Math.Max(0, l); q < System.Math.Min(b.PW, r); q++) { int k = (b.PH - 1 - py) * b.PW + q; var c = b.Base[k]; if (c.a == 0) continue; c.a = (byte)(c.a * Keep(b, (b.OX + (q + 0.5f) / S) / P, (b.OY + (py + 0.5f) / S) / P)); b.Px[k] = c; }
+                        for (int py = System.Math.Max(0, t0); py < System.Math.Min(b.PH, bt); py++) for (int q = System.Math.Max(0, l); q < System.Math.Min(b.PW, r); q++) { int k = (b.PH - 1 - py) * b.PW + q; var c = b.Base[k]; if (c.a == 0) continue; if (flat < 0f && (q % S == 0 || q == System.Math.Max(0, l))) blend = Keep(b, (b.OX + q / S + 0.5f) / P, (b.OY + py / S + 0.5f) / P); c.a = (byte)(c.a * (flat < 0f ? blend : flat)); b.Px[k] = c; }   // blended once a map pixel
                         continue;
                     }
                     for (int py = 0; py < P; py++)
                         for (int pxl = 0; pxl < P; pxl++)
                         {
                             int k = (ph - 1 - ((y - b.Y0 + 1) * P + py)) * pw + (x - b.X0 + 1) * P + pxl;
-                            var c = b.Base[k]; c.a = (byte)(c.a * Keep(b, x + (pxl + 0.5f) / P, y + (py + 0.5f) / P)); b.Px[k] = c;
+                            var c = b.Base[k]; c.a = (byte)(c.a * (flat < 0f ? Keep(b, x + (pxl + 0.5f) / P, y + (py + 0.5f) / P) : flat)); b.Px[k] = c;
                         }
                 }
             b.Moving = left; return any;
+        }
+
+        static bool[] _dirty = new bool[0];
+
+        /// <summary>The roof kept over the whole of cell (cx, cy) when every sample that can blend into it says the same; -1 when they differ.</summary>
+        static float Flat(Building b, int cx, int cy)
+        {
+            int fw = b.W * Fine; float v = -1f;
+            for (int y = System.Math.Max(0, cy * Fine - 2); y < System.Math.Min(b.H * Fine, (cy + 1) * Fine + 2); y++)
+                for (int x = System.Math.Max(0, cx * Fine - 2); x < System.Math.Min(fw, (cx + 1) * Fine + 2); x++)
+                {
+                    if (!b.Cell[y / Fine * b.W + x / Fine]) continue;
+                    float f = b.Fade[y * fw + x];
+                    if (v < 0f) v = f; else if (f != v) return -1f;
+                }
+            return v < 0f ? 1f : 1f - (1f - SeeThrough) * v;
         }
 
         /// <summary>How much of the roof stays (1 = all) at a floor point in tiles: the four nearest sight samples blended (those outside the roof don't count), so the edge of the cut is soft.</summary>
@@ -675,11 +695,17 @@ namespace GameCore
                     bool room = b.Room[i] >= 0 && seen[b.Room[i]];
                     bool open = room && Vision.InSight(x, y);   // 2026-12-07 (Yan: interiors showed whole): only the floor in line of sight comes off, not the whole room
                     if (open != b.Open[i]) { b.Open[i] = open; changed = true; }
+                    // a tile with nothing seen on it or next to it needs no sight lines
+                    int around = 0;
+                    if (room) for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (Vision.InSight(x + dx, y + dy)) around++;
                     // 2026-12-31 (Yan: the cut "looks bad" tile by tile): the picture follows sight lines sampled Fine x Fine inside the tile, so its edges run straight from the window
+                    // the four corner samples first: a tile they agree on is all one, and only a tile a sight line crosses traces all sixteen
+                    int corners = 0;
+                    if (around > 0) for (int n = 0; n < 4; n++) if (Vision.SeesPoint(x + ((n & 1) == 0 ? 0.5f : Fine - 0.5f) / Fine, y + ((n & 2) == 0 ? 0.5f : Fine - 0.5f) / Fine)) corners++;
                     for (int n = 0; n < Fine * Fine; n++)
                     {
                         float ox = (n % Fine + 0.5f) / Fine, oy = (n / Fine + 0.5f) / Fine;
-                        bool want = room && Vision.SeesPoint(x + ox, y + oy);
+                        bool want = corners == 4 || corners > 0 && Vision.SeesPoint(x + ox, y + oy);
                         int k = ((y - b.Y0) * Fine + n / Fine) * b.W * Fine + (x - b.X0) * Fine + n % Fine;
                         if (want != b.Want[k]) { b.Want[k] = want; changed = true; }   // the pixels follow in Animate
                     }

@@ -10492,3 +10492,6 @@ from outside, when inside it's fully gone as is right now". The cut now leaves t
 open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
 
 Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhouse, cabin_w) are now 'slate'/'slate2', the shake branch is gone, skin_village repacked with the two new pictures.
+
+The first Unity run of the see-through roof was slower (average frame 5 -> 7 ms, p99 9 -> 19). Cheaper now, pictures identical: roofs re-traced only when line of sight changes (Vision.Moves, not on every aim turn), corner samples first,
+flat cells skip the blending, the fade redraws 20 times a second, no new array per call. Not yet re-measured in Unity.
