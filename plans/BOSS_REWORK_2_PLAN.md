@@ -59,3 +59,13 @@ Each: co-op, checks, fairness measured with a simulated player, today's fights k
 **2026-12-31, the eel's fight rebuilt (Yan):** slams, sweeps, tail grab, bite and parry, poles bitten, torn out and thrown; see WORK_LOG "The eel's own fight". Next as before: acid looks, the Orderly, the Pallid Elder.
 
 **Yan, 2026-12-31:** the eel's arena "doesn't look great, when the orderly is done work with the other chat to remake this one too". For it: grating that can be bent or broken as real pieces, water, room for him to come up on all four sides (2.8 tiles of open water at the edge), the four poles.
+
+## The eel's attacks, second plan (2026-12-31, PROPOSED, waits for Yan)
+Yan: "im not feeling the attacks". What is wrong: nearly every one is the same event: wait two seconds, a line on the floor, step aside.
+1. **Strikes** (new, his bread and butter): he rears up at the edge right over you and bites three times fast, each aimed anew, 0.6 s apart. Any of them can be parried; the last one missed leaves him stretched out: opening.
+2. **Hunt** (new, from 75 %): he comes onto the deck with his whole length and hunts you in curves for about 5 s, biting ahead; his body is a moving wall that hurts to touch and can be dived over. He leaves on the other side.
+3. **Coil** (new, from 50 %): he lays himself round you in a ring and pulls it tight; get out over his low spot, or shoot his neck and he lets go.
+4. **The great slam** stays, but rare: the tower, the topple, broken grating, and his long opening after it.
+5. **Tail**: low whip across the deck to dive over, instead of the second line on the floor. Grab stays.
+6. Bite, parry, poles torn out and thrown: stay.
+Rhythm: two or three fast things, then one heavy one with an opening. No more than about a second without anything happening.

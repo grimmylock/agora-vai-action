@@ -10671,3 +10671,13 @@ Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "
 - Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
 - The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
 - Full harness: ALL CHECKS PASSED (nothing run in Unity).
+
+### The Orderly on realtime-proto; the eel: no tremble, no dance (2026-12-31)
+
+Yan: "push orderly to realtime-proto, im still not feeling the eel, it's body is jittery below the water and im not feeling the attacks / What is that ''dance'' it does after every attack before retreating?"
+- realtime-proto 2de34128 = its state + claude/mutants3d up to f5a5d279 (full harness passed on the merge, not run in Unity). The eel's new motion came along, behind its Testing Ground switch.
+- Tremble: his length under the water was a chain of forces; now it lies along the way he swam (`LiveEel.Rope`, `_trail`). Pieces that visibly jerk from frame to frame: 34 % before, 6 % now (blows and dives), new check.
+- The dance was the thrash of Yan's own brief, made as an even wave. Gone: he bounces once, slides on, lies stunned in a loose curve, breathes, two spasms, starts awake, turns and goes. The opening is as long as before (2 s).
+- The slam: 0.11 s frozen beat (0.05), dust along both sides of him. The film now shows the game's zoom (25 tiles wide), camera shake and the frozen beat.
+- His attacks: plan in `plans/BOSS_REWORK_2_PLAN.md`, waits for Yan.
+- The eel's own checks pass; the full harness was not run on this last step.

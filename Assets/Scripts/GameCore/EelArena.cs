@@ -161,7 +161,7 @@ namespace GameCore
                 case "tell:tail": if (c != null) MarkTail(c, tele); break;
                 case "tell:serp": case "tell:serp2": if (c != null) MarkSerp(c, tele); break;
                 case "shield_timeout": GameLog.Event("Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own."); break;
-                case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
+                case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(LiveEel.On && Deck.LastSlamKind == 1 ? 0.11f : 0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
                 case "ring": case "hazard": case "head": case "tail": case "bite": case "crush": case "sweep": case "pole": case "slap":
                     if (p == null) break; int dmg = Mathf.Max(1, Mathf.RoundToInt(e.Dmg * 10f));         // the deck's numbers are per 100 HP; the game's players have 1000
                     string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : e.Kind == "crush" ? "The eel falls on you" : e.Kind == "sweep" ? "The neck sweeps you off your feet" : e.Kind == "pole" ? "The pole hits you" : e.Kind == "slap" ? "The tail comes down on you" : EelDeck.Live ? "The tail winds round you" : "The tail sweeps you"; if (e.Kind == "crush" || e.Kind == "sweep" || e.Kind == "pole" || e.Kind == "slap") Rt.Knockdown(p, 0.5f);

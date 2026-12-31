@@ -39,7 +39,7 @@ namespace GameCore
 
         // ---- how he is now ----
         static bool _set; static float _at = -9f, _drawn = -9f, _jaw, _raise, _sway, _tailUp, _coil, _was; static P _h, _d, _r, _tip, _tailRoot; static P _fromH, _fromD; static float _fromAt = -9f, _slamWas = -99f; static object _cur;
-        static readonly P[] _rope = new P[Links], _old = new P[Links]; static readonly P[] Sp = new P[K], Up = new P[K], Tan = new P[K]; static int _neckN, _tailN;
+        static readonly P[] Sp = new P[K], Up = new P[K], Tan = new P[K]; static int _neckN, _tailN;
         static readonly P[] _wish = new P[K]; static P _foot, _outward;
         /// <summary>The neck as laid out, walked again from the head by somebody who cannot turn sharper than a body that thick can bend: it takes a wider loop where the way was folded short. It ends wherever it has gone deep; the length in the water hangs on there. Gives back how many pieces it took.</summary>
         static int Supple(int n, P from, P root)
@@ -56,26 +56,25 @@ namespace GameCore
 
         static void Tick(EelDeck dk, float now)
         {
-            float dt = now - _at; if (!_set || dt < 0f || dt > 0.5f) { _set = true; dt = 0f; float side = dk.HomeX > EelFightSpec.CoreW / 2f ? 1f : -1f; _r = At(dk.HomeX, dk.HomeYNow, -1f); _h = _r + V(-side * 2f, 0f, 0.6f); _d = V(-side, 0f, 0f); for (int i = 0; i < Links; i++) _rope[i] = _old[i] = Lying(i); _cur = null; _slamWas = dk.LastSlamAt; _tailUp = 0f; }
+            float dt = now - _at; if (!_set || dt < 0f || dt > 0.5f) { _set = true; dt = 0f; float side = dk.HomeX > EelFightSpec.CoreW / 2f ? 1f : -1f; _r = At(dk.HomeX, dk.HomeYNow, -1f); _h = _r + V(-side * 2f, 0f, 0.6f); _d = V(-side, 0f, 0f); Lay(); _cur = null; _slamWas = dk.LastSlamAt; _tailUp = 0f; }
             _at = now; float ck = dk.Now; var c = dk.Cur; if (!ReferenceEquals(c, _cur) || c != null && c.Start != _was) { _cur = c; _was = c?.Start ?? 0f; _fromH = _h; _fromD = _d; _fromAt = now; } bool dead = dk.Dead, pinned = dk.Pinned && dk.PinnedPole >= 0;
             P h = _h, d = _d, root = _r; float jaw = 0f, quick = 0.2f, coil = 0f, shake = 0f, since = ck - dk.LastSlamAt; bool exact = false; Act(dk, c, ck, since, now, dt, ref h, ref d, ref root, ref jaw, ref quick, ref coil, ref shake, ref exact);
             float ease = exact ? 1f : Soft(dt, quick); _h = Mix(_h, h, ease); _d = Mix(_d, d, exact ? 1f : Soft(dt, quick * 0.8f)).One; _jaw += (jaw - _jaw) * Soft(dt, 0.05f); _r = Mix(_r, root, dt == 0f ? 1f : Soft(dt, exact ? 0.05f : 0.12f)); _coil += (coil - _coil) * Soft(dt, coil < _coil ? 0.05f : 0.2f); _raise = shake; if (shake > 0f) { _h = _h + V(0.05f * shake * Mathf.Sin(now * 57f), 0.07f * shake * Mathf.Sin(now * 49f), 0.04f * shake * Mathf.Sin(now * 63f)); }
-            Tail(dk, c, ck, since, now, dt); Rope(dt, now); Spine(now, dk); Effects(dk, c, ck, now, dt, dead, pinned);
+            Tail(dk, c, ck, since, now, dt); Rope(dt); Spine(now, dk); Effects(dk, c, ck, now, dt, dead, pinned);
         }
-        /// <summary>Where the i-th link of the rope would lie in peace: round the deck, a few tiles off, away from the head.</summary>
+        /// <summary>Where the i-th point of his way lies before he has swum anywhere: round the deck, a few tiles off, away from the head.</summary>
         static P Lying(int i)
         {
-            float s = i * (Long - 6f) / (Links - 1), hw = EelFightSpec.CoreW / 2f + 6.4f, hh = (EelFightSpec.CoreH / 2f + 5.6f) / Sin; var mid = At(EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); bool east = _r.x > mid.x; float a0 = Mathf.Atan2((_r.y - mid.y) / hh, (_r.x - mid.x) / hw), a = a0 + (east ? -1f : 1f) * s / 19f; return V(mid.x + Mathf.Cos(a) * hw * 1.06f, mid.y + Mathf.Sin(a) * hh * 1.02f, -1.15f);
+            float s = i * Gap, hw = EelFightSpec.CoreW / 2f + 6.4f, hh = (EelFightSpec.CoreH / 2f + 5.6f) / Sin; var mid = At(EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); bool east = _r.x > mid.x; float a0 = Mathf.Atan2((_r.y - mid.y) / hh, (_r.x - mid.x) / hw), a = a0 + (east ? -1f : 1f) * s / 19f; return V(mid.x + Mathf.Cos(a) * hw * 1.06f, mid.y + Mathf.Sin(a) * hh * 1.02f, -1.15f);
         }
-        static void Rope(float dt, float now)
+        // His length under the water lies where he swam: every piece of him follows the one before it along the way his root went (points Gap tiles apart, the first where he is now). Curls loosen slowly. (Until 2026-12-31 it was a chain pulled about by forces: it trembled.)
+        const float Gap = 0.5f; static readonly P[] _trail = new P[90]; static float _nf; static void Lay() { for (int i = 0; i < _trail.Length; i++) _trail[i] = Lying(i); _nf = 30f; }
+        static void Rope(float dt)
         {
-            if (dt <= 0f) return; int n = Mathf.Clamp(Mathf.CeilToInt(dt * 60f), 1, 12); float h = dt / n; float len = Mathf.Max(8f, Long - _neckN * Piece - (_tailUp > 0f ? _tailN * Piece : 0f)), gap = len / (Links - 1); var top = _foot; top.z = Mathf.Min(top.z, -1.15f); for (int step = 0; step < n; step++)
-            {
-                for (int i = 1; i < Links; i++) { var v = (_rope[i] - _old[i]) * Mathf.Exp(-2.2f * h); var want = Lying(i) - _rope[i]; _old[i] = _rope[i]; _rope[i] = _rope[i] + v + want * (1.1f * h * h * 60f * 0.10f); }
-                _rope[0] = _old[0] = top; bool held = _tailUp > 0.3f; if (held) { var e = Flat(_tailRoot); e.z = -1.15f; _rope[Links - 1] = Mix(_rope[Links - 1], e, Soft(h, 0.10f)); }
-                for (int it = 0; it < 10; it++) for (int i = 1; i < Links; i++) { var q = _rope[i] - _rope[i - 1]; float l = q.Length + 1e-4f, over = (l - gap) / l; if (i == 1) _rope[i] = _rope[i] - q * over; else if (held && i == Links - 1) _rope[i - 1] = _rope[i - 1] + q * over; else { _rope[i] = _rope[i] - q * (over * 0.5f); _rope[i - 1] = _rope[i - 1] + q * (over * 0.5f); } }
-            }
+            var at = Flat(_r); at.z = -1.30f; if (Flat(at - _trail[1]).Length > 8f) Lay(); for (int go = 0; go < 20; go++) { var q = at - _trail[1]; float l = Flat(q).Length; if (l < Gap * 2f) break; for (int i = _trail.Length - 1; i > 1; i--) _trail[i] = _trail[i - 1]; _trail[1] = _trail[2] + q * (Gap / l); } _trail[0] = at; if (dt <= 0f) return;
+            _nf += (_neckN - _nf) * Soft(dt, 0.35f); float ease = Mathf.Min(0.4f, dt * 1.2f); for (int i = 2; i < _trail.Length - 1; i++) _trail[i] = _trail[i] + ((_trail[i - 1] + _trail[i + 1]) * 0.5f - _trail[i]) * ease;
         }
+        static P Along(float far) { float e = Flat(_trail[0] - _trail[1]).Length; if (far <= e) return Mix(_trail[0], _trail[1], Mathf.Clamp01(far / Mathf.Max(0.01f, e))); float u = 1f + (far - e) / Gap; int a = Mathf.Min(_trail.Length - 2, (int)u); return Mix(_trail[a], _trail[a + 1], Mathf.Min(1f, u - a)); }
 
         /// <summary>Lays all of him along one line: neck, rope, tail; then which way his back is at every point.</summary>
         static void Spine(float now, EelDeck dk)
@@ -92,7 +91,10 @@ namespace GameCore
                 var foot = _tailRoot; var c1 = foot + V(0f, 0f, 3.2f * (1f - 0.35f * _tailBend)) - _tailInto * (0.8f * (1f - _tailBend)); var c2 = _tip - (_tailBend > 0.5f ? _tailInto * 3f - V(0f, 0f, 0.35f) : V(0f, 0f, 3f) + _tailInto * 1.2f * (1f - _tailBend)); float len = 0f; var was = foot; for (int i = 1; i <= 20; i++) { var p = Bez(foot, c1, c2, _tip, i / 20f); len += (p - was).Length; was = p; } int ring = Mathf.RoundToInt(20f * _wind); tail = Mathf.Clamp(Mathf.RoundToInt(len / Piece), 4, 60) + ring; if (n + tail > K - 12) { tail = Mathf.Max(4, K - 12 - n); ring = Mathf.Min(ring, tail / 2); } for (int i = 0; i <= tail; i++) Sp[K - 1 - tail + i] = Bez(foot, c1, c2, _tip, Mathf.Min(1f, i / (float)(tail - ring))); for (int i = K - tail; i < K; i++) if (!Water(Sp[i].x, -Sp[i].y * Sin)) Sp[i].z = Mathf.Max(Sp[i].z, 0.9f * Thick(i * Piece));          // (on the deck, not in it)
             }
             _tailN = tail; int from = n, to = K - 1 - tail;
-            for (int i = from + 1; i < to || tail == 0 && i <= to; i++) { float u = (i - from) / (float)Mathf.Max(1, to - from) * (Links - 1); int a = Mathf.Min(Links - 2, (int)u); var p = Mix(_rope[a], _rope[a + 1], u - a); var t = Flat(_rope[a + 1] - _rope[a]).One; float s = i * Piece, env = Mathf.Clamp01((i - from) / 14f) * (tail == 0 ? 1f : Mathf.Clamp01((to - i) / 14f)), w = 0.75f * env * Mathf.Sin(s * 0.62f - now * 2.6f); p = p + V(-t.y * w, t.x * w, 0f); p.z = -1.30f + 0.48f * env * Mathf.Sin(s * 0.36f - now * 1.1f) * (0.6f + 0.4f * Mathf.Sin(now * 0.23f)); p.z = Mathf.Min(p.z, -Thick(s) - 0.05f); Sp[i] = p; }          // (his length stays under the surface, a dark coil: a hump of it above the water looked like a loose piece)
+            var hang = _foot - Along(Mathf.Max(0f, (from - _nf) * Piece)); hang.z = 0f; for (int i = from + 1; i < to || tail == 0 && i <= to; i++)
+            {
+                float far = Mathf.Max(0f, (i - _nf) * Piece), s = i * Piece, env = Mathf.Clamp01((i - from) / 14f) * (tail == 0 ? 1f : Mathf.Clamp01((to - i) / 14f)); var p = Along(far); var t = Flat(Along(far + 0.6f) - Along(Mathf.Max(0f, far - 0.6f))); t = t.Length < 0.05f ? V(1f, 0f, 0f) : t.One; float w = 0.55f * env * Mathf.Sin(s * 0.55f - now * 1.6f); p = p + hang * Mathf.Exp((from - i) / 10f) + V(-t.y * w, t.x * w, 0f); p.z = Mathf.Min(-1.30f + 0.30f * env * Mathf.Sin(s * 0.36f - now * 0.8f), -Thick(s) - 0.05f); Sp[i] = p;
+            }          // (his length stays under the surface, a dark coil: a hump of it above the water looked like a loose piece)
             if (tail > 0) Winds(dk.Cur, now);
             // the joins are eased, so nothing kinks; a neck folded short is rounded more
             for (int pass = 0; pass < 14; pass++) { for (int i = 1; i < n - 1; i++) Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; for (int i = 1; i < n - 1; i++) Sp[i] = Tan[i]; }
