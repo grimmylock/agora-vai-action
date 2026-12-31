@@ -113,12 +113,12 @@ namespace GameCore
         static void Mark(EelDeck.Tell c)
         {
             float tele = c.Hit - Deck.Now, now = Time.time; bool Off() => Deck == null || Deck.Cur != c && Deck.Also != c || c.Kind == "grab" && c.SerpPhase >= 2f || c.Kind == "bite" && c.Side >= 2; void Ends(Hazard z, float t) { if (Off() && t < z.TautAt) z.GoneAt = z.SlackAt = z.TautAt = t; }
-            void Lane(float half) { var z = Hazards.Add(HazardShape.Line, "lane", "ember", now, tele, 0.3f, 0, Deck); z.Width = half * 2f; z.Upd = (q, t) => { Ends(q, t); if (Off()) return; var (gx, gy) = c.Kind == "slap" || c.Kind == "grab" ? EelDeck.Gate(c.Side, c.Centre) : (Deck.HomeX, Deck.HomeYNow); (q.Ax, q.Ay) = ToWorld(gx, gy); (q.Bx, q.By) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
-            void Disc(float r) { var z = Hazards.Add(HazardShape.Disc, "disc", "ember", now, tele, 0.3f, 0, Deck); z.R = r; z.Upd = (q, t) => { Ends(q, t); if (!Off()) (q.Ax, q.Ay) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            void Lane(float half) { var z = Hazards.Add(HazardShape.Line, "lane", "bone", now, tele, 0.3f, 0, Deck); z.Width = half * 2f; z.Upd = (q, t) => { Ends(q, t); if (Off()) return; var (gx, gy) = c.Kind == "slap" || c.Kind == "grab" ? EelDeck.Gate(c.Side, c.Centre) : (Deck.HomeX, Deck.HomeYNow); (q.Ax, q.Ay) = ToWorld(gx, gy); (q.Bx, q.By) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            void Disc(float r) { var z = Hazards.Add(HazardShape.Disc, "disc", "bone", now, tele, 0.3f, 0, Deck); z.R = r; z.Upd = (q, t) => { Ends(q, t); if (!Off()) (q.Ax, q.Ay) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
             switch (c.Kind)
             {
                 case "fall": case "whole": Lane(EelDeck.LaneHalf); Disc(EelDeck.HeadHalf); break; case "slap": Lane(EelDeck.SlapHalf); break; case "grab": Lane(EelDeck.SlapHalf); Disc(EelDeck.GrabReach); break; case "bite": Lane(EelDeck.LaneHalf); Disc(EelDeck.BiteReach); break; case "hurl": Disc(EelDeck.PoleReach); break;
-                case "sweep": { var z = Hazards.Add(HazardShape.Cone, "cone", "ember", now, tele, System.Math.Abs(c.Y - c.X) / EelDeck.Fine / 0.75f + 0.25f, 0, Deck); (z.Ax, z.Ay) = ToWorld(Deck.HomeX, Deck.HomeYNow); (z.Angle, z.Span) = EelDeck.Fan(c); z.R = EelDeck.SweepReach + EelDeck.HeadHalf; z.Upd = Ends; break; }
+                case "sweep": { var z = Hazards.Add(HazardShape.Cone, "cone", "bone", now, tele, System.Math.Abs(c.Y - c.X) / EelDeck.Fine / 0.75f + 0.25f, 0, Deck); (z.Ax, z.Ay) = ToWorld(Deck.HomeX, Deck.HomeYNow); (z.Angle, z.Span) = EelDeck.Fan(c); z.R = EelDeck.SweepReach + EelDeck.HeadHalf; z.Upd = Ends; break; }
             }
         }
 

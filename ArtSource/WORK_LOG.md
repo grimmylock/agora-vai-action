@@ -10572,3 +10572,13 @@ Yan: "orderly first, also work with the map thread to rework their arenas", "int
 - The room is the maps thread's plan of 2026-12-31 (`TierDungeons.Theatre.cs`, merged from `claude/blender-maps`; its pictures are stand-ins and will be replaced).
 - **Not done:** his new attacks. Until then the old ranged ones still come between the moves in the game; the film leaves them out. The shelter check of the theatre is only told now: the wave goes with the old attacks. An open floor vent does not block yet. Nothing run in Unity.
 - Harness: all ten ways used, never in a wall, at most 2.0 s out of sight, a friend sees him 0.03 tile off.
+
+### The eel: loose pieces, water, warnings (2026-12-31)
+
+Yan, with two pictures (a piece of him lying alone on the deck; a stump at the edge): "the visual still bugs a lot, also the attack warnings are too much, need to be subtle like the gaunt", "Also his arena doesn't look great, when the orderly is done work with the other chat to remake this one too".
+- Loose pieces: he set off for another side with his neck still up, and it slid over the deck (19 moments in one fight). Now he goes down where he is, swims under water and deck, comes up there. The length between neck and tail is only ever the dark shape under the surface. The lightning and the drips no longer follow what is hidden.
+- The surface no longer cuts him: what is below it is seen through the water, darker, gone three quarters of a tile down (vertex colours; `LiveEel.Sunk`).
+- The neck cannot bend sharper than a body that thick (`LiveEel.Supple`): a neck folded short takes a loop. Pieces and head are sorted by what is nearer to us.
+- Warnings: the Elder Gaunt's own (tint "bone", `LiveElder.Ground.Edges`: pale grit hopping along the edge, clearer in the last half second), now also for a fan; the red fields are gone. What is marked is still exactly what hurts.
+- The bent grating is taken out again (it looked like something lying on the deck): it belongs into the new arena, as pieces.
+- Harness: 0 frames with a loose, cut-off or broken-backed piece (new check), 736 of 736 aimed rounds hit, the rest as before. The colours of the vertices are new: whether Unity's lit 2D mesh shader takes them is not checked (TO_TEST).

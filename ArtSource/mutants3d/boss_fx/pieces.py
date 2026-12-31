@@ -72,13 +72,6 @@ for i in range(4):
     x, y = grid(56, 88); r2 = np.random.default_rng(130 + i); cx, cy = 6., 44.; d = np.hypot((x - cx) / 40, (y - cy) / 41); an = np.arctan2(y - cy, x - cx); wide = .46 * np.clip(np.cos(an * .93), 0, 1) ** .8 * (1 + .18 * np.sin(an * 9 + i * 2)); t = (1 - d) / np.maximum(wide, .01); on = (t > 0) & (t < 1) & (np.abs(an) < 1.55); c = ramp(BLOOD, np.clip(1.05 - t * .95, 0, 1)); hot = np.clip(1 - t / .13, 0, 1); c = c + (np.array((255, 236, 220.)) - c) * hot[..., None]; a = np.where(on, np.clip(1.25 - t, 0, 1) * np.clip((1.55 - np.abs(an)) * 5, 0, 1), 0)
     for q in range(9): a_ = r2.normal(0, .7); r_ = 1.6 + 2.2 * r2.random(); f_ = .45 + .30 * r2.random(); H = ball(x, y, cx + math.cos(a_) * 40 * f_, cy + math.sin(a_) * 41 * f_, r_); k = H > .3; c[k] = ramp(BLOOD, .45 + .4 * H[k] / r_); a = np.maximum(a, np.clip(H, 0, 1))
     place(f'slash{i}', small(c, a))
-# the deck's grating where something heavy came down on it: a dark sag, the bars bent into it, some torn off (three, a tile and a half wide)
-for i in range(3):
-    x, y = grid(64, 56); r2 = np.random.default_rng(160 + i); cx, cy = 32 + r2.normal(0, 2), 28.; d = np.hypot((x - cx) / 29, (y - cy) / 24) + .10 * noise(x, y, 9, 40 + i); sag = np.clip(1.05 - d, 0, 1); a = np.clip((1 - d) / .10, 0, 1) * .96; c = np.zeros(x.shape + (3,)) + np.array((7, 11, 12.)); STEEL = hx('14191b 262e31 3a4448 566166 748085 9aa6a8')
-    for k in range(-5, 6):
-        x0 = cx + k * 5.6; torn = r2.random() < .38; bend = (k / 5.5 * -7 + r2.normal(0, 1.8)) * sag ** .8 * 1.5; edge = np.abs(x - x0 - bend); gone = torn & (np.abs(y - cy - r2.normal(0, 6)) < 8 + 6 * r2.random()); on = np.clip(1.9 - edge, 0, 1) * ~gone * np.clip((1.0 - d) / .05, 0, 1); lit = .78 - .55 * sag + .16 * np.sign(x0 + bend - x); c = c * (1 - on[..., None]) + ramp(STEEL, lit) * on[..., None]
-    for k in (-1, 1): e = np.abs(y - cy - k * 13 - 3.5 * k * -sag); on = np.clip(1.7 - e, 0, 1) * np.clip((1.0 - d) / .05, 0, 1) * (np.abs(x - cx - r2.normal(0, 9)) > 6); c = c * (1 - on[..., None]) + ramp(STEEL, .62 - .4 * sag) * on[..., None]
-    place(f'grate{i}', small(c, a))
 # the lightning rod of the eel's deck, lying (foot left): the map's own picture (pole.png), for when he tears it out
 place('rod', np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pole.png')).convert('RGBA')).astype(float))
 if __name__ == '__main__':
