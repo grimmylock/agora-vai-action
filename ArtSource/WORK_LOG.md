@@ -10591,3 +10591,11 @@ Yan: "Do the whole room". All of it is built and painted the bosses' way (`style
 - Graphics memory, worked out from sizes, not measured in Unity: the room's sheet 14.5 MB (colour compressed on the card, normal map half as fine and compressed; 58 MB if it were not). With the furniture (17.3) and plaster (10.1) the rest of the morgue wears: 41.9 MB, before 37.9. `skin_hive`, `theatre_fit.py`, the old `hive/finish.py` and `pack.py` and 26 stand-ins in the world atlas are gone; every other atlas picture is unchanged.
 - Offline: `RENDER_X4=x0,y0,x1,y1` draws a part of a map at 64 px a tile with the game's own code. Greyscale: floor 6, wall 10, hive 14, small Orderly 14, table 17, lamp 17, the boss 21, you 23, Pallid Prowler 33.
 - Not run in Unity: the compressed sheet, smooth filtering, the door frames and the flames are Unity-only or drawn there first.
+
+### Plan for the eel's arena, 2026-12-31 (branch claude/blender-maps; plan and picture only, nothing in the game changed)
+
+Yan (to the mutants chat): "arena should be remade just like the orderlies was, to fit the fight"; here: "Start the eel plan". `ArtSource/plans/depths_v3_3.py` makes the plan from today's level 3 and checks it (PASS); picture `maps/renders/eel_arena_plan_2026-12-31.png`.
+- The floor (21 x 13), poles, ring, pump key, lift, loot and map size stay. The way in moves to the north-west corner (booth, generator room, ledge, walkway 2 wide). North side: 4 tiles of open water, then a pit wall 4 high with two outfalls 3 wide. The middle shrinks to 2 x 1.
+- Grating: whole, bent, gone; 7 tiles at the walkway only bend, or the floor is cut off. Gone = deep water, so the drain closes the holes.
+- To change when it is built: `EelFightSpec.Middle`, `EelDeck.At` (the gantry's gap in the north), `TestingGround.EelFight` (puts you where the wall will be), the pit wall as a see-over look (`TerrainMap.BlocksSight`), the harness check on today's booth door if any.
+- Waiting for Yan's OK; then one corner in the shared style, then the whole of it.
