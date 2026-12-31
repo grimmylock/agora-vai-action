@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Slick, Hose, Cross, Rake, Pop = 255 }
+    public enum Pat : byte { Ring = 1, GapRing, Fan, Spiral, Wave, Split, Orbit, Close, Rain, Laser, Pulse, Curtain, Spores, Curl, Slick, Hose, Cross, Rake, Fall, Pop = 255 }
 
     public struct Bullet
     {
@@ -33,8 +33,8 @@ namespace GameCore
     public static class BulletKit
     {
         public const byte Blood = 3;                                                                            // Look 3 (the Orderly): red slashes and blood; its hits make you bleed
-        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4, Puddle = 5;                       // kinds (how it hurts); Look is the boss's skin for the view
-        public static readonly int[] KindDamage = { 100, 130, 90, 170, 100, 55 };
+        public const byte Orb = 0, Bolt = 1, Shard = 2, Drop = 3, Spore = 4, Puddle = 5, Stone = 6;                     // kinds (how it hurts); Look is the boss's skin for the view
+        public static readonly int[] KindDamage = { 100, 130, 90, 170, 100, 55, 170 };
         public const float Step = 1f / 30f, Grace = 0.25f, ResendFor = 1.0f, HitR = 0.3f;
         public const float PulseSpeed = 8f, PulseReach = 16f; public const int PulseDamage = 150, PulseCover = 3, LaserDamage = 120;
         public const float PoolR = 1.35f, PoolFor = 7f, PoolTick = 0.7f, SlickFlight = 1.4f; public const int PoolSplash = 110;      // a Puddle (the Elder's Slick): the puddle's radius, how long it lies, its damage tick
@@ -47,10 +47,12 @@ namespace GameCore
         public static readonly List<PatternEvent> Sent = new List<PatternEvent>();   // host: the events of the last ResendFor seconds
         public static readonly List<PatternEvent> Pulses = new List<PatternEvent>(); // every cover pulse of this fight (both sides): the snapshot resends them all, so a late or unlucky client wears the same cover
         static int _seq, _high;                                                        // host: the next seq; client: the highest seq applied
+        public static bool Shelter;                                                        // 2026-12-31: the cover pulse breaks on hard cover: whoever stands close behind a rock is safe (the Pallid Elder: it was the one hit nobody could walk away from)
+        public const float StoneFall = 0.45f, StoneR = 1.1f;                              // how long a stone from the roof is seen falling; how wide it hits
         public static string Tint = "psy";                                             // the laser's colour key (Hazards.Tints), set by the boss
         static readonly List<Player> _buf = new List<Player>();
 
-        public static void Reset() { Tint = "psy"; Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
+        public static void Reset() { Tint = "psy"; Shelter = false; Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
 
         // ---------------- the host ----------------
 
@@ -137,6 +139,13 @@ namespace GameCore
                     {
                         float a = Rnd() * 360f, d = k == 0 ? 0f : 1.5f + Rnd() * 3f;
                         ref var b = ref New(0f, e.Tx + Mathf.Cos(a * Mathf.Deg2Rad) * d, e.Ty + Mathf.Sin(a * Mathf.Deg2Rad) * d, 0f, 0f, Drop); b.Hold = 1.0f + k * 0.15f; b.Life = 0.3f; b.Radius = 1.2f;
+                    }
+                    break;
+                case Pat.Fall:                                                                // 2026-12-31: stones shaken out of the roof: marked, they fall one after another; the first over the target bursts, the others stay standing as new cover
+                    for (int k = 0; k < 3 + (ph >= 2 ? 1 : 0); k++)
+                    {
+                        float x = e.Tx, y = e.Ty; bool ok = k == 0; for (int tries = 0; tries < 24 && !ok; tries++) { float a = Rnd() * 6.2832f, d = 3.5f + Rnd() * 6f; x = Mathf.Floor(e.Tx + Mathf.Cos(a) * d) + 0.5f; y = Mathf.Floor(e.Ty + Mathf.Sin(a) * d) + 0.5f; ok = Roomy(x, y) && (x - e.Ox) * (x - e.Ox) + (y - e.Oy) * (y - e.Oy) > 9f; for (int q = Count - 1; q >= 0 && ok; q--) ok = Pool[q].Kind != Stone || (Pool[q].Ox - x) * (Pool[q].Ox - x) + (Pool[q].Oy - y) * (Pool[q].Oy - y) > 9f; }
+                        if (!ok) continue; ref var b = ref New(0f, x, y, 0f, 0f, Stone); b.Hold = 2.1f + k * 0.3f; b.Life = 0.3f; b.Radius = StoneR; b.SplitSpeed = k == 0 ? 0f : 1f;          // (SplitSpeed 1: it stays)
                     }
                     break;
                 case Pat.Laser:                                                               // a sweeping beam through the hazard kit (it syncs itself: NetWorld.WriteHazards)
@@ -245,6 +254,8 @@ namespace GameCore
         static TerrainTile Tile(float x, float y) => TerrainMap.GetTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y));
         /// <summary>The brain's FlyOrbs test: walls, doors, hard cover and the room's breakable cover stop a bullet.</summary>
         public static bool Blocks(float x, float y) { var t = Tile(x, y); return t == null || t.Type == TileType.Solid || t.Type == TileType.HardCover || t.Type == TileType.Door || BrainBoss.CoverHp(t.Look) > 0; }
+        /// <summary>Open floor with open floor round it: a stone may stay there and nobody is walled in.</summary>
+        static bool Roomy(float x, float y) { for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { var t = Tile(x + dx, y + dy); if (t == null || t.Type == TileType.Solid || t.Type == TileType.HardCover || t.Type == TileType.Door || dx == 0 && dy == 0 && t.Type != TileType.Empty) return false; } return true; }
         static bool Wall(float x, float y) { var t = Tile(x, y); return t == null || t.Type == TileType.Solid || t.Type == TileType.Door; }
         /// <summary>The last open point walking back from (x, y) against `angle` until a wall (at least 2 tiles back): where a wall of bullets sweeping along `angle` starts.</summary>
         public static (float x, float y) Edge(float x, float y, float angle)
@@ -273,12 +284,13 @@ namespace GameCore
                 int upTo = Mathf.Min(Mathf.FloorToInt(t / Step), Mathf.CeilToInt((b.Hold + b.Life) / Step));
                 for (; b.Checked <= upTo && !b.Dead; b.Checked++)                            // walls, on the grid (same moments on every machine)
                 {
-                    float g = b.Checked * Step; if (g <= b.Hold + (b.Kind == Drop ? 0f : Grace) || b.Kind == Drop || b.Kind == Puddle) continue;   // (a lob flies over cover and walls alike; it lands on open floor)
+                    float g = b.Checked * Step; if (g <= b.Hold + (b.Kind == Drop ? 0f : Grace) || b.Kind == Drop || b.Kind == Stone || b.Kind == Puddle) continue;   // (a lob flies over cover and walls alike; it lands on open floor)
                     Pos(b, g, out var gx, out var gy); if (Blocks(gx, gy)) b.Dead = true;
                 }
                 if (b.Dead) continue;
                 if (t > b.Hold + b.Life) { if (b.SplitN > 0) Split(i); Pool[i].Dead = true; continue; }
                 if (b.Kind == Puddle && PuddleTick(ref b, t, now, host, players)) continue;
+                if (b.Kind == Stone) { if (t > b.Hold && !b.Landed) { b.Landed = true; Drops(ref b, host, players); } continue; }
                 if (!host || t <= b.Hold) continue;
                 Pos(b, t, out var x, out var y);
                 if (b.Kind == Drop) { if (!b.Landed) { b.Landed = true; HurtIn(players, x, y, b.Radius, KindDamage[Drop], "Something lands on you"); } continue; }
@@ -309,6 +321,21 @@ namespace GameCore
             if (host) for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); if (now >= b.Next && !Rt.Untouchable(p) && (px - x) * (px - x) + (py - y) * (py - y) <= (PoolR + HitR) * (PoolR + HitR)) { b.Next = now + PoolTick; BrainBoss.Hurt(p, KindDamage[Puddle], b.Look == Blood ? "The blood on the floor soaks into you" : "The acid burns you"); if (b.Look == Blood) p.StatusEffects.Bleeding = true; } }
             return true;
         }
+        /// <summary>A stone is down: whoever stands under it is hurt and pushed out (host); then, on every machine alike, it stays as cover, or is rubble.</summary>
+        static void Drops(ref Bullet b, bool host, List<Player> players)
+        {
+            float x = b.Ox, y = b.Oy; bool stays = b.SplitSpeed > 0f && Roomy(x, y); if (host)
+            {
+                HurtIn(players, x, y, b.Radius, KindDamage[Stone], "A stone from the roof hits you"); for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); float dx = px - x, dy = py - y, d = Mathf.Sqrt(dx * dx + dy * dy); if (stays && d < 1.1f) { if (d < 0.05f) { dx = 1f; d = 1f; } Rt.MoveBy(p, dx / d * (1.2f - d), dy / d * (1.2f - d)); } }
+                for (int i = 0; i < EncounterState.Enemies.Count; i++) { var u = EncounterState.Enemies[i]; if (!u.IsAlive() || BossFrame.Is(u)) continue; var (ux, uy) = Ballistics.Pos(u); if ((ux - x) * (ux - x) + (uy - y) * (uy - y) < b.Radius * b.Radius) u.Hp = System.Math.Max(0, u.Hp - KindDamage[Stone]); }          // (it does not ask whose brood it is)
+            }
+            if (TerrainMap.UnitAt(Mathf.FloorToInt(x), Mathf.FloorToInt(y), null) is ICombatant on && !(on is Player)) stays = false; TerrainMap.SetTileType(Mathf.FloorToInt(x), Mathf.FloorToInt(y), stays ? TileType.HardCover : TileType.Difficult, stays ? "rock" : "rubble"); MotherHollow.Fallen(x, y, stays);
+        }
+        /// <summary>Hard cover between the wave and somebody close behind it.</summary>
+        internal static bool Sheltered(float wx, float wy, float px, float py)
+        {
+            float dx = wx - px, dy = wy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); for (float l = 0.3f; l < Mathf.Min(d - 0.5f, 2.2f); l += 0.2f) { var t = Tile(px + dx / d * l, py + dy / d * l); if (t != null && (t.Type == TileType.HardCover || t.Type == TileType.Solid)) return true; } return false;
+        }
         static void WearCover(float x, float y, float r, int by)
         {
             int R = Mathf.CeilToInt(r), cx = Mathf.FloorToInt(x), cy = Mathf.FloorToInt(y);
@@ -316,9 +343,11 @@ namespace GameCore
             {
                 if ((tx + 0.5f - x) * (tx + 0.5f - x) + (ty + 0.5f - y) * (ty + 0.5f - y) > r * r) continue;
                 var t = TerrainMap.GetTile(tx, ty); if (t == null || BrainBoss.CoverHp(t.Look) <= 0) continue;
-                t.Damage += by; if (t.Damage >= BrainBoss.CoverHp(t.Look)) TerrainMap.SetTileType(tx, ty, TileType.Empty, "papers");
+                t.Damage += by; if (t.Damage >= BrainBoss.CoverHp(t.Look)) Worn(tx, ty, t.Look);
             }
         }
+
+        static void Worn(int x, int y, string look) { bool rock = look == "rock"; TerrainMap.SetTileType(x, y, rock ? TileType.Difficult : TileType.Empty, rock ? "rubble" : "papers"); }
 
         static void Split(int i)
         {
@@ -346,13 +375,13 @@ namespace GameCore
                 {
                     float d = Mathf.Sqrt((x + 0.5f - w.X) * (x + 0.5f - w.X) + (y + 0.5f - w.Y) * (y + 0.5f - w.Y)); if (d <= w.Done || d > r) continue;
                     var t = TerrainMap.GetTile(x, y); if (t == null || BrainBoss.CoverHp(t.Look) <= 0) continue;
-                    t.Damage += w.Wear > 0 ? w.Wear : PulseCover; if (t.Damage >= BrainBoss.CoverHp(t.Look)) TerrainMap.SetTileType(x, y, TileType.Empty, "papers");
+                    t.Damage += w.Wear > 0 ? w.Wear : PulseCover; if (t.Damage >= BrainBoss.CoverHp(t.Look)) Worn(x, y, t.Look);
                 }
                 if (players != null)
                     for (int k = 0; k < players.Count; k++)
                     {
                         var p = players[k]; var (px, py) = Ballistics.Pos(p); float d = Mathf.Sqrt((px - w.X) * (px - w.X) + (py - w.Y) * (py - w.Y));
-                        if (d <= w.Done || d > r || Rt.Untouchable(p)) continue;
+                        if (d <= w.Done || d > r || Rt.Untouchable(p) || Shelter && Sheltered(w.X, w.Y, px, py)) continue;
                         BrainBoss.Hurt(p, PulseDamage, "The wave of force throws you back"); Rt.MoveBy(p, (px - w.X) / Mathf.Max(0.1f, d) * 1.2f, (py - w.Y) / Mathf.Max(0.1f, d) * 1.2f);
                     }
                 w.Done = r; if (r >= PulseReach) Waves.RemoveAt(i--); else Waves[i] = w;

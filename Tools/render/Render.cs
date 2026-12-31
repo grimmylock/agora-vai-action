@@ -156,6 +156,7 @@ static class RenderMain {
       if (Environment.GetEnvironmentVariable("STASHES") == "1")   // Batch 124: where the stashes are
         foreach (var o in TerrainMap.InteractiveObjects) Console.WriteLine($"stash {o.X},{o.Y} {TerrainMap.GetTile(o.X, o.Y).Look} {o.Name}");
       var annexLines = new System.Collections.Generic.List<string>();
+      if (Environment.GetEnvironmentVariable("NOROCKS") is string nr) { var q = nr.Split(',').Select(int.Parse).ToArray(); for (int yy = q[1] - q[2]; yy <= q[1] + q[2]; yy++) for (int xx = q[0] - q[2]; xx <= q[0] + q[2]; xx++) { var tl = TerrainMap.GetTile(xx, yy); if (tl != null && (tl.Look == "rock" || tl.Look == "crate" || tl.Look == "rubble")) TerrainMap.SetTileType(xx, yy, TileType.Empty, null); } }          // x,y,r: the floor without its boulders and boxes, for films that draw those themselves
       if (Environment.GetEnvironmentVariable("ANNEX") == "1" && id == "loading_annex") {   // 2026-11-19: what the Annex holds (papers, bags, mutants) as markers: O x y kind name / M x y name
         EncounterState.Enemies.Clear(); Tier3Annex.PlaceForRender();
         foreach (var o in TerrainMap.InteractiveObjects) annexLines.Add($"O\t{o.X}\t{o.Y}\t{(o.Lock == "doc" ? "doc" : "bag")}\t{o.Name}\t{TerrainMap.GetTile(o.X, o.Y).Look}");

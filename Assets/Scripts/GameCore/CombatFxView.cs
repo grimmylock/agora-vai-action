@@ -731,7 +731,7 @@ namespace GameCore
         /// <summary>The Pallid Elder's burrow mouths glow while a howl or a crossfire winds up (the lanes themselves are hazard markers).</summary>
         void ElderGlows(ref int n)
         {
-            var f = MotherHollow.Shown; if (f == null || f.Drained || !f.Winding || (f.Doing != "crossfire" && f.Doing != "brood")) return;
+            var f = MotherHollow.Shown; if (LivePallidElder.OwnAcid || f == null || f.Drained || !f.Winding || (f.Doing != "crossfire" && f.Doing != "brood")) return;
             var l = TerrainMap.Landmarks?.Find(m => m.Name == MotherHollow.Lair); if (l == null) return; float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 12f);
             foreach (var (dx, dy) in new[] { (-13, 5), (-8, 8), (14, 5) })
             {
@@ -826,7 +826,7 @@ namespace GameCore
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
                     if (t >= 0f && t < 0.06f) HazardSfx.Launch(b.Look, b.Kind, x, y, now);   // 2026-12-23: the bullet-hell bosses' shots were silent
-                    if (b.Look == MotherHollow.Acid && (b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
+                    if (b.Look == MotherHollow.Acid && (LivePallidElder.OwnAcid || b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
                     var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
                     {
@@ -841,7 +841,7 @@ namespace GameCore
                         sr.sprite = PoolSprite(); sr.color = new Color(bl ? BloodTint.r : 1f, bl ? BloodTint.g : 1f, bl ? BloodTint.b : 1f, Mathf.Clamp01(left / 1.2f) * 0.9f); sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity;
                         sr.transform.localScale = Vector3.one * b.Radius * wob * Mathf.Min(1f, 0.5f + age * 4f); continue;      // (the sprite is 2 tiles across at scale 1: drawn as big as what burns)
                     }
-                    if (b.Kind == BulletKit.Drop)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
+                    if (b.Kind == BulletKit.Drop || b.Kind == BulletKit.Stone)                                                  // a marked landing spot: a ring that fills in, then a flash where it lands
                     {
                         float k = Mathf.Clamp01(t / Mathf.Max(0.01f, b.Hold)); sr.sprite = ringF != null ? ringF[anim] : White(); sr.color = ac ? new Color(AcidTint.r, AcidTint.g, AcidTint.b, t > b.Hold ? 1f : 0f) : new Color(1f, 0.85f + 0.15f * k, 1f, t > b.Hold ? 1f : 0.35f + 0.5f * k);
                         sr.transform.position = W(x, y, 0f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = new Vector3(1f, 0.75f, 1f) * (t > b.Hold ? b.Radius * 1.4f : b.Radius * (0.6f + 0.4f * k)); continue;
@@ -1062,6 +1062,7 @@ namespace GameCore
         void PxAimed(FxEvent e, Vector3 from)
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
+            if (LivePallidElder.OwnAcid && (e.Px == "acid_splash" || e.Px.StartsWith("elder_") || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Pallid Elder draws his own (LivePallidElder.Fx.cs)
             if (LiveElder.OwnGround && (e.Px == "gaunt_pound" || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Elder breaks the ground himself (LiveElder.Ground.cs); the white flash is today's sprite's
             if (e.EndX < 0f) { if (PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf) && e.Px == "smoke_bomb" && e.Rounds > 0) _live[_live.Count - 1].Born -= e.Rounds / PxFps; return; }      // the strip's first 10 frames are a bomb flying in: skipped when the can itself was seen in the air (Lob)
             var to = new Vector3(e.EndX, -e.EndY, 0f);

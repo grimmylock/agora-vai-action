@@ -17,7 +17,7 @@ namespace GameCore
         /// <summary>One drawing. Kind: 1 a puff of dust (soft, round), 2 a thing that flies (Index: which of the pieces, Piece*), 4 a drop, 5 a bone spike (Index 0-3; Wide: how far it is out of the ground, 1 all of it). X, Y in tiles on the map, High off the floor; Over: drawn over him.</summary>
         public struct Bit { public byte Kind; public int Index; public float X, Y, High, Size, Wide, Turn, Alpha; public bool Over; }
         const int MarksMax = 64; public const int BitsMax = 360;          // no more than this at once, whatever he does
-        static float Roll(int seed, int i) { uint h = (uint)(seed * 73856093 ^ i * 83492791); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return (h & 0xffff) / 65535f; }
+        internal static float Roll(int seed, int i) { uint h = (uint)(seed * 73856093 ^ i * 83492791); h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; return (h & 0xffff) / 65535f; }
 
         static void Leave(Body b, Fx what, float x, float y, float now, float big, float way = 0f, float length = 0f, float high = 0f)
         {

@@ -10,7 +10,7 @@ namespace GameCore
         sealed class Hide { public GameObject Go; public MeshRenderer R; public UnityEngine.Mesh Mesh; public UnityEngine.Material Lit, Flat; public Color Tint = Color.white; public Mutant Lying; }
         static readonly Dictionary<SpriteRenderer, Hide> Hides = new Dictionary<SpriteRenderer, Hide>();
         public static bool Drawn(ICombatant u) => On && Rt.On && u is Mutant m && Gaunt.IsElder(m) && Get() != null;
-        static UnityEngine.Material Skinned(string shader, string second, Texture2D skin) { var s = Shader.Find(shader); if (s == null && second != null) s = Shader.Find(second); return s == null ? null : new UnityEngine.Material(s) { mainTexture = skin }; }
+        internal static UnityEngine.Material Skinned(string shader, string second, Texture2D skin) { var s = Shader.Find(shader); if (s == null && second != null) s = Shader.Find(second); return s == null ? null : new UnityEngine.Material(s) { mainTexture = skin }; }
         public static void Show(ICombatant u, SpriteRenderer marker, float tile, bool dying)
         {
             bool on = Drawn(u); Hides.TryGetValue(marker, out var s); if (!on && s == null) return; if (on) marker.enabled = false; else { if (s.Go != null && s.Go.activeSelf) { s.Go.SetActive(false); marker.enabled = true; } return; }
@@ -28,6 +28,7 @@ namespace GameCore
         public static float ShadowWidth(ICombatant u) { if (!Drawn(u) || !Bodies.TryGetValue((Mutant)u, out var b)) return 0f; float s = Mathf.Abs(Mathf.Sin(b.Yaw)); return Mathf.Lerp(3.6f, 2.4f, s * s); }
 
         /// <summary>The broken ground, the edges and what flies, in the scene. One of it; it hides everything when the switch goes off or the map changes.</summary>
+        internal static void NeedGround() => GroundView.Need();
         sealed class GroundView : MonoBehaviour
         {
             static GroundView _one; readonly GameObject[] _go = new GameObject[BreaksMax]; readonly MeshRenderer[] _r = new MeshRenderer[BreaksMax]; readonly UnityEngine.Material[] _lit = new UnityEngine.Material[BreaksMax], _flat = new UnityEngine.Material[BreaksMax]; GameObject _edgeGo; readonly List<SpriteRenderer> _scars = new List<SpriteRenderer>(); readonly List<Texture2D> _scarTex = new List<Texture2D>(); readonly List<Bit> _bits = new List<Bit>(BitsMax); readonly List<SpriteRenderer> _drawn = new List<SpriteRenderer>(); readonly List<int> _shows = new List<int>(); readonly List<Noise> _heard = new List<Noise>(16); Sprite[] _pieces; Sprite _puff, _drop; string _map;
@@ -45,7 +46,7 @@ namespace GameCore
             }
             void LateUpdate()
             {
-                bool on = On && Rt.On && GroundSkin != null; if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; ClearGround(); } if (!on) { for (int i = 0; i < BreaksMax; i++) if (_go[i] != null && _go[i].activeSelf) _go[i].SetActive(false); if (_edgeGo != null && _edgeGo.activeSelf) _edgeGo.SetActive(false); for (int i = 0; i < _scars.Count; i++) if (_scars[i].gameObject.activeSelf) _scars[i].gameObject.SetActive(false); Sprites(0); return; }
+                bool on = GroundWanted && Rt.On && GroundSkin != null; if (_map != TerrainMap.ZoneId) { _map = TerrainMap.ZoneId; ClearGround(); _skinPx = null; var skin = GroundSkin; for (int i = 0; i < BreaksMax; i++) { if (_lit[i] != null) _lit[i].mainTexture = skin; if (_flat[i] != null) _flat[i].mainTexture = skin; } if (_edgeGo != null) _edgeGo.GetComponent<MeshRenderer>().sharedMaterial.mainTexture = skin; } if (!on) { for (int i = 0; i < BreaksMax; i++) if (_go[i] != null && _go[i].activeSelf) _go[i].SetActive(false); if (_edgeGo != null && _edgeGo.activeSelf) _edgeGo.SetActive(false); for (int i = 0; i < _scars.Count; i++) if (_scars[i].gameObject.activeSelf) _scars[i].gameObject.SetActive(false); Sprites(0); return; }
                 using (Perf.Sec("elder ground"))
                 {
                     float now = Time.time; bool fresh = now - _drawnAt < 0.5f; if (!fresh) Work(now);          // (he is out of sight or gone: what is broken still fades)

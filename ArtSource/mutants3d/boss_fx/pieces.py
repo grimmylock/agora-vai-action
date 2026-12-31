@@ -1,0 +1,69 @@
+"""The small pictures of the live bosses' attacks, each worked out as a little solid of liquid, stone or light and lit like the bodies: acid globs, crowns of a splash, the skin of a pool, a jet, the crest of a wave; the same in dark water for the eel; foam, ripples, sparks.
+python3 pieces.py      writes Assets/Resources/Models/live_boss_fx.bytes (a picture, 1024 x 1024) and live_boss_fx_places.txt (name x y w h, from the bottom left)"""
+import os, math
+import numpy as np
+from PIL import Image
+RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/'); N = 1024; S = 3; A = np.zeros((N, N, 4)); PLACES = []; pen = [0, 0, 0]
+hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float)
+ACID = hx('16290a 2c5410 4a8716 6fb320 98d838 c4f268 ecffb4'); WATER = hx('0a1213 12201f 1e3331 32504b 557670 8daaa1 cfdfd8'); STONE = hx('1b1917 2d2a26 45403a 5f5950 7a7367 958d7f b0a897'); LIGHT = np.array((-.45, .70, .55)); LIGHT /= np.linalg.norm(LIGHT)
+def place(name, im, pad=2):
+    h, w = im.shape[:2]
+    if pen[0] + w + pad > N: pen[0] = 0; pen[1] += pen[2] + pad; pen[2] = 0
+    x, y = pen[0], pen[1]; assert y + h <= N, name; A[y:y + h, x:x + w] = im; PLACES.append((name, x, N - y - h, w, h)); pen[0] += w + pad; pen[2] = max(pen[2], h)
+def grid(w, h): yy, xx = np.mgrid[0:h * S, 0:w * S]; return (xx + .5) / S, (yy + .5) / S
+def small(c, a):
+    h, w = a.shape; q = lambda m: m.reshape(h // S, S, w // S, S, -1).mean((1, 3)); al = q(a); return np.concatenate([q(c * a[..., None]) / np.maximum(al, 1e-6), al * 255], -1).clip(0, 255)
+def noise(x, y, size, seed, wrap=0):
+    out = np.zeros_like(x); u, v = x / size, y / size; i, j = np.floor(u), np.floor(v); f, g = u - i, v - j; f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g); W = wrap / size if wrap else 1e9
+    for a in (0, 1):
+        for b in (0, 1): q = np.sin(((i + a) % W if wrap else i + a) * 127.1 + (j + b) * 311.7 + seed * 74.7) * 43758.5453; out += (q - np.floor(q)) * 2 * (f if a else 1 - f) * (g if b else 1 - g)
+    return out - 1
+def ramp(R, t): t = np.clip(t, 0, 1) * (len(R) - 1); i = np.clip(np.floor(t).astype(int), 0, len(R) - 2); return R[i] + (R[i + 1] - R[i]) * (t - i)[..., None]
+def liquid(H, R, clear=.0, base=.42, soft=1.2, glint=1.):
+    """A height field (pixels) as a lump of liquid: dark at the rim where it is thin and turned away, light where it faces the lamp, a hard small glint."""
+    gy, gx = np.gradient(H * S); n = np.stack([-gx, gy, np.full_like(H, 1.)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); l = np.clip(n @ LIGHT, 0, 1); a = np.clip(H / soft, 0, 1); rim = 1 - n[..., 2]; t = base + .42 * (l - .5) - .20 * rim + .16 * np.clip(-n[..., 1], 0, 1); c = ramp(R, t); sp = np.clip(n @ (LIGHT + (0, 0, .6)) / 1.32, 0, 1) ** 38 * glint; c = c + (255 - c) * np.clip(sp, 0, 1)[..., None]; return c, a * (1 - clear * (1 - rim) * .6)
+def ball(x, y, cx, cy, r, sq=1.): d = ((x - cx) ** 2 + ((y - cy) / sq) ** 2) / r ** 2; return np.sqrt(np.clip(1 - d, 0, 1)) * r
+def union(hs, k=1.6): return np.log(sum(np.exp(np.minimum(h, 60) / k) for h in hs) - len(hs) + 1) * k
+rng = np.random.default_rng(7)
+for name, R in (('acid', ACID), ('water', WATER)):
+    # a glob in flight: head to the right, a tail that breaks into drops (eight, no two alike)
+    for i in range(8 if name == 'acid' else 5):
+        x, y = grid(64, 40); ph = i / 8 * math.tau; hs = [ball(x, y, 46, 20 + .8 * math.sin(ph), 11.5), ball(x, y, 37, 20 + 2.2 * math.sin(ph + 1), 9), ball(x, y, 28 - 1.5 * math.cos(ph), 20 + 3 * math.sin(ph + 2.2), 6.2), ball(x, y, 19 - 2 * math.sin(ph), 19.5 + 4.2 * math.sin(ph + 3.3), 3.9), ball(x, y, 10 + 3 * math.cos(ph), 20 + 6 * math.sin(ph + 4.1), 2.3), ball(x, y, 50, 11 + 2 * math.cos(ph), 4.0)]
+        H = union(hs) + .8 * noise(x, y, 5, i) * (union(hs) > 1); place(f'{name}_glob{i}', small(*liquid(H, R)))
+    # a crown: six moments of a splash, rising out of a ring and falling apart
+    for i in range(6):
+        x, y = grid(96, 72); u = (i + .6) / 6; hs = [np.zeros_like(x)]; k = 13; base = 58.
+        for j in range(k):
+            a = j / k * math.tau + .3 * rng.random(); far = 10 + 30 * u + 5 * rng.random(); up = 34 * math.sin(math.pi * min(1, u * 1.05)) * (.55 + .6 * rng.random()); cx, cy = 48 + math.cos(a) * far, base + math.sin(a) * far * .34; fat = (4.6 - 2.9 * u) * (.7 + .5 * rng.random())
+            for q in np.linspace(0, 1, 13): hs.append(ball(x, y, cx + (math.cos(a) * 6 * u) * q, cy - up * q, fat * (1 - .55 * q) * (1 if u < .62 or q > .55 else .35)))
+            hs.append(ball(x, y, cx + math.cos(a) * 9 * u, cy - up * 1.16, 2.2 - .8 * u))
+        ring = 4.2 * (1 - u) * np.exp(-((np.hypot(x - 48, (y - base) / .36) - (10 + 32 * u)) / 5) ** 2); H = union(hs + [ring * 1.6], 1.2); c, a = liquid(H, R, .25, .50); place(f'{name}_crown{i}', small(c, a * min(1, 2.2 * (1 - u) + .15)))
+    for i, r in enumerate((2.2, 3.4, 5.0)):          # a drop, a bead, a bubble
+        x, y = grid(14, 14); H = ball(x, y, 7, 7, r); place(f'{name}_drop{i}', small(*liquid(H, R, .0, .55)))
+    for i in range(3):          # a bubble that swells and breaks
+        x, y = grid(20, 20); r = (4.5, 7.0, 8.5)[i]; d = np.hypot(x - 10, (y - 10) / .8); H = ball(x, y, 10, 10, r, .8); c, a = liquid(H, R, .55, .62); a = a * (1 if i < 2 else np.clip(1 - np.abs(d - r + 1) / 1.3, 0, 1)); place(f'{name}_bubble{i}', small(c, a))
+    # a jet, seen from the side: it goes round (128 long), thick in the middle, torn at both edges
+    x, y = grid(128, 32); e = 9.5 + 2.6 * noise(x, y * 0 + 3, 16, 5, 128) + 1.4 * noise(x, y * 0 + 9, 8, 8, 128); d = np.abs(y - 16) / e; H = np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 8 + 1.3 * noise(x, y, 8, 11, 128) * (d < .9); c, a = liquid(H, R, 0, .50, 1.5); place(f'{name}_jet', small(c, a))
+    # the crest of a wave on the floor: foam along its edge, a slope of liquid behind it
+    x, y = grid(128, 48); e = 8 + 3.4 * noise(x, y * 0 + 2, 16, 3, 128) + 2 * noise(x, y * 0 + 7, 8, 4, 128); t = y - e; H = np.where(t > 0, 9 * np.clip(t / 5, 0, 1) ** .5 * np.clip(1 - (t - 5) / 34, 0, 1), 0) + 1.2 * noise(x, y, 8, 6, 128) * (t > 1); c, a = liquid(H, R, 0, .46, 1.); foam = np.clip(1 - np.abs(t - 2.2) / 2.6, 0, 1) + np.clip(noise(x, y, 4, 9, 128) - .25, 0, 1) * np.clip(1 - t / 20, 0, 1) * (t > 0); c = c + (R[-1] - c) * np.clip(foam, 0, 1)[..., None]; a = a * np.clip(1 - (t - 6) / 32, 0, 1) ** 1.3; place(f'{name}_crest', small(c, a))
+    # the skin of a pool: 128 round, its edge uneven, darker islands and light rims round the bubbles' places
+    for i in range(3):
+        x, y = grid(128, 128); u, v = x - 64, y - 64; an = np.arctan2(v, u); d = np.hypot(u, v); e = 56 + 2.2 * np.sin(an * 3 + i * 2) + 1.3 * np.sin(an * 7 + i) + 1.0 * np.sin(an * 13 + 3 * i) + 2.4 * noise(x, y, 11, 50 + i); q = noise(x, y, 17, 20 + i) + .55 * noise(x, y, 8, 30 + i) + .3 * noise(x, y, 4, 40 + i); H = 3.2 * np.clip((e - d) / 5, 0, 1) ** .5 + .9 * q; c, a = liquid(H, R, 0, .47, .6, .7); vein = np.clip(1 - np.abs(q) / .16, 0, 1); c = c + (R[5] - c) * (vein * .34)[..., None]; c = c * (1 - .30 * np.clip(q - .5, 0, 1))[..., None]; edge = np.clip(1 - np.abs(e - d - 2.2) / 2.4, 0, 1); c = c + (R[6] - c) * (.45 * edge)[..., None]; place(f'{name}_pool{i}', small(c, np.clip((e - d) / 1.2, 0, 1) * (.93 if name == 'acid' else .55)))
+# soft round light, soft dust, a plain spot
+x, y = grid(64, 64); d = np.hypot(x - 32, y - 32) / 32; place('glow', small(np.full(x.shape + (3,), 255.), np.clip(1 - d, 0, 1) ** 2.2)); an = np.arctan2(y - 32, x - 32); r = d * (1 + .10 * np.sin(an * 3 + 1) + .07 * np.sin(an * 5)); place('puff', small(np.full(x.shape + (3,), 255.), np.clip(1 - r, 0, 1) ** 1.25))
+x, y = grid(12, 12); place('white', small(np.full(x.shape + (3,), 255.), np.ones_like(x)))
+# ripples: a thin double ring, three ages; a patch of foam; a wake's V is made of crests
+for i in range(3): x, y = grid(96, 96); d = np.hypot(x - 48, y - 48); r = (20, 32, 43)[i]; a = np.clip(1 - np.abs(d - r) / 2.2, 0, 1) * (1, .75, .5)[i] + .5 * np.clip(1 - np.abs(d - r * .72) / 1.6, 0, 1) * (1, .7, .35)[i]; a = a * (.72 + .5 * noise(x, y, 12, 60 + i)); place(f'ripple{i}', small(np.broadcast_to(WATER[5] * 1.02, x.shape + (3,)), np.clip(a, 0, 1)))
+for i in range(3): x, y = grid(96, 64); d = np.hypot((x - 48) / 46, (y - 32) / 30); q = noise(x, y, 9, 70 + i) + .6 * noise(x, y, 4, 80 + i); a = np.clip((q + .35 - d * 1.1) * 3, 0, 1); c = ramp(WATER, .72 + .22 * q); place(f'foam{i}', small(c, a * .85))
+# stones from the roof, faceted; and splinters
+for i in range(5):
+    x, y = grid(56, 56); H = np.full(x.shape, -99.); rng2 = np.random.default_rng(30 + i); planes = []
+    for j in range(16): a = rng2.random() * math.tau; b = rng2.random() ** .7 * 1.25; planes.append((math.cos(a) * math.sin(b), math.sin(a) * math.sin(b), math.cos(b), 17 + 5 * rng2.random()))
+    hs = np.stack([(p[3] - (x - 28) * p[0] - (y - 28) * p[1]) / max(p[2], .12) for p in planes]); k = hs.argmin(0); H = hs.min(0); nn = np.array([p[:3] for p in planes])[k]; l = np.clip(nn @ (LIGHT * (1, -1, 1)), 0, 1); c = ramp(STONE, .16 + .70 * l + .10 * noise(x, y, 3, i) + .07 * noise(x, y, 9, i + 9)); place(f'stone{i}', small(c, np.clip(H, 0, 1)))
+# lightning: four short bolts (96 x 24), a white-blue thread in a glow
+for i in range(5):
+    x, y = grid(96, 28); r2 = np.random.default_rng(90 + i); px = np.linspace(0, 96, 13); py = 14 + np.r_[0, r2.normal(0, 4.2, 11), 0]; yy = np.interp(x[0], px, py); d = np.abs(y - yy[None]); br = np.zeros_like(x)
+    for q in range(2): j = 2 + int(r2.random() * 8); s_ = r2.choice((-1, 1)); yb = py[j] + s_ * (x - px[j]) * .55; br = np.maximum(br, np.where((x > px[j]) & (x < px[j] + 14), np.clip(1.1 - np.abs(y - yb) / .9, 0, 1) * .7, 0))
+    core = np.clip(1.5 - d / 1.0, 0, 1); glow = np.exp(-(d / 4.2) ** 2) * .55; a = np.clip(core + glow + br, 0, 1); c = np.array((120, 190, 255.)) + (np.array((250, 253, 255.)) - (120, 190, 255)) * np.clip(core + br, 0, 1)[..., None]; place(f'bolt{i}', small(c, a))
+if __name__ == '__main__':
+    im = Image.fromarray(A.round().astype(np.uint8), 'RGBA'); im.save(RES + 'live_boss_fx.bytes', 'PNG'); open(RES + 'live_boss_fx_places.txt', 'w').write('\n'.join(' '.join(map(str, p)) for p in PLACES)); print(len(PLACES), 'pictures, used down to', pen[1] + pen[2], os.path.getsize(RES + 'live_boss_fx.bytes')); b = Image.new('RGBA', im.size, (58, 56, 54, 255)); b.alpha_composite(im); b.crop((0, 0, N, pen[1] + pen[2])).save('/tmp/claude-0/s/302844259653/scratchpad/fx_sheet.png') if os.path.isdir('/tmp/claude-0/s/302844259653/scratchpad') else None
