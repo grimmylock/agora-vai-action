@@ -39,7 +39,7 @@ namespace GameCore
         internal static void Rip(float x0, float y0, float x1, float y1, float wide, float takes, float now) { if (Soil() == null) return; if (Light) { Graze(x0, y0, x1, y1, wide * 0.5f, (int)(x0 * 71f + y0 * 37f)); return; } float dx = x1 - x0, dy = y1 - y0; var b = Open(Dig.Run, x0, y0, now); b.Way = Mathf.Atan2(dy, dx); b.Long = Mathf.Sqrt(dx * dx + dy * dy); b.Wide = wide; b.Sweep = takes; Lie(b); }
         /// <summary>Once a picture, by the live bosses that use this ground: moves it on.</summary>
         internal static void GroundNow(float now) { if (_drawnAt == now) return; _drawnAt = now; Work(now); }
-        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On;
+        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On && TerrainMap.ZoneId == OrderlyBoss.MorgueZone;
         static float Frac(float v) => v - Mathf.Floor(v);
         static float Ramp(float v) => v <= 0f ? 0f : v >= 1f ? 1f : v * v * (3f - 2f * v);
         static float Hump(float v) => Mathf.Exp(-v * v);

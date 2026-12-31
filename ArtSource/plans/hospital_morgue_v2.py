@@ -127,6 +127,7 @@ d.D('workbench', 6, (144,)); d.D('officedesk', 6, (148,)); put(149, 6, 'R'); put
 d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
 d.room('Crematorium Control', 142, 6, 151, 13, 'workbench officedesk lockers jerrycan')
 for x in (112, 124, 136, 148): d.D('boxstack', 34, (x,))
+put(122, 23, '¤'); put(122, 24, '═'); put(116, 26, '§'); put(116, 27, '═')   # 2026-12-31: the two door cranks of the hold rooms (LabLocks), a cable from the first to its door
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
 for x in range(10, 91, 10): put(x, 16, 'i')
 # ---- floors

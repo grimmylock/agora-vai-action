@@ -10684,3 +10684,9 @@ Yan: "Do the whole room". All of it is built and painted the bosses' way (`style
 - Talked with the maps chat (Yan's wish): nothing in the converted Theatre (d4489240, its look not yet approved by Yan) is in the fight's way, the nine vents stand where he needs them. Merged here. New from that: at half his health the big lamp comes down (`lamprig_down`), a table always breaks as both its tiles, and the vent check reads the new sheet. A look without a picture in `skin_theatre` draws nothing in that room. `Tools/render`: `SETLOOK=x,y,look;...`.
 - The full harness had failed one of the new checks late in the run: the test counted 0.02 s steps on a clock too large to hold them. The tests of his blows now start from a small clock.
 - Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity).
+
+### Orderly morgue: two hold rooms, the new Orderly by default (2026-12-31, branch claude/project-thread-b1s2bo)
+Yan: "orderly is done, his arena is done ... build the dungeon accordingly with the flamethrower sequences". Merged claude/mutants3d (his body and saws, the converted Theatre) into a branch from realtime-proto (one conflict, Render.cs: both preview options kept).
+- The swarm run, torch and hive already existed; what was missing was a place to stand and hold. Crematorium Hall west door (20 s) and Body Store south door (25 s) shut when the swarm wakes; a crank beside each (LabLocks crank1/crank2, the torch needed first) winds it open (Swarm.Holds). While it winds the swarm comes all the way in from every side, breakaways come twice as fast, and an empty tank fills back to a quarter. Co-op: two bytes in the swarm block, the cranks ride the key mask, the doors the tile log.
+- LiveOrderly.On is now true by default (Testing Ground can still switch it off).
+- Not run in Unity. Numbers (20 s, 25 s) are guesses. `swarmwalk` bot not updated for the doors.

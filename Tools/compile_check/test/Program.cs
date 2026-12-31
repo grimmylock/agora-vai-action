@@ -458,7 +458,7 @@ static partial class Program {
     VergerBeastChecks();
     MotherHollowChecks();
     OrderlyFrameChecks();
-    SwarmChecks(); SwarmRunChecks(); HiveChecks(); HiveFireChecks();
+    SwarmChecks(); SwarmRunChecks(); HoldChecks(); HiveChecks(); HiveFireChecks();
     HazardChecks();
     BackgroundChecks();
     PallidElderChecks();
@@ -7670,8 +7670,25 @@ static partial class Program {
         Check(Swarm.Bites > b1, $"Morgue run: stand still without the torch and the swarm creeps in and bites ({Swarm.Bites - b1} bites)"); }
     } finally { Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
   }
+  static void HoldChecks() {   // 2026-12-31: the two hold rooms of the Morgue run: shut at the wake, a crank winds its door, the swarm comes in, co-op bytes, it opens
+    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; var p = Player.Current; Rt.On = true; Rt.Reset(); Boss.Reset(); Swarm.Reset(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear(); Body.Reset(); float t0 = UnityEngine.Time.time; UnityEngine.Time.time = 1000f; const float dt = 1f / 30f;
+    try {
+      MacroState.Current.PersistedZoneTerrain.Remove("hospital_morgue"); MacroState.Current.CurrentZoneId = "hospital_morgue"; TerrainMap.BuildTerrainForZone("hospital_morgue"); GameServices.Grid = new TacticalGridSystem(); EncounterState.Enemies.Clear(); Rt.Reset(); Swarm.Reset();
+      foreach (var h in Swarm.Holds) Check(TerrainMap.GetTile(h.x, h.y).Type == TileType.Door, $"Hold rooms: a door at {h.x},{h.y} on the plan");
+      p.X = 110; p.Y = 16; Rt.SetOffset(p, 0f, 0f); Swarm.RunTick(dt);
+      Check(Swarm.Holds.All(h => LabLocks.Locked(TerrainMap.GetTile(h.x, h.y))) && Swarm.Holding < 0, "Hold rooms: the swarm's wake shuts both doors, nothing winds yet");
+      for (int k = 0; k < Swarm.Holds.Length; k++) {
+        var h = Swarm.Holds[k]; var key = LabLocks.Key(h.crank); Check(key != null, "Hold rooms: the crank has a key"); MacroState.Current.Keys.Add(key); LabLocks.Granted(key, false); Swarm.RunTick(dt); Check(Swarm.Holding == k, $"Hold rooms: crank {k + 1} starts the door");
+        var w = new System.IO.MemoryStream(); var bw = new System.IO.BinaryWriter(w); NetWorld.WriteSwarm(bw); bw.Flush(); var rd = NetWorld.ReadSwarm(new System.IO.BinaryReader(new System.IO.MemoryStream(w.ToArray())));
+        Check(rd.Holding == k && Math.Abs(rd.HoldLeft - Swarm.HoldLeft) < 0.13f, $"Hold rooms co-op: the winding door rides the snapshot ({rd.Holding}, {rd.HoldLeft:0.0})");
+        float t = 0f; while (Swarm.Holding >= 0 && t < 40f) { UnityEngine.Time.time += dt; t += dt; Swarm.RunTick(dt); }
+        Check(Math.Abs(t - h.secs) < 0.2f && TerrainMap.GetTile(h.x, h.y).Type == TileType.DoorOpen && !LabLocks.Locked(TerrainMap.GetTile(h.x, h.y)), $"Hold rooms: door {k + 1} opens after {t:0.0} s");
+      }
+    } finally { UnityEngine.Time.time = t0; Swarm.Reset(); Rt.On = false; Boss.Reset(); EncounterState.Enemies.Clear(); }
+  }
   static void OrderlyFrameChecks() {   // 2026-12-16: the Orderly's finale on the boss frame, WALKING (BossFrame.Roam): closes in, stands still while a move is on, cross-cut / blood draw / rail saw, blood bleeds, the bag, the lamp, the end, the co-op mirror
     var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; GameServices.Grid = GameServices.Grid ?? new TacticalGridSystem(); EncounterState.Enemies.Clear(); MacroState.Current.StoryFlags.Clear();
+    LiveOrderly.On = false;   // (these check the sprite Orderly's ranged bag; the live one, on by default, has its own checks in LiveBossChecks)
     UnityEngine.Time.time = 43000f; UnityEngine.Time.unscaledTime = 43000f; p.HealPermanent(1000000); Rt.SetOffset(p, 0f, 0f); Body.Reset(); BossFrame.Reset(); BulletKit.Reset(); Hazards.Reset();
     BulletRoom(px, py); var f = OrderlyFrame.Spawn(px, py - 2, false); var u = f.Unit; f.Started = true; const float dt = 1f / 30f;
     Check(u.Db == OrderlyFrame.Def && BossFrame.Current == f && BossFrame.Is(u) && f.Roam != null && f.Anchors == null && f.Look == BulletKit.Blood && BossFrame.ArtKeyOf(u) == "orderly" && BossArt.Of("orderly") != null, "Orderly: a Mutant on the boss frame with a walking mode, blood look, his own clips");
@@ -8329,7 +8346,7 @@ static partial class Program {
           h.Hp = h.MaxHp; maxHaz = System.Math.Max(maxHaz, Hazards.All.Count); if (!FerrymanBoss.OnDeckTile(h.X, h.Y)) offDeck = true;
         }
       }
-      void Fresh(int bx, int by) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; f.Phase = 1; f.UsedAt.Clear(); h.X = bx; h.Y = by; Rt.SetOffset(h, 0f, 0f); f.NextMoveAt = UnityEngine.Time.time + 0.5f; hurt = 0; offDeck = false; maxHaz = 0; }
+      void Fresh(int bx, int by) { typeof(FerrymanBoss).GetMethod("SetSub", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { f, false }); Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; f.Phase = 1; f.UsedAt.Clear(); h.X = bx; h.Y = by; Rt.SetOffset(h, 0f, 0f); f.NextMoveAt = UnityEngine.Time.time + 0.5f; hurt = 0; offDeck = false; maxHaz = 0; }
 
       // 1. a player in the trunk: he stays on the deck, and the lane blows whiff
       Fresh(lm.X, lm.Y); Place(p, 48, 44); Sim(40f);

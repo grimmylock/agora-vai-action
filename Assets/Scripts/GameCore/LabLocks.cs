@@ -188,6 +188,11 @@ namespace GameCore
                 ['7'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel1", Desc = "A porter's cart shoved against the corridor wall, red jerrycans strapped to it.", Says = "[MORGUE] Red jerrycans marked FUEL, and a crate of spirit bottles with rags stuffed in their necks." },
                 ['8'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel2", Desc = "A steel tank cage by the cremator doors, jerrycans stacked inside.", Says = "[MORGUE] Jerrycans of burner fuel behind a steel cage, and a crate of spirit bottles with rags stuffed in their necks." },
                 ['9'] = new Thing { Name = "Fuel Cache", Look = "stash_toolbox", Kind = "fuel3", Desc = "A crate at the south hall's end, a jerrycan on its lid.", Says = "[MORGUE] One last jerrycan, still sloshing, and a crate of spirit bottles with rags stuffed in their necks." },
+                // 2026-12-31 (Yan: "flamethrower sequences"): the two door cranks of the run. Pulled (the torch in hand first), Swarm.RunTick winds the door beside them open while the swarm comes at you
+                ['¤'] = new Thing { Name = "Cremator Door Motor", Look = "labswitch", Kind = "crank1", Needs = "torch", Desc = "The starter for the motor on the Body Store door, a tag wired to it: SLOW. DO NOT LEAVE UNATTENDED. You would need fire to stand here that long.",
+                                    Says = "[MORGUE] The motor catches and the door starts to grind up. Everything in the walls has heard it." },
+                ['§'] = new Thing { Name = "Body Store Crank", Look = "labswitch", Kind = "crank2", Needs = "torch", Desc = "A geared crank for the south door, its chain slack. You would need fire to stand here that long.",
+                                    Says = "[MORGUE] The chain takes up and the south door begins to lift, one tooth at a time." },
                 ['3'] = new Thing { Name = "Duty Drawer", Look = "stash_footlocker", Kind = "staff", Ru = 180, Desc = "A steel drawer in the cold store's duty desk, jammed half open, a ring of cards inside.",
                                     Says = "[MORGUE] A staff badge on a brass tag: PLANT. The boiler wing's readers will take it. Whatever walks these halls will hear you using it." },
                 ['4'] = new Thing { Name = "Porters' Spares Box", Look = "stash_toolbox", Kind = "fuse", Desc = "A tin box of porters' spares on the washroom shelf, a fuse rattling loose in it.",
@@ -324,7 +329,7 @@ namespace GameCore
         /// 2026-11-11: + the keypad door (the code), the steam door (the coolant valve), three lever gates (portcullis a/b/c: lever1/2/3).</summary>
         static readonly Dictionary<string, string> LockKinds = new Dictionary<string, string>
         {
-            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power", ["door_hive_shut"] = "hive",
+            ["rockfall"] = "pry", ["irongate"] = "gate", ["sealslab"] = "code", ["door_badge"] = "staff", ["door_power"] = "power", ["door_hive_shut"] = "hive", ["door_hive_hold"] = "hold",
             ["door_keypad"] = "code", ["door_steam"] = "coolant", ["portcullis_a"] = "lever1", ["portcullis_b"] = "lever2", ["portcullis_c"] = "lever3",
         };
         static bool IsBarrier(string look) => look != null && !look.StartsWith("door_") && !look.StartsWith("dx_");
@@ -343,6 +348,7 @@ namespace GameCore
 /// <summary>A dungeon's own line for a lock's look ("zone:look"), where the default line (an iron gate's guard post...) does not fit the place.</summary>
         static readonly Dictionary<string, string> Nags = new Dictionary<string, string>
         {
+            ["hospital_morgue:door_hive_hold"] = "The door is down and its motor is cold. Something beside it must start it.",
             ["hospital_morgue:door_hive_shut"] = "The hive door is shut, and something heavy is leaning on the other side.",
             ["siege_catacombs:irongate"] = "An iron gate, older than the war. The sexton will have kept its key close to the bones he tended.",
             ["siege_catacombs:sealslab"] = "The crypt's slab, a dial of four rings sunk in it. The burial roll would have the numbers.",

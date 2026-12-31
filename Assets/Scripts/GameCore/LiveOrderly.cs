@@ -12,11 +12,11 @@ namespace GameCore
 {
     public static partial class LiveOrderly
     {
-        /// <summary>The live Orderly instead of today's sprite: a Testing Ground choice, off by default; the host's goes to a friend (Net.EncodeSnapshot).</summary>
-        public static bool On;
+        /// <summary>The live Orderly instead of the old sprite (on since 2026-12-31; the Testing Ground can switch it off); the host's goes to a friend (Net.EncodeSnapshot).</summary>
+        public static bool On = true;
         static LiveRig _rig; static bool _tried; const float Unit = 32f, Sin = 0.5f, FallFrom = 0.9f, FallFor = 0.45f;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _rig = null; _tried = false; Forget(); }
+        static void Reset() { On = true; _rig = null; _tried = false; Forget(); }
         public static void Forget() { _b = null; ForgetFx(); }
         static LiveRig Get() { if (_rig == null && !_tried) { _tried = true; _rig = LiveRig.Load("orderly_boss"); } return _rig; }
 

@@ -3648,3 +3648,11 @@ The saw runs through you	A serra te atravessa
 It pins you down	Ele te prende no chão
 The saws bite	As serras mordem
 The saws close	As serras se fecham
+The door slams up into its frame. Go.	A porta sobe de uma vez até o batente. Vão.
+Cremator Door Motor	Motor da porta do crematório
+The starter for the motor on the Body Store door, a tag wired to it: SLOW. DO NOT LEAVE UNATTENDED. You would need fire to stand here that long.	A partida do motor da porta do depósito de corpos, com uma etiqueta presa: LENTO. NÃO DEIXE SEM VIGIA. Só com fogo para aguentar tanto tempo aqui.
+[MORGUE] The motor catches and the door starts to grind up. Everything in the walls has heard it.	[NECROTÉRIO] O motor pega e a porta começa a subir rangendo. Tudo o que está nas paredes ouviu.
+Body Store Crank	Manivela do depósito de corpos
+A geared crank for the south door, its chain slack. You would need fire to stand here that long.	Uma manivela de engrenagem para a porta sul, a corrente frouxa. Só com fogo para aguentar tanto tempo aqui.
+[MORGUE] The chain takes up and the south door begins to lift, one tooth at a time.	[NECROTÉRIO] A corrente estica e a porta sul começa a subir, um dente de cada vez.
+The door is down and its motor is cold. Something beside it must start it.	A porta está abaixada e o motor, frio. Algo ao lado deve ligá-lo.

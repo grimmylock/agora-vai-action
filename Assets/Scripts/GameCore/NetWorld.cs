@@ -462,7 +462,7 @@ namespace GameCore
         // phase, look (a Pop: the bullet id). Clients expand the events themselves (BulletKit.Apply) and fast-forward by the age; they never hurt anyone (the host does and sends Pops).
         public class BulletsIn { public bool Has; public int Id, Phase, Flags; public string Doing = ""; public List<PatternEvent> Events = new List<PatternEvent>(), Pulses = new List<PatternEvent>(); }
         // ---- 2026-12-17: the swarm prototype (Swarm.cs). Start (source, count, seed, epoch) + the flame cones of the last 0.15 s; the client runs the same cheap sim for the look.
-        public class SwarmIn { public List<FirePools.Pool> Pools; public bool On, Run; public byte Epoch; public int FuelWho = -1, Fuel; public float X, Y; public ushort Target; public int Seed; public List<Swarm.Flame> Flames = new List<Swarm.Flame>(); }
+        public class SwarmIn { public List<FirePools.Pool> Pools; public bool On, Run; public byte Epoch; public int FuelWho = -1, Fuel, Holding = -1; public float X, Y, HoldLeft; public ushort Target; public int Seed; public List<Swarm.Flame> Flames = new List<Swarm.Flame>(); }
         public static void WriteSwarm(BinaryWriter w)
         {
             int np = Mathf.Min(FirePools.NetMax, FirePools.All.Count); w.Write((byte)((Swarm.On ? 1 : 0) | (Swarm.Run ? 2 : 0) | (np > 0 ? 4 : 0)));
@@ -471,7 +471,8 @@ namespace GameCore
             w.Write((byte)Swarm.Epoch); w.Write(Swarm.OX); w.Write(Swarm.OY); w.Write((ushort)Swarm.Target); w.Write(Swarm.Seed);
             float now = Time.time; var fl = Swarm.Flames; int n = 0; for (int i = fl.Count - 1; i >= 0 && n < 4; i--) if (now - fl[i].T <= Swarm.FlameLife) n++;
             w.Write((byte)n); for (int i = fl.Count - 1, k = 0; i >= 0 && k < n; i--) if (now - fl[i].T <= Swarm.FlameLife) { var c = fl[i]; w.Write(c.X); w.Write(c.Y); w.Write(c.DX); w.Write(c.DY); k++; }
-            int who = -1; for (int i = 0; i < Player.All.Count && who < 0; i++) if (Swarm.Fuel.ContainsKey(Player.All[i])) who = i; w.Write((sbyte)who); if (who >= 0) w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Swarm.Fuel[Player.All[who]]), 0, 255));   // the one flamethrower's carrier (index in Player.All) and its fuel
+            int who = -1; for (int i = 0; i < Player.All.Count && who < 0; i++) if (Swarm.Fuel.ContainsKey(Player.All[i])) who = i; w.Write((sbyte)who); if (who >= 0) w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Swarm.Fuel[Player.All[who]]), 0, 255));
+            w.Write((sbyte)Swarm.Holding); if (Swarm.Holding >= 0) w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(Swarm.HoldLeft * 8f), 0, 255));   // the hold room's door: which, and eighths of a second to go   // the one flamethrower's carrier (index in Player.All) and its fuel
         }
         public static SwarmIn ReadSwarm(BinaryReader r)
         {
@@ -481,6 +482,7 @@ namespace GameCore
             o.Epoch = r.ReadByte(); o.X = r.ReadSingle(); o.Y = r.ReadSingle(); o.Target = r.ReadUInt16(); o.Seed = r.ReadInt32(); int n = r.ReadByte();
             for (int i = 0; i < n; i++) o.Flames.Add(new Swarm.Flame { X = r.ReadSingle(), Y = r.ReadSingle(), DX = r.ReadSingle(), DY = r.ReadSingle(), T = Time.time });
             o.FuelWho = r.ReadSByte(); if (o.FuelWho >= 0) o.Fuel = r.ReadByte();
+            o.Holding = r.ReadSByte(); if (o.Holding >= 0) o.HoldLeft = r.ReadByte() / 8f;
             return o;
         }
         public static void ApplySwarm(SwarmIn o)
@@ -488,7 +490,7 @@ namespace GameCore
             FirePools.ApplyNet(o?.Pools);
             if (o == null || !o.On) { if (Swarm.On) Swarm.Stop(); return; }
             if (!Swarm.On || Swarm.Epoch != o.Epoch) Swarm.Start(o.X, o.Y, o.Target, o.Seed, o.Epoch, o.Run);
-            Swarm.Target = o.Target; Swarm.Run = o.Run; Swarm.NetFlames.Clear(); Swarm.NetFlames.AddRange(o.Flames);
+            Swarm.Target = o.Target; Swarm.Run = o.Run; Swarm.Holding = o.Holding; Swarm.HoldLeft = o.HoldLeft; Swarm.NetFlames.Clear(); Swarm.NetFlames.AddRange(o.Flames);
             Swarm.Fuel.Clear(); if (o.FuelWho >= 0 && o.FuelWho < Player.All.Count) Swarm.Fuel[Player.All[o.FuelWho]] = o.Fuel;
         }
         public static void WriteBullets(BinaryWriter w)

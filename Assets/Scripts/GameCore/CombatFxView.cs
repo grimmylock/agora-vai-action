@@ -810,6 +810,16 @@ namespace GameCore
                 back.sprite = White(); back.color = new Color(0.05f, 0.05f, 0.05f, 0.8f); back.transform.position = W(bx, by, 1.45f); back.transform.rotation = Quaternion.identity; back.transform.localScale = new Vector3(0.9f, 0.14f, 1f);
                 fill.sprite = White(); fill.color = fr0 > 0.25f ? new Color(1f, 0.6f, 0.15f) : new Color(1f, 0.2f, 0.1f); fill.transform.position = W(bx - 0.43f * (1f - fr0), by, 1.45f); fill.transform.rotation = Quaternion.identity; fill.transform.localScale = new Vector3(0.86f * fr0, 0.1f, 1f);
             }
+            if (Swarm.On && Swarm.Holding >= 0)                                                          // a hold room's door winding: a bar over it
+            {
+                var h = Swarm.Holds[Swarm.Holding]; float bx = h.x + h.w * 0.5f, by = h.y + h.h * 0.5f, done = Mathf.Clamp01(1f - Swarm.HoldLeft / h.secs);
+                var back = Pooled(_fuel, nb++, "FuelBack", 40); var fill = Pooled(_fuel, nb++, "FuelFill", 41);
+                if (back != null && fill != null)
+                {
+                    back.sprite = White(); back.color = new Color(0.05f, 0.05f, 0.05f, 0.85f); back.transform.position = W(bx, by, 1.6f); back.transform.rotation = Quaternion.identity; back.transform.localScale = new Vector3(2.4f, 0.26f, 1f);
+                    fill.sprite = White(); fill.color = new Color(0.55f, 0.85f, 0.45f); fill.transform.position = W(bx - 1.15f * (1f - done), by, 1.6f); fill.transform.rotation = Quaternion.identity; fill.transform.localScale = new Vector3(2.3f * done, 0.18f, 1f);
+                }
+            }
             HideFrom(_fuel, nb);
             HideFrom(_bugs, n); HideFrom(_wings, nw);
         }
