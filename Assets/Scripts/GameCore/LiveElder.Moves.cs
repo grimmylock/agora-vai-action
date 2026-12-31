@@ -117,11 +117,19 @@ namespace GameCore
                 a.R = Paw(0, hr.x, 40f * hr.up); a.L = Paw(1, hl.x, 40f * hl.up); a.Hips = V(4f + 12f * open, 0f, -20f + 7f * air); a.Bow = 0.30f + 0.20f * open; a.Bend = 0.34f - 0.34f * open; a.Nod = 0.98f; a.Tilt = 0.06f * Mathf.Sin(turn); a.Jaw = 0.9f + 0.3f * open; return a;
             }
             // the crawl (Yan: "basically on all 4's like hes dragging himself with his hands as well"): a long arm goes out as far as it reaches, the nails go in, and he hauls himself up to it; the belly low, the elbows over his back like a spider's, the skull just off the floor and always at you. A hind foot steps up behind each hand as it leaves
-            float on = 0.63f - 0.06f * rage; var fr = Tread(way, on, -8f, px * on); var fl = Tread(way + 0.5f, on, -8f, px * on); var wr = Tread(way + 0.28f, on, 88f, px * on, 11f); var wl = Tread(way + 0.28f + 0.5f, on, 88f, px * on, 11f);
-            a.Fr = V(fr.x + 41f, 0f, 15f * fr.up); a.Fl = V(fl.x + 22f, 0f, 15f * fl.up); a.HeelR = Push(fr.u); a.HeelL = Push(fl.u);
-            float reach = Mathf.Cos(turn + 0.28f * Mathf.PI * 2f), haul = Mathf.Cos(2f * (turn + 0.28f * Mathf.PI * 2f) - 1.9f);          // reach: 1 as the right hand lands, -1 the left; haul: just after a hand has landed he is pulled forward and down onto it
+            float on = CrawlDown(rage), st = px * on; var fr = Tread(way, on, CrawlFoot, st); var fl = Tread(way + 0.5f, on, CrawlFoot, st); var wr = Tread(way + CrawlHands, on, CrawlHand, st, 11f); var wl = Tread(way + CrawlHands + 0.5f, on, CrawlHand, st, 11f);
+            Limb L((float x, float up, float u) t, float y) => new Limb { X = t.x, Y = y, Up = t.up, U = t.u }; return Crawl(way, rage, 1f, L(wr, -33f), L(wl, 33f), L(fr, -18f), L(fl, 18f));
+        }
+        const float CrawlFoot = -8f, CrawlHand = 88f, CrawlHands = 0.28f; static float CrawlDown(float rage) => 0.63f - 0.06f * rage;          // where a foot and a hand land ahead of him, the hands' place in the step, how much of it a limb is down
+        /// <summary>One hand or foot: where it is (as the body was drawn: x ahead, y to his left), how high it is lifted (0 to 1), how far it is along its step (0 to 1 on the floor, 1 to 2 in the air).</summary>
+        internal struct Limb { public float X, Y, Up, U; }
+        /// <summary>The crawl with the hands (R, L) and feet (R, L) where they are given. go: 1 on his way, 0 waiting low on all fours.</summary>
+        internal static Act Crawl(float way, float rage, float go, in Limb wr, in Limb wl, in Limb fr, in Limb fl)
+        {
+            var a = Stand; float turn = way * Mathf.PI * 2f; a.Fr = V(fr.X + 41f, fr.Y + 18f, 15f * fr.Up); a.Fl = V(fl.X + 22f, fl.Y - 18f, 15f * fl.Up); a.HeelR = Push(fr.U); a.HeelL = Push(fl.U);
+            float reach = go * Mathf.Cos(turn + CrawlHands * Mathf.PI * 2f), haul = go * Mathf.Cos(2f * (turn + CrawlHands * Mathf.PI * 2f) - 1.9f);          // reach: 1 as the right hand lands, -1 the left; haul: just after a hand has landed he is pulled forward and down onto it
             a.Hips = V(19f + 5f * haul, -3f * reach, -29f - 3f * haul); a.Bow = 0.24f; a.Bend = 0.20f + 0.05f * haul; a.Turn = -0.10f * reach; a.Twist = 0.34f * reach; a.Lean = 0.12f * reach; a.Tip = -0.06f * reach; a.Nod = 0.02f - 0.10f * haul; a.Look = -0.10f * reach; a.Tilt = 0.10f * reach; a.Jaw = 0.75f + 0.15f * haul + 0.35f * rage;
-            Arm Claw(int k, (float x, float up, float u) w) => A(k, V(w.x, 33f + 5f * w.up, 14f + 24f * w.up), V(1f, -0.12f, -0.5f - 0.7f * w.up), V(-0.5f - 0.5f * w.up, 0f, -1f), V(-0.35f, 0.45f, 1f), 0.16f + (w.u < 1f ? 0.18f * w.u : 0.35f * w.up), 0.9f); a.R = Claw(0, wr); a.L = Claw(1, wl); return a;
+            Arm Claw(int k, in Limb w) => A(k, V(w.X, (k == 0 ? -w.Y : w.Y) + 5f * w.Up, 14f + 24f * w.Up), V(1f, -0.12f, -0.5f - 0.7f * w.Up), V(-0.5f - 0.5f * w.Up, 0f, -1f), V(-0.35f, 0.45f, 1f), 0.16f + (w.U < 1f ? 0.18f * Mathf.Max(0f, w.U) : 0.35f * w.Up), 0.9f); a.R = Claw(0, wr); a.L = Claw(1, wl); return a;
         }
         /// <summary>How far a foot is up on its toes: flat as it lands, right up as it pushes off, folded as it swings.</summary>
         static float Push(float u) => u < 1f ? Mathf.Max(0f, u - 0.45f) * 1.7f : 0.93f * (2f - u);

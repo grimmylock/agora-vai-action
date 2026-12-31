@@ -125,7 +125,10 @@ namespace GameCore
         /// <summary>The room between his arms and his legs in a film, in tiles: below 0 they go through each other. A limb counts as a rod as thick as the model's.</summary>
         internal static float Room(string what, float ms)
         {
-            var m = Get(); Pose(m, Film(what, ms), Vs, Ns); float least = 99f; for (int k = 0; k < 2; k++) for (int g = 2; g < 4; g++) for (int i = 1; i < 4; i++) for (int j = 0; j < 3; j++)
+            var m = Get(); Pose(m, Film(what, ms), Vs, Ns); return RoomNow(); }
+        internal static float RoomNow()
+        {
+            float least = 99f; for (int k = 0; k < 2; k++) for (int g = 2; g < 4; g++) for (int i = 1; i < 4; i++) for (int j = 0; j < 3; j++)
             { int a = 5 + k * 4 + i, l = 5 + g * 4 + j; var tip = To[27 + k * 15 + 8]; least = Mathf.Min(least, Apart(To[a], i == 3 ? tip : To[a + 1], To[l], To[l + 1]) - (i == 1 ? 2.2f : 1.5f) - (j == 0 ? 3.6f : j == 1 ? 2.2f : 1.6f)); } return least / 32f;
         }
         /// <summary>Where the tips of his middle fingers are `ms` into a move, in tiles (x forward, y to his left, z up).</summary>
