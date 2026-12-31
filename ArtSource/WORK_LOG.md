@@ -10617,3 +10617,4 @@ Yan: "fix how the orderly jumps and flies, theres no impact, THEN start on the o
 Yan: "Fix the attacks first" (he did not say which part; these are the faults found by going through the film).
 - The full harness had failed: 10 of 23 who backed off from the combo in time were cut (3 of 23 in the short run). Now: wind-up 0.85 s (0.62), lunge at most 0.85 tile (1.25), he stops 1.9 tiles off you instead of on top of you, and after two cuts that land he draws back.
 - The saws were drawn outside the mark (pass 1.8 tiles, rail 1.2, swoop 0.8): the arms are held in, the lanes are 2.8 / 2.4 / 2.8 wide (2.2 / 2.0 / 2.2) and run on 1.4 tiles past the place he stops at. New check: at most 4 % of the frames with a saw more than 0.3 tile outside.
+- Full harness on this state: ALL CHECKS PASSED (nothing run in Unity).
