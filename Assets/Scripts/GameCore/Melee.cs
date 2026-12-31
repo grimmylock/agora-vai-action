@@ -189,7 +189,7 @@ namespace GameCore
         {
             var (px, py) = Ballistics.Pos(by);
             var over = Rt.UnitUnder(at.x, at.y);
-            var (tx, ty) = over != null ? Ballistics.Pos(over) : at;                       // over a body: at its footprint, as guns aim
+            var (tx, ty) = over != null && !LiveHits.Of(over) ? Ballistics.Pos(over) : at;                       // over a body: at its footprint, as guns aim
             float dx = tx - px, dy = ty - py, len = Mathf.Sqrt(dx * dx + dy * dy);
             if (len < 0.05f) return (0f, 0f, 0f);
             return (dx / len, dy / len, over != null ? Ballistics.AimHeight(over, at.y) : ThrowHeight);
@@ -239,7 +239,7 @@ namespace GameCore
             foreach (var u in Gunplay.Targets(by))
             {
                 if (u == null || u == by || !u.IsAlive() || Body.Down(u) || Rt.Untouchable(u)) continue;   // 2026-12-22: a swing passes a diver, it does not stop at them and spare the friend behind
-                var (ux, uy) = Ballistics.Pos(u);
+                var (ux, uy) = Ballistics.PosNear(u, px, py);
                 float ex = ux - px, ey = uy - py, d = Mathf.Sqrt(ex * ex + ey * ey);
                 float slack = by is Player ? PlayerReachSlack : 0f;                           // 2026-11-19 (Yan: "melee ... attacks barely land"): YOUR swing counts the reach to the enemy's edge, not its middle, and forgives a little aim (the swing flies where you pointed when you started it; they keep moving)
                 if (d > sh.reach + slack || d < 0.01f) continue;
@@ -264,7 +264,7 @@ namespace GameCore
             var fx = CombatFx.Push("impact", by, best, w); fx.Now = true;                       // blood, the flash, the knock-back
             if (forcePart != null) { fx.Hit = true; Strike(by, w, best, forcePart, 0f, fx, mult); return; }   // the eel's body: the part the swing reached
             // the body part: a line straight at them at the crosshair's height
-            var (bx, by2) = Ballistics.Pos(best);
+            var (bx, by2) = Ballistics.PosNear(best, px, py);
             float ox = bx - px, oy = by2 - py, ol = Mathf.Max(0.01f, Mathf.Sqrt(ox * ox + oy * oy));
             var hit = Ballistics.Trace(by, px, py, ox / ol, oy / ol, reach + 0.3f, h, new[] { best });
             if (hit.Unit == null) { hit.Unit = best; hit.Part = "Torso"; }

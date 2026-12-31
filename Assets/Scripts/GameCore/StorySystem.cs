@@ -301,7 +301,7 @@ namespace GameCore
             BossFrame.Reset(); BulletKit.Reset();   // 2026-12-15: a frame boss and its bullets stay in their room
             Boss.OnEnterZone(zone?.Id);   // Boss 1: the Visor's body in Lab Beta
             BrainBoss.OnEnterZone(zone?.Id);   // Boss 2: the vat in Lab Alpha
-            EelArena.OnEnterZone(zone?.Id);   // Boss 3: the eel in the Sump
+            LiveEel.Forget(); EelArena.OnEnterZone(zone?.Id);   // Boss 3: the eel in the Sump
             Tier1Story.OnEnterZone(zone?.Id);
             MotherHollow.OnEnterZone(zone?.Id);
             SingerBoss.OnEnterZone(zone?.Id);

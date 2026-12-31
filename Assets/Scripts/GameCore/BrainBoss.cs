@@ -68,7 +68,7 @@ namespace GameCore
         public static void NetRestore() { var f = Current; if (f != null && !f.Gone && !EncounterState.Enemies.Contains(f.Unit)) EncounterState.Enemies.Add(f.Unit); }
 
         /// <summary>Cover the room is built of, and how much the pulses must wear off it (each pulse does PulseCover).</summary>
-        public static int CoverHp(string look) => look == "crate" ? 3 : look == "labtable" || look == "labbench" || look == "desk" ? 6 : look == "cabinet" ? 9 : 0;
+        public static int CoverHp(string look) => look == "crate" ? 3 : look == "labtable" || look == "labbench" || look == "desk" ? 6 : look == "cabinet" ? 9 : look == "rock" && MotherHollow.Active ? 7 : OrderlyFrame.Active && (look == "debris" || look == "steeltable" || look == "steeltable_tipped" || look == "part" || look == "trolley") ? 6 : look == "medcabinet" && OrderlyFrame.Active ? 9 : 0;          // (a boulder of the den: acid and two waves wear it out)
 
         // ---------------- the vat's art (ArtSource/bosses/make_brain_vat.py: 8 columns, 11 rows) ----------------
 

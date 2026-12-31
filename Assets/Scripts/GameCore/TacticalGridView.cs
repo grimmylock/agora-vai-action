@@ -140,7 +140,7 @@ namespace GameCore
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
-            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
+            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LivePallidElder.ShadowWidth(u) is float pw && pw > 0f ? pw : LiveOrderly.ShadowWidth(u) is float ow && ow > 0f ? ow : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
@@ -589,7 +589,7 @@ namespace GameCore
             {
                 int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
                 if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
-                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                var f = kv.Value[(int)(Time.time / (e.st.Spr.Name[0] == 'p' && e.st.Spr.Name.StartsWith("p_hive_", System.StringComparison.Ordinal) ? 0.12f : 0.55f) + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
                 if (e.sr.sprite != f) e.sr.sprite = f;
             }
         }
@@ -1005,7 +1005,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             UnitShadow(marker, !down, u);
-            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LivePallidElder.Show(u, marker, TileWorldSize); LiveOrderly.Show(u, marker, TileWorldSize);          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { _motion.SyncStains(u, marker, false); marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
@@ -1164,8 +1164,8 @@ namespace GameCore
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
-            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
-            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
+            var w1 = WorldArt.Sway(1, st.Spr);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Sway(2, st.Spr)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>

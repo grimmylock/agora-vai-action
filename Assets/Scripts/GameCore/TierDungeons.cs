@@ -224,7 +224,7 @@ namespace GameCore
             var c = new TerrainCanvas(rows[0].Length, rows.Length, TerrainCanvas.Seed("hospital_morgue"));
             c.Paint(0, 0, rows[0].Length, rows.Length, Concrete);              // what shows under and below the walls (the wall faces hang over it): plain concrete, not the tile floor
             StampPlan(c, 0, 0, rows, "plaster", LabTile, marks, stashes);
-            Dress(c, rows, Morgue_Dress, Morgue_Floor);
+            Dress(c, rows, Morgue_Dress, Morgue_Floor); Theatre(c);
             for (int y = 0; y < rows.Length; y++) for (int x = 0; x < rows[y].Length; x++) if (rows[y][x] == '#') c.Paint(x, y, 1, 1, CaveFloor);   // the ground under a wall shows where no lifted cap covers it (the strip under the corridor's south wall): dark, not tile
             // 2026-11-22 (Yan: "fix the geometry artifacts under the corridor wall"): the solid rock round the rooms is drawn as a fully dark mass (rock, never a slab top: a slab's lifted caps left floor strips and grey bands under every wall); walls stay plaster
             for (int y = 1; y < rows.Length - 1; y++)

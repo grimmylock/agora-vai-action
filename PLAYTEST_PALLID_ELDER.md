@@ -28,3 +28,6 @@ Nothing here has been run in Unity. The harness (`Tools/compile_check`, ALL CHEC
 - The Mother Hollow story flag, trophy id and zone are unchanged (`mother_hollow_done`, `mother_hollow_skull`, secret_cave); only the names changed. Old saves with her killed keep working.
 - The death uses frames 1-5 only; frame 5 ends with his head on the ground. Frames 6-8 are not used.
 - The boss portrait, sounds (he reuses `acid_spit`, `mother_howl`) and the roam/wake logic are the old Mother Hollow's.
+
+## 2026-12-31: a live body, a new den, fairer rules
+Testing Ground > BOSS Pallid Elder > "NEW: live". Stand behind a boulder when he draws himself up on his toes: the wave breaks on it. Watch the floor at every crack: stones come down and stay as cover. His landing is marked. What changed and what is unsure: `ArtSource/WORK_LOG.md`, "Three live bosses in one night"; boxes to tick: `ArtSource/TO_TEST.md`, last section.

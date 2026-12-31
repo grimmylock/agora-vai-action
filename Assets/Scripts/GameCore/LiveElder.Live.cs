@@ -35,7 +35,7 @@ namespace GameCore
 
         static Body Tick(Mutant m, Model model, float now)
         {
-            if (!Bodies.TryGetValue(m, out var b)) { if (now - _drawnAt > 5f) ClearGround(); if (Bodies.Count > 8) Bodies.Clear(); Bodies[m] = b = new Body(); }          // (another Elder after a while: another fight, on whole ground) if (b.Set && now == b.At) return b;
+            if (!Bodies.TryGetValue(m, out var b)) { if (now - _drawnAt > 5f) ClearGround(); if (Bodies.Count > 8) Bodies.Clear(); Bodies[m] = b = new Body(); } /* another Elder after a while: another fight, on whole ground */ if (b.Set && now == b.At) return b;
             var (cx, cy) = Rt.Centre(m); float x = cx * Unit, y = -cy * Unit / Sin, dt = now - b.At; bool has = LiveMutants.Prey(m, cx, cy, out float px, out float py); float tx = px * Unit, ty = -py * Unit / Sin;
             if (!b.Set || dt < 0f || dt > 0.4f || Mathf.Abs(x - b.X) + Mathf.Abs(y - b.Y) * Sin > 2f * Unit)
             {

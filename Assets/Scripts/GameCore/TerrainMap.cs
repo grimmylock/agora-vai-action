@@ -163,6 +163,7 @@ namespace GameCore
         public static int CoverAcAt(int x, int y)
         {
             var t = GetTile(x, y);
+            if (Hive.Resin(t)) return 3;      // the hive's resin: chest high and more
             if (Barrier.IsWall(x, y)) return 3;                                                     // the Barrier: high cover
             return t.Type == TileType.Solid && (t.Look == "window" || t.Look == "deck_edge") ? 2 : TileRules.CoverAc(t.Type);   // a window frame is hard cover
         }
@@ -171,7 +172,7 @@ namespace GameCore
         /// them (TacticalGridSystem.AttemptMove) - so A* routes through buildings normally.</summary>
         public static bool CanEnterTile(int x, int y)
         {
-            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !LabLocks.Locked(GetTile(x, y)) && !Beacon.LampAt(x, y);   // a tripod work light (Taken corridor) is an obstacle
+            return x >= 0 && x < Width && y >= 0 && y < Height && !TileRules.BlocksMovement(GetTile(x, y).Type) && !Hive.Resin(GetTile(x, y)) && !LabLocks.Locked(GetTile(x, y)) && !Beacon.LampAt(x, y);   // a tripod work light (Taken corridor) is an obstacle
         }
 
         /// <summary>The living unit standing on a tile (player or enemy), ignoring `except`.

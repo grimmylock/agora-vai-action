@@ -16,7 +16,7 @@ namespace GameCore
     public static class WorldSnapshot
     {
         /// <summary>A map that was laid out anew: a tile only the old one had. A save that still holds the old map gets the new one (a joined friend builds the new one, and both must stand in the same rooms). Its searched stashes come back, the keys you hold stay yours.</summary>
-        static readonly Dictionary<string, (int x, int y, string look)> Retired = new Dictionary<string, (int, int, string)> { ["secret_lab_alpha"] = (22, 20, "door_badge") };
+        static readonly Dictionary<string, (int x, int y, string look)> Retired = new Dictionary<string, (int, int, string)> { ["secret_lab_alpha"] = (22, 20, "door_badge"), ["hospital_morgue"] = (169, 18, "labtable") };
 
         public static List<ZoneSave> Capture(MacroState m)
         {

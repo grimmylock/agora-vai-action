@@ -58,6 +58,8 @@ namespace GameCore
         /// <summary>Past the locked door: the chase corridor (horizontal: from the landmark at its west end eastward, six tiles either side).</summary>
         public static bool InChase(Player p) { var l = Lm("Chase Corridor"); return l != null && p.IsAlive() && p.X >= l.Value.x - 1 && System.Math.Abs(p.Y - l.Value.y) <= 6; }
         /// <summary>In the big room: the Autopsy Theatre's landmark is its middle.</summary>
+        /// <summary>The theatre's floor, wall to wall (tiles), from its mark: 15 to each side, 11 up, 15 down (ArtSource/plans/autopsy_theatre.py).</summary>
+        internal static (int x0, int y0, int x1, int y1)? InRoom() { var l = TerrainMap.ZoneId == MorgueZone ? Lm(Lair) : null; return l == null ? ((int, int, int, int)?)null : (l.Value.x - 15, l.Value.y - 11, l.Value.x + 15, l.Value.y + 15); }
         public static bool InTheatre(Player p) { var l = Lm(Lair); return l != null && p.IsAlive() && System.Math.Abs(p.X - l.Value.x) <= 15 && System.Math.Abs(p.Y - l.Value.y) <= 14; }   // (the theatre is 31 x 27 since 2026-12-17)
 
         public static void Tick(float dt)
@@ -125,7 +127,16 @@ namespace GameCore
             GameLog.Event("Then the sawing starts, and it is very close, and there is nowhere left to run.");
             OrderlyFrame.Spawn(x, y, false);
         }
-        /// <summary>2026-12-17: the finale is the hive (Hive.cs). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
+        /// <summary>The hives are burnt: he comes down out of the ceiling, as far from everybody as the middle of the room allows.</summary>
+        public static void Descend()
+        {
+            var l = Lm(Lair); int cx = l?.x ?? 169, cy = l?.y ?? 19, bx = cx, by = cy; float best = -1f;
+            for (int k = 0; k < 8; k++) { var (x, y) = TerrainMap.FindNearestEnterable(cx + Mathf.RoundToInt(8f * Mathf.Cos(k * 0.785f)), cy + Mathf.RoundToInt(6f * Mathf.Sin(k * 0.785f))); float d = 99f; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) d = Mathf.Min(d, CombatantUtil.Distance(Player.All[i], x, y)); if (d > best) { best = d; bx = x; by = y; } }
+            Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
+            GameLog.Event("The lamps swing. What nursed the hive lets go of the ceiling: a patient folded over backwards, two arms grown into bone saws, a bag of dark blood on a pole in his spine.");
+            OrderlyFrame.Spawn(bx, by, true);
+        }
+        /// <summary>2026-12-17: the finale is the hive (Hive.cs), then him (Descend). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
         public static bool UseHive = true;
 
         public static void EndStalk(Boss.Fight f)

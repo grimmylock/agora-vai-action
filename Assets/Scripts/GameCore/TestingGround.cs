@@ -276,6 +276,8 @@ namespace GameCore
             if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.X = ox; of.Y = oy; Rt.SetOffset(of, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
             ArenaLog("The Autopsy Theatre: the Orderly.");
         }
+        /// <summary>2026-12-31: the same with the hives already burnt: he comes down out of the ceiling.</summary>
+        public static void OrderlyAlone(Player p) { OrderlyFight(p, true); _again = () => OrderlyAlone(Player.Current); Hive.Reset(); Swarm.Stop(); OrderlyBoss.Descend(); ArenaLog("The Autopsy Theatre: the hives are burnt, and the Orderly comes down."); }
 
         /// <summary>2026-12-17 (the swarm prototype, ORDERLY_SWARM_PLAN.md): the Morgue corridor, a flamethrower in every player's hands, a swarm of small Orderlies streaming in from the west end. Hold the left button to burn them off; the fuel runs out. Prototype: no real (shootable) Orderlies yet.</summary>
         public static void OrderlySwarm(Player p)
