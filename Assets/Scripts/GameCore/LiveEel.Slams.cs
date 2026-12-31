@@ -1,0 +1,108 @@
+// 2026-12-31: how the live eel moves in his own fight (EelDeck.Slams.cs): what the head, the neck and the tail do in every blow, and the poles he bites, bends, tears out and throws. View only; everything is read from EelDeck (the same on a friend's machine).
+using UnityEngine;
+using P = GameCore.LiveGaunt.P;
+
+namespace GameCore
+{
+    public static partial class LiveEel
+    {
+        const float Fall = 0.27f, High = 6.5f;          // the last part of a fall (seconds), and how high he stands before it
+        static P _hm, _bow; static float _swim, _angle; static bool _hmSet; struct Wreck { public float X, Y, Turn; public bool Used; } static readonly Wreck[] Wrecks = new Wreck[4]; static int _held = -1, _torn = -1, _heldWas = -1; static float _deadPole = -1f;
+        static void ForgetSlams() { _hmSet = false; _bow = V(0f, 0f, 0f); _swim = 0f; for (int i = 0; i < Wrecks.Length; i++) Wrecks[i].Used = false; _held = _torn = _heldWas = -1; _deadPole = -1f; }
+        /// <summary>Whom he looks at: the nearest player on his feet, on the deck's own floor.</summary>
+        static P Prey(P from) { P best = At(EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); float bd = 1e9f; for (int i = 0; i < Player.All.Count; i++) { var p = Player.All[i]; if (!p.IsAlive()) continue; var (x, y) = Ballistics.Pos(p); var q = At(x - EelArena.Origin.x, y - EelArena.Origin.y); float d = Flat(q - from).Length; if (d < bd) { bd = d; best = q; } } return best; }
+        static P PoleAt(int i, float z) { var q = EelFightSpec.Poles[Mathf.Clamp(i, 0, 3)]; return At(q.x + 0.5f, q.y + 0.7f, z); }
+        /// <summary>From standing to lying along `way`, `len` tiles long: a felled tree. s 0..1.</summary>
+        static P Felled(P root, P way, float len, float lean, float s) { float a = Mathf.Lerp(-lean, 1.5708f, s), r = Mathf.Lerp(High, len, s * s); var p = Flat(root) + way * (r * Mathf.Sin(a)); p.z = Mathf.Lerp(High * Mathf.Cos(lean), 0.74f, Mathf.Clamp01(1f - Mathf.Cos(a) * (1f - 0.15f * s))); return p; }
+
+        /// <summary>Where the head and the root of the neck want to be now.</summary>
+        static void Act(EelDeck dk, EelDeck.Tell c, float ck, float since, float now, float dt, ref P h, ref P d, ref P root, ref float jaw, ref float quick, ref float coil, ref float shake, ref bool exact)
+        {
+            var home = At(dk.HomeX, dk.HomeYNow, -1.15f); if (!_hmSet) { _hmSet = true; _hm = home; } var was = _hm; _hm = Mix(_hm, home, Soft(dt, 0.07f)); var go = _hm - was; float speed = dt > 0f ? go.Length / dt : 0f; _swim += ((speed > 2.5f ? 1f : 0f) - _swim) * Soft(dt, speed > 2.5f ? 0.10f : 0.22f); root = _hm; var mid = At(EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); bool ns = dk.HomeYNow < -1f || dk.HomeYNow > EelFightSpec.CoreH + 1f; var inward = ns ? V(0f, dk.HomeYNow < 0f ? -1f : 1f, 0f) : V(dk.HomeX < mid.x ? 1f : -1f, 0f, 0f); var bow = V(0f, 0f, 0f); _held = -1;
+            // at rest: he stands out of the water beside the deck, sways, and never takes his eyes off you
+            var prey = Prey(root); var side = V(-inward.y, inward.x, 0f); h = root + inward * (1.5f + 0.5f * Mathf.Sin(now * 0.9f)) + side * (1.1f * Mathf.Sin(now * 1.15f)) + V(0f, 0f, 4.6f + 0.35f * Mathf.Sin(now * 1.9f)); d = ((prey + V(0f, 0f, 0.8f) - h).One + inward * 0.5f).One; jaw = -0.2f + 0.22f * Mathf.Sin(now * 1.3f); quick = 0.22f; coil = 0.35f;
+            float left = c != null ? c.Hit - ck : 0f, gone = c != null ? ck - c.Start : 0f; string k = c?.Kind;
+            if (dk.Dead) { Die(dk, ck - dk.DeadAt, now, root, inward, ref h, ref d, ref jaw, ref shake, ref exact); _bow = bow; return; }
+            if (dk.Pinned && dk.PinnedPole >= 0)
+            {   // his teeth are locked round the pole and the current goes through him
+                var way = Flat(PoleAt(dk.PinnedPole, 0f) - root).One; float wild = 0.6f + 0.4f * Mathf.Sin(now * 5f); h = PoleAt(dk.PinnedPole, 1.75f) + way * 1.15f + V(0.10f * Mathf.Sin(now * 61f), 0.26f * wild * Mathf.Sin(now * 19f), 0.14f * Mathf.Sin(now * 47f)); d = (way + V(0f, 0.12f * wild * Mathf.Sin(now * 19f + 0.6f), -0.06f)).One; jaw = 0.62f + 0.05f * Mathf.Sin(now * 67f); shake = 1f; exact = true; bow = Flat(V(-way.y, way.x, 0f)) * (1.6f * wild * Mathf.Sin(now * 13f)); _held = dk.PinnedPole;
+            }
+            else if (k == "hurl")
+            {   // he pulls it out of the floor, stands up with it across his jaws, winds up, and throws it
+                int pole = Mathf.RoundToInt(c.SerpPhase); var grip = PoleAt(pole, 1.75f); var way = Flat(grip - root).One; var at = At(c.X, c.Y); var aim = Flat(at - root).One; float bite = Sm(0f, 0.18f, gone), pull = Sm(0.25f, 0.75f, gone), wind = Sm(left > 1.0f ? 1f : 0f, 1f, 0f), cast = Mathf.Clamp01((0.62f - left) / 0.22f); wind = Sm(1.5f, 0.75f, left); cast *= cast;
+                var up = root + aim * (1.6f - 3.0f * wind) + V(0f, 0f, 7.0f); h = Mix(Mix(_fromH, grip + way * 1.15f, bite), up, pull) + V(0f, 0f, -0.35f * Sm(0.12f, 0.25f, gone) * (1f - pull)); d = Mix(way, (aim + V(0f, 0f, 0.55f * wind)).One, pull).One; h = Mix(h, root + aim * 4.6f + V(0f, 0f, 4.6f), cast); d = Mix(d, (aim + V(0f, 0f, -0.35f)).One, cast).One; jaw = cast < 0.7f ? 0.55f : 1.2f; shake = pull < 1f ? 0.9f : left > 0.8f ? 0.45f : 0f; exact = true; quick = 0.05f; coil = 0.8f * pull * (1f - cast); if (left > 0.42f && gone > 0.1f) _held = pole; if (left < 0.10f) h = h + V(0f, 0f, -0.4f);
+            }
+            else if (k == "fall" || k == "whole")
+            {
+                float total = Mathf.Max(0.5f, c.Hit - c.Start), rise = Sm(0f, 0.52f * total, gone), s = Mathf.Clamp01(1f - left / Fall); var to = At(c.X, c.Y); var way = Flat(to - root).One; float len = Flat(to - root).Length + HeadMid, lean = 0.10f + 0.20f * Sm(1.0f, Fall, left); s = Mathf.Pow(s, 1.7f); var stand = Felled(root, way, len, lean, 0f); h = s > 0f ? Felled(root, way, len, lean, s) : Mix(_fromH, stand + side * (0.35f * Mathf.Sin(now * 2.1f) * (1f - Sm(1.0f, 0.5f, left))), rise); var look = ((to + V(0f, 0f, 0.5f) - stand).One + way * 0.55f).One; d = Mix(Mix(_fromD, look, rise), (way + V(0f, 0f, -0.30f * (1f - s))).One, Mathf.Clamp01(s * 1.4f)).One; exact = s > 0f || rise < 1f && gone > 0.05f; quick = 0.07f; coil = 0.9f * rise * (1f - s); bool cry = left < 1.05f && left > Fall; jaw = cry ? 1.15f : s > 0f ? 0.75f * (1f - s) : -0.1f; shake = cry ? 0.45f : 0f;
+                if (c.Start - dk.LastSlamAt < 0.1f && gone < 0.24f) { Lying(dk, since, now, root, ref h, ref d, ref jaw); exact = true; _fromH = h; _fromD = d; shake = 0f; }          // (one of several: he has to land before he can go up again)
+            }
+            else if (k == "sweep")
+            {
+                float a = c.Centre / EelDeck.Fine; P Dir(float an) => V((c.Side == 1 ? -1f : 1f) * Mathf.Cos(an), -Mathf.Sin(an), 0f); var way = Dir(a); float turn = c.Y > c.X ? 1f : -1f; if (left > 0f) { float total = c.Hit - c.Start, rise = Sm(0f, 0.5f * total, gone), s = Mathf.Pow(Mathf.Clamp01(1f - left / Fall), 1.7f); h = s > 0f ? Felled(root, way, EelDeck.SweepReach, 0.2f, s) : Mix(_fromH, Felled(root, way, EelDeck.SweepReach, 0.2f, 0f), rise); d = Mix(Mix(_fromD, (way + V(0f, 0f, -0.3f)).One, rise), way, s).One; jaw = 0.8f * rise * (1f - s); exact = s > 0f; quick = 0.07f; _angle = a; coil = 0.7f * rise * (1f - s); }
+                else { _angle = Net.Client ? _angle + (a - _angle) * Soft(dt, 0.04f) : a; way = Dir(_angle); var on = Dir(_angle + turn * 1.5708f); float far = Mathf.Clamp01(-left / 0.35f); h = root + way * EelDeck.SweepReach; h.z = 0.74f + 0.06f * Mathf.Sin(now * 31f); d = (way + on * (0.42f * far)).One; jaw = 0.35f; bow = on * (-2.4f * far); exact = true; }
+            }
+            else if (k == "bite" && c.Side == 0)
+            {
+                var to = At(c.X, c.Y, 1.0f); var way = Flat(to - root).One; to = to + way * HeadMid; float s = Mathf.Clamp01(1f - left / 0.17f); s *= s; float rise = Sm(0f, 0.55f, gone); var back = root + way * (0.6f - 1.2f * Sm(0.9f, 0.3f, left)) + V(0f, 0f, 3.9f); h = Mix(Mix(_fromH, back, rise), to, s); d = Mix(Mix(_fromD, ((to - back).One + way * 0.4f).One, rise), (way + V(0f, 0f, -0.10f)).One, s).One; jaw = s > 0.9f ? 0.1f : Mathf.Lerp(-0.2f, 1.3f, Sm(1.1f, 0.6f, left)); coil = Sm(1.2f, 0.5f, left) * (1f - s); exact = s > 0f; shake = left < 0.9f && s <= 0f ? 0.4f : 0f; quick = 0.06f;
+            }
+            else if (k == "bite" && c.Side == 2) { var way = Flat(At(c.X, c.Y) - root).One; float open = 1f - c.Centre; h = At(c.X, c.Y, 1.15f) + way * 0.35f + V(0.13f * open * Mathf.Sin(now * 33f), 0.34f * open * Mathf.Sin(now * 27f), 0.12f * Mathf.Sin(now * 39f)); d = (way + V(0.10f * Mathf.Sin(now * 21f), 0.3f * open * Mathf.Sin(now * 17f), 0f)).One; jaw = Mathf.Lerp(1.3f, -0.5f, c.Centre); quick = 0.03f; bow = V(-way.y, way.x, 0f) * (1.4f * open * Mathf.Sin(now * 9f)); }
+            else if (k == "bite") { int pi = Mathf.Clamp(Mathf.RoundToInt(c.SerpPhase), 0, 3); var way = Flat(PoleAt(pi, 0f) - root).One; float s = Mathf.Clamp01(gone / Mathf.Max(0.05f, c.Hit - c.Start)); var to = PoleAt(pi, 1.75f) + way * 1.15f; h = Mix(_fromH, to, s * s); h.z += 3.2f * Mathf.Sin(Mathf.PI * s) * (1f - 0.4f * s); d = Mix(_fromD, way, Sm(0f, 0.8f, s)).One; jaw = s > 0.55f ? 0.9f : -0.5f; exact = true; }
+            else if (since >= 0f && since < dk.Lies + 0.9f && (dk.LastSlamKind == 1 || dk.LastSlamKind == 5) && dk.Started)
+            {
+                Lying(dk, since, now, root, ref h, ref d, ref jaw); exact = true; if (dk.LastSlamKind == 5) { float hurt = Mathf.Clamp01(1.5f - since); shake = hurt; jaw = Mathf.Lerp(jaw, 1.0f + 0.3f * Mathf.Sin(now * 41f), hurt); bow = V(0f, 1.2f * hurt * Mathf.Sin(now * 17f), 0f); }
+                float back = Mathf.Clamp01((since - dk.Lies) / 0.9f); if (back > 0f) { var way = Flat(h - root); float len = way.Length; way = way * (1f / Mathf.Max(0.1f, len)); float s = back * back * (3f - 2f * back); h = root + way * Mathf.Lerp(len, 2.6f, s); h.z = Mathf.Lerp(0.74f, 3.6f, Sm(0.45f, 1f, back)); d = (way + V(0f, 0f, 0.25f * Sm(0.4f, 1f, back))).One; }          // he hauls himself off the deck by the way he fell
+            }
+            else if (!dk.Started) { h = root + inward * 2f; h.z = -1.7f; d = inward; jaw = -0.6f; coil = 0f; }          // before the fight: only a long dark shape under the surface
+            // on his way to another side: under the water, under the deck
+            if (_swim > 0.02f && !exact) { var way = speed > 1f ? Flat(go).One : Flat(_d).One; var deep = root + way * 1.6f; deep.z = -1.8f; h = Mix(h, deep, Mathf.Clamp01(_swim * 1.6f)); d = Mix(d, way, Mathf.Clamp01(_swim * 1.4f)).One; quick = Mathf.Lerp(quick, 0.10f, _swim); jaw = Mathf.Lerp(jaw, -0.6f, _swim); coil *= 1f - _swim; }
+            if (dk.Shielded && !exact) shake = Mathf.Max(shake, 0.35f); _bow = Mix(_bow, bow, Soft(dt, 0.06f));
+        }
+        static void Lying(EelDeck dk, float since, float now, P root, ref P h, ref P d, ref float jaw)
+        {
+            var on = At(dk.LastSlamX, dk.LastSlamY); var way = Flat(on - root).One; float jolt = Mathf.Exp(-since * 6f); h = on + way * (HeadMid - 0.25f * Sm(0.2f, 1.6f, since)); h.z = 0.74f + 0.55f * jolt * Mathf.Abs(Mathf.Sin(since * 17f)); d = (way + V(0f, 0f, -0.05f + 0.10f * jolt * Mathf.Sin(since * 17f) + 0.04f * Mathf.Sin(now * 2.4f))).One; jaw = 0.25f + 0.22f * Mathf.Sin(now * 3.1f) * Sm(0.3f, 0.8f, since);
+        }
+        /// <summary>The last pole comes out with him: he stands up with it, burning, and goes down along the deck.</summary>
+        static void Die(EelDeck dk, float t, float now, P root, P inward, ref P h, ref P d, ref float jaw, ref float shake, ref bool exact)
+        {
+            int pole = Mathf.Clamp(EelArena.LastPole, 0, 3); var grip = PoleAt(pole, 1.75f); var way = Flat(grip - root).One; var stand = root + way * 1.2f + V(0f, 0f, High); var aim = (At(10.5f, 9.8f) - root); aim = Flat(aim).One; exact = true; if (t < 0.7f) { h = Mix(grip + way * 1.15f, stand, Sm(0f, 0.7f, t)); d = Mix(way, V(way.x * 0.3f, way.y * 0.3f, 1f), Sm(0f, 0.6f, t)).One; } else if (t < 1.7f) { h = stand + V(0.10f * Mathf.Sin(now * 47f), 0.14f * Mathf.Sin(now * 31f), 0f); d = V(way.x * 0.3f, way.y * 0.3f + 0.12f * Mathf.Sin(now * 31f), 1f).One; }
+            else { float s = Mathf.Pow(Mathf.Clamp01((t - 1.7f) / 0.42f), 1.6f), land = t - 2.12f; h = Felled(root, aim, 13f, -0.05f, s); if (land > 0f) h.z = 0.70f + 0.5f * Mathf.Exp(-land * 6f) * Mathf.Abs(Mathf.Sin(land * 15f)); d = Mix(V(way.x * 0.3f, way.y * 0.3f, 1f), (aim + V(0f, 0f, -0.03f)).One, Mathf.Clamp01(s * 1.3f)).One; }
+            jaw = t < 2.1f ? 0.62f : Mathf.Lerp(0.62f, 0.34f, Sm(2.1f, 3.4f, t)); shake = t < 1.7f ? 1f : 0f; _held = t < 1.95f ? pole : -1;
+        }
+
+        /// <summary>The tail: out of the water on another side, hanging over its prey, down like a whip, round it, and off into the water with it.</summary>
+        static void Tail(EelDeck dk, EelDeck.Tell c, float ck, float since, float now, float dt)
+        {
+            bool grabs = c != null && c.Kind == "grab" && !dk.Dead, lies = !grabs && dk.LastSlamKind == 2 && since >= 0f && since < EelFightSpec.Expose + 0.6f && !dk.Dead && !dk.Pinned; if (!grabs && !lies) { _tailUp = Mathf.MoveTowards(_tailUp, 0f, dt / 0.35f); _wind = 0f; return; }
+            if (grabs) { var g = EelDeck.Gate(c.Side, c.Centre); _tailRoot = At(g.x, g.y, -1.2f); var on = At(c.X, c.Y, 0.35f); _tailInto = Flat(on - _tailRoot).One; float left = c.Hit - ck, gone = ck - c.Start; if (c.SerpPhase < 2f) { float rise = Sm(0.1f, 0.85f, gone), s = Mathf.Clamp01(1f - left / 0.16f); s *= s; var over = on - _tailInto * (0.9f + 1.4f * Sm(0.8f, 0.2f, left)) + V(0.35f * Mathf.Sin(now * 3.1f), 0.5f * Mathf.Sin(now * 2.3f), 4.6f + 0.8f * Sm(0.8f, 0.2f, left)); _tip = Mix(Mix(_tailRoot, over, rise), on, s); if (left < 0.75f && s <= 0f) _tip = _tip + V(0.09f * Mathf.Sin(now * 41f), 0.09f * Mathf.Cos(now * 37f), 0f); _tailBend = s; _tailUp = Mathf.Max(_tailUp, Mathf.Clamp01(rise * 3f)); _wind = 0f; }
+                else { _wind = Mathf.MoveTowards(_wind, left > 0.5f ? 1f : 0f, dt / 0.16f); float lift = Sm(0f, 0.3f, gone) * Sm(0.9f, 1.4f, left); _tip = Mix(_tip, on + V(0f, 0f, 0.25f + 0.5f * lift + (left < 0.5f ? 3.2f : -0.9f * Sm(1.2f, 0.8f, left))), Soft(dt, 0.05f)); _tailBend = 0.8f; _tailUp = 1f; } return; }
+            { float back = Sm(EelFightSpec.Expose - 0.3f, EelFightSpec.Expose + 0.4f, since); var on = At(dk.LastSlamX, dk.LastSlamY, 0.38f); _tip = Mix(on + V(0f, 0f, 0.35f * Mathf.Exp(-since * 8f) * Mathf.Abs(Mathf.Sin(since * 26f))) + V(-_tailInto.y, _tailInto.x, 0f) * (0.3f * Mathf.Sin(now * 3.4f)), _tailRoot, back); _tailBend = 1f - back; _tailUp = back >= 1f ? 0f : 1f; _wind = 0f; }
+        }
+        static float _tailBend, _wind; static P _tailInto;
+        /// <summary>The end of the tail wound round what it holds.</summary>
+        static void Winds(EelDeck.Tell c, float now) { if (_wind <= 0f || c == null || c.Kind != "grab") return; const int n = 20; var on = At(c.X, c.Y, 0f); float a0 = Mathf.Atan2(-_tailInto.y, -_tailInto.x); for (int i = 0; i < n; i++) { float u = i / (float)(n - 1), a = a0 + u * 8.4f, r = 0.62f + 0.10f * (1f - u); var q = on + V(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0.30f + 0.85f * u + 0.05f * Mathf.Sin(now * 21f)); int k = K - n + i; Sp[k] = Mix(Sp[k], q, _wind * Mathf.Clamp01(u * 4f)); } }
+
+        // ---- the poles: from the moment his jaws lock on one it is his (EelArena.Fell took it off the map) ----
+        static BossScene.Pic _rod; const float RodLong = 4.05f, RodWide = 0.88f;
+        /// <summary>The rod between two places in the picture (tiles, y up), foot first.</summary>
+        static void Rod(Quads q, float ax, float ay, float bx, float by) { float dx = bx - ax, dy = by - ay, l = Mathf.Sqrt(dx * dx + dy * dy) + 1e-4f, nx = -dy / l * RodWide * 0.5f, ny = dx / l * RodWide * 0.5f; var w = BossScene.Tint(0.86f, 0.88f, 0.88f, 1f); BossScene.Band(q, _rod, ax, ay, nx, ny, bx, by, nx, ny, 0f, 1f, w, w); }
+        static void DrawPoles(EelDeck dk, EelDeck.Tell c, float ck, float now)
+        {
+            if (_rod.W <= 0f) _rod = BossScene.Of("rod"); int beat = (int)(now * 22f);
+            for (int i = 0; i < Wrecks.Length; i++) if (Wrecks[i].Used) { ref var w = ref Wrecks[i]; float cx = Mathf.Cos(w.Turn) * RodLong * 0.5f, cy = Mathf.Sin(w.Turn) * RodLong * 0.5f; BossScene.Lay(BossScene.Floor, _glow, w.X, w.Y + 0.12f, 0f, RodLong * 1.1f, 0.9f, w.Turn * Mathf.Rad2Deg, BossScene.Tint(0f, 0f, 0f, 0.4f)); Rod(BossScene.Floor, w.X - cx, -w.Y - cy, w.X + cx, -w.Y + cy); }
+            if (dk.Pinned && dk.PinnedPole >= 0)
+            {   // it bends over with him, more and more
+                var q = EelFightSpec.Poles[dk.PinnedPole]; float t = Mathf.Clamp01((ck - dk.LastSlamAt) / EelDeck.PinSeconds), way = _h.x > _r.x ? 1f : -1f, a = 1.5708f - way * (0.06f + 0.34f * t * t + 0.05f * Mathf.Sin(now * 19f)), fx = Wx(q.x + 0.5f), fy = -Wy(q.y + 1f); Rod(BossScene.Air, fx, fy, fx + Mathf.Cos(a) * RodLong, fy + Mathf.Sin(a) * RodLong);
+            }
+            else if (_held >= 0)
+            {   // across his jaws
+                var m = _h - _d * 1.15f; float mx = Mx(m), my = -My(m) + m.z * Cos, a = 1.5708f - 1.2f * Mathf.Clamp01((_h.z - 1.8f) / 3f) + 0.08f * Mathf.Sin(now * 9f), cx = Mathf.Cos(a) * RodLong * 0.5f, cy = Mathf.Sin(a) * RodLong * 0.5f; Rod(BossScene.Air, mx - cx * 0.9f, my - cy * 0.9f, mx + cx * 1.1f, my + cy * 1.1f); for (int b = 0; b < 3; b++) if (Roll(beat, b + 90) < 0.6f) Zap(BossScene.Air, mx - cx * 0.9f, my - cy * 0.9f, mx - cx * 0.9f + (Roll(beat, b) - 0.5f) * 1.8f, my - cy * 0.9f - 0.9f * Roll(beat, b + 5), 0.3f, beat + b); _from = (mx, my, a);
+            }
+            else if (c != null && c.Kind == "hurl" && ck < c.Hit && c.Hit - ck <= 0.42f)
+            {   // in the air
+                float u = 1f - (c.Hit - ck) / 0.42f, a = _from.a - u * 7.6f, x = Mathf.Lerp(_from.x, Wx(c.X), u), y = Mathf.Lerp(_from.y, -Wy(c.Y), u) + 1.6f * Mathf.Sin(u * Mathf.PI) * (1f - 0.4f * u), cx = Mathf.Cos(a) * RodLong * 0.5f, cy = Mathf.Sin(a) * RodLong * 0.5f; Rod(BossScene.Air, x - cx, y - cy, x + cx, y + cy);
+            }
+        }
+        static (float x, float y, float a) _from;
+    }
+}

@@ -1470,6 +1470,11 @@ A thrown eel shocks you	A enguia arremessada te eletrocuta
 The eel's bite	A mordida da enguia
 The head slams down	A cabeça despenca sobre você
 The tail sweeps you	A cauda te varre
+The eel falls on you	A enguia desaba sobre você
+The neck sweeps you off your feet	O pescoço te derruba
+The pole hits you	O poste te acerta
+The tail winds round you	A cauda se enrola em você
+The eel crashes into the pole. The current runs through it.	A enguia se choca contra o poste. A corrente atravessa ela.
 The eel drags you toward the water.	A enguia te arrasta em direção à água.
 The tail throws you back on the deck.	A cauda te joga de volta no convés.
 The eel's skin crawls with a blue shield. Shots do nothing. Stand close to a power pole: its next head slam goes for the pole, so step out of the ring in time and it grounds itself.	A pele da enguia se cobre de um escudo azul. Tiros não fazem nada. Fique perto de um poste de força: a próxima cabeçada vai no poste, então saia do anel a tempo e ela se aterra sozinha.

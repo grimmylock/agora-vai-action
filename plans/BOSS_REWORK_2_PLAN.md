@@ -55,3 +55,5 @@ Each: co-op, checks, fairness measured with a simulated player, today's fights k
 - The four pattern attacks of the Pallid Elder (dribble, drool spirals, retch ring, crossfire) go: Yan, "yes".
 - Saw cuts and neck strikes can be parried, the rest is dodged: Yan, "yes".
 - The Orderly avoids the flashlight: Yan, "yes".
+
+**2026-12-31, the eel's fight rebuilt (Yan):** slams, sweeps, tail grab, bite and parry, poles bitten, torn out and thrown; see WORK_LOG "The eel's own fight". Next as before: acid looks, the Orderly, the Pallid Elder.

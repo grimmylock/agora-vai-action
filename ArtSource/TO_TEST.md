@@ -370,3 +370,5 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] The same row, "Theatre": burn the five hatcheries; he comes down; his death gives the name tag. Is one after the other too long?
 - [ ] For all three: frame rate, the look under the flashlight, sounds and shakes (too much?), the difference with lighting off.
 - [ ] **[2P]** a friend sees the same body and the same broken floor.
+
+- **Live eel, new fight (2026-12-31):** Testing Ground > BOSS The Drowner > NEW: live. Is his head on the screen when he stands up? Is the parry (F) in time? Do poles vanish from the map exactly when he bites them (never two)? Does being pushed out from under his neck feel right? Dive over a sweep. `[PERF]` line.
