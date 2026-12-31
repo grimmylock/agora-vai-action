@@ -26,7 +26,7 @@ namespace GameCore
 
         /// <summary>A hunter looking for you sees twice its idle range, cut by night and weather (and halved if you sneak).</summary>
         public static bool Sees(Mutant e, Player p) =>
-            CombatantUtil.Distance(e, p) <= e.VisionRange * 2 * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f)
+            CombatantUtil.Distance(e, p) <= System.Math.Min(e.VisionRange * 2, Vision.MaxRadius) * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f)
             && Mutual(e, p);
 
         /// <summary>Line of sight both ways: a tile line from A to B and the one from B to A can pass different sides of a corner;

@@ -60,7 +60,7 @@ namespace GameCore
         /// <summary>The gang that's walking over to you, or null.</summary>
         static OfflineSquad _approach; static int _walkTick;
         static int _approachSince;
-        public const int TalkRange = 4, GiveUpMinutes = 25, GiveUpRange = 22;
+        public const int TalkRange = 4, GiveUpMinutes = 70, GiveUpRange = 40;   // 2026-12-31: a rifle gang now spots you at 30, past the old 22 they gave up at
 
         public static bool Approaching(Mutant m) => _approach != null && _approach.Members.Contains(m);
 

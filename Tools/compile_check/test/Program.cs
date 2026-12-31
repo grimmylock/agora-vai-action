@@ -12227,7 +12227,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     EncounterState.InCombat = true;
     Gate("open-map crowd (60 mutants + 40 humans)", PerfRun("open crowd", p, 30, f => { var inp = default(Rt.Input); inp.X = (f / 180 % 2 == 0) ? 1f : -1f; Rt.PlayerTick(p, inp); }));
     // 3. the world's own upkeep: a new game's starting map, the whole of a game day of squads, wanderers and stashes (no fight): the worst single world tick
-    GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); p = Player.Current; EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
+    UnityEngine.Random.InitState(13); GameBootstrap.StartNewGame(); GameState.Current.Mode = GameMode.Tactical; GameState.Current.CurrentTurn = Turn.Player; Rt.On = true; Rt.Reset(); p = Player.Current; EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
     var tick = typeof(TurnLoop).GetMethod("CheckVisionAndWander", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
     int n0 = Pathfinding.NodesUsed; long al0 = GC.GetAllocatedBytesForCurrentThread(); Perf.AllocProbe = GC.GetAllocatedBytesForCurrentThread; double worst = 0; double sum = 0; int ticks = 6000; var sw2 = System.Diagnostics.Stopwatch.StartNew();
     for (int i = 0; i < ticks; i++) { double a = sw2.Elapsed.TotalMilliseconds; TurnLoop.TickAwareness(); MacroState.Current.Hour = (MacroState.Current.Hour + (i % 250 == 249 ? 1 : 0)) % 24; double b = sw2.Elapsed.TotalMilliseconds - a; if (i >= 100) { worst = Math.Max(worst, b); sum += b; } }
