@@ -10489,3 +10489,11 @@ Yan: "the ground effects on the new gaunt fight show over else, including his at
 - Cause: the break meshes use URP's Mesh2D-Lit shader, which writes depth (ZWrite On), and sat at z < 0, nearer the camera than every sprite. Sorting order alone could not put them under. Low lighting uses a shader that writes no depth.
 - Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
 - Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
+
+### The Orderly's Autopsy Theatre, plan, 2026-12-31 (nothing in the game yet)
+
+Yan: "Start the theatre" (with the mutants chat, which makes the fight: "have the orderly use ventilation tunnels to move around").
+
+- `ArtSource/plans/autopsy_theatre.py` (checks) and `autopsy_theatre.txt` (the plan as text); picture `maps/renders/theatre_plan_2026-12-31.png`: the game's own render with vents, duct, lamp and lanes marked by hand.
+- Nine vents (3 north, 2 west, 2 east, 2 grates in the floor), 5 tables and 2 trolleys at least 5 tiles apart, four charge lanes wall to wall, cabinets, the students' benches that make it a theatre, a lamp rig over the middle. The hive's five hatcheries keep their places, clear of the vents.
+- Open: the hive's resin (`GroundGrowth`) covers about half the floor and the north wall: vents have to be drawn over it. The big table in the middle goes.
