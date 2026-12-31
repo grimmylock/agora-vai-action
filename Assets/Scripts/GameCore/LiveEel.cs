@@ -34,7 +34,7 @@ namespace GameCore
         static float Soft(float dt, float t) => 1f - Mathf.Exp(-dt / t);
         static P Bez(P a, P b, P c, P d, float u) { float v = 1f - u; return a * (v * v * v) + b * (3f * v * v * u) + c * (3f * v * u * u) + d * (u * u * u); }
         /// <summary>How thick he is, s tiles behind the head: a neck, a deep chest, a long even body, a paddle of a tail.</summary>
-        static float Thick(float s) => s < 7f ? Mathf.Lerp(0.86f, 1.06f, Sm(0f, 7f, s)) : s < 26f ? Mathf.Lerp(1.06f, 0.82f, Sm(12f, 26f, s)) : s < 32f ? Mathf.Lerp(0.82f, 0.62f, Sm(27f, 32f, s)) : Mathf.Lerp(0.62f, 0.03f, (s - 32f) / 2f);
+        static float Thick(float s) => s < 7f ? Mathf.Lerp(0.86f, 1.04f, Sm(0f, 7f, s)) : s < 24f ? Mathf.Lerp(1.04f, 0.78f, Sm(9f, 24f, s)) : 0.78f * Mathf.Pow(Mathf.Clamp01((34.15f - s) / 10.15f), 0.62f);
         static float Fin(float s) => (s < 2f ? 0.25f + 0.2f * s : s < 24f ? 0.65f : Mathf.Lerp(0.65f, 1.05f, Sm(24f, 29f, s))) * Mathf.Clamp01((34.2f - s) * 0.7f);
 
         // ---- how he is now ----
