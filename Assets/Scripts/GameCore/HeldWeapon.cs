@@ -1360,11 +1360,11 @@ namespace GameCore
             }
             float rot = _gun.transform.localEulerAngles.z, since = Time.time - _shotAt;
             // the roll to the top view follows where he AIMS, not the gun's own tilt: a revolver tipped muzzle-up to reload still shows its side (and its drum swinging out)
-            // no from-above picture (the torch; the Trinta has its own shape, below): no roll either. Flat keeps their side up and down, and on edge they broke into loose bits in Unity
+            // no from-above picture (the torch; the Trinta has its own shape, below): no roll for the torch. Flat keeps their side up and down, and on edge they broke into loose bits in Unity
             Vector3 to = aim ?? Vector3.zero; float reach = Mathf.Sqrt(to.x * to.x + to.y * to.y), sin = reach > 0.01f ? to.y / reach : Mathf.Sin(rot * Mathf.Deg2Rad);
             bool left = Mathf.Cos(rot * Mathf.Deg2Rad) < -0.001f;
-            bool trinta = key == "TrintaEDoze";      // its own shape (2026-12-31): no from-above picture, but the model holds up seen from above, so it rolls like the others
-            int roll = trinta || TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt(18f * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
+            bool trinta = key == "TrintaEDoze";      // its own shape (2026-12-31): rolls only 50 degrees, so grip, hammer and drum still read aimed up and down
+            int roll = trinta || TopGunArt.Guns.ContainsKey(key) ? Mathf.RoundToInt((trinta ? 10f : 18f) * sin * sin * (1f - _carryK)) : 0, hammer = since < 0.25f ? Mathf.RoundToInt(4f * Mathf.Sin(Mathf.PI * Mathf.Max(0f, since) / 0.25f)) : 0, turn = since >= 0f && since < 0.2f ? (int)(since / 0.2f * 4f) : 0;
             var top = new LiveGun.Top { Step = Mathf.RoundToInt(_topK * 8f), Up = _topUp, Muzzle = _topMuzzle / _bs, Width = LiveGun.TopWide / _bs };
             _live.sharedMaterial = LiveGun.Material(key, Lighting2D.On); _live.sortingOrder = _gun.sortingOrder; _live.sortingLayerID = _gun.sortingLayerID;
             _live.transform.localPosition = _gun.transform.localPosition; _live.transform.localRotation = Quaternion.Euler(0f, 0f, left ? rot - 180f : rot); _live.transform.localScale = new Vector3(_bs, _bs, 1f);
@@ -1395,7 +1395,7 @@ namespace GameCore
             Wear(LiveGun.Get(left, roll, hammer, turn, swing, eject, empty, top, _shape));
             LiveHands(left, rot, roll, swing);
         }
-        /// <summary>The Trinta rolls about its grip, so lift it to keep the upper barrel on the muzzle flash; the foregrip turns away under it and that glove follows.</summary>
+        /// <summary>The Trinta rolls about its grip, so lift it to keep the upper barrel on the muzzle flash; the foregrip leans under it and that glove follows.</summary>
         void LeanHands(float rot, bool left, int roll, bool reloading)
         {
             float r = rot * Mathf.Deg2Rad, k = Mathf.Cos(roll * 5f * Mathf.Deg2Rad), barrel = 30f * WeaponArt.Scale("TrintaEDoze") / (WeaponArt.PixelsPerUnit * WeaponArt.Density("TrintaEDoze"));
@@ -1405,7 +1405,6 @@ namespace GameCore
             if (!_support.gameObject.activeSelf || reloading || _gun2.gameObject.activeSelf) return;
             Vector3 d = _support.transform.localPosition - gun, on = along * Vector3.Dot(d, along);
             _support.transform.localPosition = gun + lift + on + (d - on) * k;
-            if (roll > 12) _support.sortingOrder = _gun.sortingOrder - 1;      // seen from above, the hand is under the gun
         }
         /// <summary>Where the flat gun has one of its loose pieces, for the model's copy of it: so the slide, bolt, magazine and handle move exactly as before. Seen from above (no loose pieces) they are in their seats.</summary>
         static readonly System.Collections.Generic.Dictionary<string, (float travel, bool shot)> LiveHandles = new System.Collections.Generic.Dictionary<string, (float, bool)>

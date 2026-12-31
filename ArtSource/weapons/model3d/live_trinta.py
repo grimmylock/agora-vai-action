@@ -10,23 +10,23 @@ BONE = [(51,43,42),(99,88,82),(136,122,111),(170,157,143),(196,181,164),(212,202
 RUST = [(78,46,30),(120,74,42),(150,100,58)]
 STEP = 4.0      # longest quad side: small triangles sort properly far-to-near
 
-def noise(p, cell, seed):
-    q = np.floor(np.asarray(p)/cell).astype(np.int64)
-    h = (q[..., 0]*73856093) ^ (q[..., 1]*19349663) ^ (q[..., 2]*83492791) ^ (seed*2654435761)
-    h = (h ^ (h >> 13))*1274126177
-    return ((h ^ (h >> 16)) & 1023)/1023.0
+# four flat tones a material: under, side, top, the light line along a shoulder
+TONES = {'bright': (STEEL, 1, 3, 4, 5), 'steel': (STEEL, 1, 2, 3, 4), 'dark': (STEEL, 0, 1, 2, 3), 'grip': (GRIP, 1, 3, 4, 5), 'bone': (BONE, 2, 4, 5, 6)}
+# wear as a few chosen shapes, not noise: (px, z, half length, half height, side of the gun or 0 for both)
+CHIPS = [(31, 16, 4.0, 3.0, -1), (43, 32, 3.0, 4.0, -1), (44, 13, 3.5, 3.0, 1), (30, 31, 3.0, 2.5, 1)]
+RUSTS = [(100, 25, 3.0, 2.0, -1), (76, 14, 2.0, 2.5, 0), (114, 34, 2.5, 1.5, 1)]
 
 def paint(mat, p, n):
     """colours for surface points p (..., 3) with outward normals n; p is in sprite px (x = px, y sideways, z = 43-py)"""
-    nz = n[..., 2]; lit = np.clip(.35 + .24*nz + .05*np.abs(n[..., 1]) - .08*np.abs(n[..., 0]) + .20*((nz > .45) & (nz < .8)), 0, 1)
-    ramp, lo, hi = {'bright': (STEEL, 1, 5.4), 'dark': (STEEL, 0, 4), 'steel': (STEEL, 1, 5), 'grip': (GRIP, 0, 5), 'bone': (BONE, 2, 6)}[mat]
-    i = lo + lit*(hi-lo)
-    fine = noise(p, 1.6, 7); i = i + (fine > .965) - (fine < .045) - (nz > .8)*(fine < .2)                                     # wear, a pixel at a time
-    if mat == 'bone': i = i - 2*(noise(p, 4.5, 11) > .66) - (noise(p, 2.2, 5) > .78)                # paint gone, the metal under it
-    if mat == 'grip': i = i + ((np.floor((p[..., 0]+p[..., 2])/2.4) + np.floor((p[..., 0]-p[..., 2])/2.4)) % 2 == 0)*(np.abs(n[..., 1]) > .55)      # chequering
-    out = np.array(ramp)[np.clip(np.rint(i), 0, len(ramp)-1).astype(int)]
-    rust = (noise(p, 3.5, 23) > .962) & (noise(p, 1.6, 31) > .35) & (mat != 'grip')
-    out[rust] = np.array(RUST)[np.clip((lit[rust]*2.4).astype(int), 0, 2)]
+    nz = n[..., 2]
+    level = np.where(nz < -.35, 0, np.where(nz < .45, 1, np.where(nz < .88, 3, 2)))
+    ramp = TONES[mat][0]; out = np.array(ramp)[np.array(TONES[mat][1:])[level]]
+    def spot(x, z, rx, rz, side):
+        return ((np.abs(p[..., 0]-x)/rx + np.abs(p[..., 2]-z)/rz) < 1.3) & (np.maximum(np.abs(p[..., 0]-x)/rx, np.abs(p[..., 2]-z)/rz) < 1) & ((side == 0) | (p[..., 1]*side > 0))
+    if mat == 'bone':
+        for c in CHIPS: out[spot(*c)] = STEEL[3]
+    if mat != 'grip':
+        for c in RUSTS: out[spot(*c)] = RUST[1]
     return out.astype(np.uint8)
 
 class Build:
@@ -157,25 +157,26 @@ def build(dense, grip):
     m.plate([(71,7),(81,8),(81,28),(73,29),(71,34)], 9, 'dark', bevel=3)
     # the cylinder, five real grooves in it: they go round when it turns
     def flute(x, th):
-        r = 13.0 - 2.6*np.clip((np.cos(5*th)-.4)*6, 0, 1)*((x > 53) & (x < 70)); return r, r
+        r = 14.5 - 2.8*np.clip((np.cos(5*th)-.4)*6, 0, 1)*((x > 53) & (x < 70)); return r, r
     def inside(pic, p, n):
-        deep = (np.hypot(p[..., 1], p[..., 2]-22) < 12) & (p[..., 0] > 53) & (p[..., 0] < 70) & (np.cos(5*np.arctan2(p[..., 1], p[..., 2]-22)) > .45); pic[deep] = np.where(n[deep, 2:3] > .25, STEEL[1], STEEL[0])
-    m.lathe(48, 53, 22, lambda x, th: (13+0*th, 13+0*th), 'steel', 3, sides=20, cap=(True, False))
+        deep = (np.hypot(p[..., 1], p[..., 2]-22) < 13.5) & (p[..., 0] > 53) & (p[..., 0] < 70) & (np.cos(5*np.arctan2(p[..., 1], p[..., 2]-22)) > .45); pic[deep] = np.where(n[deep, 2:3] > .25, STEEL[1], STEEL[0])
+    m.lathe(48, 53, 22, lambda x, th: (14.5+0*th, 14.5+0*th), 'steel', 3, sides=20, cap=(True, False))
     m.lathe(53, 70, 22, flute, 'dark', 3, sides=40, cap=(False, False), over=inside)
-    m.lathe(70, 72, 22, lambda x, th: (13+0*th, 13+0*th), 'steel', 3, sides=20, cap=(False, True))
+    m.lathe(70, 72, 22, lambda x, th: (14.5+0*th, 14.5+0*th), 'steel', 3, sides=20, cap=(False, True))
     m.round(72, 84, 22, 2.2, 2.2, 'bright', sides=8)                                                 # the cylinder's pin
     # two lengths of pipe, a little wider than tall so they do not thin out seen from above
     def bore(z, r):
         def f(pic, p, n): pic[(n[..., 0] > .9) & (np.hypot(p[..., 1], p[..., 2]-z) < r)] = (14, 14, 18)
         return f
-    m.round(80, 121, 30, 8.5, 6.2, 'bright', sides=16); m.round(80, 117, 20, 7.5, 5.2, 'steel', sides=16)
-    m.round(121, 121.4, 30, 5.6, 4.0, 'dark', sides=12, over=bore(30, 9)); m.round(117, 117.4, 20, 4.4, 3.2, 'dark', sides=12, over=bore(20, 9))
+    m.round(80, 121, 30, 6.4, 6.2, 'bright', sides=16); m.round(80, 117, 20, 5.6, 5.2, 'steel', sides=16)
+    m.round(121, 121.4, 30, 4.2, 4.0, 'dark', sides=12, over=bore(30, 9)); m.round(117, 117.4, 20, 3.3, 3.2, 'dark', sides=12, over=bore(20, 9))
     for x in (87, 108):      # straps welded round the pair
-        m.lathe(x, x+4, 25, lambda x, th: (9.8*np.ones_like(th), 12/(np.abs(np.cos(th))**4+np.abs(np.sin(th))**4)**.25), 'dark', sides=20)
+        m.lathe(x, x+4, 25, lambda x, th: (7.6*np.ones_like(th), 12/(np.abs(np.cos(th))**4+np.abs(np.sin(th))**4)**.25), 'dark', sides=20)
     m.plate([(108,9),(112,3),(116,3),(117,9)], 2.6, 'steel', bevel=1)                                 # front sight
     for y in (-3.5, 3.5): m.plate([(33,0),(37,0),(37,7),(33,7)], 1.3, 'dark', bevel=.5, y=y)          # rear sight: two welded pins
     # hammer, trigger, the bent strip of a guard
     m.plate([(18,8),(24,7),(30,11),(34,18),(29,21),(26,15),(19,12)], 3.2, 'steel', 1, bevel=1)
+    m.plate([(16,6),(22,4),(25,9),(19,11)], 6.0, 'bright', 1, bevel=1.2)
     m.plate([(31,35),(35,35),(34,41),(37,44),(34,45),(31,41)], 2.2, 'bright', 2, bevel=.8)
     m.path([(25,36),(27,45),(31,48),(40,48),(44,44),(44,36)], 2.0, 'steel')
     # grip: rounded all the way, fuller toward the butt. Rows: (z, centre, half length, half width)
