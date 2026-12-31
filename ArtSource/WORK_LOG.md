@@ -10661,3 +10661,12 @@ Yan: "Do the whole room". All of it is built and painted the bosses' way (`style
 - Talked with the maps chat (Yan's wish): nothing in the converted Theatre (d4489240, its look not yet approved by Yan) is in the fight's way, the nine vents stand where he needs them. Merged here. New from that: at half his health the big lamp comes down (`lamprig_down`), a table always breaks as both its tiles, and the vent check reads the new sheet. A look without a picture in `skin_theatre` draws nothing in that room. `Tools/render`: `SETLOOK=x,y,look;...`.
 - The full harness had failed one of the new checks late in the run: the test counted 0.02 s steps on a clock too large to hold them. The tests of his blows now start from a small clock.
 - Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity).
+
+### The eel moves like an animal (2026-12-31)
+
+Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "How he moves" and "The arena around him" (not the body): "arena should be remade just like the orderlies was, to fit the fight".
+- The slam: low S at the edge, then straight up out of the water (8.6 tiles, 10 for his whole length) and a topple of 0.46 s that gathers speed. Before, he went from the S to lying flat in 0.2 s. Warning and lane are the same.
+- On the deck: twice the wave, longer curves, dying down. Bitten into a pole: wilder.
+- Leaving: he turns round beside himself, slides back along his own body and goes head first over the edge, his length running out through the bend after him (`LiveEel.Slams.Slides`, 1.85 s). Before, he was pulled out backwards like a rod.
+- Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
+- The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
