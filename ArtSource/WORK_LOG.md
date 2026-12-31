@@ -10379,3 +10379,11 @@ Yan: "Build all three".
 - **Art:** 23 new pictures in today's atlas (the 11,052 older ones unchanged), a small sheet of their own for the Blender look (`skin_works`, 1.5 MB on the card with normals about 3) worn on top of a look's sheet: Foundry = lab, Reactor = bunker, Depths = electric. Foundry and Reactor have a Blender look for the first time.
 - **Old saves:** a saved map of another size than today's is built anew on loading (`WorldSnapshot.Restore`), as for Alpha: containers fill again, keys are kept. Whoever saved inside stands on the nearest free tile.
 - **Checks** (`WorksChecks`): declared rooms with their key pieces, everything reached, two ways out, cables and pipes, old saves; the four maps are in the co-op "a friend builds the same tiles" check. The plan writer refuses a decal on a wall (one had knocked a hole past the power door in the Depths).
+
+### Cable channels, 2026-12-31
+
+Yan, with a picture of the Reactor: "these orange lines are kinda weird and all over the place, sometimes they do not connect to what they're leading to as well".
+
+- **Look:** steel covers with a dark slot, in the floor's own tones (`lab_fit.py run_tile`), in both looks; the cables at wall plates and machines are dark too.
+- **Ends:** a cable or a pipe goes on under its machine (`WorldArt.UnderMask`), so no gap shows where a picture is smaller than the tiles it blocks (reactor, pumps, turbines). Harness: no run stops at the edge of a machine.
+- **Fewer:** reactor hall one line instead of two, none across the Control Room floor; the brain two instead of four; the Foundry's four rooms that only passed a cable on have none; the Depths' stubs and loops gone. Lower Control, Control Passage, the Spine: other key pieces.

@@ -56,7 +56,7 @@ def turbine(k):
         part(True); box(24, Y - 17, 10, 40, Y - 15.6, 16, hx('d9d6c6'), shade=False); box(26, Y - 17.3, 12, 38, Y - 17, 13, hx('3b4f86'), shade=False)
     else:
         part(); box(4, 17, 4, 48, 45, 22, hx('4f6f8a'), bev=1.2); part(); lathe(6, Y, 20, [(0, 0), (11, 0), (11, 40), (0, 40)], hx('5c7f9b'), 26, 1, math.pi / 2, 0); part(True); [box(8 + q * 5, 16.7, 7, 11 + q * 5, 17, 18, hx('2a3b4a'), shade=False) for q in range(8)]
-        part(); lathe(49, Y, Z, [(7, 0), (7, 9), (4, 11), (0, 11)], hx('4f6f8a'), 20, 1, math.pi / 2, 0); part(); [rod((50 + q * 3, 18, 14), (50 + q * 3, 14, 2), 1, hx(c), 7) for q, c in enumerate(('24272a', '8a2f28', 'c9652a'))]
+        part(); lathe(49, Y, Z, [(7, 0), (7, 9), (4, 11), (0, 11)], hx('4f6f8a'), 20, 1, math.pi / 2, 0); part(); [rod((50 + q * 3, 18, 14), (50 + q * 3, 14, 2), 1, hx(c), 7) for q, c in enumerate(('24272a', '4a2f2b', '5f4636'))]
 def reactor(i, j):
     """The reactor's head, eight tiles by eight, in four pictures: the bolted lid, the rod drives standing on it, the shield blocks round it. i, j: which quarter (0 west, 0 south)."""
     ox, oy = 64 - i * 64, 74 - j * 64; part(); lathe(ox, oy, 0, [(62, 0), (62, 3), (52, 3), (52, 1)], lambda a, k: hx(('8d9189', '7d8179')[k // 4 % 2]), 48); part(); lathe(ox, oy, 1, [(51, 0), (51, 7), (46, 9), (38, 11), (22, 14), (0, 15)], lambda a, k: hx(('6a7a80', '728288')[k // 3 % 2]), 48)
@@ -73,7 +73,7 @@ def rodrack():
 def gunmount():
     """The Foundry's test gun: two long rails on a trunnion, its coils, the breech; three tiles, points east."""
     part(); box(10, F0 + 1, 0, 34, F0 + 15, 4, hx('4a5054'), bev=.4); part(); box(16, F0 + 3, 4, 28, F0 + 13, 12, STEEL, bev=.5); part(); box(8, F0 + 4, 12, 24, F0 + 12, 21, hx('5b696b'), bev=.6); part(); [box(24, F0 + q, 14, 60, F0 + q + 2, 18, hx('b9c4c6'), bev=.2) for q in (5, 9)]
-    part(); [box(28 + k * 6, F0 + 4, 13, 30.4 + k * 6, F0 + 12, 19.4, CERAM, bev=.3) for k in range(5)]; part(True); dots(F0 + 4, [(11, 17, '6fe08a'), (14, 17, 'f0b23c'), (17, 17, '6cc6ff')], 1.4); part(); [rod((12 + k * 2.4, F0 + 3, 12), (12 + k * 2.4, F0, .5), .9, hx(c), 7) for k, c in enumerate(('24272a', '8a2f28', 'c9652a'))]
+    part(); [box(28 + k * 6, F0 + 4, 13, 30.4 + k * 6, F0 + 12, 19.4, CERAM, bev=.3) for k in range(5)]; part(True); dots(F0 + 4, [(11, 17, '6fe08a'), (14, 17, 'f0b23c'), (17, 17, '6cc6ff')], 1.4); part(); [rod((12 + k * 2.4, F0 + 3, 12), (12 + k * 2.4, F0, .5), .9, hx(c), 7) for k, c in enumerate(('24272a', '4a2f2b', '5f4636'))]
 THINGS = {**{f'p_switchgear_{v}': (lambda v=v: switchgear(v)) for v in range(2)}, 'p_burntgear_0': lambda: switchgear(2), 'p_transformer_0': transformer, 'p_battery_0': lambda: battery(0), 'p_battery_1': lambda: battery(1), 'p_pumpset_0': pumpset, 'p_mimic_0': lambda: mimic(0), 'p_mimic_1': lambda: mimic(3),
           **{f'p_target_{v}': (lambda v=v: target(v)) for v in range(3)}, 'p_lanebench_0': lanebench, **{f'p_turbine{k}_0': (lambda k=k: turbine(k)) for k in range(4)}, **{f'p_reactor{i}{j}_0': (lambda i=i, j=j: reactor(i, j)) for i in (0, 1) for j in (0, 1)}, 'p_rodrack_0': rodrack, 'p_gunmount_0': gunmount}
 PIECES, JOBS2 = [], []

@@ -155,6 +155,17 @@ namespace GameCore
             }
             return m;
         }
+        /// <summary>How a cable channel or a pipe goes on under the machine standing on (x, y): to the middle of the machine's own tile, right through the tiles it merely covers ("part"), two deep. So no gap shows round a picture smaller than the tiles it blocks.</summary>
+        public static int UnderMask(int x, int y, string run)
+        {
+            string look = TileAt(x, y).Look; if (look == null || !(run == "cablerun" ? Wired : Piped).Contains(look)) return 0;
+            int m = 0; for (int k = 0; k < 4; k++)
+            {
+                int dx = k == 1 ? 1 : k == 3 ? -1 : 0, dy = k == 0 ? -1 : k == 2 ? 1 : 0; string next = TileAt(x + dx, y + dy).Look;
+                if (next == run || look == "part" && next == "part" && TileAt(x + 2 * dx, y + 2 * dy).Look == run) m |= 1 << k | (look == "part" ? 1 << (k + 2) % 4 : 0);
+            }
+            return m;
+        }
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
         private static readonly HashSet<string> Decal = new HashSet<string> { "cablerun", "piperun", "floordrain", "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
@@ -1205,6 +1216,8 @@ namespace GameCore
                 if (s == null) s = Get($"f_{b}_{m}");
             }
             else if (l == "floordrain") s = Get("f_floordrain");
+            else if (UnderMask(x, y, "cablerun") is int uc && uc != 0) s = Get($"f_cablerun_{uc}");
+            else if (UnderMask(x, y, "piperun") is int up && up != 0) s = Get($"f_piperun_{up}");
             else if (l == "platform") s = Pick("f_platform", H01(x, y, 6));
             else if (t.Type == TileType.DoorOpen) s = Get(l == "door_broken" ? "f_door_broken_0" : "f_door_open_0");
             else if (l != null && Decal.Contains(l))

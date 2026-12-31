@@ -31,7 +31,7 @@ def shower(v):
 def jbox(v):
     """The junction box a cable channel starts from: conduit down from the ceiling run, the cables out at the foot."""
     part(); box(25.4, F0 + 6, 0, 38.6, F0 + 15, 25, hx(('66757a', '5c6a62')[v]), bev=.4); part(True); box(26.4, F0 + 5.8, 6, 37.6, F0 + 6, 24, hx(('5a686d', '515e57')[v])); prism([(28, 15), (32, 15), (30, 19)], F0 + 5.5, F0 + 5.8, hx('f0c431')); box(34, F0 + 5.2, 12, 35.4, F0 + 5.8, 17, hx('c4452f')); [box(34 + k * 1.2, F0 + 5.6, 20, 34.8 + k * 1.2, F0 + 5.8, 21, hx('6fe08a'), shade=False) for k in range(3)]
-    for k, c in enumerate(('24272a', '8a2f28', 'c9652a')): part(); rod((29.4 + k * 2.4, F0 + 6, 3.4), (29.4 + k * 2.4, F0 + 3, 2.6), .9, hx(c), 7); rod((29.4 + k * 2.4, F0 + 3, 2.6), (29.4 + k * 2.4, F0, .4), .9, hx(c), 7)
+    for k, c in enumerate(('24272a', '4a2f2b', '5f4636')): part(); rod((29.4 + k * 2.4, F0 + 6, 3.4), (29.4 + k * 2.4, F0 + 3, 2.6), .9, hx(c), 7); rod((29.4 + k * 2.4, F0 + 3, 2.6), (29.4 + k * 2.4, F0, .4), .9, hx(c), 7)
 def nutrient():
     """The feed tank the culture tubes hang on: polished steel, a sight glass, a tap to the pipe."""
     part(); [box(32 + a - 1, F0 + 8 + b - 1, 0, 32 + a + 1, F0 + 8 + b + 1, 5, IRON[1]) for a in (-5, 5) for b in (-4, 4)]; part(); lathe(32, F0 + 8, 4, [(3, 0), (7.4, 2.4), (7.4, 25), (5.4, 28), (1.6, 29.4), (1.6, 31)], lambda i, k: hx(('b9c4c6', 'aab5b8', 'c4cecf')[k % 3]), 24); part(True); [lathe(32, F0 + 8, z, [(7.6, 0), (7.6, .8)], hx('8b9698'), 24) for z in (9, 24)]
@@ -41,17 +41,16 @@ def turnstile():
 THINGS = {**{f'p_serverrack_{v}': (lambda v=v: rack(v)) for v in range(3)}, 'p_deadrack_0': lambda: rack(3), 'p_genset_0': genset, 'p_optable_0': optable, 'p_shower_0': lambda: shower(0), 'p_shower_1': lambda: shower(1), 'p_jbox_0': lambda: jbox(0), 'p_jbox_1': lambda: jbox(1), 'p_turnstile_0': turnstile, 'p_nutrient_0': nutrient}
 def run_tile(kind, m):
     """One tile of a run, seen from above: bit 1 north, 2 east, 4 south, 8 west. The strands keep their order round a bend, so any two tiles meet."""
-    C = np.zeros((16, 16, 4)); half = 4 if kind == 'cable' else 3; inside = lambda x, y, h: (abs(x) <= h and abs(y) <= h) or (m & 1 and abs(x) <= h and y <= 0) or (m & 4 and abs(x) <= h and y >= 0) or (m & 2 and abs(y) <= h and x >= 0) or (m & 8 and abs(y) <= h and x <= 0); r = np.random.default_rng(m + 3)
+    C = np.zeros((16, 16, 4)); half = 3; inside = lambda x, y, h: (abs(x) <= h and abs(y) <= h) or (m & 1 and abs(x) <= h and y <= 0) or (m & 4 and abs(x) <= h and y >= 0) or (m & 2 and abs(y) <= h and x >= 0) or (m & 8 and abs(y) <= h and x <= 0); r = np.random.default_rng(m + 3)
     for j in range(16):
         for i in range(16):
             x, y = i - 7.5, j - 7.5
             if not inside(x, y, half + .5): continue
             edge = not inside(x, y, half - .6)
             if kind == 'cable':
-                col = hx('8b9698') if edge else hx('14181a')
-                if not edge:
-                    v_, h_ = bool(m & 5), bool(m & 10); u = x if v_ and not (h_ and abs(x) > abs(y)) else y
-                    k = int(round(u / 2.2)); col = {-1: hx('343b3e'), 0: hx('7c342d'), 1: hx('b06a34')}.get(k, hx('14181a')); col = tuple(q * (.8 if abs(u / 2.2 - k) > .3 else 1.1) for q in col)
+                v_, h_ = bool(m & 5), bool(m & 10); u, t_ = (x, y) if v_ and not (h_ and abs(x) > abs(y)) else (y, x); col = hx('343b3e') if edge else hx('1d2224') if abs(u) < .9 else hx('687276' if u < 0 else '5a6467')      # steel covers over the channel, a slot down the middle: the floor's own tones (Yan, 2026-12-31: the orange ones were "kinda weird")
+                if t_ == -7.5 and v_ != h_: col = hx('343b3e')
+                elif t_ in (-5.5, 5.5) and not edge and abs(u) > .9 and abs(u) < 2: col = hx('2a3033')
             else:
                 v_, h_ = bool(m & 5), bool(m & 10); u = x if v_ and not (h_ and abs(x) > abs(y)) else y; col = hx('5f8f86') if u < -.4 else hx('a9b4b0') if u > .4 else hx('2a3032'); col = tuple(q * (.72 if edge else 1) for q in col); t = y if u is x else x
                 if abs(t) < .9 and bin(m).count('1') == 2: col = hx('394246')
@@ -71,7 +70,7 @@ JOBS2 = [(f'f_{k}run_{m}', (lambda k=k, m=m: save(f'f_{k}run_{m}', run_tile(k, m
 def port():
     """Where a channel goes into a wall: a plate, the three cables up into it."""
     x, f = C0 + 8, C0; part(); box(x - 5, f - .8, 5, x + 5, f + .2, 14, hx('5a686d'), bev=.3); part(True); [box(x + q, f - 1, z, x + q + .8, f - .8, z + .8, IRON[3]) for q in (-4.4, 3.6) for z in (5.6, 12.6)]
-    for k, c in enumerate(('24272a', '8a2f28', 'c9652a')): part(); rod((x - 2.4 + k * 2.4, f - 1.4, 0), (x - 2.4 + k * 2.4, f - 1.4, 8), 1., hx(c), 7); rod((x - 2.4 + k * 2.4, f - 1.4, 8), (x - 2.4 + k * 2.4, f, 9.6), 1., hx(c), 7)
+    for k, c in enumerate(('24272a', '4a2f2b', '5f4636')): part(); rod((x - 2.4 + k * 2.4, f - 1.4, 0), (x - 2.4 + k * 2.4, f - 1.4, 8), 1., hx(c), 7); rod((x - 2.4 + k * 2.4, f - 1.4, 8), (x - 2.4 + k * 2.4, f, 9.6), 1., hx(c), 7)
 FIX['port'] = lambda v=0: port()
 PIECES = [(t, 'port', 0) for t in TOP2]
 if __name__ == '__main__': main()

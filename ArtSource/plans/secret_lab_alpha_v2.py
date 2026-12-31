@@ -41,7 +41,7 @@ for x in (31, 32, 33, 34, 40, 41, 42, 43): wall(x, 20, 'n')
 door(37, 20, '2'); door(51, 20, '1'); put('console', *[(x, 21) for x in (31, 32, 33, 34, 40, 42, 43)]); soft('ochair_fn', (32, 22), (40, 22), (43, 22)); put('debris', (33, 22)); soft('bench', (32, 24), (42, 24)); put('sandbags', (49, 23), (50, 23)); put('ocooler', (45, 21))
 # ---- the brain: a chamber with its corners cut, everything in it on a line to the vat (37,9)
 room('Brain Chamber', 27, 3, 47, 19, 't', ('nw', 'ne', 'sw', 'se'), 2)
-run('cablerun', (37, 3), (37, 9)); run('cablerun', (36, 9), (38, 9)); run('cablerun', (39, 9), (52, 9)); run('cablerun', (36, 19), (36, 9)); run('cablerun', (38, 19), (38, 9)); run('cablerun', (27, 12), (36, 12)); run('piperun', (27, 7), (35, 7))
+run('cablerun', (36, 9), (47, 9)); run('cablerun', (36, 19), (36, 9)); run('cablerun', (27, 12), (36, 12)); run('piperun', (27, 7), (35, 7))
 soft('labtable', (29, 8), (30, 8), (31, 11), (32, 11), (43, 8), (44, 8), (43, 10), (44, 10)); put('cabinet', (36, 4), (38, 4), (35, 15), (39, 15), (35, 18), (39, 18))
 soft('crate', (29, 5), (45, 5), (30, 15), (31, 15), (30, 16), (43, 15), (44, 15), (44, 16), (33, 13), (41, 13)); put('console', (33, 3), (34, 3), (40, 3), (41, 3)); put('vatsmall', (28, 14), (46, 14), (46, 7)); put('valve', (28, 6))
 mark('floordrain', (34, 10), (40, 11))
@@ -67,7 +67,7 @@ put('ofile', (62, 23), (63, 23), (64, 23), (65, 23)); put('officedesk', (65, 26)
 room('Power Room', 3, 33, 13, 42, 'c', ('se', 'sw'), 3); put('p:genset', (5, 35), (11, 35)); put('part', *[(x, y) for x in (4, 5, 6, 10, 11, 12) for y in (34, 35) if (x, y) not in ((5, 35), (11, 35))]); put('tank', (8, 35)); run('piperun', (7, 35), (7, 35)); run('piperun', (9, 35), (9, 35))
 stash['5'] = (3, 38); soft('jerrycan', (8, 39), (9, 39)); put('workbench', (12, 38)); soft('rustbarrel', (4, 39)); door(14, 35, f='c')
 room('Service Passage', 15, 33, 31, 36, 'c'); room('', 30, 31, 32, 32, 'c')
-run('cablerun', (4, 36), (13, 36), (13, 34), (31, 34), (31, 26), (36, 26), (36, 21)); run('cablerun', (36, 26), (38, 26), (38, 21));
+run('cablerun', (4, 36), (13, 36), (13, 34), (31, 34), (31, 26), (36, 26), (36, 21));
 room('Toilets', 16, 38, 21, 42, 'k'); rooms[-1:] = [('Toilet Stall A', 16, 38, 17, 38), ('Toilet Stall B', 19, 38, 21, 38), ('Toilets', 16, 39, 21, 42)]; wall(18, 38); soft('wc_s', (17, 38), (19, 38)); soft('basin_w', (21, 39)); door(20, 37, f='k')
 room('Workshop', 23, 38, 31, 42, 'c'); put('workbench', (24, 38), (25, 38)); put('goodsshelf', (29, 38), (30, 38)); soft('crate', (31, 40)); door(27, 37, f='c'); door(22, 41, f='c')
 # ---- the people

@@ -3991,6 +3991,7 @@ static class Program {
         if (TerrainMap.GetTile(x, y).Look != run) continue; n++; int ends = 0; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.GetTile(x + dx, y + dy).Look == run) ends++;
         int into = WorldArt.RunMask(x, y, run); while (into != 0) { ends += into & 1; into >>= 1; }
         if (Z == BrainBoss.Lab && Math.Abs(x - BrainBoss.VatX) <= 2 && y >= BrainBoss.VatY - 3 && y <= BrainBoss.VatY) ends++;       // under the vat
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if ((WorldArt.RunMask(x, y, run) & (dy < 0 ? 1 : dx > 0 ? 2 : dy > 0 ? 4 : 8)) != 0 && TerrainMap.GetTile(x + dx, y + dy).Type == TileType.HardCover && WorldArt.UnderMask(x + dx, y + dy, run) == 0) loose.Add("gap at " + x + "," + y);   // it goes on under the machine
         if (ends < 2) loose.Add(x + "," + y); }
       Check(n > 0 && loose.Count == 0, $"{Z}: every {run} touches something at both ends ({n} tiles, loose: {string.Join(" ", loose.Take(6))})"); }
   }
