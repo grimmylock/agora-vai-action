@@ -155,6 +155,7 @@ namespace GameCore
         {
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == OrderlyBoss.Lair); if (l == null) return;
             if (!Net.Client) for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);
+            for (int y = l.Y - 2; y <= l.Y + 2; y++) for (int x = l.X - 2; x <= l.X + 2; x++) { var t = TerrainMap.GetTile(x, y); if (t?.Look != "lamprig") continue; TerrainMap.SetTileType(x, y, t.Type, "lamprig_down"); LiveOrderly.PieceDown(x + 0.5f, y + 0.5f, true); }          // (the big lamp comes down, on every machine)
             LightMap.Snuff(l.X - 17, l.Y - 15, l.X + 17, l.Y + 15); if (Net.Client) return; Boss.Splash("PHASE 3", "It is running now."); Sfx.Play("saw_scrape", null, 1f, 0f, 0.8f);
             GameLog.Event("It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it, and the sawing comes faster.");
         }

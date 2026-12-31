@@ -10628,3 +10628,35 @@ Yan: "fix the bullet hits, then build the pin and drip / Then talk with the map 
 - He climbs only where there is wall (not a door); never longer than 2.4 s in the pipes (was up to 3.7).
 - The Theatre's vents: all nine are in the map, each can be run into and jumped out of and has its picture shut and torn open (new check).
 - Not run in Unity. Still open: tables tip only in the plan (the rail saw breaks them), the torn lamps are only lights going out.
+### One style file and the corner sample, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan: "The new hive models are approved as a direction, but they clash with the old floor, walls and furniture. Fix the room as a whole. RULE FROM NOW ON: no room mixes old sprites and Blender art." He asked for one corner first and an OK before the rest of the room.
+
+- `ArtSource/blender/style.py`: the one look (numbers at the top, 35 materials, each held inside its brightness band; running it checks that and draws the palette). `rooms/hospital.py`: floor kit (14 tiles: plain, cracked, chipped, broken, gone, drain), wall kit (11 faces, cap), autopsy table, drip stand, lamp, duct, west vent. `hive/pieces.py`: slime and small roots at the foot, an arm up the wall for the first mass. `rooms/sample/`: how the sample was put together.
+- Picture `maps/renders/style_corner_2026-12-31.png`: the game's own renderer with scratch sheets. The lamp stands in the corner for the picture only; its place in the room stays (169,17). The flashlight half adds the normal maps' light in Python.
+- How far each thing stands out from the floor in greyscale: floor 3, wall 7, hive 8, table 9, lamp 14, the small Orderly 15, you 22, Pallid Prowler 33. The small Orderly is the weak one: its sprite is dark and broken up.
+- Why the old floor clashed: the game paints floors at 16 px a tile and everything else at 32, then puts soft blotches and specks over them (`WorldArt` ground painter). The sample lays a floor of 32 px a tile over that. In the room this must not hide blood and tracks: to be solved with the room.
+- Graphics memory of the morgue's own sheets now, colour and normals (computed from their sizes, not measured in Unity): furniture 17.3 MB (804 pictures, few used here), plaster 10.1, hive 9.2, theatre 1.3; the shared world atlas 64. A floor as one picture would cost 6.5 MB, as kit tiles 0.1: the room will use the tiles, and a sheet with only the furniture it shows.
+- Not done, waiting for Yan's OK: the rest of the room, the other four hatcheries, doors, benches, shelves, cabinets, trolleys, north and east vents, tipped, bent and open states.
+
+### The style file goes the bosses' way, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan on the corner: "i'd prefer if they where done in a similar fashion to the bosses, with the textures and stuff looking similar in construction", then "share the artstyle". This replaces the flat 4-tone pixel look of the entry above.
+
+- `style.py` rewritten after `ArtSource/mutants3d` (texels.py, hide.py, render.py, the Orderly's and Elder Gaunt's paint.py): their noise, their colour ramps (skin, bone, meat, steel, gauze, bag) and new ones in the same range, 8 steps, texels of .46 map px, fibres along the form, grime by how closed a spot lies, worn edges, rust, chips, runs, split skin; edges their own colour a little darker; 64 px a tile, smooth. 34 materials, each still held in a brightness band.
+- The hive is one closed low skin now (first mass 10,565 faces, corner nest 4,164, west mass 4,277), facets left visible. The bosses themselves are about 2,900.
+- Sample: `rooms/sample/pieces2.py`, `compose2.py`; picture `maps/renders/style_corner_boss_way_2026-12-31.png` with the real Orderly boss, painted from the mutants chat's own files, in it. It is put together in Python, not by the game: the game draws map art at 32 px a tile at most in the offline renderer.
+- To solve with the room: sheets at 64 px a tile take four times the graphics memory unless they are compressed on the card (about a quarter); people stay pixel sprites.
+
+### The Autopsy Theatre converted as a whole, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Do the whole room". All of it is built and painted the bosses' way (`style.py`), and nothing old is left inside its walls, in either look of the map.
+
+- `ArtSource/blender/rooms`: `hospital.py` (shapes), `theatre.py` (68 jobs, each a picture or a run; `python theatre.py` lists them), `pack_theatre.py` (sheet `skin_theatre`, 247 pictures, 4096 x 2968), `review.py` (review picture, who stands out). Floor in quarters with cracked, chipped and broken tiles near the hive and the door, dirt at drains, tables, door, vents and resin; walls, doors, duct; tables, trolleys, cabinets, benches, drip stands, hanging lamps, the theatre lamp; vents shut and open, the burst duct, tables tipped and bent, trolley tipped, cabinet open, lamp fallen, rubble.
+- The hive: five hatcheries of different size and shape (one great sac with an arm up the wall; squat with a second one; tall and torn open; a cluster of three; one leaning, eggs trailing off), whole, burning, burnt out; masses on the west and east walls, the corner nest. The 50 blocking tiles are the same as before; checked against the new shapes, none is off by much.
+- `WorldArt.Room.cs`: inside x 153-185, y 5-33 every picture comes from the room's sheet, a look without one draws nothing. 64 px a tile. The floor is drawn over the painted ground and under blood, loot and marks. Doors run back into the wall.
+- Graphics memory, worked out from sizes, not measured in Unity: the room's sheet 14.5 MB (colour compressed on the card, normal map half as fine and compressed; 58 MB if it were not). With the furniture (17.3) and plaster (10.1) the rest of the morgue wears: 41.9 MB, before 37.9. `skin_hive`, `theatre_fit.py`, the old `hive/finish.py` and `pack.py` and 26 stand-ins in the world atlas are gone; every other atlas picture is unchanged.
+- Offline: `RENDER_X4=x0,y0,x1,y1` draws a part of a map at 64 px a tile with the game's own code. Greyscale: floor 6, wall 10, hive 14, small Orderly 14, table 17, lamp 17, the boss 21, you 23, Pallid Prowler 33.
+- Not run in Unity: the compressed sheet, smooth filtering, the door frames and the flames are Unity-only or drawn there first.
+- Talked with the maps chat (Yan's wish): nothing in the converted Theatre (d4489240, its look not yet approved by Yan) is in the fight's way, the nine vents stand where he needs them. Merged here. New from that: at half his health the big lamp comes down (`lamprig_down`), a table always breaks as both its tiles, and the vent check reads the new sheet. A look without a picture in `skin_theatre` draws nothing in that room. `Tools/render`: `SETLOOK=x,y,look;...`.
+- The full harness had failed one of the new checks late in the run: the test counted 0.02 s steps on a clock too large to hold them. The tests of his blows now start from a small clock.

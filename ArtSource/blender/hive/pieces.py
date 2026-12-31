@@ -1,5 +1,5 @@
 """The hive's kit (Yan, 2026-12-31: "MODEL ONE KIT in Blender as real geometry with thickness"). Shapes only: no paint here.
-What is what (Clay.tag): 0 resin, 1 the hatchery's sac, 2 an egg, 3 steel, 4 a blood vessel, 5 pale flesh like the Orderly's own, 6 plum-black like his gown, 7 white enamel, 8 fire inside."""
+What is what (Clay.tag): 0 resin, 1 the hatchery's sac, 2 an egg, 3 steel, 4 a blood vessel, 5 pale flesh like the Orderly's own, 6 plum-black like his gown, 7 white enamel, 8 fire inside, 9 slime."""
 import math, random, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from clay import Clay
@@ -14,15 +14,20 @@ def cluster(c, x, th, size, g):
     for i, (dx, dy) in enumerate(P):
         q = c.skin(x + dx, th); y = p[1] + dy; col = np.array([(x + dx, y, z) for z in np.arange(34, 0, -.4)]); inn = np.nonzero(c.at(col) < 0)[0]; Q.append(((x + dx, y, col[inn[0]][2] if len(inn) else .2), r0 * (1.15 if i == 0 else g.uniform(.65, .95))))
     for q, r in Q: egg(c, q, r, (g.uniform(-.3, .3), g.uniform(-.5, .1)))
-def wall_mass(seed=3, h=.4, left=48, right=48, tall=1., sacs=((0, 1., 1.),), nests=((-39, .12, 2), (27, .22, 1), (41, .35, 0), (-52, .3, 0)), holes=((-24, .95, 4.2), (-41, .8, 2.8), (23.5, 1., 3.4), (36, .75, 3.2), (-14, 1.25, 2.4)), wraps=0, grip=True, tail=True, burnt=False, free=False, slit=False):
+def wall_mass(seed=3, h=.4, left=48, right=48, tall=1., sacs=((0, 1., 1.),), nests=((-39, .12, 2), (27, .22, 1), (41, .35, 0), (-52, .3, 0)), holes=((-24, .95, 4.2), (-41, .8, 2.8), (23.5, 1., 3.4), (36, .75, 3.2), (-14, 1.25, 2.4)), wraps=0, grip=True, tail=True, burnt=False, free=False, slit=False, climb=None, reach=1., lean=0.):
     """A wall mass. left, right: how far its body reaches along the wall; tall: how high it climbs and how far it spills; sacs: (x, width, height) of each hatchery, the first is the one that counts (none: only a mass);
-    wraps: which way the tendons close round the sac; burnt: the sac has burst and fallen in; free: a heap in front of a wall you look over (the south one), nothing climbs; slit: the sac has begun to split down its front."""
-    g = random.Random(seed); q_ = lambda x: x * 48 / (left if x < 0 else right); w_ = lambda u: u * (left if u < 0 else right) / 48; big = bool(sacs); c = Clay(-left - 21, right + 21, -52, 46, h)
+    wraps: which way the tendons close round the sac; burnt: the sac has burst and fallen in; free: a heap in front of a wall you look over (the south one), nothing climbs; slit: the sac has begun to split down its front; climb: (x, how high, how wide) an arm of it up the wall; reach: how far slime and small roots run out; lean: the sac hangs over to one side."""
+    g = random.Random(seed); q_ = lambda x: x * 48 / (left if x < 0 else right); w_ = lambda u: u * (left if u < 0 else right) / 48; big = bool(sacs); c = Clay(-left - 21, right + 21, -68, 46, h)
     ph = seed * .7 - 2.1; top = lambda x: (25.5 * math.exp(-(q_(x) / 37) ** 2) + 3.5 + 2.2 * math.sin(x * .23 + 1 + ph)) * tall * (.62 if free else 1); out = lambda x: (21 * math.exp(-(q_(x) / 30) ** 2) + 3.5 + 1.8 * math.sin(x * .31 + ph)) * (1 if big else .8) * tall; high = lambda x: (11 * math.exp(-(q_(x) / 36) ** 2) + 2.6 + 1.2 * math.sin(x * .4 + 2 + ph)) * tall
     # 1 the bulk: up the wall, and a shelf spilling over the floor
     for x in range(-48, 49, 8): u = w_(x) + g.uniform(-2, 2); c.ball((u, 0, top(u) * .42), (8.5, 5.4, max(3, top(u) * .56)), 5); c.ball((u, -out(u) * .32, 0), (9, out(u) * .66, high(u)), 5)
     for s_, e in ((-1, left), (1, right)): c.ball((s_ * (e + 5), 0, 0), (9, 3.8, 3.6), 4); c.ball((s_ * (e + 10), 0, 0), (6, 2.4, 1.9), 3)      # thinning out along the foot of the wall
     c.ball((w_(-31), -11 * tall, 0), (9, 9, 9.5 * tall), 4); c.ball((w_(29), -13 * tall, 0), (8, 8, 8 * tall), 4)
+    if climb:                                                                   # one arm of it goes up the wall and hangs over again: no two heaps have the same outline
+        X, Zc, Wc = climb
+        for t in np.linspace(0, 1, 5): c.ball((X + 5 * math.sin(t * 3) * (1 if X > 0 else -1), -1.5 - 3 * t, 6 + (Zc - 8) * t), (Wc * (1.15 - .75 * t + .25 * math.sin(t * 7)), 4.4 + 1.6 * t, 6.5), 4)
+        for k in range(7): x = X + (k - 3) * Wc * .26; top_ = Zc - abs(k - 3.4) * 2.6 + g.uniform(-1.5, 2); c.tag = (0, 6, 0, 4, 0, 5, 0)[k]; c.tube([(x + (k - 3) * 2.6, -.6, top_ + 5 - abs(k - 3)), (x + (k - 3) * .8, -3, top_ + 1), (x, -6.6, top_ - 5), (x + g.uniform(-1, 1), -6.6, top_ - 13), (x + g.uniform(-2, 2), -7 - g.uniform(0, 2), top_ - g.uniform(17, 23))], [.3, 1.3, 2, 1.5, .4], .7)
+        c.tag = 0
     # 2 the folds: thick runs of resin sagging from the wall over the shelf to the floor, big ones and thin ones, each with a deep crease between it and the next
     H = math.pi / 2; x = 1. - left
     while x < right:
@@ -58,7 +63,7 @@ def wall_mass(seed=3, h=.4, left=48, right=48, tall=1., sacs=((0, 1., 1.),), nes
             for k in range(9): a = k * math.tau / 9 + g.uniform(-.2, .2); t = g.uniform(.2, 1.) * (.5 if math.sin(a) < -.3 else 1.1); c.tube([(X + math.cos(a) * a_ * .97, Y + math.sin(a) * b_ * .97, Z(10)), (X + math.cos(a) * a_ * .93, Y + math.sin(a) * b_ * .93, Z(13 + 6 * t)), (X + math.cos(a + .1) * a_ * (.78 - .1 * t), Y + math.sin(a + .1) * b_ * (.78 - .1 * t), Z(14 + 11 * t))], [2.6, 1.8, .4], 1.2)
             c.tag = 8; [c.ball((X + g.uniform(-6, 6) * wd, Y - 2 + g.uniform(-4, 4) * wd, Z(6.4)), g.uniform(1.6, 2.6), .6) for _ in range(6)]; c.tag = 0
         else:
-            c.ball((X, Y, Z(15.5)), (a_, b_, Z(15.5)), 1.6, lobes=sw); c.ball((X + .8, Y + .6, Z(23)), (12.2 * wd, 10.8 * wd, Z(11.5)), 5, lobes=sw)
+            c.ball((X, Y, Z(15.5)), (a_, b_, Z(15.5)), 1.6, lobes=sw); c.ball((X + .8 + lean * wd, Y + .6, Z(23)), (12.2 * wd, 10.8 * wd, Z(11.5)), 5, lobes=sw)
             for a, z, r in ((-2.2, 13, 5.2), (-.9, 17, 4.6), (-1.5, 9, 5), (.1, 12, 4.8), (3.3, 16, 4.6)): c.ball((X + math.cos(a) * 11 * wd, Y + math.sin(a) * 9.4 * wd, Z(z)), r * wd, 3.4)      # what lies in it presses on the skin
             for k in range(5): a = k * math.tau / 5 + .3 + seed; c.tube([(X + math.cos(a) * 8.6 * wd, Y + math.sin(a) * 7.6 * wd, Z(30.4)), (X + math.cos(a) * 5.2 * wd, Y + math.sin(a) * 4.6 * wd, Z(33.6)), (X + math.cos(a) * 3.2 * wd, Y + math.sin(a) * 2.8 * wd, Z(34.8))], [1.3, 2.2, 1.5], 1.5)
             c.ball((X + .6, Y - 1.8, Z(35)), (4.2 * wd, 3.6 * wd, Z(5.2)), 1., True); c.tag = 4; c.ball((X + .4, Y - .6, Z(30.4)), (3. * wd, 2.6 * wd, 1.6), .8)      # raw and red down the throat
@@ -80,6 +85,14 @@ def wall_mass(seed=3, h=.4, left=48, right=48, tall=1., sacs=((0, 1., 1.),), nes
             a += g.uniform(-.12, .12) + (seed % 3 - 1) * .13; w = (w if not wraps else -w) * g.uniform(.8, 1.2); hi = min(hi * g.uniform(.85, 1.05), cap) * ht; r *= wd; c.tag = 5 if (k + seed) % 4 == 1 else 0
             F = (X + math.cos(a) * 23 * wd, Y + math.sin(a) * 20 * wd, .5); P = [F, (X + math.cos(a) * 18.4 * wd, Y + math.sin(a) * 16.2 * wd, 3.4)] + [on(a + w * t ** 1.3, 7.5 + (hi - 7.5) * t, 1.03 - .05 * t) for t in np.linspace(0, 1, 7)]; c.tube(P, [r * q for q in (.7, 1.3, 1.2, 1.05, .95, .85, .72, .58, .4)], .75 if c.tag == 0 else .4)
         c.tag = 0
+    # 7b where it meets the room: slime lying in front of it, and small roots feeling their way out over the floor
+    for k in range(int((left + right) / 9 * reach)):
+        x = w_(g.uniform(-46, 46)); y = c.skin(x, .02)[1]; c.tag = 9; R = g.uniform(3, 6.5); c.ball((x, y - R * .3, -.35), (R * 1.5, R, 1.15), .8); c.ball((x + g.uniform(-4, 4), y - R * 1.2, -.4), (R * .7, R * .55, 1.), .8)
+    for k in range(int((left + right) / 5.5 * reach)):
+        x = w_(-47 + 94 * (k + g.random()) / int((left + right) / 5.5 * reach)); y = c.skin(x, .02)[1]; L = g.uniform(6, 17) * reach; d = x / 60 + g.uniform(-.6, .6); w0 = g.uniform(.8, 1.35); c.tag = (0, 0, 0, 5, 0, 0, 6)[k % 7]
+        A = [(x + d * L * t + 1.3 * math.sin(t * 7 + k), y + 3 - (L + 3) * t * (1 - .15 * abs(d)), .55 - .3 * t) for t in np.linspace(0, 1, 7)]; c.tube(A, [w0 * (1.2 - t) + .22 for t in np.linspace(0, 1, 7)], .5)
+        if L > 10: b = A[3]; c.tube([b, (b[0] + 2.4 * (1 if d < 0 else -1), b[1] - 1.6, .4), (b[0] + 4.6 * (1 if d < 0 else -1), b[1] - 4.4, .3)], [w0 * .6, w0 * .45, .2], .4)
+    c.tag = 0
     # 8 eggs, three sizes of nest
     for x, th, z in nests: cluster(c, x, th, z, g)
     # 9 tendrils: round, lying on the floor and lifting off it; one has a drip stand by the pole
@@ -101,12 +114,13 @@ def corner(seed=5, h=.4):
     for x, y, z in ((-7, -5, 13), (-16, -3, 17), (-4, -10, 13)): c.tube([(x, y, z), (x - .6, y - .5, z - 4), (x + .3, y - .4, z - 8.5)], [1.3, .7, .2], .8)      # drips
     return c
 # every piece in the room: how it is made, which wall it grows from (n s w e, or nw: the corner), and the map px where the wall's foot meets its middle
-HATCH = {'n0': dict(seed=3, left=38, right=48, holes=((-24, .95, 4.2), (23.5, 1., 3.4), (-14, 1.25, 2.4)), nests=((-31, .12, 1), (36, .22, 2))),
-         'n1': dict(seed=8, left=26, right=38, sacs=((0, 1.12, .8), (25, .55, .66)), wraps=1, grip=False, tail=False, nests=((-22, .2, 0), (38, .3, 0)), holes=((-21, 1.05, 3.6), (12, 1.3, 2.4))),
-         'n2': dict(slit=True, seed=13, left=26, right=38, tail=False, sacs=((0, .92, 1.1),), grip=False, nests=((29, .15, 2), (-22, .3, 0)), holes=((21, 1.05, 4.),)),
-         's0': dict(free=True, seed=18, left=46, right=34, tall=.9, sacs=((0, .84, .86), (19, .6, .72), (-17, .5, .5)), grip=False, nests=((-30, .3, 1), (24, .3, 0)), holes=()),
-         's1': dict(free=True, seed=22, left=34, right=48, tall=.9, sacs=((0, .95, 1.04), (-22, .5, .5)), wraps=1, grip=False, tail=False, nests=((28, .3, 2), (42, .3, 0)), holes=())}
-MASS = {'w0': dict(seed=27, left=22, right=18, tall=.72, sacs=(), grip=False, tail=False, nests=((-6, .3, 1), (12, .35, 0)), holes=((3, .9, 2.8),)), 'e0': dict(seed=31, left=30, right=26, tall=.95, sacs=(), grip=False, tail=False, nests=((8, .2, 2), (-19, .3, 0)), holes=((-6, 1., 3.4),))}
+HATCH = {'n0': dict(climb=(29, 33, 13), lean=-2.6, reach=1.25, seed=3, left=38, right=48, holes=((-24, .95, 4.2), (23.5, 1., 3.4), (-14, 1.25, 2.4)), nests=((-31, .12, 1), (36, .22, 2))),      # the piece Yan approved: one great sac, an arm up the wall
+         'n1': dict(seed=8, left=26, right=38, tall=.84, sacs=((-2, 1.28, .70), (26, .62, .80)), lean=3.2, reach=1.5, wraps=1, grip=False, tail=False, nests=((-22, .2, 0), (40, .3, 0)), holes=((12, 1.3, 2.4),)),      # squat and wide, a second one swelling beside it
+         'n2': dict(climb=(27, 38, 10), slit=True, seed=13, left=26, right=38, tail=False, tall=1.12, sacs=((0, .86, 1.2),), lean=1.8, reach=.9, grip=False, nests=((29, .15, 2), (-22, .3, 0)), holes=((21, 1.05, 4.),)),      # tall and torn open
+         's0': dict(free=True, seed=18, left=46, right=34, tall=.9, sacs=((2, .80, .80), (21, .66, .62), (-17, .52, .92)), reach=1.4, grip=False, nests=((-30, .3, 1), (24, .3, 0)), holes=()),      # three, none like the next
+         's1': dict(free=True, seed=22, left=34, right=48, tall=.78, sacs=((0, .98, 1.12), (-23, .5, .42)), lean=-4., reach=1.1, wraps=1, grip=False, tail=True, nests=((26, .3, 2), (40, .3, 1)), holes=())}      # one leaning hard, eggs trailing off
+MASS = {'w0': dict(seed=27, left=22, right=18, tall=.72, sacs=(), grip=False, tail=False, reach=1.3, nests=((-6, .3, 1), (12, .35, 0)), holes=((3, .9, 2.8),)), 'e0': dict(seed=31, left=30, right=26, tall=.95, sacs=(), grip=False, tail=False, reach=.8, climb=(-14, 34, 9), nests=((8, .2, 2), (-19, .3, 0)), holes=((-6, 1., 3.4),))}
 AT = {'n0': (161.5, 6, 'n'), 'n1': (169.5, 6, 'n'), 'n2': (177.5, 6, 'n'), 's0': (166.5, 30.375, 's'), 's1': (174.5, 30.375, 's'), 'w0': (154, 14.5, 'w'), 'e0': (185, 25, 'e'), 'c0': (154, 6, 'nw')}
 MIRROR = {'n0', 'c0'}                                                          # n0 is the piece Yan approved, turned round: its drip stand would stand in front of a vent
 def build(name, h=.33, burnt=False): return corner(h=h) if name == 'c0' else wall_mass(h=h, burnt=burnt, **(HATCH.get(name) or MASS[name]))
+MATS = ('resin', 'sac', 'egg', 'steel', 'vessel', 'pale', 'plum', 'enamel', 'ember', 'slime')      # the tags, as ../style.py's materials
