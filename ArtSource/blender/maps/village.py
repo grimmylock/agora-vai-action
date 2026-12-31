@@ -3,9 +3,9 @@ Run: python village.py <atlas dir> [roofs|ground]  -> <atlas dir>/kit/"""
 import os, sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit.py')).read().split("if __name__ == '__main__':")[0])
 # x0, y0, x1, y1 = its outer walls; which cover; does the ridge run north-south; where the stove pipe stands (tiles from the north-west), or None
-ROOFS = dict(bunkhouse=(112, 250, 125, 258, 'shake', 0, (3, 2)), shack_n=(112, 261, 117, 264, 'tin', 0, None), shack_s=(112, 266, 117, 269, 'tin2', 0, None), bar=(140, 268, 147, 273, 'board', 0, (6, 1)),
-             workshop=(112, 276, 119, 281, 'tin', 0, (6, 1)), cabin_w=(122, 277, 127, 281, 'shake2', 0, (4, 1)), cabin_e=(136, 277, 142, 281, 'board2', 0, (5, 1)), medic=(138, 250, 146, 257, 'wavy', 0, (7, 2)))
-SHK = dict(shake=rgb('6e675a', '7b7364', '625b4f', '857b68', '5a5348'), shake2=rgb('77654c', '6a5942', '836f54', '5f503c', '7d6b52')); BRD = dict(board=rgb('6f6252', '64584a', '7a6c5a'), board2=rgb('655d50', '5a5247', '71675a'))
+ROOFS = dict(bunkhouse=(112, 250, 125, 258, 'slate', 0, (3, 2)), shack_n=(112, 261, 117, 264, 'tin', 0, None), shack_s=(112, 266, 117, 269, 'tin2', 0, None), bar=(140, 268, 147, 273, 'board', 0, (6, 1)),
+             workshop=(112, 276, 119, 281, 'tin', 0, (6, 1)), cabin_w=(122, 277, 127, 281, 'slate2', 0, (4, 1)), cabin_e=(136, 277, 142, 281, 'board2', 0, (5, 1)), medic=(138, 250, 146, 257, 'wavy', 0, (7, 2)))
+SLATE = dict(slate=hx('6d665a'), slate2=hx('71604a')); BRD = dict(board=rgb('6f6252', '64584a', '7a6c5a'), board2=rgb('655d50', '5a5247', '71675a'))
 PORCH = dict(bar=(-1, 271), shack_n=(1, 263), shack_s=(1, 268))                    # a side door is hidden by the eave: a lean-to on posts with a lamp and a step says where it is (-1 west, 1 east; its tile row)
 def roof(name):
     global ID, XF, RUST_ON, CALM, EDGE
@@ -22,21 +22,13 @@ def roof(name):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); emit(bm, c)
     for side in (1, -1):                                                   # the far slope, then the one you look at
         lo = n if side > 0 else s; L = abs(mid - lo)
-        if cov == 'calm':                                                  # 2026-12-31 (Yan: the shake roof "looks terrible"): big slates in clear courses over a solid deck, no holes
+        if cov in SLATE:                                                   # 2026-12-31 (Yan: the shake roof "looks terrible"): big slates in clear courses over a solid deck, no holes
             part(); [quad(q, min(b, q + 12), min(lo, mid), max(lo, mid), hx('3f3a33'), -.9) for q in np.arange(a, b, 12.)]   # in strips: one flat sheet would poke through the sagging slates
             rows = max(1, round(L / 11))
             for r_ in range(rows):
                 y_ = lo - side * L * r_ / rows; ye = lo - side * min(L, L * (r_ + 1) / rows + 1.5); x = a - (8 if r_ % 2 else 0)
                 while x < b - .5:
-                    w = g.uniform(14, 18); k = g.uniform(.95, 1.05); part(); quad(max(a, x), min(b, x + w - .8), min(y_, ye), max(y_, ye), tuple(v * k for v in hx('6d665a')), .3 + .08 * r_, 1.)
-                    x += w
-        elif cov in SHK:
-            rows = int(L / 4.2)
-            for r_ in range(rows + 1):
-                y_ = lo - side * r_ * 4.2; ye = lo - side * min(L, (r_ + 1) * 4.2 + 1); x = a + g.uniform(-1.5, 0); part()
-                while x < b - .5:
-                    w = g.uniform(2.6, 4.8); c = g.choice(SHK[cov]); k = g.uniform(.9, 1.08)
-                    if g.random() > .004: quad(max(a, x), min(b, x + w - .25), min(y_ + side * g.uniform(.2, .7), ye), max(y_ + side * g.uniform(.2, .7), ye), tuple(q * k for q in c), .35 * (r_ % 2) + .3, .8, g.uniform(0, .3))
+                    w = g.uniform(14, 18); k = g.uniform(.95, 1.05); part(); quad(max(a, x), min(b, x + w - .8), min(y_, ye), max(y_, ye), tuple(v * k for v in SLATE[cov]), .3 + .08 * r_, 1.)
                     x += w
         elif cov in BRD:
             x = a
@@ -53,7 +45,7 @@ def roof(name):
                     while q < xb - .2: quad(q, min(xb, q + pitch * .5), min(ya, yb), max(ya, yb), c, up + .5); quad(q + pitch * .5, min(xb, q + pitch), min(ya, yb), max(ya, yb), tuple(v * .8 for v in c), up); q += pitch
                     x += sw
                     if side < 0: part(True); [box(xa + 1 + k * pitch * 2, ya + 1.6, ht(xa, ya + 1.6) + up + .5, xa + 1.6 + k * pitch * 2, ya + 2.2, ht(xa, ya + 1.6) + up + 1, hx('4b4742'), shade=False) for k in range(int((xb - xa) / (pitch * 2)))]
-    X = np.linspace(a - .5, b + .5, 9); rc = hx('7a6548') if cov in SHK or cov in BRD or cov == 'calm' else hx('7f8889'); part(); [rod((x, mid, ht(x, mid) + .8 + (cov == 'calm')), (x2, mid, ht(x2, mid) + .8 + (cov == 'calm')), 1.5 + .5 * (cov == 'calm'), rc, 8) for x, x2 in zip(X, X[1:])]      # the ridge
+    X = np.linspace(a - .5, b + .5, 9); rc = hx('7a6548') if cov in SLATE or cov in BRD else hx('7f8889'); part(); [rod((x, mid, ht(x, mid) + .8 + (cov in SLATE)), (x2, mid, ht(x2, mid) + .8 + (cov in SLATE)), 1.5 + .5 * (cov in SLATE), rc, 8) for x, x2 in zip(X, X[1:])]      # the ridge
     for q in (a, b): part(); [rod((q, y_, ht(q, y_) + .4), (q, y2, ht(q, y2) + .4), 1., WOODP[2], 6) for y_, y2 in ((s, mid), (mid, n))]                 # barge boards
     mossy = [hx('454b30'), hx('505638'), hx('3d432b')]
     for _ in range(int((b - a) * (n - s) / 900)):                          # moss where the damp stays: low on the slopes

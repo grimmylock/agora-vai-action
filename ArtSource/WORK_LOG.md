@@ -10490,3 +10490,5 @@ View only, each machine draws its own: nothing to sync in co-op. Render harness:
 Same day, Yan: "make it so it's a see-through opacity thing, not a full reveal ... also make it so when a player is behind a wall it fully reveals the full extent of the 'behind'" and "see through roof only when looking
 from outside, when inside it's fully gone as is right now". The cut now leaves the roof 30 % opaque (and rain stays on it); a wall covering you or a friend fades its whole east-west run (same look, or any building wall; enemies still
 open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
+
+Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhouse, cabin_w) are now 'slate'/'slate2', the shake branch is gone, skin_village repacked with the two new pictures.
