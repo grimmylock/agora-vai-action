@@ -40,15 +40,15 @@ namespace GameCore
         // ---- how he is now ----
         static bool _set; static float _at = -9f, _drawn = -9f, _jaw, _raise, _sway, _tailUp, _coil, _was; static P _h, _d, _r, _tip, _tailRoot; static P _fromH, _fromD; static float _fromAt = -9f, _slamWas = -99f; static object _cur;
         static readonly P[] _rope = new P[Links], _old = new P[Links]; static readonly P[] Sp = new P[K], Up = new P[K], Tan = new P[K]; static int _neckN, _tailN;
-        static readonly P[] _wish = new P[K];
-        /// <summary>The neck as laid out, walked again from the head by somebody who cannot turn sharper than a body that thick can bend: it takes a wider loop where the way was folded short. Gives back how many pieces it took.</summary>
+        static readonly P[] _wish = new P[K]; static P _foot, _outward;
+        /// <summary>The neck as laid out, walked again from the head by somebody who cannot turn sharper than a body that thick can bend: it takes a wider loop where the way was folded short. It ends wherever it has gone deep; the length in the water hangs on there. Gives back how many pieces it took.</summary>
         static int Supple(int n, P from, P root)
         {
-            const float most = 0.19f; for (int i = 0; i <= n; i++) _wish[i] = Sp[i]; var t = _d * -1f; var p = from; int j = 1, q = 0, last = Mathf.Min(112, n + 22); while (q < last)
+            const float most = 0.19f; for (int i = 0; i <= n; i++) { _wish[i] = Sp[i]; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (off < 1.4f) _wish[i].z = Mathf.Max(_wish[i].z, 0.65f - 0.4f * off); } float ahead = _h.z > 1.6f ? 2.4f : 1.4f; var t = _d * -1f; var p = from; bool sinks = false; int j = 1, q = 0, last = Mathf.Min(112, n + 40); while (q < last)
             {
-                while (j < n && (_wish[j] - p).Length < 1.1f) j++; var want = (_wish[j] - p).One; float a = Mathf.Acos(Mathf.Clamp(t.Dot(want), -1f, 1f)); if (a > most) { var side = want - t * t.Dot(want); if (side.Length < 0.01f) side = V(-t.y, t.x, 0.2f); t = (t * Mathf.Cos(most) + side.One * Mathf.Sin(most)).One; } else t = want; p = p + t * Piece; Sp[++q] = p; if (j >= n && (root - p).Length < 0.6f) break;
+                while (j < n && (_wish[j] - p).Length < ahead) j++; var want = (_wish[j] - p).One; if (j >= n) { var home = root - p; want = Flat(home).Length > 1.5f && !sinks ? home.One : V(0f, 0f, -1f); sinks |= Flat(home).Length <= 1.5f; } float a = Mathf.Acos(Mathf.Clamp(t.Dot(want), -1f, 1f)); if (a > most) { var side = want - t * t.Dot(want); if (side.Length < 0.01f) side = V(-t.y, t.x, 0.2f); t = (t * Mathf.Cos(most) + side.One * Mathf.Sin(most)).One; } else t = want; p = p + t * Piece; Sp[++q] = p; if (j >= n && p.z < -2f) break;
             }
-            int ease = Mathf.Min(10, q / 2); var miss = root - Sp[q]; for (int i = 1; i <= ease; i++) Sp[q - ease + i] = Sp[q - ease + i] + miss * ((float)i / ease); return q;
+            _foot = Sp[q]; return q;
         }
         /// <summary>How far a place is from the deck's edge and the gantry, out over the water (tiles; 0: over them).</summary>
         static float Shore(float x, float y) { float dx = Mathf.Max(-2f - x, x - EelFightSpec.CoreW - 2f), dy = Mathf.Max(-2f - y, y - EelFightSpec.CoreH - 2.6f), d = dx > 0f && dy > 0f ? Mathf.Sqrt(dx * dx + dy * dy) : Mathf.Max(dx, dy); if (y < 0f) d = Mathf.Min(d, Mathf.Max(8.6f - x, x - 12.4f)); return Mathf.Max(0f, d); }
@@ -69,7 +69,7 @@ namespace GameCore
         }
         static void Rope(float dt, float now)
         {
-            if (dt <= 0f) return; int n = Mathf.Clamp(Mathf.CeilToInt(dt * 60f), 1, 12); float h = dt / n; float len = Mathf.Max(8f, Long - _neckN * Piece - (_tailUp > 0f ? _tailN * Piece : 0f)), gap = len / (Links - 1); var top = Flat(_r); top.z = -1.15f; for (int step = 0; step < n; step++)
+            if (dt <= 0f) return; int n = Mathf.Clamp(Mathf.CeilToInt(dt * 60f), 1, 12); float h = dt / n; float len = Mathf.Max(8f, Long - _neckN * Piece - (_tailUp > 0f ? _tailN * Piece : 0f)), gap = len / (Links - 1); var top = _foot; top.z = Mathf.Min(top.z, -1.15f); for (int step = 0; step < n; step++)
             {
                 for (int i = 1; i < Links; i++) { var v = (_rope[i] - _old[i]) * Mathf.Exp(-2.2f * h); var want = Lying(i) - _rope[i]; _old[i] = _rope[i]; _rope[i] = _rope[i] + v + want * (1.1f * h * h * 60f * 0.10f); }
                 _rope[0] = _old[0] = top; bool held = _tailUp > 0.3f; if (held) { var e = Flat(_tailRoot); e.z = -1.15f; _rope[Links - 1] = Mix(_rope[Links - 1], e, Soft(h, 0.10f)); }
@@ -97,7 +97,11 @@ namespace GameCore
             // the joins are eased, so nothing kinks; a neck folded short is rounded more
             for (int pass = 0; pass < 14; pass++) { for (int i = 2; i < n - 1; i++) Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; for (int i = 2; i < n - 1; i++) Sp[i] = Tan[i]; }
             for (int pass = 0; pass < 3; pass++) { for (int i = 1; i < K - 1; i++) Tan[i] = (Sp[i + 1] - Sp[i - 1]).Length > 2f ? Sp[i] : (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; for (int i = 2; i < K - 1; i++) Sp[i] = Tan[i]; }
-            if (!_under) for (int i = 0; i < K; i++) { float part = i <= n ? (n - i) / 8f : tail > 0 && i >= K - 1 - tail ? (i - K + 1 + tail) / 8f : 0f; if (part <= 0f) continue; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (off < 2f) Sp[i].z = Mathf.Lerp(Sp[i].z, Mathf.Max(Sp[i].z, 0.6f * Thick(i * Piece) - 1.5f * off), Mathf.Clamp01(part)); }          // (over the edge he slopes up onto the deck)
+            if (!_under) for (int end = 0; end < (tail > 0 ? 2 : 1); end++)
+            {   // what comes over the edge slopes up onto the deck; what has gone into the water once keeps clear of the edge
+                int from_ = end == 0 ? 0 : K - 1, step = end == 0 ? 1 : -1, many = end == 0 ? n : tail; bool wet = false; var out_ = end == 0 ? _outward : _tailInto * -1f; for (int k = 0; k <= many; k++) { int i = from_ + k * step; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (!wet) { if (off >= 1.3f) { wet = true; continue; } Sp[i].z = Mathf.Max(Sp[i].z, 0.6f * Thick(i * Piece) - 2.2f * off); } else if (off < 1.2f && Sp[i].z < 1.2f) Sp[i] = Sp[i] + out_ * ((1.2f - off) * Mathf.Clamp01(1.2f - Sp[i].z)); }
+                for (int pass = 0; pass < 8; pass++) { for (int k = 2; k < many - 1; k++) { int i = from_ + k * step; Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; } for (int k = 2; k < many - 1; k++) { int i = from_ + k * step; Sp[i] = Tan[i]; } }          // (and no corner where the one becomes the other)
+            }
             for (int i = 0; i < K; i++) Tan[i] = (Sp[Mathf.Max(0, i - 1)] - Sp[Mathf.Min(K - 1, i + 1)]).One; Tan[0] = _d;          // (towards the head)
             var up = V(0f, 0f, 1f) - Tan[0] * Tan[0].z; if (up.Length < 0.25f) up = Flat(_r - _h).One * (Tan[0].z < 0f ? -1f : 1f); up = (up - Tan[0] * up.Dot(Tan[0])).One; Up[0] = up; for (int i = 1; i < K; i++) { up = (up - Tan[i] * up.Dot(Tan[i])).One; var level = V(0f, 0f, 1f) - Tan[i] * Tan[i].z; float can = level.Length; if (can > 0.3f) up = (up + level * (0.10f * can)).One; Up[i] = up; }
         }
@@ -123,7 +127,7 @@ namespace GameCore
             var g = _head; var f = _d; var up = Up[0]; var left = up.Cross(f).One; up = f.Cross(left).One; var turn = new M { a = f.x, b = left.x, c = up.x, d = f.y, e = left.y, f = up.y, g = f.z, h = left.z, i = up.z }; float sc = Size / 32f; Ht[0] = turn; Hp[0] = V(0f, 0f, 0f); Ht[1] = turn * M.Sy(0.42f * Mathf.Max(_jaw, -0.55f) - 0.02f); Hp[1] = turn * g.J[1]; g.Skin(Ht, Hp, Hv, Hn); var at = _h - _d * HeadLong; for (int i = 0; i < g.Of.V.Length; i++) { var q = Hv[i]; q = q * sc + at; if (q.z < 0f && !Water(q.x, -q.y * Sin)) q.z = 0f; Hz[i] = q.z; if (q.z < 0f) q.z *= 0.25f; Hv[i] = q * 32f; } LiveMaw.Build(Hv, Hn, 0f, false, g.Of, Skull.Mesh); { int cn = Mathf.Min(g.Of.Corners, Hc.Length); for (int i = 0; i < cn; i++) Hc[i] = Sunk(Hz[g.Of.At[i]]); Skull.Mesh.SetColors(Hc, 0, cn); } Skull.Shows = (_h.z > -1.6f || Dry(0)) && !_under; { var q = _h - _d * (HeadLong * 0.55f); Skull.Y = Near_(q) + 0.35f; }
         }
         /// <summary>Is piece i drawn over the water or the deck? The neck and the tail wherever they are above the surface (over the deck they lie on it, never in it: Spine); the length in between is only the dark shape; and nothing of the neck while he swims under the deck.</summary>
-        static bool Dry(int i) => Sp[i].z > -Thick(i * Piece) - Clear_ && (i <= _neckN && !_under || _tailUp > 0f && i >= K - 1 - _tailN);
+        static bool Dry(int i) => Sp[i].z > -Thick(i * Piece) - Clear_ && (i <= _neckN && !_under || _tailUp > 0.1f && i >= K - 1 - _tailN);
         /// <summary>What comes before what (tiles down the map): his place on the floor, and what stands high over it is nearer to us.</summary>
         static float Near_(P p) => -p.y * Sin + 0.2887f * Mathf.Max(0f, p.z);
         static bool Wet(int i) => Sp[i].z < Thick(i * Piece) * 0.6f && Water(Sp[i].x, -Sp[i].y * Sin);

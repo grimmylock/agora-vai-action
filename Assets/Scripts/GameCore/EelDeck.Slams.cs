@@ -67,7 +67,7 @@ namespace GameCore
             (c.X, c.Y) = Gate(c.Side, c.Centre); _plan = c;
         }
         /// <summary>A place along a side that is open water (the gantry stands in the middle of the north).</summary>
-        static float At(int side, float v) { if (side < 2) return Math.Max(1.5f, Math.Min(EelFightSpec.CoreH - 1.5f, v)); v = Math.Max(1f, Math.Min(EelFightSpec.CoreW - 1f, v)); return side == 2 && v > 7f && v < 14f ? v < 10.5f ? 7f : 14f : v; }
+        static float At(int side, float v) { if (side < 2) return Math.Max(1.5f, Math.Min(EelFightSpec.CoreH - 1.5f, v)); v = Math.Max(1f, Math.Min(EelFightSpec.CoreW - 1f, v)); return side == 2 && v > 5.8f && v < 15.2f ? v < 10.5f ? 5.8f : 15.2f : v; }
         /// <summary>From where to where the neck can sweep: between the poles that stand, starting at the end farther from the player. False: too narrow, or he is behind a pole.</summary>
         public bool Arc(int side, float rx, float ry, DeckPlayer t, Tell c)
         {

@@ -57,3 +57,5 @@ Each: co-op, checks, fairness measured with a simulated player, today's fights k
 - The Orderly avoids the flashlight: Yan, "yes".
 
 **2026-12-31, the eel's fight rebuilt (Yan):** slams, sweeps, tail grab, bite and parry, poles bitten, torn out and thrown; see WORK_LOG "The eel's own fight". Next as before: acid looks, the Orderly, the Pallid Elder.
+
+**Yan, 2026-12-31:** the eel's arena "doesn't look great, when the orderly is done work with the other chat to remake this one too". For it: grating that can be bent or broken as real pieces, water, room for him to come up on all four sides (2.8 tiles of open water at the edge), the four poles.
