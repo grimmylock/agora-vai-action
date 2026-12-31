@@ -36,7 +36,8 @@ def frame(a):
         if hit: D.rectangle((50 + k * W, 26, 50 + k * W + W - 4, 34), fill=(214, 40, 30))
     return o
 SW, SH, SF, SU = 410, 400, 90, 77; FX = os.path.dirname(os.path.abspath(__file__)) + '/../../../Assets/Resources/Sprites/Fx/px_gaunt_'
-SCENE = [['combo4', 'rake', 'pound'], ['charge wall', 'press', 'enraged']]
+SCENE = [['charge wall', 'walk', 'enraged'], ['combo4', 'rake', 'press']]
+def gone(n, ms): return max(0, ms + 400) * .003 if n == 'walk' else max(0, ms + 400) * .00375 if n == 'enraged' else np.clip(ms - 1100, 0, 900) * .015 if n.startswith('charge') else 0          # tiles he has gone
 def cut(n, size, k): i = Image.open(FX + n + '.png').convert('RGBA').crop((k * size, 0, k * size + size, size)); return i
 def lands(n):          # when, how far ahead of him (tiles), how big, how hard he shakes the picture
     h = ALL[n][0]
@@ -54,7 +55,7 @@ def scene(a):
             for t, _, _, hard in L:
                 q = ms - t
                 if 0 <= q < 400: w = hard * SU * np.exp(-q / 110); sx += w * np.sin(q * .11 + 1); sy += w * np.cos(q * .14)
-            cell = Image.new('RGB', (SW, SH)); w0 = -120 + int(sx), -60 + int(sy); [cell.paste(floor, (w0[0] + x * floor.width, w0[1] + y * floor.height)) for x in range(2) for y in range(2)]; ox, oy = SW / 2 - 20 + sx, SH - SF + sy
+            cell = Image.new('RGB', (SW, SH)); go = gone(n, ms) * SU; base = floor if not n.startswith(('charge', 'walk', 'enr')) else floor.crop((0, int(80 * k), floor.width, floor.height)); w0 = (-120 + int(sx) - int(go) % base.width, -60 + int(sy)) if v == 0 else (-120 + int(sx), -60 + int(sy) - int(go * .5) % base.height); [cell.paste(base, (w0[0] + x * base.width, w0[1] + y * base.height)) for x in range(3) for y in range(4)]; ox, oy = SW / 2 - 20 + sx, SH - SF + sy
             sh = Image.new('L', (SW, SH)); ImageDraw.Draw(sh).ellipse((ox - 78, oy - 26, ox + 78, oy + 26), fill=95); cell.paste((14, 13, 14), (0, 0), sh)
             top = []
             for i, (t, x, size, _) in enumerate(L):
@@ -78,7 +79,7 @@ if __name__ == '__main__':
             for i, p in enumerate(S): p = p.resize((w, h)); x, y = i % len(fs) * w, i // len(fs) * h; o.paste((8, 8, 10), (x, y), p); D.text((x + 2, y + 2), (names[i // len(fs)] + ' ' if i % len(fs) == 0 else '') + str(list(fs)[i % len(fs)] * 40 - 400), fill=(120, 0, 0), font=G)
             o.save(OUT + '/strip.png')
         elif HOW == 'scene':
-            for k, names in enumerate(SCENE): fr = Q.map(scene, [(names, f) for f in range(N)], 2); fr = [i.resize((i.width * 3 // 4, i.height * 3 // 4), 1) for i in fr]; pal = fr[44].quantize(96); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_scene_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)
+            for k, names in enumerate(SCENE): fr = Q.map(scene, [(names, f) for f in range(N)], 2); fr = [i.resize((i.width * 3 // 4, i.height * 3 // 4), 1) for i in fr]; pal = fr[44].quantize(200, method=2); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_scene_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)
         else:
             for p in (0, 1):
                 for k, names in enumerate(SETS): fr = Q.map(frame, [(names, f, p) for f in range(N)], 4); key = fr[20].copy(); key.paste((214, 40, 30), (0, 26, 46, 200)); pal = key.quantize(24 if not p else 96); fr = [i.quantize(palette=pal, dither=0) for i in fr]; fr[0].save(f"{OUT}/elder_moves_{('black', 'paint')[p]}_{k + 1}.gif", save_all=True, append_images=fr[1:], duration=40, loop=0, optimize=False)

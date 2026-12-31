@@ -621,7 +621,7 @@ static class Program {
     Tier5SpreadChecks();
     Tier6SpreadChecks();
     PoiChecks();   // last: it starts its own game and leaves the clock and dice in a state the older dice checks would then inherit
-    LiveGauntCoverChecks(new FakeLink()); LiveMawChecks(new FakeLink()); LiveProwlerChecks(new FakeLink());
+    LiveGauntCoverChecks(new FakeLink()); LiveMawChecks(new FakeLink()); LiveProwlerChecks(new FakeLink()); ElderRoomChecks();
     LiveGauntClimbChecks(null);   // last too: its sixteen Gaunts would shift the dice of the checks after it
     Console.WriteLine(fails == 0 ? "ALL CHECKS PASSED" : $"{fails} FAILURES");
     return fails == 0 ? 0 : 1;
@@ -6062,6 +6062,14 @@ static class Program {
     public (float x, float y) Watched => Scene == 0 ? (Way == 1 && _rest > 0f ? (6.5f + 3.2f * (float)System.Math.Cos(_rest * 2.2f), 3.4f + 2.3f * (float)System.Math.Sin(_rest * 2.2f)) : (10.4f, 5.6f)) : (6.3f, 3.4f);
     public void Go(float dt) { T += dt; if (Done) return; if (_rest > 0f) { _rest -= dt; if (_rest <= 0f && ++Way >= Ways[Scene].Length) Done = true; return; } var (wx, wy, rest) = Ways[Scene][Way]; float dx = wx - X, dy = wy - Y, d = (float)System.Math.Sqrt(dx * dx + dy * dy); if (d < 0.02f) { _rest = rest; return; }
       bool near = Things[Scene].Any(o => X > o.X0 - 1.2f && X < o.X1 + 1.2f && Y > o.Y0 - 0.95f && Y < o.Y1 + 0.95f); float pull = (float)System.Math.Sin(T * 3.4f), steep = (float)System.Math.Sqrt(dx * dx + 3.2f * dy * dy) / d, v = near ? 0.80f * (0.55f + 0.9f * pull * pull) / steep : 2.2f, step = System.Math.Min(d, v * dt); X += dx / d * step; Y += dy / d * step; } }
+  static void ElderRoomChecks() {          // the Elder Gaunt's arms never go through his legs (Yan: "it clips his hands through his legs"), and his claws land inside their mark at the moment the fight says
+    var old = UnityEngine.Resources.Hook; UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, old, ty);
+    void Say(bool ok, string m) { Check(ok, m); if (ok) Console.WriteLine("  " + m); }
+    try {
+      foreach (string what in new[] { "walk", "enraged", "charge wall", "charge rock", "combo4", "rake", "pound", "press", "scream", "roar", "rise" }) { float least = 99f, at = 0f; for (float ms = 0f; ms < 4640f; ms += 40f) { float q = LiveElder.Room(what, ms); if (q < least) { least = q; at = ms - 400f; } } Say(least > -0.03f, $"Live Elder: {what}: arms and legs stay {least:0.00} tile apart (closest at {at:0} ms)"); }
+      var hits = ElderClips.Get("combo4").Contacts; for (int i = 0; i < 3; i++) { var (r, l) = LiveElder.Tips("combo4", hits[i]); var h = i == 1 ? l : r; float d = UnityEngine.Mathf.Sqrt(h.x * h.x + h.y * h.y); Say(d <= GauntBoss.ClawReach && UnityEngine.Mathf.Abs(h.z) < 0.25f, $"Live Elder: claw {i + 1} is in the floor at its hit, {d:0.00} tile out (mark {GauntBoss.ClawReach}), {h.z:0.00} up"); }
+    } finally { UnityEngine.Resources.Hook = old; }
+  }
   static void ElderFilm(string file) {
     UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, null, ty); var mesh = new UnityEngine.Mesh(); using var w = new System.IO.BinaryWriter(System.IO.File.Create(file)); var yaws = new[] { 0f, -1.5708f, 1.5708f };
     foreach (string what in new[] { "combo4", "rake", "charge wall", "pound", "press", "scream", "roar", "charge rock", "rise", "death", "walk", "enraged" }) { var hits = what == "combo4" ? ElderClips.Get("combo4").Contacts.Select(q => (float)q).ToArray() : what == "rake" ? new[] { GauntBoss.RakeTele * 1000f } : what == "pound" ? new[] { GauntBoss.PoundTele * 1000f, (GauntBoss.PoundTele + GauntBoss.RingGap) * 1000f } : what == "press" ? new[] { GauntBoss.BurrowTele * 1000f } : what.StartsWith("charge") ? new[] { GauntBoss.ChargeTele * 1000f } : new float[0]; w.Write(what); w.Write(hits.Length); foreach (float h in hits) w.Write(h); for (int f = 0; f < 116; f++) foreach (float yaw in yaws) { LiveElder.ShowFilm(what, f * 40f, yaw, mesh); var v = mesh.vertices; var uv = mesh.uv; var tr = mesh.triangles; w.Write(tr.Length); foreach (int q in tr) { w.Write(v[q].x); w.Write(v[q].y); w.Write(uv[q].x); w.Write(uv[q].y); } } }
