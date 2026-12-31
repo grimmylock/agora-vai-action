@@ -10402,3 +10402,13 @@ Yan, with a picture of the Control Room's consoles: "theres stuff clipping onto 
 - **Cause:** many pieces are drawn a little wider than their tile, so in a row each cut into the next (30 kinds of neighbours on the five new maps, up to 10 map px); and free-standing consoles faced front or back by chance, tile by tile.
 - **Fix, for every map and both looks (`WorldArt.cs`):** pieces of a row are cut at the tile's edge, the two ends keep their sides (`Joined`, `Rowed`: consoles, lab benches and tables, microscopes, shelves, jars, kitchens); benches, workbenches and box stacks are drawn once per two tiles (`TwoWide`); a row faces one way, towards its chairs (`Facing`); the Blender office chair stands in front of its desk.
 - **Checks:** harness: rows are cut at the edge. `CLIP=1 Tools/render/render.sh <map>` measures the drawn pixels: nothing left on the five maps but sandbags (4 px, bags lying into each other on purpose).
+
+### The village's style on the five new maps, and the Blender look as the normal one, 2026-12-31
+
+Yan: "Use village style". Then, testing: "i started a new game to test and it's still on the old sprite-based stuff".
+
+- **Four looks from one recipe** (`ArtSource/blender/maps/station.py`): `skin_concrete_alpha` (teal, cleanest), `_foundry` (ochre), `_reactor` (green), `_depths` (grey-blue, wet, worst; all four Depths levels, so the look does not jump between them). Lit wall tops, whitewash over chipped oil paint, floors and kitchen tiles modelled piece by piece. They replace the sheets `skin_concrete_lab` and `_electric`, which no map wore any more. Fixtures stay each place's own (`WorldArt.Concrete.cs`, `Places`).
+- **Plaster off to the brick over three tiles**, four shapes, on bare stretches, more of it in worse places (0.22 to 0.75).
+- **Tones, measured (0-100):** Reactor face 48, top 46, floor 37; Alpha 52, 56, 38-41. The dark tops of the first concrete look are gone on purpose; floors stay clearly under the walls. By flashlight people, guns and doors read (`Tools/render/readable.sh`, eye check on six spots).
+- **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
+- **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
