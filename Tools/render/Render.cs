@@ -164,6 +164,7 @@ static class RenderMain {
       if (Environment.GetEnvironmentVariable("OPENDOORS") == "1")   // 2026-12-05: every closed door opened the way the game opens one (TacticalGridSystem.TryMoveUnit), to check the walls beside open doors
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
+      if (Environment.GetEnvironmentVariable("PREVIEW_PLAYER") is string pp) { var xy = Array.ConvertAll(pp.Split(','), int.Parse); Vision.Update(new Player { X = xy[0], Y = xy[1] }, 1); }   // roofs cut away as this player would see them
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
       if (Environment.GetEnvironmentVariable("NORMALS") == "1") WorldArt.NormalsPass = true;

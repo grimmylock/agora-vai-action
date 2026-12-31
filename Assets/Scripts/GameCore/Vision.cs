@@ -94,6 +94,40 @@ namespace GameCore
                 }
         }
 
+        /// <summary>Is a point (in tiles, anywhere inside a cell) in sight, leaning included? The same blockers as Los, along a straight line: the roof's cut is drawn by it. Picture only.</summary>
+        public static bool SeesPoint(float x, float y)
+        {
+            if (_show == null) return true;
+            float dx = x - _px - 0.5f, dy = y - _py - 0.5f;
+            if (dx * dx + dy * dy > MaxRadius * MaxRadius) return false;
+            float cx = _px + 0.5f, cy = _py + 0.5f;
+            if (Ray(cx, cy, x, y) || Ray(cx - Sway, cy, x, y) || Ray(cx + Sway, cy, x, y) || Ray(cx, cy - Sway, x, y) || Ray(cx, cy + Sway, x, y)) return true;   // swaying within your own tile: a window shows about as much as the tile rule says it does
+            if (dx * dx + dy * dy <= LeanReach * LeanReach)
+                for (int n = 0; n < 4; n++)
+                {
+                    int ox = _px + (n == 0 ? 1 : n == 1 ? -1 : 0), oy = _py + (n == 2 ? 1 : n == 3 ? -1 : 0);
+                    if (ox >= 0 && oy >= 0 && ox < _w && oy < _h && !TerrainMap.BlocksSight(ox, oy) && Ray(ox + 0.5f, oy + 0.5f, x, y)) return true;
+                }
+            return false;
+        }
+
+        const float Sway = 0.45f;
+        static bool Ray(float x0, float y0, float tx, float ty)
+        {
+            float dx = tx - x0, dy = ty - y0;
+            int ex = (int)x0, ey = (int)y0, x = ex, y = ey, endX = (int)tx, endY = (int)ty, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+            float stepX = dx == 0 ? float.MaxValue : System.Math.Abs(1f / dx), stepY = dy == 0 ? float.MaxValue : System.Math.Abs(1f / dy), nextX = stepX * (dx > 0 ? ex + 1 - x0 : x0 - ex), nextY = stepY * (dy > 0 ? ey + 1 - y0 : y0 - ey);
+            int h0 = _winH[(ey - _wy0) * WinW + ex - _wx0], h1 = _winH[(endY - _wy0) * WinW + endX - _wx0];   // this pass's window (no tile lookups: this runs thousands of times a step)
+            for (int n = System.Math.Abs(endX - x) + System.Math.Abs(endY - y); n > 1; n--)   // every tile crossed between the two ends
+            {
+                float t;
+                if (nextX < nextY) { t = nextX; nextX += stepX; x += sx; } else { t = nextY; nextY += stepY; y += sy; }
+                int k = (y - _wy0) * WinW + x - _wx0;
+                if (_winBlock[k] || _winH[k] > h0 + (h1 - h0) * t + 0.5f) return false;
+            }
+            return true;
+        }
+
         // ---- the per-pass window: blocks-sight and height of every tile within MaxRadius + 1 of the player (one TerrainMap lookup per tile instead of one per ray step)
         const int WinR = MaxRadius + 1, WinW = WinR * 2 + 1;
         static readonly bool[] _winBlock = new bool[WinW * WinW];

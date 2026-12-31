@@ -1402,7 +1402,7 @@ namespace GameCore
             foreach (var b in RoofView.Buildings)
             {
                 if (b.Id == inside || NoRoofs) continue;              // the player's own roof is off (NoRoofs: a harness floor-plan view)
-                if (Vision.PlayerX != int.MinValue) RoofView.Cut(b);   // a harness view from a player: cutaways as in game
+                if (Vision.PlayerX != int.MinValue && RoofView.Cut(b)) RoofView.Animate(b, 1f);   // a harness view from a player: cutaways as in game, already faded
                 roofs.Add(b);
             }
             roofs.Sort((a, b) => RoofView.SortOf(a).CompareTo(RoofView.SortOf(b)));

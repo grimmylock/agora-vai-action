@@ -1102,10 +1102,18 @@ static class Program {
       Check(RoofView.Buildings.Count >= 6 && roofed > 2000, $"roofs found ({RoofView.Buildings.Count} buildings, {roofed} cells)");
       { var rb = RoofView.Buildings.First(b => b.Base != null && b.Px != null); int ci = Enumerable.Range(0, rb.Cell.Length).First(j => rb.Cell[j]); int rcx = rb.X0 + ci % rb.W, rcy = rb.Y0 + ci / rb.W, P = TerrainArt.Px;
         int k0 = (rb.TH - 1 - ((rcy - rb.Y0 + 1) * P)) * rb.TW + (rcx - rb.X0 + 1) * P; byte a0 = rb.Base[k0].a;
-        rb.Open[ci] = true; RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
+        System.Array.Fill(rb.Want, true); RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
         for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f); bool gone = rb.Px[k0].a == 0 && !rb.Moving;
-        rb.Open[ci] = false; for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
+        System.Array.Fill(rb.Want, false); for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
         Check(mid && gone && rb.Px[k0].a == a0, "Roof cut fades per cell: partly see-through after 0.1 s, gone after 1 s, back to the roof when it closes (" + a0 + "/" + aMid + ")"); }
+      // 2026-12-31: the roof's cut is drawn by sight lines to points; a floor tile the rules call seen must (nearly always) show its middle, or whoever stands there is under the roof
+      { int seen = 0, shown = 0;
+        for (int py = 8; py < TerrainMap.Height - 8; py += 5) for (int px = 8; px < TerrainMap.Width - 8; px += 5) {
+          if (RoofView.Roofed(px, py) || TerrainMap.BlocksSight(px, py)) continue;
+          Vision.Reset(); Vision.Update(new Player { X = px, Y = py }, 1);
+          for (int y = py - 6; y <= py + 6; y++) for (int x = px - 6; x <= px + 6; x++) if (RoofView.Roofed(x, y) && !TerrainMap.BlocksSight(x, y) && Vision.InSight(x, y)) { seen++; if (Vision.SeesPoint(x + 0.5f, y + 0.5f)) shown++; }
+        }
+        Vision.Reset(); Check(seen > 50 && shown > seen * 0.9f, $"roof cut: sight lines show the middle of the tiles the rules call seen ({shown}/{seen})"); }
       Check(streetRoofed == 0, $"no roof over the street ({streetRoofed})");
       Console.WriteLine($"  (open-air floor cells in the city: {floorOpen})");
       // every door of a roofed building leads outside on one side

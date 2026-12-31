@@ -35,7 +35,8 @@ namespace GameCore
             public int TW => (W + 2) * TerrainArt.Px;
             public int TH => (H + 2) * TerrainArt.Px;
             public bool[] Open;                          // cells being cut away (the target; Fade follows it)
-            public float[] Fade; public bool Moving;     // 2026-12-08 (Yan: the cut went tile by tile): per cell 0 = roof, 1 = gone, eased over ~0.25 s by Animate
+            public bool[] Want; public float[] Fade;     // the picture's cut, Fine x Fine sight samples a cell: Fade 0 = roof, 1 = gone, eased toward Want over ~0.25 s by Animate
+            public bool Moving;
             public int[] Room;                           // room index per cell (-1: a wall under the roof)
             public int Rooms;
             public SpriteRenderer Sr; public Texture2D Tex;
@@ -46,6 +47,7 @@ namespace GameCore
             public int H => Y1 - Y0 + 1;
         }
 
+        const int Fine = 4;
         public static int[] IdMap { get; private set; }   // building id per cell (-1 = none); roof cells and the building's interior
         public static List<Building> Buildings { get; private set; } = new List<Building>();
         static int _w, _h;
@@ -152,7 +154,7 @@ namespace GameCore
                         }
                     }
                     var b = new Building { Id = id, X0 = x0, Y0 = y0, X1 = x1, Y1 = y1 };
-                    b.Cell = new bool[b.W * b.H]; b.Open = new bool[b.W * b.H]; b.Fade = new float[b.W * b.H];
+                    b.Cell = new bool[b.W * b.H]; b.Open = new bool[b.W * b.H]; b.Want = new bool[b.W * b.H * Fine * Fine]; b.Fade = new float[b.Want.Length];
                     foreach (int i in cells) b.Cell[(i / W - y0) * b.W + i % W - x0] = true;
                     // rooms: the indoor cells split by walls and doors
                     b.Room = new int[b.W * b.H]; for (int k = 0; k < b.Room.Length; k++) b.Room[k] = -1;
@@ -606,31 +608,54 @@ namespace GameCore
                 if (b.Id != inside && Cut(b)) b.Moving = true;
         }
 
-        /// <summary>Eases the cut cells toward their target (the roof pixels of a cell fade out or back in); true if any pixel changed.</summary>
+        /// <summary>Eases the cut toward its target (the roof fades out or back in); true if any pixel changed.</summary>
         public static bool Animate(Building b, float dt)
         {
-            int P = TerrainArt.Px, pw = b.TW, ph = b.TH; bool any = false, left = false; float step = dt * 4f;
+            int P = TerrainArt.Px, pw = b.TW, ph = b.TH, fw = b.W * Fine; bool any = false, left = false; float step = dt * 4f;
+            var dirty = new bool[b.W * b.H];
+            for (int k = 0; k < b.Fade.Length; k++)
+            {
+                float t = b.Want[k] ? 1f : 0f;
+                if (b.Fade[k] == t) continue;
+                b.Fade[k] = Mathf.MoveTowards(b.Fade[k], t, step); any = true; if (b.Fade[k] != t) left = true;
+                int cx = k % fw / Fine, cy = k / fw / Fine;   // the next cells blend with it
+                for (int y = System.Math.Max(0, cy - 1); y <= System.Math.Min(b.H - 1, cy + 1); y++)
+                    for (int x = System.Math.Max(0, cx - 1); x <= System.Math.Min(b.W - 1, cx + 1); x++) dirty[y * b.W + x] = true;
+            }
             for (int y = b.Y0; y <= b.Y1; y++)
                 for (int x = b.X0; x <= b.X1; x++)
                 {
-                    int i = (y - b.Y0) * b.W + x - b.X0; float t = b.Open[i] ? 1f : 0f, f = b.Fade[i];
-                    if (f == t) continue;
-                    f = Mathf.MoveTowards(f, t, step); b.Fade[i] = f; any = true; if (f != t) left = true;
-                    float keep = 1f - f;
+                    int i = (y - b.Y0) * b.W + x - b.X0;
+                    if (!dirty[i] || !b.Cell[i]) continue;
                     if (b.Dens > 0)
                     {   // a pitched roof: the part that hides this floor tile on the screen (a border tile also has the overhang beside it)
                         int S = b.Dens, l = x == b.X0 ? 0 : (x * P - b.OX) * S, r = x == b.X1 ? b.PW : ((x + 1) * P - b.OX) * S, t0 = y == b.Y0 ? 0 : (y * P - b.OY) * S, bt = y == b.Y1 ? b.PH : ((y + 1) * P - b.OY) * S;
-                        for (int py = System.Math.Max(0, t0); py < System.Math.Min(b.PH, bt); py++) for (int q = System.Math.Max(0, l); q < System.Math.Min(b.PW, r); q++) { int k = (b.PH - 1 - py) * b.PW + q; var c = b.Base[k]; c.a = (byte)(c.a * keep); b.Px[k] = c; }
+                        for (int py = System.Math.Max(0, t0); py < System.Math.Min(b.PH, bt); py++) for (int q = System.Math.Max(0, l); q < System.Math.Min(b.PW, r); q++) { int k = (b.PH - 1 - py) * b.PW + q; var c = b.Base[k]; if (c.a == 0) continue; c.a = (byte)(c.a * Keep(b, (b.OX + (q + 0.5f) / S) / P, (b.OY + (py + 0.5f) / S) / P)); b.Px[k] = c; }
                         continue;
                     }
                     for (int py = 0; py < P; py++)
                         for (int pxl = 0; pxl < P; pxl++)
                         {
                             int k = (ph - 1 - ((y - b.Y0 + 1) * P + py)) * pw + (x - b.X0 + 1) * P + pxl;
-                            var c = b.Base[k]; c.a = (byte)(c.a * keep); b.Px[k] = c;
+                            var c = b.Base[k]; c.a = (byte)(c.a * Keep(b, x + (pxl + 0.5f) / P, y + (py + 0.5f) / P)); b.Px[k] = c;
                         }
                 }
             b.Moving = left; return any;
+        }
+
+        /// <summary>How much of the roof stays (1 = all) at a floor point in tiles: the four nearest sight samples blended (those outside the roof don't count), so the edge of the cut is soft.</summary>
+        static float Keep(Building b, float fx, float fy)
+        {
+            fx = (fx - b.X0) * Fine - 0.5f; fy = (fy - b.Y0) * Fine - 0.5f;
+            int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy), fw = b.W * Fine; float tx = fx - x0, ty = fy - y0, sum = 0f, weight = 0f;
+            for (int n = 0; n < 4; n++)
+            {
+                int x = x0 + (n & 1), y = y0 + (n >> 1);
+                if (x < 0 || y < 0 || x >= fw || y >= b.H * Fine || !b.Cell[y / Fine * b.W + x / Fine]) continue;
+                float w = ((n & 1) == 1 ? tx : 1f - tx) * ((n >> 1) == 1 ? ty : 1f - ty);
+                sum += w * b.Fade[y * fw + x]; weight += w;
+            }
+            return weight > 0f ? 1f - sum / weight : 1f;
         }
 
         /// <summary>Opens the roof cells over floor the player can see (and closes the rest); true if anything changed.</summary>
@@ -646,9 +671,17 @@ namespace GameCore
                 {
                     int i = (y - b.Y0) * b.W + x - b.X0;
                     if (!b.Cell[i]) continue;
-                    bool open = b.Room[i] >= 0 && seen[b.Room[i]] && Vision.InSight(x, y);   // 2026-12-07 (Yan: interiors showed whole): only the floor in line of sight comes off, not the whole room
-                    if (open == b.Open[i]) continue;
-                    b.Open[i] = open; changed = true;   // the pixels follow in Animate
+                    bool room = b.Room[i] >= 0 && seen[b.Room[i]];
+                    bool open = room && Vision.InSight(x, y);   // 2026-12-07 (Yan: interiors showed whole): only the floor in line of sight comes off, not the whole room
+                    if (open != b.Open[i]) { b.Open[i] = open; changed = true; }
+                    // 2026-12-31 (Yan: the cut "looks bad" tile by tile): the picture follows sight lines sampled Fine x Fine inside the tile, so its edges run straight from the window
+                    for (int n = 0; n < Fine * Fine; n++)
+                    {
+                        float ox = (n % Fine + 0.5f) / Fine, oy = (n / Fine + 0.5f) / Fine;
+                        bool want = room && Vision.SeesPoint(x + ox, y + oy);
+                        int k = ((y - b.Y0) * Fine + n / Fine) * b.W * Fine + (x - b.X0) * Fine + n % Fine;
+                        if (want != b.Want[k]) { b.Want[k] = want; changed = true; }   // the pixels follow in Animate
+                    }
                 }
             return changed;
         }
@@ -659,7 +692,7 @@ namespace GameCore
             int P = TerrainArt.Px, W = _w * P, H = _h * P, pw = b.TW, ph = b.TH;
             if (b.Dens > 0)
             {
-                for (int y = 0; y < b.PH / b.Dens; y++) for (int x = 0; x < b.PW / b.Dens; x++) { var c = b.Px[(b.PH - 1 - y * b.Dens) * b.PW + x * b.Dens]; int gx = b.OX + x, gy = b.OY + y; if (c.a > 127 && gx >= 0 && gy >= 0 && gx < W && gy < H) px[(H - 1 - gy) * W + gx] = c; }
+                for (int y = 0; y < b.PH / b.Dens; y++) for (int x = 0; x < b.PW / b.Dens; x++) { var c = b.Px[(b.PH - 1 - y * b.Dens) * b.PW + x * b.Dens]; int gx = b.OX + x, gy = b.OY + y; if (c.a > 0 && gx >= 0 && gy >= 0 && gx < W && gy < H) { int k = (H - 1 - gy) * W + gx; var d = px[k]; float a = c.a / 255f; px[k] = new Color32((byte)(d.r + (c.r - d.r) * a), (byte)(d.g + (c.g - d.g) * a), (byte)(d.b + (c.b - d.b) * a), 255); } }
                 return;
             }
             for (int y = 0; y < ph; y++)
@@ -668,7 +701,7 @@ namespace GameCore
                     var c = b.Px[(ph - 1 - y) * pw + x]; if (c.a == 0) continue;
                     int gx = (b.X0 - 1) * P + x, gy = (b.Y0 - 1) * P + y - b.Lift;
                     if (gx < 0 || gy < 0 || gx >= W || gy >= H) continue;
-                    px[(H - 1 - gy) * W + gx] = c;
+                    { int k = (H - 1 - gy) * W + gx; if (c.a == 255) px[k] = c; else { var d = px[k]; float a = c.a / 255f; px[k] = new Color32((byte)(d.r + (c.r - d.r) * a), (byte)(d.g + (c.g - d.g) * a), (byte)(d.b + (c.b - d.b) * a), 255); } }
                 }
         }
         public static int SortOf(Building b) => WorldArt.SortBase + (b.Y1 + 1) * TerrainArt.Px + TerrainArt.Px + (b.Dens > 0 ? 1 : -2);   // a modelled roof hangs over its south wall; whoever stands before that wall is still in front of it

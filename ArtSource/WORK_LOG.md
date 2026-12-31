@@ -10412,3 +10412,8 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **Tones, measured (0-100):** Reactor face 48, top 46, floor 37; Alpha 52, 56, 38-41. The dark tops of the first concrete look are gone on purpose; floors stay clearly under the walls. By flashlight people, guns and doors read (`Tools/render/readable.sh`, eye check on six spots).
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
+
+## 2026-12-31 - Roof cut along sight lines (not tile by tile)
+Yan: "can the interior reveal through windows system be adjust to not be tile by tile like that? it looks bad". The picture of the cut is now sampled 4x4 per tile along straight sight lines from your tile
+(Vision.SeesPoint; swaying 0.45 tile plus the old lean), and blended between samples, so it opens as a wedge from the window. What the rules see (Vision, Open cells, rain mask) is unchanged and still per tile.
+View only, each machine draws its own: nothing to sync in co-op. Render harness: PREVIEW_PLAYER now works in Tools/render, and a half-faded roof blends. Harness passed; NOT run in Unity.
