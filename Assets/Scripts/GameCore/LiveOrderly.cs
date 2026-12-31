@@ -47,7 +47,7 @@ namespace GameCore
                 case "curtain": a.Hips = V(1f, 0f, -24f); a.Bow = 0.10f; a.R = Ar(-32f, -14f, -72f, 72f, 0f); a.L = Ar(-32f, -14f, -72f, 72f, 0f); a.Nod = 0.30f; a.Wing = -0.2f; a.Pole = 0.35f; a.Fr = V(4f, 6f, 0f); a.Fl = V(4f, -6f, 0f); break;
                 case "spiral": a.Hips = V(-2f, 0f, -17f); a.Twist = -0.55f; a.R = Ar(-15f, 82f, -86f, -12f, -14f); a.L = Ar(-15f, 82f, -86f, -12f, -14f); a.Nod = 0.55f; a.Side = -0.5f; a.Wing = -0.55f; a.Fr = V(-9f, 3f, 0f); a.Fl = V(-9f, -3f, 0f); a.Hr = V(9f, 3f, 0f); a.Hl = V(9f, -3f, 0f); a.Pole = 0.15f; break;
                 case "drip": a.Hips = V(-2f, 0f, -29f); a.Bow = -0.05f; a.R = Ar(62f, 118f, 172f, 12f, 8f); a.L = Ar(62f, 118f, 172f, 12f, 8f); a.Pole = 0.05f; a.Nod = 0.45f; a.Wing = -0.5f; a.Fr = V(9f, -9f, 0f); a.Fl = V(9f, 9f, 0f); a.Hr = V(-7f, -8f, 0f); a.Hl = V(-7f, 8f, 0f); break;
-                case "pass": a.Hips = V(-12f, 0f, -22f); a.Bow = 0.12f; a.R = Ar(4f, 22f, 6f, 82f, 20f, 80f); a.L = Ar(4f, 22f, 6f, 82f, 20f, 80f); a.Wing = 0.1f; a.Nod = -0.5f; a.Pole = -0.5f; a.Hr = V(-7f, -3f, 0f); a.Hl = V(7f, 3f, 0f); break;
+                case "pass": a.Hips = V(-12f, 0f, -22f); a.Bow = 0.12f; a.R = Ar(10f, 56f, 14f, 42f, 2f, 80f); a.L = Ar(10f, 56f, 14f, 42f, 2f, 80f); a.Wing = 0.1f; a.Nod = -0.5f; a.Pole = -0.5f; a.Hr = V(-7f, -3f, 0f); a.Hl = V(7f, 3f, 0f); break;
                 case "cutr": a.Hips = V(-9f, 0f, -8f); a.Bow = -0.08f; a.Twist = -0.70f; a.R = Ar(12f, 34f, 40f, 96f, 24f, 60f); a.L = Ar(-20f, 70f, -10f, -4f); a.Nod = -0.3f; a.Side = 0.35f; a.Wing = 0.5f; a.Pole = -0.3f; a.Fl = V(6f, 3f, 0f); break;
                 case "cutl": a.Hips = V(-6f, 0f, -8f); a.Bow = -0.08f; a.Twist = 0.70f; a.L = Ar(12f, 34f, 40f, 96f, 24f, 60f); a.R = Ar(-20f, 70f, -10f, -4f); a.Nod = -0.3f; a.Side = -0.35f; a.Wing = 0.5f; a.Pole = -0.3f; a.Fr = V(6f, -3f, 0f); break;
                 case "chop": a.Hips = V(-13f, 0f, 3f); a.Bow = -0.34f; a.R = Ar(64f, 100f, 128f, 6f, -20f); a.L = Ar(64f, 100f, 128f, 6f, -20f); a.Nod = -0.5f; a.Wing = 0.9f; a.Heel = 0.15f; a.Pole = -0.3f; a.Fr = V(-2f, 0f, 14f); a.Fl = V(-2f, 0f, 14f); break;
@@ -63,14 +63,14 @@ namespace GameCore
                 case "fan": a.Hips = V(8f, 0f, -9f); a.Bow = 0.07f; a.R = Ar(-16f, -4f, -10f, -12f, -34f, 80f); a.L = Ar(-8f, 6f, 0f, -12f, -34f, 80f); a.Wing = -0.1f; a.Nod = 0.30f; a.Pole = 0.35f; break;
                 case "cross": a.Hips = V(9f, 0f, -17f); a.Bow = 0.16f; a.R = Ar(-24f, -16f, -34f, 2f, -30f); a.L = Ar(-24f, -16f, -34f, 2f, -30f); a.Nod = 0.42f; a.Pole = 0.5f; a.Wing = 0.4f; break;
                 case "draw": a.Hips = V(5f, 0f, -3f); a.Bow = 0.10f; a.Pole = 1.05f; a.R = Ar(-40f, 40f, -40f, 44f); a.L = Ar(5f, 40f, 5f, 10f); a.Nod = -0.45f; a.Wing = 0.35f; break;
-                case "rake": a.Hips = V(9f, 0f, -15f); a.Bow = 0.14f; a.Lean = 0.14f; a.R = Ar(-42f, -40f, -44f, 26f, 0f); a.L = Ar(30f, 105f, 150f, 26f, 0f); a.Nod = 0.75f; a.Pole = -0.75f; a.Wing = 0.8f; break;
+                case "rake": a.Hips = V(9f, 0f, -15f); a.Bow = 0.14f; a.Lean = 0.14f; a.R = Ar(-42f, -40f, -44f, 16f, 0f); a.L = Ar(30f, 105f, 150f, 26f, 0f); a.Nod = 0.75f; a.Pole = -0.75f; a.Wing = 0.8f; break;
                 case "rain": a.Hips = V(-6f, 0f, 9f); a.Bow = -0.70f; a.Bend = -0.16f; a.R = Ar(10f, 30f, 25f, 82f, 0f, 40f); a.L = Ar(10f, 30f, 25f, 82f, 0f, 40f); a.Nod = -1.15f; a.Wing = 0.7f; a.Fr = V(6f, -6f, 36f); a.Fl = V(2f, 6f, 30f); a.Pole = -0.5f; break;
                 case "curtain": a.Hips = V(-3f, 0f, 3f); a.Bow = -0.18f; a.R = Ar(26f, 48f, 40f, 88f, 12f, 30f); a.L = Ar(26f, 48f, 40f, 88f, 12f, 30f); a.Nod = -0.55f; a.Wing = 0.8f; a.Pole = -0.35f; break;
                 case "spiral": a.Hips = V(0f, 0f, -11f); a.R = Ar(-4f, 2f, -4f, 52f, 6f, 80f); a.L = Ar(-4f, 2f, -4f, 52f, 6f, 80f); a.Nod = -0.45f; a.Wing = 0.7f; a.Pole = -0.30f; break;
                 case "drip": a.Hips = V(0f, 0f, 1f); a.Bow = -0.10f; a.R = Ar(20f, 80f, 40f, 40f); a.L = Ar(20f, 80f, 40f, 40f); a.Nod = -0.6f; a.Wing = 0.6f; break;
-                case "pass": a.Hips = V(8f, 0f, -20f); a.Bow = 0.10f; a.R = Ar(-14f, -6f, -10f, 58f, 8f, 80f); a.L = Ar(-14f, -6f, -10f, 58f, 8f, 80f); a.Wing = -0.2f; a.Nod = -0.75f; a.Pole = -0.8f; break;
-                case "cutr": a.Hips = V(10f, 0f, -13f); a.Bow = 0.12f; a.Twist = 0.62f; a.R = Ar(-16f, -6f, -10f, -12f, -14f, 80f); a.L = Ar(20f, 80f, 60f, 50f); a.Nod = 0.25f; a.Side = -0.5f; a.Wing = 0.1f; a.Pole = 0.4f; a.Fr = V(12f, 2f, 0f); break;
-                case "cutl": a.Hips = V(10f, 0f, -13f); a.Bow = 0.12f; a.Twist = -0.62f; a.L = Ar(-16f, -6f, -10f, -12f, -14f, 80f); a.R = Ar(20f, 80f, 60f, 50f); a.Nod = 0.25f; a.Side = 0.5f; a.Wing = 0.1f; a.Pole = 0.4f; a.Fl = V(12f, -2f, 0f); break;
+                case "pass": a.Hips = V(8f, 0f, -20f); a.Bow = 0.10f; a.R = Ar(-14f, 24f, -18f, 20f, -8f, 80f); a.L = Ar(-14f, 24f, -18f, 9f, -4f, 80f); a.Wing = -0.2f; a.Nod = -0.75f; a.Pole = -0.8f; break;
+                case "cutr": a.Hips = V(10f, 0f, -13f); a.Bow = 0.12f; a.Twist = 0.62f; a.R = Ar(-20f, 14f, -22f, -14f, -16f, 80f); a.L = Ar(20f, 80f, 60f, 50f); a.Nod = 0.25f; a.Side = -0.5f; a.Wing = 0.1f; a.Pole = 0.4f; a.Fr = V(12f, 2f, 0f); break;
+                case "cutl": a.Hips = V(10f, 0f, -13f); a.Bow = 0.12f; a.Twist = -0.62f; a.L = Ar(-20f, 14f, -22f, -14f, -16f, 80f); a.R = Ar(20f, 80f, 60f, 50f); a.Nod = 0.25f; a.Side = 0.5f; a.Wing = 0.1f; a.Pole = 0.4f; a.Fl = V(12f, -2f, 0f); break;
                 case "chop": a.Hips = V(13f, 0f, -24f); a.Bow = 0.24f; a.R = Ar(-34f, -26f, -46f, 6f, -10f); a.L = Ar(-34f, -26f, -46f, 6f, -10f); a.Nod = 0.5f; a.Wing = 0.6f; a.Pole = 0.8f; a.Fr = V(10f, -6f, 0f); a.Fl = V(10f, 6f, 0f); break;
                 case "wave": a.Hips = V(4f, 0f, -25f); a.Bow = 0.08f; a.R = Ar(-38f, -26f, -70f, 28f, 0f); a.L = Ar(-38f, -26f, -70f, 28f, 0f); a.Nod = 0.4f; a.Wing = 0.6f; a.Pole = 0.7f; a.Fr = V(7f, -8f, 0f); a.Fl = V(7f, 8f, 0f); break;
             }
@@ -87,7 +87,7 @@ namespace GameCore
         /// <summary>Hanging under his wings, limbs loose, both saws straight down.</summary>
         static Act Hangs => new Act { Hips = V(0f, 0f, 3f), Bow = 0.10f, R = Ar(-56f, -34f, -64f, 22f), L = Ar(-56f, -34f, -64f, 22f), Nod = 0.15f, Pole = -0.45f, Fr = V(4f, -5f, 12f), Fl = V(1f, 5f, 8f), Hr = V(-12f, -5f, 8f), Hl = V(-9f, 5f, 4f), Heel = 0.8f };
         /// <summary>Low over the floor, both saws hanging in front of him and out to the sides.</summary>
-        static Act Reaps => new Act { Hips = V(2f, 0f, 2f), Bow = 0.12f, R = Ar(-40f, -46f, -26f, 38f, 10f, 60f), L = Ar(-40f, -46f, -26f, 38f, 10f, 60f), Nod = -0.6f, Pole = -0.6f, Fr = V(-2f, -5f, 15f), Fl = V(-5f, 5f, 13f), Hr = V(-16f, -5f, 12f), Hl = V(-13f, 5f, 9f), Heel = 0.9f };
+        static Act Reaps => new Act { Hips = V(2f, 0f, 2f), Bow = 0.12f, R = Ar(-40f, -50f, -34f, 26f, 2f, 60f), L = Ar(-40f, -50f, -34f, 26f, 2f, 60f), Nod = -0.6f, Pole = -0.6f, Fr = V(-2f, -5f, 15f), Fl = V(-5f, 5f, 13f), Hr = V(-16f, -5f, 12f), Hl = V(-13f, 5f, 9f), Heel = 0.9f };
         /// <summary>Coming down on you: limbs reaching for the floor, saws thrown up over him.</summary>
         static Act Dives => new Act { Hips = V(4f, 0f, 2f), Bow = 0.05f, R = Ar(62f, 100f, 128f, 30f), L = Ar(62f, 100f, 128f, 30f), Wing = 0.5f, Nod = -0.9f, Pole = 0.3f, Fr = V(15f, -8f, 6f), Fl = V(15f, 8f, 6f), Hr = V(4f, -7f, 13f), Hl = V(4f, 7f, 13f), Heel = 0.3f };
         static readonly string[] Winds_ = { null, "pass", "cutr", null, null, "rake" }, Goes_ = { null, "!pass", null, null, null, "!rake" }, Raised = { "cutr", "cutl", "cutr", "chop" }, Cuts_ = { "!cutr", "!cutl", "!cutr", "!chop" };
@@ -250,6 +250,8 @@ namespace GameCore
             var g = Get(); var a = loose ? Loosed(move) : Wound(move); var spot = new P[4]; for (int k = 0; k < 4; k++) { var h = Home(g, k); h.z = g.J[10 + k * 4 + 3].z; spot[k] = h + (k == 0 ? a.Fr : k == 1 ? a.Fl : k == 2 ? a.Hr : a.Hl) * g.K; } Pose(g, a, spot, new float[4], 0f, new[] { Mathf.Clamp01(a.Fr.z / 20f), Mathf.Clamp01(a.Fl.z / 20f), 0f, 0f }); LiveMaw.Build(Vs, Ns, yaw, false, g.Of, into);
         }
         internal static (float yaw, string shows, float low, float lift, bool burst) StateOf() { float low = 99f; var g = Get(); if (_b.Crawl || _b.Stuck > 0f) return (_b.Yaw, _b.Shown_, 0f, _b.Lift + Mathf.Max(0f, _b.Air), _burst); for (int i = 0; i < g.Of.V.Length; i++) low = Mathf.Min(low, Vs[i].z); return (_b.Yaw, _b.Shown_, low / Unit + Mathf.Max(0f, _b.Air) / 0.8660254f, _b.Lift + Mathf.Max(0f, _b.Air), _burst); }
+        /// <summary>The place on the floor under the point of a saw (0 right, 1 left) and how high it is, as drawn just now.</summary>
+        internal static (float x, float y, float high) SawAt(int k) { var q = Under(_b, Tip(Get(), k)); return (q.x, q.y - LiveMutants.Ground, q.high); }
         internal static float Slip() { float worst = 0f; if (_b == null || _b.Falling || _b.Hang || _b.Crawl || _b.Dead || _b.Dash) return 0f; for (int k = 0; k < 4; k++) { if (_b.Feet[k].Up || _b.Lifted[k] > 0f) continue; var q = To[10 + k * 4 + 3] - _b.Spot[k]; worst = Mathf.Max(worst, q.Length / Unit); } return worst; }
     }
 }

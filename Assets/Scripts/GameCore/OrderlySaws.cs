@@ -13,9 +13,9 @@ namespace GameCore
     public static partial class OrderlyRoach
     {
         public const byte Pass = 1, Combo = 2, Leap = 3, Swoop = 4, Rail = 5, Reel = 9;          // Leg.Hole of a Wind, Rush, Coil, Drop, Fly, Stuck; for a Cut: which one it is
-        public const float PassSpeed = 14f, RailSpeed = 15f, SwoopSpeed = 10.5f, CutLong = 0.52f, CutHits = 0.26f, CutReach = 2.5f, CutHalf = 70f, LeapHalf = 1.5f;
+        public const float PassSpeed = 14f, RailSpeed = 15f, SwoopSpeed = 10.5f, CutLong = 0.52f, CutHits = 0.26f, CutReach = 2.5f, Tips = 1.4f, CutHalf = 70f, LeapHalf = 1.5f;
         static readonly string[] Told = { "", "The saw takes you as it passes", "The saw cuts you", "It comes down on you", "It cuts you from above", "The saw runs through you" };
-        static readonly List<byte> _bag = new List<byte>(); static readonly List<Player> _who = new List<Player>(); static int _turn, _chained; static float _nextBlow; static Player _prey; static Hazard _mark; static bool _struck, _blow; static Mutant _me; static byte _lastBlow;
+        static readonly List<byte> _bag = new List<byte>(); static readonly List<Player> _who = new List<Player>(); static int _turn, _chained; static float _nextBlow, _stopX, _stopY; static int _landed; static Player _prey; static Hazard _mark; static bool _struck, _blow; static Mutant _me; static byte _lastBlow;
         static int Phase => OrderlyFrame.Shown?.Phase ?? 0;
         static void Fresh(float now) { _bag.Clear(); _nextBlow = now + 2.5f; _chained = 0; _prey = null; _mark = null; _struck = _blow = false; _lastBlow = 0; }
 
@@ -31,11 +31,11 @@ namespace GameCore
         }
         static bool Setup(byte b, float px, float py)
         {
-            if (b == Leap) return Climb(px, py, true); float near = b == Combo ? 1.9f : b == Rail ? 6f : 5f, far = b == Combo ? 2.4f : b == Rail ? 10f : 8f; var (x, y) = Last();
+            if (b == Leap) return Climb(px, py, true); float near = b == Combo ? 2.1f : b == Rail ? 6f : 5f, far = b == Combo ? 2.5f : b == Rail ? 10f : 8f; var (x, y) = Last();
             for (int k = 0; k < 24; k++)
             {
                 float a = k == 0 ? Mathf.Atan2(y - py, x - px) : Rnd(0f, 6.283f), r = Rnd(near, far), bx = px + Mathf.Cos(a) * r, by = py + Mathf.Sin(a) * r; if (!Inside(bx, by) || !Clear(x, y, bx, by) || Seen(bx, by) && k < 12) continue; if (b != Combo) { float len = Lane(bx, by, px - bx, py - by, b, out _); if (len < r + 1.5f) continue; }
-                if (Far(x, y, bx, by) > 0.4f) RunTo(bx, by); if (b == Swoop) { Add(Way.Coil, px, py, 0f, 0.8f, 0, Swoop); return true; } Add(Way.Wind, px, py, 0f, b == Rail ? 1.05f : b == Combo ? 0.62f : 0.8f, 0, b); return true;
+                if (Far(x, y, bx, by) > 0.4f) RunTo(bx, by); if (b == Swoop) { Add(Way.Coil, px, py, 0f, 0.8f, 0, Swoop); return true; } Add(Way.Wind, px, py, 0f, b == Rail ? 1.05f : b == Combo ? 0.85f : 0.8f, 0, b); return true;
             }
             return false;
         }
@@ -59,7 +59,7 @@ namespace GameCore
         static void Marked(float now)
         {
             byte b = Now.Hole; float end = Now.Born + Now.Long; _struck = false; if (Now.Kind == Way.Cut) return; if (Now.Kind == Way.Wind && b == Combo) { _mark = Hazards.Add(HazardShape.Cone, "saw", "bone", now, end + CutHits - now, 0.05f, 0, Def); _mark.Span = CutHalf * 2f; _mark.R = CutReach; Aim(now); return; }
-            if (b == Leap) { _mark = Hazards.Add(HazardShape.Disc, "leap", "bone", now, end + DropFor(Now.Ax, Now.Ay, Now.Bx, Now.By) - now, 0.12f, 38, Def); _mark.R = LeapHalf; } else { _mark = Hazards.Add(HazardShape.Line, b == Rail ? "rail" : "saw", "bone", now, end - now, 1f, b == Rail ? 40 : 30, Def); _mark.Width = b == Rail ? 2.0f : 2.2f; _mark.Sweep = 1.8f; }
+            if (b == Leap) { _mark = Hazards.Add(HazardShape.Disc, "leap", "bone", now, end + DropFor(Now.Ax, Now.Ay, Now.Bx, Now.By) - now, 0.12f, 38, Def); _mark.R = LeapHalf; } else { _mark = Hazards.Add(HazardShape.Line, b == Rail ? "rail" : "saw", "bone", now, end - now, 1f, b == Rail ? 40 : 30, Def); _mark.Width = b == Rail ? 2.4f : 2.8f; _mark.Sweep = 1.8f; }
             _mark.Once = true; _mark.Hit = Hit; Aim(now);
         }
         static float Look(Player p) { var at = Rt.Of(p).AimAt; if (!at.HasValue) return float.NaN; var (px, py) = Ballistics.Pos(p); return Mathf.Atan2(at.Value.y - py, at.Value.x - px) * Mathf.Rad2Deg; }
@@ -69,18 +69,18 @@ namespace GameCore
         {
             if (_mark == null) return; float end = Now.Born + Now.Long; byte b = Now.Hole; if (_prey != null && now < end - (b == Combo ? 0.12f : b == Leap ? 0.12f : Hazards.AimLock)) { var (px, py) = Ballistics.Pos(_prey); if (b == Leap) { float d = Far(Now.Ax, Now.Ay, px, py), k = d > 13f ? 13f / d : 1f; px = Mathf.Clamp(Now.Ax + (px - Now.Ax) * k, _x0 + 1f, _x1 - 1f); py = Mathf.Clamp(Now.Ay + (py - Now.Ay) * k, _y0 + 1f, _y1 - 1f); if (!TerrainMap.CanEnterTile(Mathf.FloorToInt(px), Mathf.FloorToInt(py))) { px = Now.Bx; py = Now.By; } } Now.Bx = px; Now.By = py; }
             var m = _mark; float dx = Now.Bx - Now.Ax, dy = Now.By - Now.Ay; m.Ax = Now.Ax; m.Ay = Now.Ay; if (b == Combo) { m.Angle = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; return; } if (b == Leap) { m.Ax = Now.Bx; m.Ay = Now.By; m.TautAt = end + DropFor(Now.Ax, Now.Ay, Now.Bx, Now.By); m.SlackAt = m.TautAt + 0.12f; m.GoneAt = m.SlackAt + 0.1f; return; }
-            float len = Mathf.Max(0.5f, Lane(Now.Ax, Now.Ay, dx, dy, b, out _)), far = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); m.Bx = Now.Ax + dx / far * len; m.By = Now.Ay + dy / far * len; m.TautAt = end; m.SlackAt = end + len / SpeedOf(b); m.GoneAt = m.SlackAt + 0.1f;
+            float len = Mathf.Max(0.5f, Lane(Now.Ax, Now.Ay, dx, dy, b, out _)), far = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); dx /= far; dy /= far; _stopX = Now.Ax + dx * len; _stopY = Now.Ay + dy * len; float tip = 0f; for (; tip < Tips; tip += 0.2f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(_stopX + dx * (tip + 0.2f)), Mathf.FloorToInt(_stopY + dy * (tip + 0.2f))); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; } len += tip; m.Bx = Now.Ax + dx * len; m.By = Now.Ay + dy * len; m.TautAt = end; m.SlackAt = end + len / SpeedOf(b);          // (the saws reach on past the place he stops at: so does the mark) m.GoneAt = m.SlackAt + 0.1f;
         }
         static float SpeedOf(byte b) => b == Pass ? PassSpeed : b == Rail ? RailSpeed : SwoopSpeed;
         /// <summary>The wind-up is over: the blow goes where the mark lies now.</summary>
         static void Loose()
         {
-            byte b = Now.Hole; float dx = Now.Bx - Now.Ax, dy = Now.By - Now.Ay, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); int ph = Phase; if (b == Combo) { int n = ph >= 3 ? 4 : ph >= 2 ? 3 : 2; for (int i = 0; i < n; i++) CutLeg(i, Now.Bx, Now.By); Stuck(Combo, 0.55f, 0f, 0f); return; }
+            byte b = Now.Hole; float dx = Now.Bx - Now.Ax, dy = Now.By - Now.Ay, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); int ph = Phase; if (b == Combo) { int n = ph >= 3 ? 4 : ph >= 2 ? 3 : 2; _landed = 0; for (int i = 0; i < n; i++) CutLeg(i, Now.Bx, Now.By); Stuck(Combo, 0.55f, 0f, 0f); return; }
             if (b == Leap) { float sec = DropFor(Now.Ax, Now.Ay, Now.Bx, Now.By); Add(Way.Drop, Now.Bx, Now.By, 0f, sec, Now.Side, Leap); Stuck(Leap, ph >= 3 ? 1.3f : 1.9f, dx / d, dy / d); return; }
-            bool wall = false; if (b == Rail) Lane(Now.Ax, Now.Ay, dx, dy, b, out wall); float len = Far(_mark.Ax, _mark.Ay, _mark.Bx, _mark.By), sx = _mark.Bx, sy = _mark.By; if (b == Swoop) { Add(Way.Fly, sx, sy, 0f, len / SwoopSpeed, 0, Swoop); Land(1.2f, 0.6f); return; }
+            bool wall = false; if (b == Rail) Lane(Now.Ax, Now.Ay, dx, dy, b, out wall); float sx = _stopX, sy = _stopY, len = Far(Now.Ax, Now.Ay, sx, sy); if (b == Swoop) { Add(Way.Fly, sx, sy, 0f, len / SwoopSpeed, 0, Swoop); Land(1.2f, 0.6f); return; }
             Add(Way.Rush, sx, sy, 0f, len / SpeedOf(b), 0, b); if (b == Rail && wall) Stuck(Rail, ph >= 3 ? 2.2f : 3.0f, dx / d, dy / d); else Land(0.9f, 0.45f);
         }
-        static void CutLeg(int i, float px, float py) { var (x, y) = Last(); float d = Far(x, y, px, py), go = Mathf.Clamp(d - 1.3f, 0.12f, 1.25f), bx = x + (px - x) / Mathf.Max(0.1f, d) * go, by = y + (py - y) / Mathf.Max(0.1f, d) * go; if (!Inside(bx, by) || !TerrainMap.CanEnterTile(Mathf.FloorToInt(bx), Mathf.FloorToInt(by))) { bx = x + (px - x) * 0.02f; by = y + (py - y) * 0.02f; } Add(Way.Cut, bx, by, 0f, CutLong, 0, i); }
+        static void CutLeg(int i, float px, float py) { var (x, y) = Last(); float d = Far(x, y, px, py), go = Mathf.Clamp(d - 1.9f, 0.08f, 0.85f), bx = x + (px - x) / Mathf.Max(0.1f, d) * go, by = y + (py - y) / Mathf.Max(0.1f, d) * go; if (!Inside(bx, by) || !TerrainMap.CanEnterTile(Mathf.FloorToInt(bx), Mathf.FloorToInt(by))) { bx = x + (px - x) * 0.02f; by = y + (py - y) * 0.02f; } Add(Way.Cut, bx, by, 0f, CutLong, 0, i); }
         /// <summary>He hangs on his own saw, or gets his breath: he can be shot and cannot strike. B only says which way he looks.</summary>
         static void Stuck(byte why, float seconds, float dx, float dy) { var (x, y) = Last(); Add(Way.Stuck, x + dx * 0.05f, y + dy * 0.05f, 0f, seconds, 0, why); }
 
@@ -89,7 +89,7 @@ namespace GameCore
         {
             if (Now.Kind == Way.Wind || Now.Kind == Way.Coil && Now.Hole >= Pass && Now.Hole <= Rail) { if (_mark == null) Marked(now); else Aim(now); return; }
             if (Now.Kind != Way.Cut || _struck || now < Now.Born + CutHits) return; _struck = true; var (hx, hy, _) = At(now); float way = Mathf.Atan2(Now.By - Now.Ay, Now.Bx - Now.Ax) * Mathf.Rad2Deg; Hazards.Standing(_who);
-            for (int i = 0; i < _who.Count; i++) { var p = _who[i]; if (Rt.Untouchable(p)) continue; var (px, py) = Ballistics.Pos(p); float d = Far(hx, hy, px, py); if (d > CutReach + Hazards.HalfFoot || d > 0.6f && Mathf.Abs(Mathf.DeltaAngle(way, Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg)) > CutHalf) continue; Strike(p, 22, Combo, true); if (Now.Kind != Way.Cut) return; }
+            for (int i = 0; i < _who.Count; i++) { var p = _who[i]; if (Rt.Untouchable(p)) continue; var (px, py) = Ballistics.Pos(p); float d = Far(hx, hy, px, py); if (d > CutReach + Hazards.HalfFoot || d > 0.6f && Mathf.Abs(Mathf.DeltaAngle(way, Mathf.Atan2(py - hy, px - hx) * Mathf.Rad2Deg)) > CutHalf) continue; int was = p.Hp; Strike(p, 22, Combo, true); if (Now.Kind != Way.Cut) return; if (p.Hp < was && ++_landed >= 2) { Next.Clear(); Stuck(Combo, 0.8f, 0f, 0f); return; } }          // (two that land are enough: he draws back)
             if (_prey != null && Next.Count > 0 && Next[0].Kind == Way.Cut) { var (px, py) = Ballistics.Pos(_prey); int n = 0; while (Next.Count > 0 && Next[0].Kind == Way.Cut) { Next.RemoveAt(0); n++; } int first = Now.Hole + 1; float over = Next.Count > 0 ? Next[0].Long : 0.5f; Next.Clear(); for (int i = 0; i < n; i++) CutLeg(first + i, px, py); Stuck(Combo, over, 0f, 0f); }          // (every cut is aimed anew once the one before has fallen)
         }
         /// <summary>What stands in the rail saw's lane goes to pieces as he meets it (every machine, from the leg alone).</summary>
