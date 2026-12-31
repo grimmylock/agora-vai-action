@@ -10670,3 +10670,4 @@ Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "
 - Leaving: he turns round beside himself, slides back along his own body and goes head first over the edge, his length running out through the bend after him (`LiveEel.Slams.Slides`, 1.85 s). Before, he was pulled out backwards like a rod.
 - Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
 - The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity).
