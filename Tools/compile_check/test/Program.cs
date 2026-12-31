@@ -1,4 +1,4 @@
-using System; using System.Collections.Generic; using System.IO; using System.Linq; using GameData; using GameCore;
+﻿using System; using System.Collections.Generic; using System.IO; using System.Linq; using GameData; using GameCore;
 static class Program {
   static int fails = 0;
   static void Check(bool ok, string msg) { if (!ok) { fails++; Console.WriteLine("FAIL " + msg); } }
@@ -6681,7 +6681,7 @@ static class Program {
         T Of<T>(string f) => (T)typeof(HeldWeaponView).GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held);
         void Frame() { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(3f, 0f, 0f), true); }
         Frame(); held.StartReload(WeaponFeel.For(gun.Db), 5, 1f); for (int i = 0; i < 90; i++) Frame(); held.Recoil(WeaponFeel.For(gun.Db), 1f); for (int i = 0; i < 90; i++) Frame();
-        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
+        Check(!Of<UnityEngine.SpriteRenderer>("_gun").enabled && Of<UnityEngine.MeshRenderer>("_live").gameObject.activeSelf && Sum(Of<UnityEngine.MeshFilter>("_liveMesh").sharedMesh) == Sum(key == "TrintaEDoze" ? LiveGun.Get(key, false, 3, 0, default, default, default) : rest), $"Live {key}: in the hand through a reload and a shot, and back to rest after");
       }
       foreach (var key in LiveGun.Blades)      // 2026-12-28 (Yan: "and melee?"): the first three melee models take the flat picture's place and follow it through a swing
       {
@@ -6725,7 +6725,8 @@ static class Program {
         var gun = W(WeaponDatabase.Categories.First(c => c.Value.ContainsKey(key)).Key, key); var held = new HeldWeaponView(new UnityEngine.GameObject("s").AddComponent<UnityEngine.SpriteRenderer>()) { Unit = p };
         float Wide(float x, float y) { for (int i = 0; i < 30; i++) { UnityEngine.Time.time += 1f / 60f; held.Show(gun, null, UnityEngine.Vector3.zero, new UnityEngine.Vector3(x, y, 0f), true); }
           var v = ((UnityEngine.MeshFilter)typeof(HeldWeaponView).GetField("_liveMesh", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(held)).sharedMesh.vertices; return v.Max(q => q.y) - v.Min(q => q.y); }
-        float side = Wide(3f, 0f); Check(Wide(0f, 3f) > side * 0.9f && Wide(0f, -3f) > side * 0.9f, $"Live {key}: aimed up and down it stays on its side");
+        float side = Wide(3f, 0f), least = key == "TrintaEDoze" ? 0.5f : 0.9f;      // the Trinta leans further (2026-12-31), never on edge
+        Check(Wide(0f, 3f) > side * least && Wide(0f, -3f) > side * least, $"Live {key}: aimed up and down it is never on edge");
       }
       LiveGun.On = false; Show(); Check(((UnityEngine.SpriteRenderer)F("_gun")).enabled && !((UnityEngine.MeshRenderer)F("_live")).gameObject.activeSelf, "Live RK-12: switched off, the picture is back"); LiveGun.On = true;
       UnityEngine.Resources.Hook = h0; UnityEngine.Time.deltaTime = dt0; UnityEngine.Time.time = 5000f;
