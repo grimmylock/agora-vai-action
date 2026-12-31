@@ -3623,3 +3623,10 @@ The acid burns into it.	O ácido corrói a carne.
 The bite opens a bleeding wound.	A mordida abre um ferimento que sangra.
 The tail cuts it open.	A cauda o rasga.
 {} walks with the squad ({} HP)	{1} anda com o esquadrão ({2} HP)
+The Orderly: the Hospital Morgue was a nest. The hatcheries on the Theatre's walls are burnt out. What tended them has come down from the ceiling.	O Enfermeiro: o Necrotério do Hospital era um ninho. As chocadeiras nas paredes do Teatro estão queimadas. O que cuidava delas desceu do teto.
+The lamps swing. What nursed the hive lets go of the ceiling: a patient folded over backwards, two arms grown into bone saws, a bag of dark blood on a pole in his spine.	As lâmpadas balançam. O que cuidava da colmeia solta o teto: um paciente dobrado para trás, dois braços que viraram serras de osso, uma bolsa de sangue escuro num suporte cravado na espinha.
+The last hatchery bursts. The room goes quiet, and the grey things stop where they stand. Above the lamps, something heavy shifts its weight.	A última chocadeira estoura. A sala silencia, e as coisas cinzentas param onde estão. Acima das lâmpadas, algo pesado muda de posição.
+A stone from the roof hits you	Uma pedra do teto atinge você
+A piece of the ceiling hits you	Um pedaço do teto atinge você
+A blade of blood cuts you	Uma lâmina de sangue corta você
+The Pallid Elder comes down on you	O Ancião Pálido cai sobre você

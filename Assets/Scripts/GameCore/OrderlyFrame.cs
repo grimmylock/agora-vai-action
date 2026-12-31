@@ -33,7 +33,7 @@ namespace GameCore
         static readonly Dictionary<string, Pat> Pats = new Dictionary<string, Pat> { ["fan"] = Pat.Fan, ["cross"] = Pat.Cross, ["draw"] = Pat.Slick, ["rain"] = Pat.Rain, ["curtain"] = Pat.Curtain, ["spiral"] = Pat.Spiral };
         public static readonly string[][] Bag = { new[] { "fan", "cross", "draw", "rake" }, new[] { "rain", "drip" }, new[] { "curtain", "rake" }, new[] { "spiral" } };
         static readonly Dictionary<string, string> Clips = new Dictionary<string, string> { ["fan"] = "saw", ["cross"] = "chop", ["draw"] = "drip", ["rake"] = "saw", ["rain"] = "grab", ["curtain"] = "chop", ["spiral"] = "saw", ["drip"] = "drip" };
-        public static float WindOf(string k) => k == "drip" ? 1.4f : k == "rake" ? 1.0f : k == "cross" || k == "curtain" ? 0.9f : k == "draw" ? 0.8f : 0.65f;
+        public static float WindOf(string k) => k == "drip" ? 1.4f : k == "rake" ? 1.05f : k == "cross" || k == "curtain" ? 0.95f : k == "draw" || k == "spiral" ? 0.85f : 0.7f;
 
         public static BossFrame Current { get { var f = BossFrame.Current; return f != null && !f.IsMirror && f.Unit?.Db == Def ? f : null; } }
         public static BossFrame Shown { get { var f = BossFrame.Current; return f != null && f.Unit?.Db == Def ? f : null; } }
@@ -41,19 +41,19 @@ namespace GameCore
         public static bool Is(ICombatant u) => u is Mutant m && m.Db == Def && BossFrame.Is(u);
 
         // bag and mending (host)
-        static float _bagLeft = BagIntegrity; static bool _burst; static int _drips, _dripHp, _stage; static float _dyingAt = -1f, _roamSince = -1f, _nextStep; static Hazard _lane;
+        static float _bagLeft = BagIntegrity; static bool _burst; static int _drips, _dripHp, _stage; static float _drop = -1f, _dyingAt = -1f, _roamSince = -1f, _nextStep; static Hazard _lane;
         public static bool BagBurst => _burst;
 
         public static BossFrame Spawn(int x, int y, bool intro)
         {
             var u = new Mutant(Name, x, y, Def) { Hp = MaxHp, MaxHp = MaxHp }; EncounterState.Enemies.Add(u); Rt.SetOffset(u, 0f, 0f);
-            _bagLeft = BagIntegrity; _burst = false; _drips = 0; _dripHp = 0; _stage = 0; _dyingAt = -1f; _roamSince = -1f; _nextStep = 0f; _lane = null;
-            var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "pale";
+            _bagLeft = BagIntegrity; _burst = false; _drips = 0; _dripHp = 0; _stage = 0; _dyingAt = -1f; _roamSince = -1f; _nextStep = 0f; _lane = null; _drop = -1f;
+            var f = BossFrame.Begin(u, MaxHp); BulletKit.Tint = "pale"; BulletKit.Shelter = true; f.CoverWear = 2;          // (2026-12-31: his wave breaks on the tables; a table stands up to three of them)
             f.WakeReach = 40f; f.Look = BulletKit.Blood; f.FaceTarget = true; f.EmitDy = -1.2f; f.GapBase = 2.4f; f.GapStep = 0.35f; f.TwinFrom = 2; f.FaceLeft = true;
             f.Heavy = k => k == "cross" || k == "draw" || k == "rake" || k == "curtain" || k == "spiral"; f.BagByPhase = Bag; f.Wind = WindOf;
             f.Solo = k => k == "rake"; f.Telegraph = Telegraph; f.Act = Act; f.Roam = Roam;
             f.OnDrained = fr => { _dyingAt = Time.time; Hazards.Reset(); GameLog.Event("Its legs fold one by one. The IV pole tips over and rings on the tiles, and the face on its belly goes on screaming without a sound."); };
-            if (intro) { Story.Cutscene(x + 0.5f, y + 0.5f, 2.0f); Sfx.Play("saw_scrape", TacticalGridView.GridToWorld(x, y), 1f, 0f); }
+            if (intro) { f.WakeReach = 0f; _drop = Time.time + 2.2f; Story.Cutscene(x + 0.5f, y + 0.5f, 2.0f); Sfx.Play("saw_scrape", TacticalGridView.GridToWorld(x, y), 1f, 0f); }
             return f;
         }
 
@@ -77,7 +77,7 @@ namespace GameCore
             if (m.Kind == "drip") { _dripHp = f.Unit.Hp; return; }
             if (m.Kind != "rake") return;
             float now = Time.time, tele = m.WindUntil - now; float ang = 0f;
-            var z = _lane = Hazards.Add(HazardShape.Line, "lane", "pale", now, tele, 0f, 0, f); z.Width = RakeWidth;
+            var z = _lane = Hazards.Add(HazardShape.Line, "lane", LiveOrderly.On ? "bone" : "pale", now, tele, 0f, 0, f); z.Width = RakeWidth;
             z.Upd = (th, n) =>
             {
                 var (x0, y0) = Ballistics.Pos(f.Unit); if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = Ballistics.Pos(t0); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
@@ -91,7 +91,8 @@ namespace GameCore
             var h = f.Unit; var pos = TacticalGridView.GridToWorld(h.X, h.Y);
             if (m.Kind == "drip") { Drip(f); f.Done(m, now); return; }
             if (m.Kind == "rake") { Rake(f); f.Done(m, now); return; }
-            f.Emit(Pats[m.Kind], t); Sfx.Play("saw_scrape", pos, 0.8f, 0.05f, m.Kind == "draw" ? 0.7f : 1.1f); f.Done(m, now);
+            float dy = f.EmitDy; if (LiveOrderly.Hands(f.Unit, m.Kind, out float hx, out float hy)) { var (ux, uy) = Ballistics.Pos(f.Unit); f.EmitDx = (hx - ux) * (f.FaceLeft ? -1f : 1f); f.EmitDy = hy - uy; }          // 2026-12-31: the live body: off his blades, out of his bag
+            f.Emit(Pats[m.Kind], t); f.EmitDx = 0f; f.EmitDy = dy; Sfx.Play("saw_scrape", pos, 0.8f, 0.05f, m.Kind == "draw" ? 0.7f : 1.1f); f.Done(m, now);
         }
 
         /// <summary>The rail saw: slashes along the lane and he rushes down it to its far end (a free tile on the lane).</summary>
@@ -135,19 +136,24 @@ namespace GameCore
         // ---------------- the fight ----------------
         public static void Tick(float dt)
         {
-            var f = Current; if (f == null || Net.Client) return;
+            var s = Shown; if (s == null) { _lamps = false; return; } if (s.Phase < 2) _lamps = false; else if (!_lamps) { _lamps = true; LampTear(); }          // (every machine: a friend's theatre goes dark too)
+            var f = Current; if (f == null || Net.Client) return; if (_drop > 0f && Time.time > _drop) { _drop = -1f; f.WakeReach = 40f; }
             if (f.Drained) { TickEnd(f); return; }
-            if (f.Phase > _stage) { _stage = f.Phase; if (_stage == 2) LampTear(); }
+            if (f.Phase > _stage) { _stage = f.Phase; var l = Targets(f); if (l.Count > 0) { var (bx, by) = Ballistics.Pos(f.Unit); var (tx, ty) = Ballistics.Pos(l[0]); BulletKit.Emit(Pat.Fall, bx, by, 0f, tx, ty, f.Phase, f.Look); } }          // 2026-12-31: at every crack he tears at the ceiling: marked pieces come down, hurt, and stay as cover
         }
 
         /// <summary>The second crack: he hooks the lamp rail with a blade and tears it out of the ceiling; every placed light in the theatre goes out.</summary>
         static void LampTear()
         {
             var l = TerrainMap.Landmarks?.FirstOrDefault(m => m.Name == OrderlyBoss.Lair); if (l == null) return;
-            for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);
-            LightMap.Snuff(l.X - 17, l.Y - 15, l.X + 17, l.Y + 15); Boss.Splash("PHASE 3", "It is running now."); Sfx.Play("saw_scrape", null, 1f, 0f, 0.8f);
+            if (!Net.Client) for (int k = 0; k < 2; k++) CombatFx.PxAt("ord_lamp", l.X + (k * 2 - 1) * 2, l.Y - 1);
+            LightMap.Snuff(l.X - 17, l.Y - 15, l.X + 17, l.Y + 15); if (Net.Client) return; Boss.Splash("PHASE 3", "It is running now."); Sfx.Play("saw_scrape", null, 1f, 0f, 0.8f);
             GameLog.Event("It hooks the lamp rail with a saw blade and tears it out of the ceiling. The light goes with it, and the sawing comes faster.");
         }
+
+        static bool _lamps;
+        /// <summary>A piece of the ceiling is down (BulletKit.Drops, every machine).</summary>
+        internal static void Fallen(float x, float y, bool stays) { if (!LiveOrderly.On) CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(x), Mathf.FloorToInt(y)); LiveOrderly.PieceDown(x, y, stays); }
 
         static void TickEnd(BossFrame f)
         {

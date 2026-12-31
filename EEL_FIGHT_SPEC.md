@@ -30,3 +30,6 @@ For every attack, every player start tile, and many random hazard layouts (6 haz
 
 ## Not covered by the test (needs Unity)
 Whether the numbers feel fair (human reaction varies), the dive and hazard hopping, damage values, the pole beats, the cutscenes, co-op (two players dodging), and the electrified-ring damage.
+
+## 2026-12-31: changed with the live body
+The serpentine run starts on the side he is on and he comes to rest on the other; a pole he tears out lies as rubble on the map. The rest of this spec stands. `LiveEel.cs`, WORK_LOG "Three live bosses in one night".

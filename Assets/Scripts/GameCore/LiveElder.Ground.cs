@@ -26,7 +26,7 @@ namespace GameCore
         // ---- the floor it is made of (2026-12-31, for the other live bosses): the cavern's dirt, the cave's, the deck's concrete ----
         static readonly Dictionary<string, Texture2D> Themes = new Dictionary<string, Texture2D>();
         /// <summary>What the ground of this map is made of: "" the Elder Gaunt's cavern.</summary>
-        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 || TerrainMap.ZoneId == "hospital_morgue" ? "concrete" : "";
+        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 ? "concrete" : TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "morgue" : "";
         static bool OwnFloor(TerrainTile t) { string k = Theme; return k == "" ? WorldArt.SkinOn && t.Ground == GroundType.CaveFloor : WorldArt.Skinned && t.Ground == (k == "cave" ? GroundType.CaveFloor : GroundType.Concrete); }
         static Texture2D SkinNow() { var g = Soil(); string k = Theme; if (g == null || k == "") return g?.Skin; if (!Themes.TryGetValue(k, out var t) || t == null) { var s = LiveMaw.Skins_("Models/live_ground_" + k + "_skin", FilterMode.Point); Themes[k] = t = s.Length > 0 ? s[0] : g.Skin; } return t; }
         /// <summary>Breaks the ground here, for a boss that has no mark on the floor for it: r tiles wide (Melt: a pit eaten by acid).</summary>
@@ -35,7 +35,7 @@ namespace GameCore
         internal static void Rip(float x0, float y0, float x1, float y1, float wide, float takes, float now) { if (Soil() == null) return; float dx = x1 - x0, dy = y1 - y0; var b = Open(Dig.Run, x0, y0, now); b.Way = Mathf.Atan2(dy, dx); b.Long = Mathf.Sqrt(dx * dx + dy * dy); b.Wide = wide; b.Sweep = takes; Lie(b); }
         /// <summary>Once a picture, by the live bosses that use this ground: moves it on.</summary>
         internal static void GroundNow(float now) { if (_drawnAt == now) return; _drawnAt = now; Work(now); }
-        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On;
+        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On;
         static float Frac(float v) => v - Mathf.Floor(v);
         static float Ramp(float v) => v <= 0f ? 0f : v >= 1f ? 1f : v * v * (3f - 2f * v);
         static float Hump(float v) => Mathf.Exp(-v * v);
@@ -82,7 +82,7 @@ namespace GameCore
                 float way = line ? Mathf.Atan2(h.By - h.Ay, h.Bx - h.Ax) : 0f; bool known = false; for (int k = 0; k < BreaksMax; k++) { var b = Breaks[k]; if (b == null || !b.Used || b.From != h.Kind || Mathf.Abs(b.Taut - h.TautAt) > 0.15f || Mathf.Abs(b.X - h.Ax) + Mathf.Abs(b.Y - LiveMutants.Ground - h.Ay) > 1.2f) continue; if (line && Mathf.Abs(LiveGaunt.Wrap(b.Way - way)) > 0.2f || (b.Kind == Dig.Ring) != (h.Shape == HazardShape.Ring)) continue; known = true; break; }
                 if (known) continue; float len = line ? Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)) : 0f; if (line && len < 1f) continue;
                 bool boulder = h.Kind == "burrow" && h.R > 1.75f; var o = Open(line ? h.Kind == "rake" ? Dig.Split : Dig.Trail : h.Shape == HazardShape.Ring ? Dig.Ring : h.Kind == "burrow" ? Dig.Bulge : Dig.Disc, h.Ax, h.Ay + LiveMutants.Ground, line ? h.TautAt - LockOf(h) : Mathf.Min(now, h.Born)); o.From = h.Kind; o.Taut = o.Blow = h.TautAt; o.Rocks = boulder;
-                if (line) { o.Way = way; o.Long = len; o.Wide = h.Kind == "rake" ? 1f : 1.5f; o.Sweep = h.SlackAt - h.TautAt; o.X += Mathf.Cos(way) * 0.6f; o.Y += Mathf.Sin(way) * 0.6f; o.Long -= 0.6f; } else if (h.Shape == HazardShape.Ring) { o.R = h.R - h.Width * 0.5f; o.R2 = h.R + h.Width * 0.5f; } else o.R = h.R; Lie(o);
+                if (line) { o.Way = way; o.Long = len; o.Wide = h.Kind == "rake" ? 1f : 1.5f; o.Sweep = Mathf.Max(h.SlackAt - h.TautAt, OrderlyFrame.Active ? len / 15f : 0f); o.X += Mathf.Cos(way) * 0.6f; o.Y += Mathf.Sin(way) * 0.6f; o.Long -= 0.6f; } else if (h.Shape == HazardShape.Ring) { o.R = h.R - h.Width * 0.5f; o.R2 = h.R + h.Width * 0.5f; } else o.R = h.R; Lie(o);
             }
             for (int k = 0; k < BreaksMax; k++)
             {

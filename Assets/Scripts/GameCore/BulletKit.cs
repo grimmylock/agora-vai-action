@@ -52,7 +52,8 @@ namespace GameCore
         public static string Tint = "psy";                                             // the laser's colour key (Hazards.Tints), set by the boss
         static readonly List<Player> _buf = new List<Player>();
 
-        public static void Reset() { Tint = "psy"; Shelter = false; Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
+        static Player _cutWho; static float _cutAt = -9f;
+        public static void Reset() { _cutWho = null; Tint = "psy"; Shelter = false; Count = 0; Waves.Clear(); Sent.Clear(); Pulses.Clear(); _high = 0; }
 
         // ---------------- the host ----------------
 
@@ -200,7 +201,7 @@ namespace GameCore
                     break;
                 case Pat.Rake:                                                                // a blade dragged along the lane (Ox,Oy to Tx,Ty): slashes thrown off both sides of it, one pair every 0.1 s as he passes
                     {
-                        float len = Mathf.Max(1f, Mathf.Sqrt((e.Tx - e.Ox) * (e.Tx - e.Ox) + (e.Ty - e.Oy) * (e.Ty - e.Oy))), ux = (e.Tx - e.Ox) / len, uy = (e.Ty - e.Oy) / len; int n = 6 + ph;
+                        float len = Mathf.Max(1f, Mathf.Sqrt((e.Tx - e.Ox) * (e.Tx - e.Ox) + (e.Ty - e.Oy) * (e.Ty - e.Oy))), ux = (e.Tx - e.Ox) / len, uy = (e.Ty - e.Oy) / len; int n = 6 + ph; if (e.Look == Blood) for (float d = 0f; d <= len; d += 0.4f) WearCover(e.Ox + ux * d, e.Oy + uy * d, 0.75f, 9);          // (2026-12-31: the saw goes through whatever stands in the lane, tables too)
                         for (int k = 1; k <= n; k++) { float d = len * k / n, x = e.Ox + ux * d, y = e.Oy + uy * d, a = Mathf.Atan2(uy, ux) * Mathf.Rad2Deg; New(k * 0.1f, x, y, a + 90f, 4.8f, Bolt); New(k * 0.1f, x, y, a - 90f, 4.8f, Bolt); }
                     }
                     break;
@@ -300,7 +301,8 @@ namespace GameCore
                     var (px, py) = Ballistics.Pos(p); float rr = b.Radius + HitR;
                     if ((px - x) * (px - x) + (py - y) * (py - y) > rr * rr) continue;
                     int id = b.Id; b.Dead = true;
-                    BrainBoss.Hurt(p, KindDamage[b.Kind], b.Kind == Shard ? "A shard hits you" : "A bullet of the Zone hits you"); if (b.Look == Blood) p.StatusEffects.Bleeding = true;
+                    if (b.Look == Blood) { if (_cutWho == p && now - _cutAt < 0.35f && now >= _cutAt) { Sent.Add(new PatternEvent { Seq = ++_seq, Pattern = Pat.Pop, Start = now, PopId = id }); break; } _cutWho = p; _cutAt = now; p.StatusEffects.Bleeding = true; }          // (2026-12-31: a sheet of slashes side by side is one cut, not two or three at once)
+                    BrainBoss.Hurt(p, KindDamage[b.Kind], b.Look == Blood ? "A blade of blood cuts you" : b.Kind == Shard ? "A shard hits you" : "A bullet of the Zone hits you");
                     Sent.Add(new PatternEvent { Seq = ++_seq, Pattern = Pat.Pop, Start = now, PopId = id });
                     break;
                 }
@@ -324,17 +326,17 @@ namespace GameCore
         /// <summary>A stone is down: whoever stands under it is hurt and pushed out (host); then, on every machine alike, it stays as cover, or is rubble.</summary>
         static void Drops(ref Bullet b, bool host, List<Player> players)
         {
-            float x = b.Ox, y = b.Oy; bool stays = b.SplitSpeed > 0f && Roomy(x, y); if (host)
+            bool him = b.Look == Blood; float x = b.Ox, y = b.Oy; bool stays = b.SplitSpeed > 0f && Roomy(x, y); if (host)
             {
-                HurtIn(players, x, y, b.Radius, KindDamage[Stone], "A stone from the roof hits you"); for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); float dx = px - x, dy = py - y, d = Mathf.Sqrt(dx * dx + dy * dy); if (stays && d < 1.1f) { if (d < 0.05f) { dx = 1f; d = 1f; } Rt.MoveBy(p, dx / d * (1.2f - d), dy / d * (1.2f - d)); } }
+                HurtIn(players, x, y, b.Radius, KindDamage[Stone], him ? "A piece of the ceiling hits you" : "A stone from the roof hits you"); for (int k = 0; k < players.Count; k++) { var p = players[k]; var (px, py) = Ballistics.Pos(p); float dx = px - x, dy = py - y, d = Mathf.Sqrt(dx * dx + dy * dy); if (stays && d < 1.1f) { if (d < 0.05f) { dx = 1f; d = 1f; } Rt.MoveBy(p, dx / d * (1.2f - d), dy / d * (1.2f - d)); } }
                 for (int i = 0; i < EncounterState.Enemies.Count; i++) { var u = EncounterState.Enemies[i]; if (!u.IsAlive() || BossFrame.Is(u)) continue; var (ux, uy) = Ballistics.Pos(u); if ((ux - x) * (ux - x) + (uy - y) * (uy - y) < b.Radius * b.Radius) u.Hp = System.Math.Max(0, u.Hp - KindDamage[Stone]); }          // (it does not ask whose brood it is)
             }
-            if (TerrainMap.UnitAt(Mathf.FloorToInt(x), Mathf.FloorToInt(y), null) is ICombatant on && !(on is Player)) stays = false; TerrainMap.SetTileType(Mathf.FloorToInt(x), Mathf.FloorToInt(y), stays ? TileType.HardCover : TileType.Difficult, stays ? "rock" : "rubble"); MotherHollow.Fallen(x, y, stays);
+            if (TerrainMap.UnitAt(Mathf.FloorToInt(x), Mathf.FloorToInt(y), null) is ICombatant on && !(on is Player)) stays = false; TerrainMap.SetTileType(Mathf.FloorToInt(x), Mathf.FloorToInt(y), stays ? TileType.HardCover : TileType.Difficult, stays ? him ? "debris" : "rock" : "rubble"); if (him) OrderlyFrame.Fallen(x, y, stays); else MotherHollow.Fallen(x, y, stays);
         }
         /// <summary>Hard cover between the wave and somebody close behind it.</summary>
         internal static bool Sheltered(float wx, float wy, float px, float py)
         {
-            float dx = wx - px, dy = wy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); for (float l = 0.3f; l < Mathf.Min(d - 0.5f, 2.2f); l += 0.2f) { var t = Tile(px + dx / d * l, py + dy / d * l); if (t != null && (t.Type == TileType.HardCover || t.Type == TileType.Solid)) return true; } return false;
+            float dx = wx - px, dy = wy - py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); for (float l = 0.3f; l < Mathf.Min(d - 0.5f, 2.2f); l += 0.2f) { var t = Tile(px + dx / d * l, py + dy / d * l); if (t != null && (t.Type == TileType.HardCover || t.Type == TileType.Solid || BrainBoss.CoverHp(t.Look) > 0)) return true; } return false;
         }
         static void WearCover(float x, float y, float r, int by)
         {
@@ -347,7 +349,7 @@ namespace GameCore
             }
         }
 
-        static void Worn(int x, int y, string look) { bool rock = look == "rock"; TerrainMap.SetTileType(x, y, rock ? TileType.Difficult : TileType.Empty, rock ? "rubble" : "papers"); }
+        static void Worn(int x, int y, string look) { bool rock = look == "rock" || OrderlyFrame.Active; LiveOrderly.Broke(x + 0.5f, y + 0.5f); TerrainMap.SetTileType(x, y, rock ? TileType.Difficult : TileType.Empty, rock ? "rubble" : "papers"); }
 
         static void Split(int i)
         {

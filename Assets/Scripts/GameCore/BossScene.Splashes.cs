@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GameCore
 {
-    internal sealed class Splashes
+    internal sealed partial class Splashes
     {
         internal enum Bit : byte { Crown, Drop, Dust, Steam, Chip, Ring, Foam }
         struct Spark { public Bit Kind; public float X, Y, High, Vx, Vy, Vz, Born, Long, Size; public int Seed; public bool Down; }
@@ -19,7 +19,7 @@ namespace GameCore
         static float Fly(in Spark s, float a, out float go) { float t1 = s.Vz / 4.5f, t2 = t1 * 0.45f; if (a < t1) { go = a; return s.High + s.Vz * a - 4.5f * a * a; } a -= t1; if (a < t2) { go = t1 + a * 0.5f; return 4.5f * a * (t2 - a); } go = t1 + t2 * 0.5f; return 0f; }
         public void Draw(float now)
         {
-            if (_crown == null || _crown[0].W == 0f) { _crown = BossScene.Row(_of + "_crown", 6); _pool = BossScene.Row(_of + "_pool", 3); _drop = BossScene.Row(_of + "_drop", 3); _stone = BossScene.Row("stone", 5); _ripple = BossScene.Row("ripple", 3); _foam = BossScene.Row("foam", 3); _puff = BossScene.Of("puff"); } var F = BossScene.Floor; var A = BossScene.Air; for (int i = 0; i < _s.Length; i++)
+            Pictures(); var F = BossScene.Floor; var A = BossScene.Air; for (int i = 0; i < _s.Length; i++)
             {
                 ref var s = ref _s[i]; if (s.Long <= 0f) continue; float a = now - s.Born, k = a / s.Long; if (k >= 1f || a < 0f) { s.Long = 0f; continue; } switch (s.Kind)
                 {

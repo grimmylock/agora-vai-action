@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/'); N = 1024; S = 3; A = np.zeros((N, N, 4)); PLACES = []; pen = [0, 0, 0]
 hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float)
-ACID = hx('16290a 2c5410 4a8716 6fb320 98d838 c4f268 ecffb4'); WATER = hx('0a1213 12201f 1e3331 32504b 557670 8daaa1 cfdfd8'); STONE = hx('1b1917 2d2a26 45403a 5f5950 7a7367 958d7f b0a897'); LIGHT = np.array((-.45, .70, .55)); LIGHT /= np.linalg.norm(LIGHT)
+ACID = hx('16290a 2c5410 4a8716 6fb320 98d838 c4f268 ecffb4'); WATER = hx('0a1213 12201f 1e3331 32504b 557670 8daaa1 cfdfd8'); BLOOD = hx('120304 2a0608 4a0b0e 701316 98201f c04038 ee8a72'); STONE = hx('1b1917 2d2a26 45403a 5f5950 7a7367 958d7f b0a897'); LIGHT = np.array((-.45, .70, .55)); LIGHT /= np.linalg.norm(LIGHT)
 def place(name, im, pad=2):
     h, w = im.shape[:2]
     if pen[0] + w + pad > N: pen[0] = 0; pen[1] += pen[2] + pad; pen[2] = 0
@@ -25,7 +25,7 @@ def liquid(H, R, clear=.0, base=.42, soft=1.2, glint=1.):
 def ball(x, y, cx, cy, r, sq=1.): d = ((x - cx) ** 2 + ((y - cy) / sq) ** 2) / r ** 2; return np.sqrt(np.clip(1 - d, 0, 1)) * r
 def union(hs, k=1.6): return np.log(sum(np.exp(np.minimum(h, 60) / k) for h in hs) - len(hs) + 1) * k
 rng = np.random.default_rng(7)
-for name, R in (('acid', ACID), ('water', WATER)):
+for name, R in (('acid', ACID), ('water', WATER), ('blood', BLOOD)):
     # a glob in flight: head to the right, a tail that breaks into drops (eight, no two alike)
     for i in range(8 if name == 'acid' else 5):
         x, y = grid(64, 40); ph = i / 8 * math.tau; hs = [ball(x, y, 46, 20 + .8 * math.sin(ph), 11.5), ball(x, y, 37, 20 + 2.2 * math.sin(ph + 1), 9), ball(x, y, 28 - 1.5 * math.cos(ph), 20 + 3 * math.sin(ph + 2.2), 6.2), ball(x, y, 19 - 2 * math.sin(ph), 19.5 + 4.2 * math.sin(ph + 3.3), 3.9), ball(x, y, 10 + 3 * math.cos(ph), 20 + 6 * math.sin(ph + 4.1), 2.3), ball(x, y, 50, 11 + 2 * math.cos(ph), 4.0)]
@@ -67,5 +67,10 @@ for i in range(5):
     core = np.clip(1.5 - d / 1.0, 0, 1); glow = np.exp(-(d / 4.2) ** 2) * .55; a = np.clip(core + glow + br, 0, 1); c = np.array((120, 190, 255.)) + (np.array((250, 253, 255.)) - (120, 190, 255)) * np.clip(core + br, 0, 1)[..., None]; place(f'bolt{i}', small(c, a))
 # a young eel, laid out straight, head to the left (the game bends it): the big one's colours
 x, y = grid(128, 26); E = hx('0c100b 171e12 2a3a20 3e5030 566a42 7a8a5c a9b08a'); r = np.where(x < 14, 4 + 5.5 * np.sqrt(np.clip(x / 14, 0, 1)), 9.5 * np.clip((128 - x) / 112, 0, 1) ** .62); t = (y - 14) / np.maximum(r, .3); H = np.sqrt(np.clip(1 - t ** 2, 0, 1)) * r; c = ramp(E, .30 + .42 * np.sqrt(np.clip(1 - (t + .35) ** 2, 0, 1)) + .10 * noise(x, y, 5, 3) + .06 * noise(x, y, 2.2, 5)); b = t > .35; c[b] = ramp(hx('262219 554e39 8a8761 bcbd94'), .35 + .4 * (np.abs((x / 5) % 1 - .5) * 2))[b]; fin = (y < 14 - r) & (y > 14 - r - 4 * np.clip((x - 14) / 10, 0, 1) * (.6 + .4 * np.abs((x / 4) % 1 - .5) * 2)) & (x > 14) & (x < 122); c[fin] = hx('40392a')[0]; e = np.hypot(x - 11, y - 11.5) < 2.3; c[e] = (208, 212, 204); m = (np.abs(y - 16.5 - .12 * x) < .8) & (x < 13); c[m] = (60, 16, 16); place('juv', small(c, np.clip(np.where(fin, 1, H), 0, 1)))
+# a slash in flight: a crescent, its edge forward (right), white-hot along the edge, blood behind it, four that flicker
+for i in range(4):
+    x, y = grid(56, 88); r2 = np.random.default_rng(130 + i); cx, cy = 6., 44.; d = np.hypot((x - cx) / 40, (y - cy) / 41); an = np.arctan2(y - cy, x - cx); wide = .46 * np.clip(np.cos(an * .93), 0, 1) ** .8 * (1 + .18 * np.sin(an * 9 + i * 2)); t = (1 - d) / np.maximum(wide, .01); on = (t > 0) & (t < 1) & (np.abs(an) < 1.55); c = ramp(BLOOD, np.clip(1.05 - t * .95, 0, 1)); hot = np.clip(1 - t / .13, 0, 1); c = c + (np.array((255, 236, 220.)) - c) * hot[..., None]; a = np.where(on, np.clip(1.25 - t, 0, 1) * np.clip((1.55 - np.abs(an)) * 5, 0, 1), 0)
+    for q in range(9): a_ = r2.normal(0, .7); r_ = 1.6 + 2.2 * r2.random(); f_ = .45 + .30 * r2.random(); H = ball(x, y, cx + math.cos(a_) * 40 * f_, cy + math.sin(a_) * 41 * f_, r_); k = H > .3; c[k] = ramp(BLOOD, .45 + .4 * H[k] / r_); a = np.maximum(a, np.clip(H, 0, 1))
+    place(f'slash{i}', small(c, a))
 if __name__ == '__main__':
     im = Image.fromarray(A.round().astype(np.uint8), 'RGBA'); im.save(RES + 'live_boss_fx.bytes', 'PNG'); open(RES + 'live_boss_fx_places.txt', 'w').write('\n'.join(' '.join(map(str, p)) for p in PLACES)); print(len(PLACES), 'pictures, used down to', pen[1] + pen[2], os.path.getsize(RES + 'live_boss_fx.bytes')); b = Image.new('RGBA', im.size, (58, 56, 54, 255)); b.alpha_composite(im); b.crop((0, 0, N, pen[1] + pen[2])).save('/tmp/claude-0/s/302844259653/scratchpad/fx_sheet.png') if os.path.isdir('/tmp/claude-0/s/302844259653/scratchpad') else None

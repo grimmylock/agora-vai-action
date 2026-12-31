@@ -826,6 +826,7 @@ namespace GameCore
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
                     if (t >= 0f && t < 0.06f) HazardSfx.Launch(b.Look, b.Kind, x, y, now);   // 2026-12-23: the bullet-hell bosses' shots were silent
+                    if (b.Look == BulletKit.Blood && LiveOrderly.OwnBlood) continue;
                     if (b.Look == MotherHollow.Acid && (LivePallidElder.OwnAcid || b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
                     var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
@@ -1063,6 +1064,7 @@ namespace GameCore
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
             if (LiveEel.Owns && (e.Px == "splash" || e.Px.StartsWith("eel_"))) return;
+            if (e.Px == "ord_bag") LiveOrderly.BagGone(); if (LiveOrderly.OwnBlood && (e.Px.StartsWith("ord_") || e.Px == "gaunt_rock")) return;
             if (LivePallidElder.OwnAcid && (e.Px == "acid_splash" || e.Px.StartsWith("elder_") || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Pallid Elder draws his own (LivePallidElder.Fx.cs)
             if (LiveElder.OwnGround && (e.Px == "gaunt_pound" || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Elder breaks the ground himself (LiveElder.Ground.cs); the white flash is today's sprite's
             if (e.EndX < 0f) { if (PxFx(e.Px, from, 0f, 0f, PxHalf, PxPpu.TryGetValue(e.Px, out var pp0) ? pp0 : PxHalf) && e.Px == "smoke_bomb" && e.Rounds > 0) _live[_live.Count - 1].Born -= e.Rounds / PxFps; return; }      // the strip's first 10 frames are a bomb flying in: skipped when the can itself was seen in the air (Lob)

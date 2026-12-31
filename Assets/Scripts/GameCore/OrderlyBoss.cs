@@ -125,7 +125,16 @@ namespace GameCore
             GameLog.Event("Then the sawing starts, and it is very close, and there is nowhere left to run.");
             OrderlyFrame.Spawn(x, y, false);
         }
-        /// <summary>2026-12-17: the finale is the hive (Hive.cs). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
+        /// <summary>The hives are burnt: he comes down out of the ceiling, as far from everybody as the middle of the room allows.</summary>
+        public static void Descend()
+        {
+            var l = Lm(Lair); int cx = l?.x ?? 169, cy = l?.y ?? 19, bx = cx, by = cy; float best = -1f;
+            for (int k = 0; k < 8; k++) { var (x, y) = TerrainMap.FindNearestEnterable(cx + Mathf.RoundToInt(8f * Mathf.Cos(k * 0.785f)), cy + Mathf.RoundToInt(6f * Mathf.Sin(k * 0.785f))); float d = 99f; for (int i = 0; i < Player.All.Count; i++) if (Player.All[i].IsAlive()) d = Mathf.Min(d, CombatantUtil.Distance(Player.All[i], x, y)); if (d > best) { best = d; bx = x; by = y; } }
+            Boss.NameCard(Def.Name.ToUpperInvariant(), Def.Title); Sfx.Play("boss_sting", null, 1f, 0f);
+            GameLog.Event("The lamps swing. What nursed the hive lets go of the ceiling: a patient folded over backwards, two arms grown into bone saws, a bag of dark blood on a pole in his spine.");
+            OrderlyFrame.Spawn(bx, by, true);
+        }
+        /// <summary>2026-12-17: the finale is the hive (Hive.cs), then him (Descend). false = the old frame boss (OrderlyFrame), kept reachable until Yan OKs deleting it.</summary>
         public static bool UseHive = true;
 
         public static void EndStalk(Boss.Fight f)

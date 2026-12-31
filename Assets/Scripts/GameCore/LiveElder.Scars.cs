@@ -41,6 +41,17 @@ namespace GameCore
             }
             if (_paintAt < _paintEnd) return; _painting.Used = false; _painting = null; ScarsPainted++;
         }
+        /// <summary>Blood that dries where it fell: a dark blot painted into the ground for good, with a ragged edge and a rim.</summary>
+        internal static void Stain(float x, float y, float r, int seed)
+        {
+            if (SkinPixels == null) return; float ox = x * ScarPx, oy = y * ScarPx, R = r * ScarPx, w1 = Roll(seed, 1) * 6.28f, w2 = Roll(seed, 2) * 6.28f, w3 = Roll(seed, 3) * 6.28f; int tx = int.MinValue, ty = 0; bool bare = false; int x0 = Mathf.FloorToInt(ox - R * 1.3f), x1 = Mathf.CeilToInt(ox + R * 1.3f), y0 = Mathf.FloorToInt(oy - R * 1.3f), y1 = Mathf.CeilToInt(oy + R * 1.3f); Scar at = null;
+            for (int py = y0; py < y1; py++) for (int px = x0; px < x1; px++)
+            {
+                float dx = px + 0.5f - ox, dy = py + 0.5f - oy, d2 = dx * dx + dy * dy; if (d2 > R * R * 1.6f) continue; int qx = px >> 6, qy = py >> 6; if (qx != tx || qy != ty) { tx = qx; ty = qy; var tile = TerrainMap.GetTile(qx, qy); bare = tile != null && tile.Type != TileType.Solid; } if (!bare) continue; float a = Mathf.Atan2(dy, dx), edge = R * (0.94f + 0.12f * Mathf.Sin(a * 3f + w1) + 0.08f * Mathf.Sin(a * 7f + w2) + 0.05f * Mathf.Sin(a * 13f + w3)), k = 1f - Mathf.Sqrt(d2) / edge; if (k <= 0f) continue;
+                float al = Mathf.Clamp01(k * R / 2.5f) * (0.62f + 0.22f * Mathf.Clamp01(1f - Mathf.Abs(k * R - 3f) / 4f)) * (0.86f + 0.14f * Mathf.Sin(px * 0.21f + w2) * Mathf.Sin(py * 0.17f + w1)); int sx = Fold(px), sy = Fold(py); if (at == null || at.X != sx || at.Y != sy) { at = Square(sx, sy); if (at == null) continue; at.New = true; }
+                ref var c = ref at.Px[(ScarSize - 1 - (py - sy * ScarSize)) * ScarSize + px - sx * ScarSize]; float have = c.a / 255f, sum = al + have * (1f - al); c = new Color32((byte)((46f * al + c.r * have * (1f - al)) / sum), (byte)((11f * al + c.g * have * (1f - al)) / sum), (byte)((12f * al + c.b * have * (1f - al)) / sum), (byte)(sum * 255f));
+            }
+        }
         static int Fold(int v) => v >= 0 ? v / ScarSize : (v - ScarSize + 1) / ScarSize;
     }
 }
