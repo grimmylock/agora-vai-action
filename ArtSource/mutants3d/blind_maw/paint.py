@@ -12,17 +12,17 @@ v_ = (.45 + .20 * n1 + .13 * n2 + .05 * n3 + .16 * np.clip((h - 27) / 18, -1, 1)
 v_ += .16 * trunk * edge(np.hypot(x - 5, (h - 34) * .7), 9) + .10 * trunk * edge(np.hypot(x + 21, (h - 30) * .9), 8)          # shoulder and haunch stand out
 v_ -= .12 * trunk * np.clip(.7 + 1.2 * n1 - .05 * (h - 30), 0, 1.2) * edge(x + 5.0 + .22 * (h - 20) + 1.6 * n2, 2.4) + .12 * trunk * (x < -8) * edge(x + 15 - .3 * (h - 18) + n2, 1.6) + .10 * np.isin(P, ('trunk', 'neck', 'head', 'jaw')).all(1) * np.clip(.8 + 1.1 * n2 - .05 * (h - 26), 0, 1.3) * edge(x - 15.2 - .05 * (h - 24) + 1.5 * n2, 2.4)          # black behind the shoulder, before the thigh, and where the head begins
 v_ -= .26 * trunk * np.clip((21 + n2 - h) / 5, 0, 1) + leg * (.04 + .16 * np.clip((16 - h) / 10, 0, 1)) - .22 * leg * edge(np.where(x > -5, x - 6.6, x + 17.5) + .3 * n2, 1.3) * (h > 5)          # the front edge of each leg catches light
-C = step3(v_, ((14, 6, 9), (36, 13, 19), (63, 20, 28), (92, 36, 38), (122, 54, 51), (150, 74, 68)), (.14, .30, .47, .64, .80))
+C = step3(v_, ((14, 6, 9), (36, 13, 19), (63, 20, 28), (92, 36, 38), (122, 54, 51), (150, 74, 68)), (.14, .30, .47, .64, .80)); C = coat(C, (.92, 1.10, .92, .55), (1.30, 1.42, 1.40, .62))
 tuft = has('bristle'); q = trunk & (tuft + .25 * n3 > .62); C[q] = step3(tuft + .16 * n2, ((86, 33, 35), (140, 70, 62)), (.84,))[q]          # the ridge: black at the root, pale at the tips
 # raw flesh in a few patches: crimson with a lighter heart and a black rim
 def patch(c, r, side): d = np.sqrt(((x - c[0]) / r[0]) ** 2 + ((h - c[1]) / r[1]) ** 2) + .24 * n1 + .18 * n2; return np.where((np.sign(y) == side) & (np.abs(y) > 1.5) & ~head, d, 9)
-raw = np.minimum.reduce([patch(*a) for a in (((4.0, 33.0), (3.4, 6.0), 1), ((-20.5, 29.0), (4.4, 4.0), 1), ((8.0, 31.0), (3.6, 5.6), -1), ((-11.0, 27.0), (4.6, 3.4), -1))])
+raw = np.minimum.reduce([patch(*a) for a in spots((((4.0, 33.0), (3.4, 6.0), 1), ((-20.5, 29.0), (4.4, 4.0), 1), ((8.0, 31.0), (3.6, 5.6), -1), ((-11.0, 27.0), (4.6, 3.4), -1)))])
 raw += .30 * n3 + .12 * n4; q = raw < 1.05; C[q] *= .55; q = raw < .92; C[q] = (104, 28, 38); q = (raw < .80) & (lumps(p * (1.3, 1, .6) + 60, 2.4) > .15); C[q] = (168, 82, 80)
 # three old scars, long and thick: down the flank, across the shoulder, and one on the other side from hump to belly
 scar = np.full(len(p), 9.); under = scar.copy()
 for sd, line, r in ((1, ((-12.5, 34), (-9, 26), (-9.5, 17)), .85), (-1, ((1.5, 42), (-3, 33), (-2.5, 23), (-6, 15)), .90), (-1, ((-16.5, 30), (-20, 24), (-18.5, 18)), .75), (1, ((9.0, 39), (12, 30), (10, 20)), .80)):
     L = np.array(line, float); q = np.stack([x, h], 1); n = len(L) - 1
-    for m, (a, b) in enumerate(zip(L, L[1:])): t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); g = q - a - t[:, None] * (b - a); at = (m + t) / n; d = np.hypot(*g.T) + .22 * n2; ok = ~head & (np.sign(y) == sd); w_ = r * np.sin(np.pi * np.clip(at, .07, .93)) ** .6; scar = np.where(ok, np.minimum(scar, d / w_), scar); under = np.where(ok, np.minimum(under, np.hypot(g[:, 0] + .8, g[:, 1] + .5) / w_), under)
+    for m, (a, b) in enumerate(zip(L, L[1:])): t = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); g = q - a - t[:, None] * (b - a); at = (m + t) / n; d = np.hypot(*g.T) + .22 * n2; ok = ~head & (np.sign(y) == (sd if VAR != 1 else -sd)); w_ = r * np.sin(np.pi * np.clip(at, .07, .93)) ** .6; scar = np.where(ok, np.minimum(scar, d / w_), scar); under = np.where(ok, np.minimum(under, np.hypot(g[:, 0] + .8, g[:, 1] + .5) / w_), under)
 C = mix(C, HIDE[0], .25 * np.clip(1.6 - under, 0, 1)); C = mix(C, SCAR, .90 * np.clip((1.12 - scar) * 2.6, 0, 1))
 # ---- the head: no hide on it, wet raw skin stretched over the jaws. (jx along the jaw it belongs to, jy across, jh up from the lip and out of the mouth)
 hu, hd, UP, DN = z['head'][:2] / K, z['head'][3:5] / K, z['head'][2], z['head'][5]; low = np.isin(P, ('jaw',)).sum(1) > 1; dx, dz = np.where(low, x - hd[0], x - hu[0]), np.where(low, h - hd[1], h - hu[1]); an = np.where(low, DN, UP); jx, jh = (dx * np.cos(an) + dz * np.sin(an)) / 1.12, (-dx * np.sin(an) + dz * np.cos(an)) / 1.14; jh = np.where(low, -jh, jh); jy = np.abs(y) / .9
