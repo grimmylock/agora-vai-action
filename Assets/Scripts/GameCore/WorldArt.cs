@@ -43,7 +43,7 @@ namespace GameCore
         public static Texture2D AtlasTexture { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _kit.Clear(); _placeFloors = new PlacedFloor[32]; SkinOn = false; Blender = false; NormalsPass = false; }
+        private static void ResetCaches() { _loaded = false; _atlas = null; AtlasTexture = null; _spr.Clear(); _variants.Clear(); _sprites.Clear(); _doorFrames.Clear(); _synth.Clear(); _boxFrames.Clear(); _skin = null; _skins.Clear(); _worn = _asked = _loading = null; _skinSteps = null; _rockTail.Clear(); _kit.Clear(); _conc = false; _concTiles = null; _placeFloors = new PlacedFloor[32]; SkinOn = false; Blender = false; NormalsPass = false; }
 
         public static bool Ready { get { Load(); return _atlas != null; } }
 
@@ -141,11 +141,33 @@ namespace GameCore
         // ------------------------------------------------------------------ classification
         private static readonly HashSet<string> BuiltWall = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "gothic", "hull", "metal", "plank", "driftwood", "container" };   // Batch 101: containers fill their rectangle like a wall block
         private static readonly HashSet<string> Mass = new HashSet<string> { "cliff", "sandstone", "foliage", "redfoliage", "junk" };
-        private static readonly HashSet<string> Lines = new HashSet<string> { "rail", "rail_v", "roadline", "trench", "boardwalk" };
+        private static readonly HashSet<string> Lines = new HashSet<string> { "cablerun", "piperun", "rail", "rail_v", "roadline", "trench", "boardwalk" };
         // 2026-12-25 (Yan: "not have more than 2 repeat itself near each other"): marks that lie in fields take their drawing from the tile, not a dice roll. The same rule and name as the props' (claude/project-thread-0j8ll5).
         static readonly string[] SpreadDecals = { "clawmarks", "oldblood", "oldbones" };
+        static readonly HashSet<string> Wired = new HashSet<string> { "genset", "part", "jbox", "serverrack", "gunmount", "switchgear", "battery", "transformer", "pumpset", "mimic", "turbine3" }, Piped = new HashSet<string> { "genset", "part", "nutrient", "tank", "vatsmall", "pumpset", "valve", "turbine0" };
+        /// <summary>The sides (1 north, 2 east, 4 south, 8 west) on which a cable channel or a pipe goes on past its own tiles: into a machine it feeds, or straight on into a wall, under a door, into deep water.</summary>
+        public static int RunMask(int x, int y, string run)
+        {
+            int m = 0; for (int k = 0; k < 4; k++)
+            {
+                int dx = k == 1 ? 1 : k == 3 ? -1 : 0, dy = k == 0 ? -1 : k == 2 ? 1 : 0; var t = TileAt(x + dx, y + dy);
+                if ((run == "cablerun" ? Wired : Piped).Contains(t.Look ?? "") || (t.Type == TileType.Solid || t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Look == "deepwater") && TileAt(x - dx, y - dy).Look == run) m |= 1 << k;
+            }
+            return m;
+        }
+        /// <summary>How a cable channel or a pipe goes on under the machine standing on (x, y): to the middle of the machine's own tile, right through the tiles it merely covers ("part"), two deep. So no gap shows round a picture smaller than the tiles it blocks.</summary>
+        public static int UnderMask(int x, int y, string run)
+        {
+            string look = TileAt(x, y).Look; if (look == null || !(run == "cablerun" ? Wired : Piped).Contains(look)) return 0;
+            int m = 0; for (int k = 0; k < 4; k++)
+            {
+                int dx = k == 1 ? 1 : k == 3 ? -1 : 0, dy = k == 0 ? -1 : k == 2 ? 1 : 0; string next = TileAt(x + dx, y + dy).Look;
+                if (next == run || look == "part" && next == "part" && TileAt(x + 2 * dx, y + 2 * dy).Look == run) m |= 1 << k | (look == "part" ? 1 << (k + 2) % 4 : 0);
+            }
+            return m;
+        }
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
-        private static readonly HashSet<string> Decal = new HashSet<string> { "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
+        private static readonly HashSet<string> Decal = new HashSet<string> { "cablerun", "piperun", "floordrain", "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
 
         private static string _zone;
@@ -254,11 +276,11 @@ namespace GameCore
 
         /// <summary>Interior zones: a wall cell with wall all around - deep rock, drawn as darkness.</summary>
         /// <summary>Batch 98: underground, the inside of a thick wall between rooms - a plain concrete top, no wall piece.</summary>
-        private static bool[] _slab;
+        private static bool[] _slab, _earth;
         private static readonly HashSet<string> SlabWall = new HashSet<string> { "concrete", "gothic", "metal", "hull", "plaster" };   // built labs; brick-lined tunnels and rock stay dark
         private static bool Slab(int x, int y)
         {
-            if (!_interior || Buried(x, y) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid || !SlabWall.Contains(_look[y * _w + x] ?? "")) return false;
+            if (_conc || !_interior || Buried(x, y) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid || !SlabWall.Contains(_look[y * _w + x] ?? "")) return false;
             return WallMask(x, y) == 15;   // walled on all four sides: no face shows, only the top (not a tar roof underground)
         }
 
@@ -302,6 +324,7 @@ namespace GameCore
                 string l = LookAt(x + dx, y + dy);
                 if (l != null && BuiltWall.Contains(l)) return l;
             }
+            if (_worn != null) for (int d = 2; d < 5; d++) foreach (int dx in new[] { -d, d }) { string far = LookAt(x + dx, y); if (far != null && BuiltWall.Contains(far)) return far; }      // Blender version: the middle one of three doors side by side stands in the same wall as its neighbours, not in brick
             return "wall";
         }
 
@@ -317,7 +340,8 @@ namespace GameCore
             _zone = zoneId; ChooseSkin(zoneId); _theme = ZoneThemes.For(zoneId); _interior = ZoneLayoutRecipes.IsInterior(zoneId); _seed = TerrainCanvas.Seed(zoneId ?? "x");
             _w = TerrainMap.Width; _h = TerrainMap.Height; _lat.Clear(); _wx1 = null; _gen++; _shade = null; SetSun();
             _look = new string[_w * _h]; _ground = new GroundType[_w * _h]; _uniform = new bool[_w * _h]; _buried = null; _core = null;
-            for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);
+            _held = null; for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);
+            if (_conc) ConcBegin();
             for (int y = 0; y < _h; y++)
                 for (int x = 0; x < _w; x++)
                 {
@@ -449,6 +473,7 @@ namespace GameCore
             _look[y * _w + x] = TerrainArt.ObjectLook(x, y, _theme);
             if (relight) Lighting.Invalidate(x, y);   // a prop moved, a wall broke: the lights round it must look again (not for water rising: it blocks no light)
             _ground[y * _w + x] = SkinOn && x > 0 && (_look[y * _w + x] == "light" || _look[y * _w + x] == "redlight") ? TileAt(x - 1, y).Ground : TileAt(x, y).Ground;   // a lamp's mark is not a hole in the slab
+            if (_conc) _ground[y * _w + x] = ConcGround(x, y);
             if (PlaceSpr(x, y, true) != null && y > 0) _ground[y * _w + x] = TileAt(x, y - 1).Ground;   // a Blender house's open door is see-through: the room's floor runs on under it (the map has bare dirt there)
             if (SkinOn && _ground[y * _w + x] == GroundType.CaveFloor && DirtSpeck(x, y)) _ground[y * _w + x] = GroundType.Concrete;   // Blender map: a tile or three of dirt in a slab reads as a square patch
             if (_buried != null)
@@ -509,6 +534,7 @@ namespace GameCore
         public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
         {
             if (_atlas == null || AtlasTexture == null) return null;
+            if (_conc) return ConcDoorFrames(x, y, look, opening);
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
             if (PlaceSpr(x, y, false) is Spr pc && PlaceSpr(x, y, true) is Spr po) { closed = pc; open = po; }
@@ -517,6 +543,7 @@ namespace GameCore
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
             for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { c[j * w + i] = At(closed, i, j); o[j * w + i] = At(open, i, j); }
+            if (closed.Name.StartsWith("w_plaster_") && closed.Src != null) { var slid = new Sprite[DoorAnim.Frames]; for (int k = 0; k < slid.Length; k++) { float at = DoorAnim.Progress(opening, k); slid[k] = Bake(ConcSlide(closed, open, at, false), closed, ConcSlide(closed, open, at, true)); } return _doorFrames[key] = slid; }
             string kind = DoorAnim.KindOf(closed.Name.StartsWith(pre) ? closed.Name.Substring(pre.Length) : face); var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {
@@ -588,6 +615,10 @@ namespace GameCore
             string l = _look[y * _w + x];
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;
+            if (_conc && t.Type == TileType.Solid && l == WallLook && !ConcDrawn(x, y)) return false;
+            if (_conc && ConcWall(x, y)) { var cw = ConcreteAt(x, y, t, l); st = new Standing { Spr = cw, CellX = x, CellY = y, Fades = !Earth(x, y), X = x * Px + 8, Y = y * Px + Px - 1 }; return cw != null; }
+            if (Cove(x, y) is string cove) { st = new Standing { Spr = Get("w_concrete_" + cove + "_0~0"), CellX = x, CellY = y, Fades = cove[0] == 's', X = x * Px + 8, Y = y * Px + Px - 1, SortOff = cove[0] == 'n' ? -Px + 1 : 0 }; return st.Spr != null; }
+            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1) && !IsDoorTile(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + (y > 1 && (IsDoorTile(x, y - 1) || IsDoorTile(x, y - 2)) ? 22 : 8), Y = y * Px + 13 }; return true; }
             if (Buried(x, y) || _slab != null && _slab[y * _w + x]) return false;
             if (_core[y * _w + x])
             {
@@ -866,12 +897,17 @@ namespace GameCore
             for (int i = 0; i < Styles.Length; i++) if (Styles[i] != null) Prime(Styles[i], i);
             foreach (var cs in new[] { SandTop, RockTop, ForestFloor, RedFloor, ScrapTop }) Prime(cs, 20);
             PrimeFloors(tex, rockTex);
+            var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; var own_ = new Spr[GroundName.Length]; for (int i = 0; i < own_.Length; i++) own_[i] = Own("g_" + GroundName[i]);        // floors only some of its looks bring
             Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
             {
                 float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
+                if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);
+                if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);
+                if (own_[g] != null) return TexFloor(own_[g], gx, gy);
                 var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
                 return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
             }
+            if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && (WallMask(ex, ey) & 4) != 0; }                       // ground under a wall with more wall in front of it is never floor
             System.Action<int> paintRow = cy =>
             {
                 for (int cx = x0; cx <= x1; cx++)
@@ -899,7 +935,9 @@ namespace GameCore
                         for (int pxl = 0; pxl < Px; pxl++)
                         {
                             int gx = cx * Px + pxl;
+                            if (_conc && _rock && (_earth[ci] || buried)) { px[row + gx] = new Color32(0x16, 0x17, 0x16, 255); continue; }
                             if (buried) { px[row + gx] = dark; continue; }
+                            if (_conc && _earth[ci]) { { byte ev = (byte)(H01(gx >> 1, gy >> 1, 41) > 0.5f ? 0x17 : 0x15); px[row + gx] = new Color32(ev, (byte)(ev + 1), ev, 255); } continue; }
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
                             Color32 c;
                             var g = own;
@@ -927,14 +965,14 @@ namespace GameCore
                                 if (g == GroundType.Water && cy > 0 && _ground[ci - _w] == GroundType.Grate) c = UnderDeck(c, gx, py);   // a catwalk's frame and legs
                                 else if (deep && g == GroundType.Water && cy > 0 && _ground[ci - _w] != GroundType.Water && py < 6)   // a raised platform's face over it
                                     c = py == 0 ? PlatTop : py == 5 ? PlatFoot : Lerp(PlatFace, Black, 0.04f * py);
-                                if (g == GroundType.Grate) c = DeckEdge(Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
+                                if (g == GroundType.Grate) c = _conc ? c : DeckEdge(Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
                             }
                             if (!GroundKinds.Indoor(g))
                             {
                                 float macro = macroLat.At(gx, gy) - 0.5f;                     // big soft light/dark patches
                                 c = Lerp(c, macro > 0 ? White : Black, Mathf.Abs(macro) * 0.07f);
                             }
-                            if (g == GroundType.Concrete && !core && ConcreteJoint(gx, gy)) c = Mul(c, 0.84f);   // slab joints
+                            if (g == GroundType.Concrete && !_conc && !core && ConcreteJoint(gx, gy)) c = Mul(c, 0.84f);   // slab joints
                             if (kerb)
                             {
                                 int e = System.Math.Min(System.Math.Min(kN ? py : 99, kS ? Px - 1 - py : 99), System.Math.Min(kW ? pxl : 99, kE ? Px - 1 - pxl : 99));
@@ -955,7 +993,7 @@ namespace GameCore
                                 float k = Mathf.Clamp01((st - 0.45f) * 2.2f) * (_interior ? 0.6f : 0.4f);
                                 int e = System.Math.Min(System.Math.Min(wN ? py : 99, wS ? Px - 1 - py : 99), System.Math.Min(wW ? pxl : 99, wE ? Px - 1 - pxl : 99));
                                 if (e < 5) k = Mathf.Max(k, (5 - e) * 0.09f * (0.6f + 0.8f * stainLat2.At(gx * 2, gy * 2)));
-                                c = Lerp(Mul(c, _interior ? 0.78f : 0.88f), Grime, k);
+                                c = Lerp(Mul(c, _conc && own == GroundType.Concrete ? 1f : _interior ? 0.78f : 0.88f), Grime, _conc ? k * 0.6f : k);
                             }
                             if (hgt != 0) c = Lerp(c, hCol, hShade);
                             if (_growth != null) { uint gv = _growth[gy * W + gx]; if (gv != 0) c = new Color32((byte)(gv >> 16), (byte)(gv >> 8), (byte)gv, 255); }
@@ -1164,17 +1202,22 @@ namespace GameCore
             var t = TileAt(x, y);
             string l = _look[y * _w + x];
             Spr s = null; int dx = 0, dy = 0;
+            if (_conc && ConcDrain(x, y) is Spr gully) { Blit(px, gully, x * Px - 8, y * Px - 5, gx0, gy0, gx1, gy1); return; }
             if (l != null && Lines.Contains(l))
             {
                 string b = l == "rail_v" ? "rail" : l;
                 int m = 0;
                 string L(int ax, int ay) { var k = LookAt(ax, ay); return k == "rail_v" ? "rail" : k; }
                 if (L(x, y - 1) == b) m |= 1; if (L(x + 1, y) == b) m |= 2; if (L(x, y + 1) == b) m |= 4; if (L(x - 1, y) == b) m |= 8;
+                if (l == "cablerun" || l == "piperun") m |= RunMask(x, y, l);
                 if (m == 0 && l == "rail_v") m = 5;
                 s = null;
                 if (b == "boardwalk") { float wr = H01(x, y, 31); s = Get($"f_boardwalk_{m}_w{(wr < 0.30f ? 1 : wr < 0.46f ? 2 : 0)}".Replace("_w0", "")); }   // 2026-11-26: a third of the planks are worn, some broken
                 if (s == null) s = Get($"f_{b}_{m}");
             }
+            else if (l == "floordrain") s = Get("f_floordrain");
+            else if (UnderMask(x, y, "cablerun") is int uc && uc != 0) s = Get($"f_cablerun_{uc}");
+            else if (UnderMask(x, y, "piperun") is int up && up != 0) s = Get($"f_piperun_{up}");
             else if (l == "platform") s = Pick("f_platform", H01(x, y, 6));
             else if (t.Type == TileType.DoorOpen) s = Get(l == "door_broken" ? "f_door_broken_0" : "f_door_open_0");
             else if (l != null && Decal.Contains(l))
@@ -1251,6 +1294,7 @@ namespace GameCore
         /// <summary>Light from the top-left: a wall darkens the strip of ground just south and east of its face.</summary>
         private static void WallShadow(Color32[] px, int x, int y, int gx0, int gy0, int gx1, int gy1)
         {
+            if (_rock) return;                                                                    // the kit's stones bring their own, along their own foot
             int m = WallMask(x, y);
             bool thin = !Mass.Contains(LookAt(x, y) ?? "");
             int xa = thin && (m & 10) == 0 ? 3 : 0, xb = thin && (m & 10) == 0 ? 13 : 16;

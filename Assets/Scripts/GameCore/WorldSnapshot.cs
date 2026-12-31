@@ -15,6 +15,9 @@ namespace GameCore
 
     public static class WorldSnapshot
     {
+        /// <summary>A map that was laid out anew: a tile only the old one had. A save that still holds the old map gets the new one (a joined friend builds the new one, and both must stand in the same rooms). Its searched stashes come back, the keys you hold stay yours.</summary>
+        static readonly Dictionary<string, (int x, int y, string look)> Retired = new Dictionary<string, (int, int, string)> { ["secret_lab_alpha"] = (22, 20, "door_badge") };
+
         public static List<ZoneSave> Capture(MacroState m)
         {
             var zones = new List<ZoneSave>();
@@ -34,7 +37,10 @@ namespace GameCore
             foreach (var z in zones ?? new List<ZoneSave>())
             {
                 if (string.IsNullOrEmpty(z?.Zone) || string.IsNullOrEmpty(z.Tiles)) continue;
-                m.PersistedZoneTerrain[z.Zone] = DecodeTiles(z.Tiles, z.W, z.H);
+                var tiles = DecodeTiles(z.Tiles, z.W, z.H);
+                if (MapLayoutDatabase.All.TryGetValue(z.Zone, out var now) && now?.Tiles != null && (now.Tiles.Length != z.H || now.Tiles[0].Length != z.W)) continue;   // the map has another size now (2026-12-31: Reactor Core, Foundry, Depths)
+                if (Retired.TryGetValue(z.Zone, out var old) && old.y < z.H && old.x < z.W && (tiles[old.y, old.x].Look ?? "").StartsWith(old.look)) continue;
+                m.PersistedZoneTerrain[z.Zone] = tiles;
                 m.PersistedZoneInteractiveObjects[z.Zone] = z.Objects.Select(FromSave).ToList();
                 m.PersistedZoneLandmarks[z.Zone] = z.Landmarks ?? new List<LandmarkInstance>();
                 if (z.Anomalies != null) m.PersistedZoneAnomalies[z.Zone] = z.Anomalies.Select(FromSave).ToList();

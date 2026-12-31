@@ -15,7 +15,7 @@ namespace GameCore
     {
         static Model _model; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { _model = null; _tried = false; Rows.Clear(); }
+        static void Reset() { On = DirtEverywhere = false; _model = null; _tried = false; Rows.Clear(); HitsOf.Clear(); Forget(); _ground = null; _groundTried = false; System.Array.Clear(Breaks, 0, Breaks.Length); _edge = null; Hides.Clear(); }
         static Model Get() { if (_model == null && !_tried) { _tried = true; _model = LiveMaw.Load("elder_gaunt", FilterMode.Bilinear); } return _model; }          // (fine paint: smoothed and with smaller copies, or it shimmers as he moves)
 
         /// <summary>One arm. At: where the wrist is; Hand: which way the hand points from there; Palm: which way its palm looks; Elbow: which way the elbow is pushed; Curl 0 an open hand, 1 a fist; Spread: the fingers apart; Index: that finger alone stays straight. Own: 1 when the place goes along with his shoulder, 0 when it is a place on the floor or in the air.</summary>

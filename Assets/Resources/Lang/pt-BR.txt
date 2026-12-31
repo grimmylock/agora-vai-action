@@ -661,6 +661,12 @@ RU	RU
 # ---- Tier 2, "Taken" (the Garrison, the maze, the Gaunt) ----
 [TESTING GROUND] "Taken", the tunnels: find the lab door before they lose patience. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] "Taken", os túneis: ache a porta do laboratório antes que eles percam a paciência. Menu principal > Campo de Testes para voltar.
 Taken - BLENDER VERSION (same dungeon, new look)	Taken - VERSÃO BLENDER (mesma masmorra, visual novo)
+Pumping Station Basement - BLENDER VERSION	Porão da Estação de Bombeamento - VERSÃO BLENDER
+Flooded Bunker - BLENDER VERSION	Bunker Alagado - VERSÃO BLENDER
+Maintenance Tunnels - BLENDER VERSION	Túneis de Manutenção - VERSÃO BLENDER
+Secret Lab Alpha - BLENDER VERSION	Laboratório Secreto Alfa - VERSÃO BLENDER
+The Crusher Pit - BLENDER VERSION	O Fosso do Triturador - VERSÃO BLENDER
+{} - BLENDER VERSION	{1} - VERSÃO BLENDER
 Bonfire Village - BLENDER VERSION (its houses, wall, ground and the Medic's House)	Bonfire Village - VERSÃO BLENDER (casas, muro, chão e a Medic's House)
 New look	Visual novo
 BLENDER PROPS ON EVERY MAP: {}	OBJETOS DO BLENDER EM TODOS OS MAPAS: {}
@@ -2177,7 +2183,7 @@ The generator's main switch. The fuse slot is empty: you'd need a fuse from some
 [LAB] The generator coughs, catches. Somewhere deep in the walls a lot of locks let go at once.	[LAB] O gerador tosse e pega. Em algum lugar fundo nas paredes, um monte de trancas solta de uma vez.
 A grey locker, the shift roster still taped to it.	Um armário cinza, a escala de turnos ainda colada nele.
 [DEPTHS] A staff badge clipped inside the door, the photo bleached to nothing. The card readers down here still take it.	[DEPTHS] Um crachá de funcionário preso por dentro da porta, a foto desbotada até sumir. Os leitores aqui embaixo ainda aceitam.
-A crate of electrical spares under a bunk.	Uma caixa de peças elétricas debaixo de um beliche.
+A crate of electrical spares by the battery racks.	Uma caixa de peças elétricas ao lado das baterias.
 [DEPTHS] A cartridge fuse as long as your forearm, BATTERY BANK B on the tag.	[DEPTHS] Um fusível de cartucho do tamanho do seu antebraço, BANCO DE BATERIAS B na etiqueta.
 The battery bank's breaker. One fuse holder is empty and scorched.	O disjuntor do banco de baterias. Um porta-fusível está vazio e chamuscado.
 [DEPTHS] The breaker slams home. The batteries hum, and down the halls the blast doors' lights wake up.	[DEPTHS] O disjuntor bate no lugar. As baterias zumbem, e pelos corredores as luzes das portas blindadas acordam.

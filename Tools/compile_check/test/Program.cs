@@ -3952,7 +3952,52 @@ static class Program {
     Check(!Stashes.Blocked(sw), "Alpha: with the fuse, the generator switch throws");
     MacroState.Current.Keys.Add(LabLocks.Power); LabLocks.Granted(LabLocks.Power);
     Check(Doors("door_power") == 0 && Flood().Contains((BrainBoss.VatX, BrainBoss.VatY + 3)), "Alpha: power on - the blast doors unlock and the vat room is reachable");
+    MacroState.Current.Keys.Clear();
+    // 2026-12-30 (Yan: a job for each room, everything connects, no dead ends): the rooms of ArtSource/plans/secret_lab_alpha_v2.py on the real map
+    DressedRoomChecks(BrainBoss.Lab); RunChecks(BrainBoss.Lab);
+    foreach (var k in LabLocks.KeysOf(BrainBoss.Lab)) { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }
+    PlannedRoomChecks(BrainBoss.Lab, 0, 0, "Toilet Stall A", "Toilet Stall B", "Server Lobby", "Observation Gallery", "Gallery Corridor");
+    int Cov(params string[] l) { int n = 0; for (int y = 3; y <= 19; y++) for (int x = 27; x <= 47; x++) if (l.Contains(TerrainMap.GetTile(x, y).Look)) n++; return n; }
+    Check(Cov("crate") == 10 && Cov("labtable") == 8 && Cov("cabinet") == 6 && TerrainMap.CanEnterTile(BrainBoss.VatX, BrainBoss.VatY), $"Alpha: the brain has its cover to break: 10 crates, 8 tables, 6 cabinets ({Cov("crate")}, {Cov("labtable")}, {Cov("cabinet")})");
+    {   // a save from before the new layout gets the new map (host and friend must stand in the same rooms); one from after it keeps its own
+      var m = MacroState.Current; TerrainMap.PersistZoneTerrain(BrainBoss.Lab); var kept = WorldSnapshot.Capture(m); m.PersistedZoneTerrain[BrainBoss.Lab][20, 22].Look = "door_badge_on"; var old = WorldSnapshot.Capture(m);
+      m.PersistedZoneTerrain.Remove(BrainBoss.Lab); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(BrainBoss.Lab), "Alpha: a save with the old lab gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(BrainBoss.Lab); }
     MacroState.Current.Keys.Clear(); BrainBoss.Reset(); Rt.On = false;
+  }
+  /// <summary>A map drawn room by room (ArtSource/plans/roomplan.py): every floor tile belongs to a declared room, each room has the pieces it is known by, can be reached and has two ways out (but those named). (ox, oy): where the plan stands on the map.</summary>
+  static void PlannedRoomChecks(string Z, int ox, int oy, params string[] oneWay) {
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); foreach (var k in LabLocks.KeysOf(Z)) { MacroState.Current.Keys.Add(k); LabLocks.Granted(k, false); }
+    var (dress, _, rooms) = TierDungeons.DressOf(Z); int W = dress[0].Length, H = dress.Length; bool Way(int x, int y) => TerrainMap.CanEnterTile(x + ox, y + oy); bool In((string name, int x0, int y0, int x1, int y1, string must, bool hall) r, int x, int y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+    var ex = TerrainMap.Exits.First(); var seen = new HashSet<(int, int)> { (ex.X, ex.Y) }; var q = new Queue<(int, int)>(seen); while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.CanEnterTile(x + dx, y + dy) && seen.Add((x + dx, y + dy))) q.Enqueue((x + dx, y + dy)); }
+    var nameless = new List<string>(); var cut = new List<string>(); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!Way(x, y)) continue; if (!seen.Contains((x + ox, y + oy))) cut.Add(x + "," + y); if (TerrainMap.GetTile(x + ox, y + oy).Type == TileType.Empty && !rooms.Any(r => In(r, x, y)) && !(Z == BrainBoss.Lab && x >= 30 && x <= 32 && y >= 31 && y <= 32)) nameless.Add(x + "," + y); }
+    Check(nameless.Count == 0, $"{Z}: every floor tile belongs to a room with a declared job ({string.Join(" ", nameless.Take(5))})"); Check(cut.Count == 0, $"{Z}: every free tile is reached with all keys ({string.Join(" ", cut.Take(5))})");
+    var dead = new List<string>(); foreach (var r in rooms) {
+      var looks = new HashSet<string>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) looks.Add(TerrainMap.GetTile(x + ox, y + oy).Look ?? ""); var miss = r.must.Split(' ').Where(m => !LookIn(looks, m) && m != "deepwater").ToList(); Check(r.must != "" && miss.Count == 0, $"{Z} room {r.name}: known by {r.must} (missing {string.Join(",", miss)})");
+      if (oneWay.Contains(r.name)) continue; var outs = new List<(int x, int y)>(); for (int y = r.y0; y <= r.y1; y++) for (int x = r.x0; x <= r.x1; x++) if (Way(x, y)) foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (!In(r, x + dx, y + dy) && Way(x + dx, y + dy) && !outs.Any(o => Math.Abs(o.x - x - dx) + Math.Abs(o.y - y - dy) <= 1)) outs.Add((x + dx, y + dy)); if (outs.Count < 2) dead.Add(r.name); }
+    Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
+  }
+  static void WorksChecks() {   // 2026-12-31 (Yan: "Build all three"): the Foundry's test level, the station, the Lower Cistern, the Reactor Core
+    GameServices.Grid = new TacticalGridSystem(); GameServices.Combat = new CombatResolver(); GameServices.AnomalyTrigger = new AnomalyTriggerService(); Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear();
+    PlannedRoomChecks("lattice_foundry", 0, 0); RunChecks("lattice_foundry"); DressedRoomChecks("lattice_foundry");
+    PlannedRoomChecks("sub_station_depths", 0, 0, "Stair Down", "Transformer Vault"); RunChecks("sub_station_depths"); DressedRoomChecks("sub_station_depths");
+    PlannedRoomChecks("sub_station_depths_2", 0, 0); RunChecks("sub_station_depths_2"); DressedRoomChecks("sub_station_depths_2");
+    PlannedRoomChecks("reactor_core", 1, 4, "Approach Tunnel"); RunChecks("reactor_core");
+    { var m = MacroState.Current; foreach (var z in new[] { "reactor_core", "lattice_foundry", "sub_station_depths", "sub_station_depths_2" }) {   // a save from before: the map had another size, so it is built anew
+        m.PersistedZoneTerrain.Remove(z); m.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z); TerrainMap.PersistZoneTerrain(z); var kept = WorldSnapshot.Capture(m); var t = m.PersistedZoneTerrain[z]; var small = new TerrainTile[t.GetLength(0) - 2, t.GetLength(1)]; for (int y = 0; y < small.GetLength(0); y++) for (int x = 0; x < small.GetLength(1); x++) small[y, x] = t[y, x];
+        m.PersistedZoneTerrain[z] = small; var old = WorldSnapshot.Capture(m); m.PersistedZoneTerrain.Remove(z); WorldSnapshot.Restore(m, old); bool dropped = !m.PersistedZoneTerrain.ContainsKey(z); WorldSnapshot.Restore(m, kept); Check(dropped && m.PersistedZoneTerrain.ContainsKey(z), $"{z}: a save with the old map gets the new one, a new save keeps its own"); m.PersistedZoneTerrain.Remove(z); } }
+    MacroState.Current.Keys.Clear(); Rt.On = false;
+  }
+  /// <summary>Every cable channel and pipe on a map ends on something at both ends: a machine it feeds, the vat, or on into a wall (2026-12-30).</summary>
+  static void RunChecks(string Z) {
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId);
+    foreach (var run in new[] { "cablerun", "piperun" }) {
+      var loose = new List<string>(); int n = 0; for (int y = 1; y < TerrainMap.Height - 1; y++) for (int x = 1; x < TerrainMap.Width - 1; x++) {
+        if (TerrainMap.GetTile(x, y).Look != run) continue; n++; int ends = 0; foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.GetTile(x + dx, y + dy).Look == run) ends++;
+        int into = WorldArt.RunMask(x, y, run); while (into != 0) { ends += into & 1; into >>= 1; }
+        if (Z == BrainBoss.Lab && Math.Abs(x - BrainBoss.VatX) <= 2 && y >= BrainBoss.VatY - 3 && y <= BrainBoss.VatY) ends++;       // under the vat
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if ((WorldArt.RunMask(x, y, run) & (dy < 0 ? 1 : dx > 0 ? 2 : dy > 0 ? 4 : 8)) != 0 && TerrainMap.GetTile(x + dx, y + dy).Type == TileType.HardCover && WorldArt.UnderMask(x + dx, y + dy, run) == 0) loose.Add("gap at " + x + "," + y);   // it goes on under the machine
+        if (ends < 2) loose.Add(x + "," + y); }
+      Check(n > 0 && loose.Count == 0, $"{Z}: every {run} touches something at both ends ({n} tiles, loose: {string.Join(" ", loose.Take(6))})"); }
   }
 
   // Pumping Station Basement, redone with locks (2026-11-10, dungeons/pumping_basement.mmd): flooded from the stair with each key set, on the real built map.
@@ -4100,7 +4145,7 @@ static class Program {
     }
     keys.Clear();
   }
-  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma" };
+  static readonly string[] DressedZones = { "smugglers_tunnel", "deep_caverns", "lattice_foundry_lower", "crusher_pit", "siege_catacombs", "hospital_morgue", "chapel_crypt", "pumping_basement", "flooded_bunker", "camp_shelter", "drydock_tunnels", "maintenance_tunnels", "underground_bunker", "secret_lab_beta", "secret_lab_gamma", "secret_lab_alpha", "lattice_foundry", "sub_station_depths", "sub_station_depths_2", "reactor_core" };
   static readonly string[] BossFx = { "elder_slam", "elder_howl", "prowler_bite", "elder_stage", "weaver_snap2", "spec_pulse", "spec_pull", "spec_spark", "grind_erupt", "grind_dive", "grind_slam", "grind_rocks", "thunderclap", "zap_hit", "eel_shield", "eel_torn", "weaver_hit2", "ord_saw", "ord_chop", "ord_slash", "ord_lash", "ord_lamp", "ferry_bite", "ferry_claw", "ferry_reel", "ferry_hands", "ferry_lure", "ferry_land", "gaunt_spike", "gaunt_pound", "gaunt_rock", "preach_tell", "preach_wave", "preach_shell", "ord_bag", "spec_blink" };
   static void NetWorldBossFx(FakeLink link) {   // 2026-12-10 boss fx pass: every new boss strip rides the snapshot's px events to a client (no new bytes: the name is a string), and each strip exists
     Console.WriteLine("-- co-op: boss fx strips --");
@@ -4120,14 +4165,14 @@ static class Program {
   }
   static void NetWorldDressedRooms(FakeLink link) {   // 2026-12-09 co-op: a client that was in another zone enters the host's furnished dungeon from the snapshot and builds the SAME tiles; the keys round-trip through the mask
     foreach (var Z in DressedZones) {
-      MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();
+      MacroState.Current.Day = 20; MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); MacroState.Current.Keys.Clear();   // the host is weeks in, the friend starts on day 1
       Net.Reset(); Net.Link = link; Net.Host(); Net.OnJoin(7); EncounterState.Enemies.Clear(); var host = MapSig(Z); var snap = Net.EncodeSnapshot();
       Net.Reset(); Net.Link = link; link.Id = 7; GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); EncounterState.Enemies.Clear();
       MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = "secret_cave"; TerrainMap.BuildTerrainForZone("secret_cave");
       Net.OnSnapshot(snap);
       Check(TerrainMap.ZoneId == Z && MapSig(Z) == host, $"Co-op {Z}: a client that was in another zone enters the host's map from the snapshot and gets the same furniture, rooms and floors (type, look, ground of every tile)");
       var keys = MacroState.Current.Keys; keys.Clear(); foreach (var k in LabLocks.KeysOf(Z)) keys.Add(k); ushort mask = LabLocks.Mask(); var before = keys.ToList(); keys.Clear(); LabLocks.ApplyMask(mask);
-      Check(keys.Count == before.Count && before.Count > 0 && before.All(keys.Contains), $"Co-op {Z}: the host's key mask round-trips to a client ({before.Count} keys)");
+      Check(keys.Count == before.Count && (before.Count > 0 || Z == "reactor_core" || Z == "lattice_foundry") && before.All(keys.Contains), $"Co-op {Z}: the host's key mask round-trips to a client ({before.Count} keys)");
       keys.Clear(); Net.Reset();
     }
   }
@@ -4491,9 +4536,10 @@ static class Program {
   }
   // 2026-12-08 (co-op): two builds of a map roll the same stashes (Stashes.Rnd is seeded by map and week), so a host and a client see the same footlockers.
   static void StashSeedChecks() {
-    foreach (var z in new[] { "valley_mine", "secret_cave", "stranded_ferry", "hospital_morgue" }) {
+    foreach (var z in new[] { "valley_mine", "secret_cave", "stranded_ferry", "hospital_morgue", "secret_lab_alpha", "perimeter", "scrapyard", "scavengers_hub", "abandoned_city" }) {
       var sigs = new List<string>();
       for (int k = 0; k < 2; k++) {
+        { string from = k == 0 ? "crusher_pit" : "chapel_crypt"; MacroState.Current.CurrentZoneId = from; TerrainMap.BuildTerrainForZone(from); }   // 2026-12-30: come from another place each time, as two players do
         MacroState.Current.PersistedZoneTerrain.Remove(z); MacroState.Current.CurrentZoneId = z; TerrainMap.BuildTerrainForZone(z);
         var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append(t.Type).Append('/').Append(t.Look).Append(';'); }
         sigs.Add(sb.ToString());
@@ -4513,7 +4559,7 @@ static class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs");
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
@@ -4812,8 +4858,8 @@ static class Program {
     Build(LabLocks.Depths);
     var start = TerrainMap.Landmarks.First(l => l.Name == "Flooded Corridor"); var vault = TerrainMap.Landmarks.First(l => l.Name == "Transformer Vault");
     var down = Exit(LabLocks.Depths1); var lift = Exit(LabLocks.Depths3);
-    Check(Count(TileType.Door, "door_badge") == 2 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "deepwater") > 200 && down != null && lift != null,
-      $"Depths: two badge doors, two power doors, the deep basin, stairs down and the lift ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "deepwater")})");
+    Check(Count(TileType.Door, "door_badge") == 3 && Count(TileType.Door, "door_power") == 2 && Count(TileType.Difficult, "deepwater") > 200 && down != null && lift != null,
+      $"Depths: three badge doors, two power doors, the deep basin, stairs down and the lift ({Count(TileType.Door, "door_badge")}, {Count(TileType.Door, "door_power")}, {Count(TileType.Difficult, "deepwater")})");
     var locker = Obj("depths_staff"); var crate = Obj("depths_fuse"); var breaker = Obj("depths_power");
     Check(locker != null && crate != null && breaker != null && breaker.Requires == "depths_fuse" && Obj("depths_drain") == null,
       "Depths: the locker, the spares crate and the breaker (needs the fuse); no pump up here any more");
@@ -6084,11 +6130,22 @@ static class Program {
     } finally { w?.Dispose(); UnityEngine.Resources.Hook = old; GauntBoss.Reset(); Hazards.Reset(); LiveElder.Forget(); MutantAttack.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = t0; Rt.On = rt; }
     return (slip, room, blows);
   }
+  /// <summary>For the film: the broken ground and the edges as the game would draw them, 64 px a tile over 19 x 12 tiles round the start: for every pixel which texel of the ground's skin, and how much of it is left. Packed.</summary>
+  static void ElderGround(System.IO.BinaryWriter w, int px, int py, float now) {
+    const int U = 64, W = 19 * U, H = 12 * U; var at = new ushort[W * H * 2]; for (int layer = 0; layer < 2; layer++) {
+      var a = new byte[W * H]; System.Array.Clear(at, 0, at.Length); void Draw(UnityEngine.Mesh mesh, float ox, float oy, float left) {
+        if (mesh == null) return; var v = mesh.vertices; var uv = mesh.uv; var tr = mesh.triangles; for (int i = 0; i < tr.Length; i += 3) {
+          float X(int k) => (v[tr[i + k]].x + ox) * U; float Y(int k) => (-v[tr[i + k]].y + oy) * U; float ax = X(0), ay = Y(0), bx = X(1), by = Y(1), cx = X(2), cy = Y(2), ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (System.Math.Abs(ar) < 1e-5f) continue;
+          int x0 = System.Math.Max(0, (int)System.Math.Min(ax, System.Math.Min(bx, cx))), x1 = System.Math.Min(W - 1, (int)System.Math.Max(ax, System.Math.Max(bx, cx))), y0 = System.Math.Max(0, (int)System.Math.Min(ay, System.Math.Min(by, cy))), y1 = System.Math.Min(H - 1, (int)System.Math.Max(ay, System.Math.Max(by, cy)));
+          for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qy = y + 0.5f, k0 = ((bx - qx) * (cy - qy) - (cx - qx) * (by - qy)) / ar, k1 = ((cx - qx) * (ay - qy) - (ax - qx) * (cy - qy)) / ar, k2 = 1f - k0 - k1; if (k0 < 0f || k1 < 0f || k2 < 0f) continue; int o = y * W + x; at[o * 2] = (ushort)System.Math.Clamp((int)((uv[tr[i]].x * k0 + uv[tr[i + 1]].x * k1 + uv[tr[i + 2]].x * k2) * 512f), 0, 511); at[o * 2 + 1] = (ushort)System.Math.Clamp((int)((1f - (uv[tr[i]].y * k0 + uv[tr[i + 1]].y * k1 + uv[tr[i + 2]].y * k2)) * 512f), 0, 511); a[o] = (byte)(255 * left); } } }
+      if (layer == 0) { foreach (var b in LiveElder.AllBreaks.Where(b => b != null && b.Used).OrderBy(b => b.Number)) Draw(b.Mesh, b.X - px + 8f, b.Y - py + 5f, LiveElder.Left(b, now)); } else Draw(LiveElder.EdgeMesh, -px + 8f, -py + 5f, 1f);
+      using var ms = new System.IO.MemoryStream(); using (var z = new System.IO.Compression.ZLibStream(ms, System.IO.Compression.CompressionLevel.Fastest, true)) { z.Write(a); z.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(at.AsSpan())); } w.Write((int)ms.Length); w.Write(ms.ToArray()); }
+  }
   /// <summary>The Elder's whole fight by its real rules (GauntBoss, RtAi, Hazards), from his pile of bones to his death, against a player who walks a round and runs from what is marked; his health is put down at set times. Writes 25 pictures a second for the film (null: none) and tells what was seen.</summary>
   static (string moves, int most, float ms) ElderFight(string file) {
-    var old = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On, lg = LiveGaunt.On; var mesh = new UnityEngine.Mesh(); var w = file == null ? null : new System.IO.BinaryWriter(System.IO.File.Create(file)); const float ft = 0.02f; var seen = new List<string>(); int most = 0; var bits = new List<LiveElder.Bit>(); var heard = new List<LiveElder.Noise>(); var clock = new System.Diagnostics.Stopwatch(); double cost = 0; int costN = 0;
+    var old = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On, lg = LiveGaunt.On; var mesh = new UnityEngine.Mesh(); var w = file == null ? null : new System.IO.BinaryWriter(System.IO.File.Create(file)); const float ft = 0.02f; var seen = new List<string>(); int most = 0; var bits = new List<LiveElder.Bit>(); var heard = new List<LiveElder.Noise>(); var clock = new System.Diagnostics.Stopwatch(); double cost = 0, worst = 0; float worstAt = 0f; int costN = 0, faces = 0, breaks = 0; long garbage = 0; int garbageN = 0; bool on = LiveElder.On;
     try {
-      UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, old, ty); var p = Arena(out int px, out int py); LiveGaunt.On = true; LiveGaunt.Forget(); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); LiveElder.Forget(); UnityEngine.Random.InitState(11); UnityEngine.Time.time += 50f; const int X0 = -9, X1 = 10, Y0 = -6, Y1 = 6;
+      UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, old, ty); LiveElder.DirtEverywhere = true; var p = Arena(out int px, out int py); LiveGaunt.On = LiveElder.On = true; LiveGaunt.Forget(); Rt.On = true; Rt.Reset(); Net.Mode = Net.Role.Off; MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); LiveElder.Forget(); UnityEngine.Random.InitState(11); UnityEngine.Time.time += 50f; const int X0 = -9, X1 = 10, Y0 = -6, Y1 = 6;
       for (int yy = Y0 - 1; yy <= Y1 + 1; yy++) for (int xx = X0 - 1; xx <= X1 + 1; xx++) TerrainMap.SetTileType(px + xx, py + yy, xx <= X0 || xx >= X1 || yy <= Y0 || yy >= Y1 ? TileType.Solid : TileType.Empty);
       var rocks = new[] { (4, -3), (-4, 3), (6, 3), (-5, -3) }; foreach (var (a, b) in rocks) TerrainMap.SetTileType(px + a, py + b, TileType.HardCover, "rock");
       float x = 5f, y = 0.5f; Place(p, px + x, py + y); var g = new Mutant(Gaunt.ElderName, px, py, Gaunt.ElderDef) { IsAggroed = true }; EncounterState.Enemies.Add(g); EncounterState.InCombat = true; Place(g, px - 1f, py + 0.5f); Rt.ReleaseSlide(g); g.Hp = (int)(g.MaxHp * 0.95f); GauntBoss.Begin(g); RtAi.Chase(g);
@@ -6099,19 +6156,30 @@ static class Program {
         foreach (var e in CombatFx.Pending) { if (e.Kind == "px") px_.Add((e.Px, e.FromX + 0.5f - px, e.FromY + 0.5f - py, now)); else if (e.Kind == "camshake" && e.Seconds >= shake * 0.5f) { shake = e.Seconds; shookAt = now; } } CombatFx.Pending.Clear(); px_.RemoveAll(q => now - q.at > 2.2f);
         // the player: a round of the cave at a walk, running when he is close or a mark lies on the floor here
         var ec = Rt.Centre(g); float ex = ec.x - px, ey = ec.y - py; bool hurry = System.Math.Abs(ex - x) + System.Math.Abs(ey - y) < 3f; foreach (var h in Hazards.All) if (now < h.SlackAt && h.TautAt - now < 0.75f) hurry = true; { var (tx, ty) = path[leg % path.Length]; float dx = tx - x, dy = ty - y, d = (float)System.Math.Sqrt(dx * dx + dy * dy), st = System.Math.Min(d, (hurry ? 4.4f : 1.4f) * ft); if (d < 0.1f) leg++; else if (t > 2.4f && t < 70.5f) { x += dx / d * st; y += dy / d * st; } } Place(p, px + x, py + y);
-        clock.Restart(); LiveElder.PoseNow(g, now, mesh); LiveElder.Bits(g, now, bits); cost += clock.Elapsed.TotalMilliseconds; costN++; most = System.Math.Max(most, bits.Count); LiveElder.Hear(heard); foreach (var q in heard) if (q.Shake > 0f && (now - shookAt > 0.25f || q.Shake > shake)) { shake = q.Shake; shookAt = now; }
+        long b0 = GC.GetAllocatedBytesForCurrentThread(); clock.Restart(); LiveElder.PoseNow(g, now, mesh); LiveElder.Bits(g, now, bits); if (i > 200) { if (GC.GetAllocatedBytesForCurrentThread() - b0 > 200) garbage++; garbageN++; } /* frames that make any: the harness's own mesh grows its lists now and then, Unity's does not */ faces = System.Math.Max(faces, LiveElder.GroundCount().faces); breaks = System.Math.Max(breaks, LiveElder.GroundCount().breaks); { double one = clock.Elapsed.TotalMilliseconds; if (i > 50 && one > worst) { worst = one; worstAt = t; } } cost += clock.Elapsed.TotalMilliseconds; costN++; most = System.Math.Max(most, bits.Count); LiveElder.Hear(heard); foreach (var q in heard) if (q.Shake > 0f && (now - shookAt > 0.25f || q.Shake > shake)) { shake = q.Shake; shookAt = now; }
         string doing = !g.IsAlive() ? "death" : MutantAttack.KindOf(g) ?? Gaunt.Pose(g); if (doing != was) { if (doing != null) seen.Add($"{doing} {t:0.0}"); was = doing; } if (w == null || i % 2 != 0) continue;
         void Mesh(byte kind, float mx, float my) { var ver = mesh.vertices; var uv = mesh.uv; var tr = mesh.triangles; w.Write(kind); w.Write(mx - px); w.Write(my - py); w.Write(tr.Length); foreach (int q in tr) { w.Write(ver[q].x); w.Write(ver[q].y); w.Write(uv[q].x); w.Write(uv[q].y); } }
         w.Write(doing ?? ""); w.Write((byte)GauntBoss.PhaseOf(g)); w.Write(x); w.Write(y); w.Write(now - shookAt < 0.4f ? shake : 0f); w.Write(now - shookAt); w.Write(now); w.Write(rocks.Length); foreach (var (a, b) in rocks) { w.Write(a); w.Write(b); w.Write(TerrainMap.GetTile(px + a, py + b).Type == TileType.HardCover); }
         var hz = Hazards.All.Where(h => h.Tint == "bone").ToList(); w.Write(hz.Count); foreach (var h in hz) { w.Write(h.Kind); w.Write((int)h.Shape); foreach (float q in new[] { h.Ax - px, h.Ay - py, h.Bx - px, h.By - py, h.R, h.Width, h.Born, h.TautAt, h.SlackAt, h.GoneAt, h.FrontAt(now) }) w.Write(q); }
         w.Write(px_.Count); foreach (var q in px_) { w.Write(q.id); w.Write(q.x); w.Write(q.y); w.Write(now - q.at); }
-        w.Write(bits.Count); foreach (var q in bits) { w.Write(q.Kind); w.Write(q.Index); w.Write(q.Steps); w.Write(q.X - px); w.Write(q.Y - py); w.Write(q.High); w.Write(q.Size); w.Write(q.Wide); w.Write(q.Turn); w.Write(q.Alpha); w.Write(q.Over); }
-        var minis = EncounterState.Enemies.OfType<Mutant>().Where(m => m != g).ToList(); w.Write(1 + minis.Count); Mesh(0, ec.x, ec.y); foreach (var m in minis) { bool ok = LiveGaunt.PoseNow(m, now, mesh); var c = Rt.Centre(m); if (ok) Mesh(1, c.x, c.y); else { w.Write((byte)1); w.Write(c.x - px); w.Write(c.y - py); w.Write(0); } }
+        w.Write(bits.Count); foreach (var q in bits) { w.Write(q.Kind); w.Write(q.Index); w.Write(q.X - px); w.Write(q.Y - py); w.Write(q.High); w.Write(q.Size); w.Write(q.Wide); w.Write(q.Turn); w.Write(q.Alpha); w.Write(q.Over); }
+        ElderGround(w, px, py, now); var minis = EncounterState.Enemies.OfType<Mutant>().Where(m => m != g).ToList(); w.Write(1 + minis.Count); Mesh(0, ec.x, ec.y); foreach (var m in minis) { bool ok = LiveGaunt.PoseNow(m, now, mesh); var c = Rt.Centre(m); if (ok) Mesh(1, c.x, c.y); else { w.Write((byte)1); w.Write(c.x - px); w.Write(c.y - py); w.Write(0); } }
       }
-    } finally { w?.Dispose(); UnityEngine.Resources.Hook = old; GauntBoss.Reset(); Hazards.Reset(); LiveElder.Forget(); LiveGaunt.Forget(); LiveGaunt.On = lg; MutantAttack.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = t0; Rt.On = rt; }
-    Console.WriteLine($"  Live Elder, the whole fight: {string.Join(", ", seen)}; at most {most} pieces of dust, stone and crack at once; body and effects {cost / costN:0.00} ms a frame"); return (string.Join(" ", seen), most, (float)(cost / costN));
+    } finally { w?.Dispose(); UnityEngine.Resources.Hook = old; GauntBoss.Reset(); Hazards.Reset(); LiveElder.Forget(); LiveGaunt.Forget(); LiveGaunt.On = lg; LiveElder.On = on; LiveElder.DirtEverywhere = false; MutantAttack.Reset(); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; UnityEngine.Time.time = t0; Rt.On = rt; }
+    Console.WriteLine($"  Live Elder, the whole fight: {string.Join(", ", seen)}; at most {most} pieces of dust, stone and crack at once; body, ground and effects {cost / costN:0.00} ms a frame, the slowest {worst:0.0} ms ({worstAt:0.0} s); at most {breaks} breaks in the ground, {faces} triangles; {100.0 * garbage / System.Math.Max(1, garbageN):0.0}% of the frames make garbage"); Check(garbage < garbageN * 0.06, $"Live Elder: no garbage to speak of ({garbage} of {garbageN} frames)"); return (string.Join(" ", seen), most, (float)(cost / costN));
   }
-  static void ElderRoomChecks() {          // the Elder Gaunt's arms never go through his legs (Yan: "it clips his hands through his legs"), and his claws land inside their mark at the moment the fight says
+  /// <summary>Co-op: the host's switch and the ground that breaks reach a friend: the same breaks, each once, though the friend's marks are made anew with every snapshot.</summary>
+  static void ElderCoopCheck() {
+    var link = new FakeLink(); var old = UnityEngine.Resources.Hook; float t0 = UnityEngine.Time.time; bool rt = Rt.On; try {
+      UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, old, ty); var p = Arena(out int px, out int py); Rt.On = true; Rt.Reset(); while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); LiveElder.Forget(); UnityEngine.Random.InitState(4); UnityEngine.Time.time += 60f; Net.Reset(); Net.Link = link; link.Id = 0; Net.Host(); Net.OnJoin(7);
+      Place(p, px + 5f, py + 0.5f); var g = new Mutant(Gaunt.ElderName, px, py, Gaunt.ElderDef) { IsAggroed = true }; EncounterState.Enemies.Add(g); EncounterState.InCombat = true; Place(g, px + 0f, py + 0.5f); Rt.ReleaseSlide(g); g.Hp = (int)(g.MaxHp * 0.9f); LiveElder.On = false; int plain = Net.EncodeSnapshot().Length; LiveElder.On = true; int with = Net.EncodeSnapshot().Length; GauntBoss.Begin(g); RtAi.Chase(g); var snaps = new List<byte[]>(); int made0 = LiveElder.BreaksMade; const float ft = 0.02f; float start = UnityEngine.Time.time;
+      for (int i = 0; i < 500; i++) { UnityEngine.Time.time += ft; UnityEngine.Time.deltaTime = ft; foreach (var q in Player.All) { q.Hp = q.MaxHp; q.StatusEffects.Prone = false; } Mutant.ChaseSearches = 2; Pathfinding.NewFrame(); RtAi.TickMutant(g, p); GauntBoss.Tick(ft); Hazards.Tick(ft); Rt.Glide(ft); LiveElder.PoseNow(g, UnityEngine.Time.time); if (i % 3 == 0) snaps.Add(Net.EncodeSnapshot()); CombatFx.Pending.Clear(); }
+      int host = LiveElder.BreaksMade - made0; Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); Rt.Reset(); LiveElder.On = false; LiveElder.Forget(); MutantAttack.Reset(); Hazards.Reset(); GauntBoss.Reset(); UnityEngine.Time.time += 100f; int made1 = LiveElder.BreaksMade, seen = 0; bool on = false;
+      for (int i = 0; i < 500; i++) { UnityEngine.Time.time += ft; if (i % 3 == 0) Net.OnSnapshot(snaps[i / 3]); Rt.Glide(ft); var copy = EncounterState.Enemies.OfType<Mutant>().FirstOrDefault(e => Gaunt.IsElder(e)); on = LiveElder.On; if (copy != null && LiveElder.PoseNow(copy, UnityEngine.Time.time)) seen++; }
+      int friend = LiveElder.BreaksMade - made1; Console.WriteLine($"  Co-op, live Elder: {host} breaks in the ground on the host, {friend} on the friend's ({seen} frames)"); Check(on && plain == with && seen > 450 && host >= 4 && System.Math.Abs(host - friend) <= 1, $"Co-op: the live Elder's switch reaches a friend without a byte more ({plain}, {with}) and the ground breaks there as on the host's ({host} and {friend} breaks, {seen} frames, switch {on})");
+    } finally { UnityEngine.Resources.Hook = old; LiveElder.On = false; LiveElder.Forget(); GauntBoss.Reset(); Hazards.Reset(); MutantAttack.Reset(); Net.Reset(); link.Id = 0; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); UnityEngine.Time.time = t0; Rt.On = rt; }
+  }
+  static void ElderRoomChecks() { ElderCoopCheck();          // the Elder Gaunt's arms never go through his legs (Yan: "it clips his hands through his legs"), and his claws land inside their mark at the moment the fight says
     var old = UnityEngine.Resources.Hook; UnityEngine.Resources.Hook = (q, ty) => LiveFile(q, old, ty);
     void Say(bool ok, string m) { Check(ok, m); if (ok) Console.WriteLine("  " + m); }
     try {
@@ -6413,6 +6481,64 @@ static class Program {
       Net.Reset(); link.Id = 0; WorldArt.Blender = true; Check(!WorldArt.RockOn, "Medic's House in Blender: Taken's curved rock stays out of the village");
     } finally { WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
   }
+  static void ConcreteSetChecks(FakeLink link) {    // 2026-12-30: walls, doors, floors and lamps from a kit (WorldArt.Concrete.cs, ArtSource/blender/maps/concrete.py)
+    string res = "../../Assets/Resources/Sprites/"; var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", flags); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = res + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = res + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; };   // the real lists of pictures, blank pictures (the harness reads no PNG)
+      reset.Invoke(null, null);
+      foreach (var (zone, sheet) in WorldArt.ConcreteMaps) {
+        var pics = System.IO.File.ReadLines(res + sheet + "_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
+        MacroState.Current.PersistedZoneTerrain.Remove(zone); MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); int W = TerrainMap.Width, H = TerrainMap.Height;
+        WorldArt.Blender = false; WorldArt.Begin(TerrainMap.ZoneId); bool flat = !WorldArt.Curved; WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
+        bool rock = TerrainMap.GetTile(0, 0).Look == "cliff"; var names = new string[W, H]; var used = new HashSet<string>(); var foreign = new List<string>(); int walls = 0, lamps = 0, dark = 0, shut = 0;
+        for (int open = 0; open < 2; open++) for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+          var t = TerrainMap.GetTile(x, y); if (open == 1) { if (t.Type != TileType.Door) continue; shut++; TerrainMap.SetTileType(x, y, TileType.DoorOpen, t.Look); WorldArt.Refresh(x, y); t = TerrainMap.GetTile(x, y); }
+          bool st = WorldArt.StandingAt(x, y, out var s); if (st) names[x, y] = s.Spr.Name;
+          if (t.Look == "light" || t.Look == "redlight") { lamps++; bool hung = st && s.Spr.Name.StartsWith("p_") && s.Spr.Name.Contains("light"), wall = WorldArt.StandingAt(x, y - 1, out var up) && up.Spr.Name.Contains("_lamp"); if (!hung && !wall) { dark++; Console.WriteLine($"  {zone}: no lamp at {x},{y}: {(st ? s.Spr.Name : "-")}, above {(y > 0 ? TerrainMap.GetTile(x, y - 1).Look : "-")} {names[x, Math.Max(0, y - 1)]}"); } }
+          bool built = t.Type == TileType.Door || t.Type == TileType.DoorOpen || t.Type == TileType.Solid && (t.Look == (rock ? "cliff" : "concrete") || t.Look == "window" || t.Look == "metaldoor");
+          if (built && st) { walls++; used.Add(s.Spr.Name); if (!pics.ContainsKey(s.Spr.Name)) foreign.Add($"{x},{y} {s.Spr.Name}"); } }
+        Check(walls > 150 && foreign.Count == 0, $"Concrete set on {zone}: {walls} walls and {shut} doors, shut and open, all from the set's own {used.Count} pictures (from somewhere else: {string.Join(", ", foreign.Take(4))})");
+        string own = zone switch { "pumping_basement" => "pipe", "flooded_bunker" => "rib", "maintenance_tunnels" => "tray", "secret_lab_alpha" or "lattice_foundry" => "gas", "reactor_core" => "rib", "crusher_pit" => "plate", "smugglers_tunnel" => "shore", "secret_cave" => "wet", "valley_mine" => "seam", "deep_caverns" => "roots", "loading_annex" => "bolt", "drydock_tunnels" => "hullp", "camp_shelter" => "wash", _ => "insul" }; Check(used.Any(n => n.Contains("_" + own)) && (own == "pipe" || pics.Keys.Any(k => k.Contains("_" + own))), $"Concrete set on {zone}: has what only it has ({own})");
+        Check(used.Count < 200, $"Concrete set on {zone}: few pictures used over and over, never one a tile ({used.Count} for {walls} tiles)");
+        Check(dark == 0, $"Concrete set on {zone}: each of {lamps} lit spots has a lamp you can see ({dark} without)");
+        var three = new List<string>(); bool Face(string n) => n != null && (n.StartsWith("w_concrete_10_") || n.StartsWith("w_concrete_11c9_") || n.StartsWith("w_concrete_5_")) && !n.Contains("door") && !n.Contains("_x_");
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!Face(names[x, y])) continue; if (x + 2 < W && !names[x, y].StartsWith("w_concrete_5_") && names[x + 1, y] == names[x, y] && names[x + 2, y] == names[x, y]) three.Add($"{x},{y} {names[x, y]}"); if (y + 2 < H && names[x, y].StartsWith("w_concrete_5_") && names[x, y + 1] == names[x, y] && names[x, y + 2] == names[x, y]) three.Add($"{x},{y} {names[x, y]}"); }
+        Check(three.Count == 0, $"Concrete set on {zone}: never more than two alike side by side ({string.Join(", ", three.Take(4))})");
+        // round corners: a walker and a round stop where the corner is drawn; no way through is shut; with the switch off nothing is curved
+        int coves = 0, cut = 0, through = 0, walked = 0, shutIn = 0, wrongCut = 0; var clear = typeof(Rt).GetMethod("Clear", flags); var p = Player.Current ?? new Player();
+        for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) {
+          var t = TerrainMap.GetTile(x, y); if (t.Type != TileType.Solid && t.Type != TileType.Door && WorldArt.SolidAt(x + 0.5f, y + 0.5f)) shutIn++;
+          if (names[x, y] is string n && n.StartsWith("w_concrete_") && (n[11] == 'n' || n[11] == 's')) {
+            coves++; float cx = n[12] == 'w' ? 0.12f : 0.88f, cy = n[11] == 'n' ? 0.12f : 0.88f; if (!WorldArt.SolidAt(x + cx, y + cy) || WorldArt.SolidAt(x + 0.5f, y + 0.5f)) through++;
+            p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); if ((bool)clear.Invoke(null, new object[] { p, x + (n[12] == 'w' ? 0.32f : 0.68f), y + (n[11] == 'n' ? 0.32f : 0.68f) })) walked++; }
+          if (t.Type == TileType.Solid && WorldArt.ShapedTile(x, y)) { cut++; bool some = false; for (int k = 0; k < 4; k++) if (WorldArt.CutAway(x + (k % 2 == 0 ? 0.03f : 0.97f), y + (k < 2 ? 0.03f : 0.97f))) some = true; if (!some || WorldArt.CutAway(x + 0.5f, y + 0.5f)) wrongCut++; } }
+        Check(flat && shutIn == 0 && through == 0 && walked == 0 && wrongCut == 0, $"Concrete set on {zone}: {coves} rooms' corners and {cut} walls' corners are round for walkers and rounds as drawn (open middle shut {shutIn}, corner not solid {through}, walked into {walked}, wrong cut {wrongCut}; square with the switch off: {flat})");
+        Console.WriteLine($"CONCRETE {zone}: {walls} walls in {used.Count} pictures, {shut} doors, {lamps} lamps, {coves} round rooms' corners, {cut} round wall corners");
+        foreach (bool on in new[] { true, false }) {
+          Net.Reset(); Net.Link = link; link.Id = 0; MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); EncounterState.Enemies.Clear(); Net.Host(); Net.OnJoin(7); WorldArt.Blender = on; var snap = Net.EncodeSnapshot();
+          Net.Reset(); Net.Link = link; link.Id = 7; Net.BecomeClient(); WorldArt.Blender = !on; WorldArt.Begin(TerrainMap.ZoneId); Net.OnSnapshot(snap); bool redraw = WorldArt.StaleSkin; WorldArt.Begin(TerrainMap.ZoneId);
+          int x0 = -1, y0 = -1; for (int y = 0; y < H && x0 < 0; y++) for (int x = 0; x < W && x0 < 0; x++) if (WorldArt.StandingAt(x, y, out var s) && TerrainMap.GetTile(x, y).Look == (rock ? "cliff" : "concrete") && s.Spr.Name.StartsWith("w_")) { x0 = x; y0 = y; }
+          Check(redraw && WorldArt.Blender == on && x0 >= 0 && WorldArt.StandingAt(x0, y0, out var w) && w.Spr.Name.Contains("~") == on, $"Concrete set on {zone}: a friend sees the host's version ({on})"); } }
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; Net.Reset(); link.Id = 0; while (Player.All.Count > 1) Player.All.RemoveAt(Player.All.Count - 1); }
+  }
+  static void PlasterSetChecks() {                  // 2026-12-30: rendered houses (WorldArt.Skin.cs PlasterSpr, ArtSource/blender/maps/plaster.py): every map that has them loads the sheet, and none keeps today's green tile
+    string res = "../../Assets/Resources/Sprites/"; var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", flags); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = res + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = res + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; };
+      reset.Invoke(null, null); var pics = System.IO.File.ReadLines(res + "skin_plaster_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]); var green = new List<string>(); var with = new List<string>(); int walls = 0;
+      var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).First(f => f[0] == "w_plaster_10_0");
+      Check(pics.Where(p => p.Key.StartsWith("w_")).All(p => int.Parse(p.Value[3]) == 32 && int.Parse(p.Value[4]) >= 2 * int.Parse(today[4]) && int.Parse(p.Value[4]) <= 2 * int.Parse(today[4]) + 8), "Plaster set: every piece on today's canvas (two storeys), so the roofs still sit on it");
+      foreach (var z in MacroMapDatabase.Zones) {
+        if (z.MapId != null && z.MapId != z.Id || z.Id == WorldArt.SkinZone) continue; MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); bool any = false; for (int y = 0; y < TerrainMap.Height && !any; y++) for (int x = 0; x < TerrainMap.Width && !any; x++) any = TerrainMap.GetTile(x, y).Look == "plaster"; if (!any) continue; with.Add(z.Id);
+        WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); int n = 0;
+        for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_plaster_")) { walls++; if (!pics.ContainsKey(st.Spr.Name) && n++ < 2) green.Add($"{z.Id} {x},{y} {st.Spr.Name}"); } }
+      Console.WriteLine($"PLASTER {walls} walls and doors on {with.Count} maps: {string.Join(", ", with)}");
+      Check(walls > 5000 && green.Count == 0, $"Plaster set: no house keeps the green hospital tile while the switch is on ({string.Join("; ", green.Take(6))})");
+      MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); WorldArt.Blender = false; WorldArt.Begin("scrapyard"); bool old = false; for (int y = 0; y < 300 && !old; y++) for (int x = 0; x < 300 && !old; x++) old = WorldArt.StandingAt(x, y, out var st) && st.Spr.Name == "w_plaster_10_0"; Check(old, "Plaster set: with the switch off today's houses are untouched");
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; }
+  }
   static void TakenSkinChecks(FakeLink link) {      // 2026-12-28: the Hatch Tunnels' Blender version (WorldArt.Skin.cs, ArtSource/blender/skin.py)
     string res = "../../Assets/Resources/Sprites/";
     var today = System.IO.File.ReadLines(res + "world_atlas_meta.txt").Select(l => l.Split(' ')).Where(f => f.Length > 12).ToDictionary(f => f[0]);
@@ -6439,7 +6565,7 @@ static class Program {
     try {                                                                                  // the skin loads a step a frame (the harness can't read PNG: blank 1x1 pictures, the real meta)
       UnityEngine.Resources.Hook = (q, t) => q.StartsWith("Sprites/skin_") ? new UnityEngine.TextAsset { bytes = new byte[] { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 }, text = System.IO.File.ReadAllText(res + q.Substring(8).Replace("_meta", "").Replace("_n", "") + "_meta.txt") } : null;
       reset.Invoke(null, null); Check(!WorldArt.LoadSkinStep(WorldArt.SkinZone), "Blender: nothing is read while the switch is off"); WorldArt.Blender = true; int stepsTaken = 0; while (stepsTaken < 20 && WorldArt.LoadSkinStep(WorldArt.SkinZone)) stepsTaken++;
-      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("scrapyard"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
+      WorldArt.Begin(WorldArt.SkinZone); Check(stepsTaken == 8 && WorldArt.Skinned && WorldArt.SkinOn && WorldArt.Get("p_bonfire_0") != null && WorldArt.Get("p_watchtower_0") != null && !WorldArt.LoadSkinStep(WorldArt.SkinZone) && !WorldArt.LoadSkinStep("underground_labyrinth"), $"Blender: the props' sheet and Taken's own load a step a frame ({stepsTaken} frames), each once");
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     const string Z = WorldArt.SkinZone;
     try {
@@ -10019,7 +10145,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(CombatFx.Pending.Count == fx0 && TestingGround.Numbers.Count == nm0, "Co-op world: a resent snapshot does not play anything twice");
       NetWorldCrowd(link, rw, ra, mk);
       NetWorldBoss(link);
-      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); LiveMutantChecks(link); LiveGauntChecks(link); NetWorldBossFx(link);
+      NetWorldGallery(link); NetWorldBreather(link); NetWorldCalmArena(link); NetWorldArray(link); NetWorldFerryRooms(link); NetWorldDoors(link); NetWorldBoxes(link); NetWorldDressedRooms(link); TakenSkinChecks(link); HouseSkinChecks(link); ConcreteSetChecks(link); PlasterSetChecks(); LiveMutantChecks(link); LiveGauntChecks(link); NetWorldBossFx(link);
       NetWorldExec(link, rw, ra); NetWorldParry(link);
       NetWorldCine(link);
       NetWorldScene(link, rw, ra);
@@ -11998,11 +12124,11 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     var lay = MapLayoutDatabase.All["abandoned_city"];
     SpreadMapChecks("Tier 6", "abandoned_city", "Tier6Old", TierMaps.Tier6Pieces, TierMaps.Tier6Camps, new[] { "exit:antenna_grid", "exit:reactor_core", "exit:abandoned_cathedral", "exit:underground_bunker", "exit:hospital_morgue", "exit:siege_catacombs", "Garrison Barricade", "Bell Tower", "The Wound", "Siege Ward Hospital", "Cinema", "Department Store" }, "exit:antenna_grid", new[] { "The Wound", "The Crater Rim", "Scattered Relics", "Relic Cache", "Obelisk Wall", "Standing Stones", "Lost Expedition", "Petrified Tree" }, 14);   // 14 not 16: the dead land got six more places (2026-12-12), which is the point
     Check(lay.Anchors["exit:antenna_grid"].y >= 295 && lay.Anchors["exit:antenna_grid"].x == 225 && lay.Anchors["exit:reactor_core"].y == 0, "Tier 6 spread: the Tier 5 exit is on the south edge at x 225 (Tier 5's north exit), the Reactor exit on the north");
-    var rl = MapLayoutDatabase.All["reactor_core"]; Check(rl.Tiles.Length == 300 && rl.Tiles[0].Length == 300, "Tier 7 spread: the Reactor Core is 300x300");
+    var rl = MapLayoutDatabase.All["reactor_core"]; Check(rl.Tiles.Length == 194 && rl.Tiles[0].Length == 172, "Tier 7: the Reactor Core is 172x194 (2026-12-31, the building and the arena)");
     { var qm = typeof(SquadManager).GetMethod("Quota", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); MacroState.Current.CurrentZoneId = "reactor_core"; TerrainMap.BuildTerrainForZone("reactor_core");
-      int qn = (int)qm.Invoke(null, new object[] { MacroMapDatabase.Find("reactor_core") }); int open = 0; for (int y = 0; y < 300; y++) for (int x = 0; x < 300; x++) if (TerrainMap.CanEnterTile(x, y)) open++;
+      int qn = (int)qm.Invoke(null, new object[] { MacroMapDatabase.Find("reactor_core") }); int open = 0; for (int y = 0; y < 194; y++) for (int x = 0; x < 172; x++) if (TerrainMap.CanEnterTile(x, y)) open++;
       Console.WriteLine($"Tier 7 spread: {open} walkable tiles, Obelisk squad quota {qn}: {open / qn} tiles per squad");
-      Check(qn == SquadManager.MaxSquadsPerZone && open / qn >= 1500, $"Tier 7 spread: the plant holds the full {qn} Obelisk squads, at least 1500 walkable tiles each ({open / qn}); the old 204x204 plant held the same 12 on about half the ground"); }
+      Check(qn == 7 && open / qn >= 1300, $"Tier 7: the plant holds {qn} Obelisk squads, about as many tiles each as before ({open / qn})"); }
     foreach (var n in new[] { "Control Room", "Containment Hall", "Cooling Tunnels", "The Last Gate", "Obelisk Gatehouse", "Decontamination Wing", "Fuel Rod Gallery", "Turbine Hall", "Obelisk Barracks", "Coolant Sump", "exit:hospital" }) Check(rl.Anchors.ContainsKey(n), "Tier 7 spread: " + n + " is pinned");
     Check(rl.Anchors["exit:hospital"].x <= 3 && rl.Anchors["The Last Gate"].x > rl.Anchors["Containment Hall"].x + 60, "Tier 7 spread: in from the Siege Ward on the west edge, the Last Gate far to the east past the hall and the turbine hall");
     { int Hs(MapLayout m) { int h = 17; for (int y = 0; y < m.Tiles.Length; y++) for (int x = 0; x < m.Tiles[y].Length; x++) h = h * 31 + (m.Tiles[y][x] + (m.Looks?[y]?[x] ?? "")).GetHashCode(); return h; }

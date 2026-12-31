@@ -1,0 +1,27 @@
+S='/tmp/claude-0/s/412263841285/scratchpad/src/Scripts/GameCore/'
+def sub(p,*prs):
+    s=open(p).read()
+    for a,b in prs: assert s.count(a)==1,(p,s.count(a),a[:90]); s=s.replace(a,b)
+    open(p,'w').write(s)
+import shutil; shutil.copy('/tmp/claude-0/s/412263841285/scratchpad/WorldArt.Concrete.cs',S)
+sub(S+'WorldArt.Skin.cs',('("perimeter", "skin_clinic+skin_village") };','("perimeter", "skin_clinic+skin_village"), ("pumping_basement", "skin_concrete_pump") };'),
+('            _skin = skin; _kit.Clear();','            _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0") && System.Environment.GetEnvironmentVariable("NOCONC") != "1"; if (!_conc) foreach (var n in new List<string>(skin.Keys)) if (own != null && own.ContainsKey(n)) { if (all.TryGetValue(n, out var f0)) skin[n] = f0; else skin.Remove(n); }'))
+sub(S+'WorldArt.cs',
+('            if (Buried(x, y) || _slab != null && _slab[y * _w + x]) return false;','''            if (_conc && t.Type == TileType.Solid && l == "concrete" && !ConcDrawn(x, y)) return false;
+            if (_conc && ConcWall(x, y)) { var cw = ConcreteAt(x, y, t, l); st = new Standing { Spr = cw, CellX = x, CellY = y, Fades = !Earth(x, y), X = x * Px + 8, Y = y * Px + Px - 1 }; return cw != null; }
+            if (Cove(x, y) is string cove) { st = new Standing { Spr = Get("w_concrete_" + cove + "_0~0"), CellX = x, CellY = y, Fades = cove[0] == 's', X = x * Px + 8, Y = y * Px + Px - 1, SortOff = cove[0] == 'n' ? -Px + 1 : 0 }; return st.Spr != null; }
+            if (_conc && (l == "light" || l == "redlight") && !(y > 0 && ConcWall(x, y - 1)) && Get(l == "light" ? "p_light_0" : "p_redlight_0") is Spr hung) { st = new Standing { Spr = hung, CellX = x, CellY = y, X = x * Px + 8, Y = y * Px + 13 }; return true; }
+            if (Buried(x, y) || _slab != null && _slab[y * _w + x]) return false;'''),
+('            if (_zone_dummy_) return;\n','') if False else ('            if (PlaceSpr(x, y, true) != null && y > 0) _ground','            if (_conc) _ground[y * _w + x] = ConcGround(x, y);\n            if (PlaceSpr(x, y, true) != null && y > 0) _ground'),
+('                            if (buried) { px[row + gx] = dark; continue; }','                            if (buried) { px[row + gx] = dark; continue; }\n                            if (_conc && _earth[ci]) { { byte ev = (byte)(H01(gx >> 1, gy >> 1, 41) > 0.5f ? 0x17 : 0x15); px[row + gx] = new Color32(ev, (byte)(ev + 1), ev, 255); } continue; }'),
+('            System.Action<int> paintRow = cy =>','            if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && WallMask(ex, ey) == 15; }\n            System.Action<int> paintRow = cy =>'),
+('            Color32 Bare(int g, int gx, int gy) ','            var worn = _conc ? Get("g_concworn") : null;\n            Color32 Bare(int g, int gx, int gy) '),
+('                var c = Styles[g] != null','                if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);\n                if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);\n                var c = Styles[g] != null'),
+('c = DeckEdge(Rusty(c,','c = _conc ? c : DeckEdge(Rusty(c,'),
+('if (g == GroundType.Concrete && !core && ConcreteJoint(gx, gy))','if (g == GroundType.Concrete && !_conc && !core && ConcreteJoint(gx, gy))'),
+('c = Lerp(Mul(c, _interior ? 0.78f : 0.88f), Grime, k);','c = Lerp(Mul(c, _conc && own == GroundType.Concrete ? 1f : _interior ? 0.78f : 0.88f), Grime, _conc ? k * 0.6f : k);'),
+('            Spr s = null; int dx = 0, dy = 0;\n            if (l != null && Lines','            Spr s = null; int dx = 0, dy = 0;\n            if (_conc && ConcDrain(x, y) is Spr gully) { Blit(px, gully, x * Px - 8, y * Px - 5, gx0, gy0, gx1, gy1); return; }\n            if (l != null && Lines'),
+('            for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);','            _held = null; for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);\n            if (_conc) ConcBegin();'),
+('        private static bool[] _slab;','        private static bool[] _slab, _earth;'))
+s=open(S+'WorldArt.cs').read(); a='            var t = TerrainMap.Tiles[y, x];\n            return'
+sub(S+'WorldArt.cs',('            if (!_interior || Buried(x, y) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid','            if (_conc || !_interior || Buried(x, y) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid'))

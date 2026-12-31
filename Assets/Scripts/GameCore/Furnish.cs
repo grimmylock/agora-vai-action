@@ -15,11 +15,14 @@ namespace GameCore
         static readonly HashSet<string> SideViews = new HashSet<string> { "desk", "desk_n", "desk_s", "desk_e", "desk_w", "lockers", "cabinet" };   // pieces that have a side sprite (WorldArt.SideFacing): the others only stand against a NORTH wall, front to the room (2026-11-19, Yan: chairs and vending machines against the east wall facing south)
         static readonly HashSet<string> WallLooks = new HashSet<string> { "wall", "plaster", "stucco", "slab", "brick", "concrete", "plank", "driftwood", "metal", "hull", "window", "metaldoor", "cliff", "sandstone", "pillar" };
 
+        /// <summary>Maps furnished room by room on purpose (racks and consoles stand mid-room, each piece is the one that was meant): this pass leaves them alone.</summary>
+        static readonly HashSet<string> Planned = new HashSet<string> { "secret_lab_alpha", "lattice_foundry", "sub_station_depths", "sub_station_depths_2", "reactor_core" };
+
         static float H(int x, int y, int zone, int k) { unchecked { int h = x * 73856093 ^ y * 19349663 ^ zone * 83492791 ^ k * 2654435; h ^= h >> 13; h *= 1274126177; h ^= h >> 16; return (h & 0xffff) / 65536f; } }
 
         public static MapLayout Apply(MapLayout m, string zoneId)
         {
-            if (m?.Tiles == null || m.Looks == null) return m;
+            if (m?.Tiles == null || m.Looks == null || Planned.Contains(zoneId)) return m;
             int h = m.Tiles.Length, w = m.Tiles[0].Length, zh = zoneId == null ? 0 : zoneId.GetHashCode() & 0xffff;
             bool Cover(int x, int y) => m.Tiles[y][x] == "HardCover" || m.Tiles[y][x] == "ScatterCover";
             // 1. lab stock

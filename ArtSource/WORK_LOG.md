@@ -10267,6 +10267,127 @@ Yan, with a screenshot from the Central Plant: "im inside a building and it's ra
 - **Veil Prowler, step 1:** `veil_prowler/body.py`, one closed skin, 676 triangles: a stalking panther (long level back, shoulder blades over the spine, narrow waist, heavy forelegs on big paws, short blunt head, long tail). 1.3 x 0.8 tiles without the tail (today's sprite 1.5 x 0.9 with its short tail), 1.9 with it. `show_grey.py` makes the sheet for any mutant (plain black row included): `maps/renders/mutants3d/veil_prowler_step1.png`. Waiting for Yan's OK before paint.
 - `shell.py` (`finish`) turns a skin right side out when Blender's own pass leaves it inside out.
 
+### The concrete set, preview, 2026-12-30 (branch `claude/blender-maps`, from realtime-proto 8c59feaf; NOT in the game)
+
+Yan: "THE CONCRETE SET, proven on Pumping Station Basement"; show old beside new and wait for his OK before wiring.
+
+- **The set:** `ArtSource/blender/maps/concrete.py` (189 pictures: all 47 wall shapes, damaged walls, pipes, drain mouths, vents, rungs, wall lamps, windows, 21 doors shut and open, a stair, hatches, hanging lamps, plain and worn floor, grating, floor gullies). `STYLE` = pump / lab / tunnel, a sheet each; a map loads one. `pack_concrete.py` packs it (1024 x 840, computed 6.6 MB with normals).
+- **The place:** poured concrete a full tile thick (today's drawing is 10 px of 16, rounds stop at 16), damp line and moss at the foot, pipes that run a stretch and come down over a floor gully, drain mouths over the channel, rooms' corners cast round like a tank (14 px), dark earth where there is no room (today the floor and its crates show behind the south walls).
+- **Pictures:** `maps/renders/concrete/`, drawn by a scratch copy of the game (`ArtSource/blender/maps/preview/`: the code and the patch, to wire in after his OK). The round corners do not stop anyone yet: that comes with the wiring.
+- **Cables:** `batch_12.py cables`: two or three a piece, about three tiles long, every other piece with a red one. Packed into `skin_furniture`; the other 796 pictures are the same to the pixel.
+- **The dark repeating pattern on house fronts, found:** those houses are built of `plaster`, and since 2026-11-21 (batch 9at) the front of `w_plaster_*` in the atlas is one 16 px tile of a Pixel Lab hospital set, dark green with grey marks (`ArtSource/world/tiles_pl/pl_ground.py` WALL_FACES), repeated on every tile. The game picks the right picture; the picture is wrong. Only walls a kit does not know keep today's drawing; the concrete set answers every kind from its own pieces. Not changed in today's art: Yan's call.
+- **Graphics memory in the village:** never measured (no figure from Unity in the repo).
+
+### Concrete set, step 1 of the night list: the set fixed, 2026-12-30 (still pictures only)
+
+Yan: "Good concrete set", then a list to work through overnight (fix the set, wire it in, plaster set, four more maps, cliff set as pictures). Step 1:
+- Corners are square, some with a corner knocked off the top; round only where water was held: rooms whose landmark says tank, sump, pump hall, outfall, cistern, reservoir, channel, culvert or spillway, and whatever touches deep water.
+- Wall tops lie a seventh darker than the floor (worked out from each style's floor), plain, with pour joints, cracks and an old puddle mark on some.
+- Pipes: stretches of 5 to 17 tiles, about half with a pipe; two heights; some rusted through with a piece missing and the mark of it on the wall; they end in the floor or back in the wall.
+- Grating: rust and moss back in uneven, ragged patches (`g_graterust`, `g_gratemoss`, picked per pixel).
+- The black square beside the toilets was never a room: plan `pumping_basement_v2.py`, x 10-14, y 15-19 is solid, no door. The wooden floor seen there today is the staff room's, showing behind its own south wall. Small blocks like it (40 tiles at most, not at the map's edge) are now drawn as solid concrete.
+
+### Night list, steps 2 and 3: the concrete set in the game, and a plaster set, 2026-12-30 (behind the Blender switch, off by default; NOT run in Unity)
+
+- **Concrete on Pumping Station Basement:** `WorldArt.Concrete.cs`, sheet `skin_concrete_pump` (264 pictures, 1024 x 1292; the map uses 83 different ones for 817 wall tiles). Doors slide into the wall, frame and header stand still. Every lit spot has a lamp.
+- **What is drawn is what stops you:** `WorldArt.SolidAt` / `ShapedTile` / `CutAway`, asked by rounds (`Ballistics`), players (`Rt.Clear`) and freely walking creatures (`Rt.WalkFree`), like Taken's rock. Compared picture by picture with the drawing: at most 0.6 of a picture pixel apart (`SAMEPROPS=1 Tools/render/render.sh`, line ROUND).
+- **Plaster set:** `ArtSource/blender/maps/plaster.py`, sheet `skin_plaster` (283 pictures, 1024 x 1172): clean, hair-cracked, stained, flaked to the brick, broken off, shot up; whole, boarded and broken windows. Same height and thickness as today's, so roofs, sight and collision stay. On the ten maps with plaster walls. Today's green tile is untouched while the switch is off.
+- Testing Ground > "Pumping Station Basement - BLENDER VERSION" (New look / Today's). Harness: `ConcreteSetChecks` (all pictures from the set, lamps, never three alike, round corners, a friend sees the host's version), `PlasterSetChecks`.
+
+### Night list, step 4: concrete on four more maps, 2026-12-30 (behind the Blender switch; NOT run in Unity)
+
+Each map has its own look of the set, a sheet each (1024 x 1388), loaded only there; `STYLE` in `concrete.py`, `_style` in `WorldArt.Concrete.cs`.
+- **Flooded Bunker** (`bunker`): riveted steel frames up the wall and over its top, an olive band with painted numbers by the doors, air filters, a higher water line, modelled tiles in the infirmary.
+- **Maintenance Tunnels** (`tunnel`): cable trays along the walls dropping into junction boxes, brown sooty concrete, ballast.
+- **Secret Lab Alpha** (`lab`): three coloured gas lines, lit wall screens, a painted band, modelled lab tiles, observation windows in the wall's own concrete (today's stand between brick).
+- **The Crusher Pit** (`crusher`): dented steel plates bolted on, chains with hooks, soot.
+- Found and fixed on the way: rooms that reach the map's last row showed their floor outside the south wall, so a wall piece with more wall south of it now carries the dark ground below its top; a passage that opens into a tank no longer gets round corners (only the room itself, 12 x 8 tiles round its landmark).
+- Testing Ground entries for all five; harness `ConcreteSetChecks` runs on each, plus "has what only it has".
+
+### Night list, step 5 and the look-over: the cliff set as pictures, 2026-12-30
+
+- **Cliff set, NOT in the game:** `ArtSource/blender/maps/cliff.py`, Taken's broken stone (its `chunk`, slabs along the edge, stones on top sinking into the dark) as a kit of 88 pieces: the stones on a tile's border are always the same ones, so any two pieces meet; the ones between differ, and the edge bends in and out. Timber frames three tiles wide, doors in timber, a barred gate, a lantern. Drawn on Smugglers' Tunnel by a scratch copy of the game: `ArtSource/blender/maps/preview/cliff_preview.py`.
+- **Pictures, today beside new, by day and by flashlight:** `maps/renders/night_2026-12-30/` (19).
+- **Found by looking at the dark pictures:** the hanging lamps came out as black holes in their own light (the light field took them for something standing under the lamp): left out of it now. The middle one of three doors side by side stood in brick (Secret Lab Beta): takes its neighbours' wall in the Blender version. A thin wall's neighbour reached 3 px into the doorway and split the double doors.
+- **Picture memory, computed from the sheets (width x height x 4 bytes x colour and normals), not measured in Unity:** concrete pump 10.4 MB, bunker / tunnel / lab / crusher 10.8 MB each, plaster 9.2 MB, cliff 2.3 MB, village 14.6 MB, the props on every map 17.3 MB, Taken 60.8 MB. One concrete sheet a map; dropped when another map is chosen. Unity keeps more for each different sprite: 80-90 a concrete map, against thousands in Taken's first version.
+- **Where today's art is still better, to my eye:** the ballast in Maintenance Tunnels is busier than today's quiet gravel, small things on it are harder to see; today's lab doors (bright face, coloured strip) are told apart from further away than the new grey ones; the tops of big ruined blocks (barracks, city) are plainer than today's rows of beams; the Crusher Pit has become very dark, floor and wall close in tone.
+- **Still today's art on these maps:** water, wooden and kitchen floors, portcullises, machines' floor marks; on the plaster maps the floors and the solid blocks between rooms.
+
+### Readable maps: three tones, doors you find, open attics, 2026-12-30 (day list, step 1)
+
+Yan: "Wall faces, wall tops and floor need three clearly different tones on all five concrete maps... Doors must be easy to find from across a room... Prove it."
+
+- **Three tones, measured.** `concrete.py` sets a wall's face and top from the floor's own lightness (face about 1.5 times, top 0.6). `TONES=1 RENDER_X2=1 SKIN=1 Tools/render/render.sh <map>` measures the finished map (0-100), face / floor / top: Crusher Pit 22 / 23 / 20 -> 42 / 32 / 20, Flooded Bunker 26 / 27 / 24 -> 47 / 30 / 19, Maintenance Tunnels 23 / 20 / 22 -> 44 / 29 / 19, Pumping Station Basement 27 / 25 / 22 -> 45 / 29 / 18, Secret Lab Alpha 38 / 40 / 38 -> 50 / 40 / 27.
+- **Doors:** the leaf shows the colour it is written in (it was drawn in shade), bright on every style, with a coloured strip across it: the lock's colour (badge blue, power yellow, keypad orange, steam pale blue) or the place's. Side doors carry the strip on top. Plaster houses' doors too. A hanging lamp two rows below a door is drawn beside it, not over it.
+- **Ballast:** three close greys instead of light and dark stones (spread 5.1 -> 3.2; today's gravel 7.5).
+- **Big ruins (plaster, barracks and city):** the inside of a block is an open attic: joists, boards, holes with broken ends over the dark storey below, a fallen truss, slipped tin, a chimney stump. One scene of 4 x 3 tiles in three layouts with the same edges, 36 pictures.
+- **Proof:** `Tools/render/readable.sh <map> <out> x,y ...` puts you, a soldier, a Pallid Prowler and a dropped gun on the floor, today beside new, day over flashlight; `maps/renders/readable_2026-12-30/`. Every later map gets the same sheet.
+
+### Rock in the game, and six more concrete maps, 2026-12-30 (day list, steps 2 to 4)
+
+- **Rock is one more look of the built kit** (`cliff.py`, `WorldArt.Concrete.cs` with `_rock`): same doors that slide, same lamps, same co-op switch. Corners are round everywhere there, and `SolidAt` stops walkers and rounds where they are drawn: about 2 picture pixels (1/16 of a tile) apart on average, 9 at most at the ragged edge of a stone (`SAMEPROPS=1` prints ROUND). The dark round the place fades into one flat black, no repeating stones.
+- **Five looks, a sheet each:** Smugglers' Tunnel (timber frames), Secret Cave (wet rock, drips, no timber, a calm floor), Valley Mine (frames, coal seams, ore, crib props where concrete columns stood), Deep Caverns (big smooth stone, roots, a water line), Loading Annex (drilled faces, bolts and mesh, cable, steel doors, its floor gratings).
+- **Three more concrete looks:** Sub-Station Depths, all four maps on one sheet (bus bars on porcelain, breaker boxes, cable trays, water staffs, three old water lines); Dry Dock Tunnels (ship plates, mooring rings, hawsers, fenders, an anchor, salt); Camp Shelter (painted dado, patches, signs, washing, a child's drawings).
+- The Testing Ground lists every map of `WorldArt.ConcreteMaps` by itself now.
+- **Checks:** `ConcreteSetChecks` runs on all 16 maps (own pictures only, what only that map has, lamps, never three alike, round corners, a friend sees the host's version both ways). The test "a map without a sheet of its own" uses Reactor Core now.
+- Steps 2, 3 and 4 went in as one commit: they share the code.
+- **Picture memory, computed (width x height x 8 bytes), not measured in Unity, without the 17.3 MB of props every map loads:** smuggler 3.0, cave 3.5, cavern 3.5, cut 5.0, mine 5.7, pump 10.4, bunker / tunnel / lab / crusher / electric 10.8, dock and shelter 11.2, plaster 10.1 MB.
+- **Today's art is better where:** the catwalks of the Depths (today's deck is closed, the new grating is open and small things on it are harder to see); the drilled rock of the Loading Annex still looks a little like corrugated sheet; the floor of the Secret Cave shows a stronger crack pattern than today's plain earth.
+- Pictures: `maps/renders/maps_day_2026-12-30/` (whole maps, today beside new), `maps/renders/readable_2026-12-30/` (people on every floor, day and flashlight). Offline renders of the game's own code, not Unity.
+
+### What is each room for? The list, and Secret Lab Alpha redrawn as pictures, 2026-12-30
+
+Yan: "STOP CONVERTING NEW MAPS... In many maps you can't tell what a room is for, and props are scattered without logic... New art on the same layout doesn't fix that."
+
+- **The list:** `ArtSource/ROOM_AUDIT.md`, every dungeon room by room, the building plans, the carved buildings, worst first, and what was not looked at. Nothing changed for it.
+- **Root cause found:** `Furnish.Apply` runs last over every map, swaps lab pieces by a hash and moves what stands mid-room to a wall. A map with a room plan of its own has to be left out of it.
+- **Secret Lab Alpha, proposal, NOT in the game:** `ArtSource/plans/secret_lab_alpha_v2.py` (19 rooms, own checks: locks in order, every free tile reached, nothing in a doorway, every cable and pipe end on something, the brain's cover count as today). New pieces in `ArtSource/blender/maps/lab_fit.py`, exact shapes, no credits: server racks, generator set, operating table, showers, junction box, turnstile, feed tank, cable channels and pipes that join by tile. Pictures: `maps/renders/rooms_2026-12-30/`, drawn by a scratch copy of the game's own code.
+- **Stays:** the vat (37,9) and its room's bounds, the airlock, the brain's door, the server badge door, the hole in the wall. **Moves:** Security Locker (67,23) -> (60,23); Fuse Crate (4,4) -> (4,11); Generator Switch (4,41) -> (3,38); the storage terminal one tile (65 -> 66,37); the labs' badge door (22,20) -> (23,20); the two power doors labs-brain (25-26,12) -> (25-26,14); the brain room loses three tiles at each corner; its cover, same number of each kind, stands in other spots.
+- Waiting for Yan's OK before anything is built.
+
+### Secret Lab Alpha rebuilt in the game, 2026-12-30
+
+Yan: "Build new Alpha".
+
+- The plan of the pictures is the map now, with the Blender switch off or on: rows in `TierDungeons.LabPlans.cs`, furniture, floors and room list in `TierDungeons.Dress_Alpha.cs`, both written by `python ArtSource/plans/secret_lab_alpha_v2.py --write`.
+- **`Furnish` leaves planned maps alone** (`Furnish.Planned`): racks and consoles may stand mid-room and nothing is swapped.
+- **Cable channels and pipes join by themselves** (`WorldArt.RunMask`): tile to tile, into the machine they feed, and on into a wall. All cables meet under the vat, so the floor still makes sense when the brain is gone.
+- New pieces: 45 pictures added to today's atlas (`ArtSource/world/props_labfit.py`; the 11,007 older ones compared one by one, unchanged) and to the lab's Blender sheet (10.8 -> 11.7 MB). Racks, generators and the like are steel cover, the operating table and showers tin.
+- Plain lab doors lost their blue strip in the Blender version: blue means badge, yellow means power.
+- **Old saves:** a world saved with the old Alpha gets the new one on loading (`WorldSnapshot.Retired`), or a friend who joins would build other rooms than the host stands in. Its searched containers fill again; keys are kept.
+- **Checks:** every room has its declared key pieces and is reachable, every floor tile belongs to a declared room, every room but the toilet stalls has two ways out, every cable and pipe ends on something at both ends, the brain's cover count, locks in order, a friend builds the same rooms and the key mask reaches them, old saves.
+- Not moved from the proposal's list. Two pieces dropped at the checkpoint (a table nobody could see).
+- **Two older co-op faults found by the new check, both fixed for every map:** (1) `Stashes.Roll` ran before the new map's landmarks were placed and hid its containers and code notes by the *last* map's places: "the code's at X" could name a spot elsewhere, and two players never had the same containers. It rolls after them now (`TerrainMap.BuildTerrainForZone`). (2) The snapshot carried the hour, not the day, and the containers are rolled by week: a friend on another day stood among other ones. The day goes along now, in the same number as the hour (no extra bytes), applied before the map is built. Scattered containers on open maps stand in other places than before because of this.
+
+### The next three maps as pictures, 2026-12-30 (waiting for Yan's OK, nothing in the game)
+
+Yan: "Then redesign the next three worst maps, pictures first, and wait again."
+
+- Reactor Core, Lattice Foundry (upper), Sub-Station Depths (main level and Lower Cistern). Plans `ArtSource/plans/{reactor_core,lattice_foundry,sub_station_depths,sub_station_depths_2}_v2.py` on `roomplan.py` (each prints its own checks: key pieces, two ways out, cable and pipe ends, every tile reached, locks in order). Pictures `maps/renders/rooms_2026-12-30/next_*.png`, drawn by a scratch copy of the game.
+- New pieces, exact shapes, no credits: `ArtSource/blender/maps/works_fit.py` (switchgear, transformer, battery rack, pump set, wiring board, targets, shooting bench, test gun, turbine train, reactor head, rod racks). Not in any game sheet yet.
+- **What would move.** Reactor: the whole building except the Calm Voice's arena, its corridor and the Last Gate; it shrinks from about 280 x 230 tiles to 152 x 100, places keep their names (story finds them by name), squad numbers there need a look. Foundry: 76 x 44 instead of 74 x 36, all named places moved, two exits stay. Depths: a third badge door (control room to yard), lockers, fuse, breaker in the same rooms' jobs but other tiles. Lower Cistern: two flooded ways down instead of one, three stashes moved.
+- Reactor and Foundry have no Blender look in the game today; the pictures borrow the bunker's and the lab's sheets.
+- Not checked: the plans in the game's own harness, today's art for the new pieces, how the Reactor's body joins the arena corridor (not drawn).
+
+### The three maps built, 2026-12-31
+
+Yan: "Build all three".
+
+- **Lattice Foundry (upper), Sub-Station Depths (main level, Lower Cistern), Reactor Core** are the plans of the pictures now, in both looks. `python ArtSource/plans/<map>_v2.py --write` writes rows (`TierDungeons.LabPlans.cs`) and furniture, floors, room list (`TierDungeons.Dress_*.cs`).
+- **Reactor Core is 172 x 194 instead of 300 x 300**: the building (`TierDungeons.StampReactor`) and, joined to its Drain Passage, the Calm Voice's arena with its corridors and way in. Compared tile by tile with the old map: the same but for four tiles inside the wall under the room. Exit still on the west edge. **Obelisk squads 7, was 12** (`SquadManager.Quota`): the plant has half the walkable ground, so about as many tiles a squad as before.
+- **Depths:** third badge door (control room to yard). **Lower Cistern:** two flooded ways down. The spares crate's text no longer speaks of a bunk (pt-BR too).
+- **Art:** 23 new pictures in today's atlas (the 11,052 older ones unchanged), a small sheet of their own for the Blender look (`skin_works`, 1.5 MB on the card with normals about 3) worn on top of a look's sheet: Foundry = lab, Reactor = bunker, Depths = electric. Foundry and Reactor have a Blender look for the first time.
+- **Old saves:** a saved map of another size than today's is built anew on loading (`WorldSnapshot.Restore`), as for Alpha: containers fill again, keys are kept. Whoever saved inside stands on the nearest free tile.
+- **Checks** (`WorksChecks`): declared rooms with their key pieces, everything reached, two ways out, cables and pipes, old saves; the four maps are in the co-op "a friend builds the same tiles" check. The plan writer refuses a decal on a wall (one had knocked a hole past the power door in the Depths).
+
+### Cable channels, 2026-12-31
+
+Yan, with a picture of the Reactor: "these orange lines are kinda weird and all over the place, sometimes they do not connect to what they're leading to as well".
+
+- **Look:** steel covers with a dark slot, in the floor's own tones (`lab_fit.py run_tile`), in both looks; the cables at wall plates and machines are dark too.
+- **Ends:** a cable or a pipe goes on under its machine (`WorldArt.UnderMask`), so no gap shows where a picture is smaller than the tiles it blocks (reactor, pumps, turbines). Harness: no run stops at the edge of a machine.
+- **Fewer:** reactor hall one line instead of two, none across the Control Room floor; the brain two instead of four; the Foundry's four rooms that only passed a cable on have none; the Depths' stubs and loops gone. Lower Control, Control Passage, the Spine: other key pieces.
+
 ### Overnight list: Veil and Dread Prowler, live; the Blight Brute's body and paint, 2026-12-30/31 (branch `claude/mutants3d`)
 
 - Yan, going to sleep: "Good Veil body ... work through this list without waiting for my OK." His changes to the Veil: "Make it a mutant, not a healthy panther: torn stumps instead of cat ears, a ragged ridge of spikes along the spine as in today's sprite, a hollow belly with ribs showing. Scale it up to today's 1.5 tiles without the tail. Keep the long low shape."
@@ -10327,3 +10448,11 @@ Yan, with a screenshot from the Central Plant: "im inside a building and it's ra
   - **Ring:** the ground cracks along both edges, pebbles hop higher as it nears; at 1.2 s a pit under his fists and a wave of lifted ground running to 3.8 tiles in 0.2 s, at 2.0 s the same from 3.8 to 6.4; afterwards broken patches with whole floor between. Walls do not break.
   - Seen in it: with the faint edge the warning is much harder to see than today's, by flashlight above all; the rake's far lanes hardly show before they split. Yan's choice; told him.
   - For the game: the ground cannot be a film there (any angle, any place). Most likely the same plates as a live mesh, as his body is. Cost not measured. Do not touch `WorldArt*.cs` / `TacticalGridView.cs` for it.
+- Yan, on the two films: "the effects look great, but the rake animation turns his hand at the top for some reason, doesn't seem like he's throwing something, more like he's raising his hand / About the warnings, starting faint and growing to medium seems like a great idea / Finish the bossfight with these in mind". **The Elder's fight is finished and in the game behind a switch** (Testing Ground > LIVE ELDER GAUNT, off by default; never run in Unity). `realtime-proto` merged in first (`Net.cs`: the looks byte is full, the switch rides on the weather byte's top bit, no byte more).
+  - **Rake:** one sweep, the palm turned inward as the nails go through the floor, the hand flung out low with the claws at you, his weight after it (`LiveElder.Moves.cs`).
+  - **The ground breaks live** (`LiveElder.Ground.cs`): plates, claw gouge and colours modelled in Blender (`elder_gaunt/fx/ground.py`, `export.py`: `Models/live_elder_ground*.bytes`, 200 kB), each plate moved and lit in code, so any place and angle. All attacks: discs, the double ring's two waves, the rake's splits with bone spikes, the charge's torn trail, the bulge that bursts into spikes (a boulder: into rocks), the crack that runs from his hand, the echo's gouge, the pit under his fists. It stays for 30 s, 16 breaks at most; walls do not break; on floors that are not the cavern's dirt only the dark parts, edges and sides are drawn.
+  - **Warnings:** crumbs of earth hop along the exact edge of the hazard, faint, then in the last half second more, bigger and paler. Unlit. Lanes: the ground splits when the aim locks.
+  - **With the switch on** the old bright marks, `gaunt_pound` / `gaunt_rock` and the bang are not drawn or played; places, moments, damage, sizes of the fight unchanged. Off: all as before.
+  - **View** (`LiveElder.View.cs`): skin, breaks, edges, spikes, stones, dust, sounds, shakes. One line each in `TacticalGridView.cs` (skin, shadow), `CombatFxView*.cs`.
+  - Checks: the whole fight again with it (0.9 ms a frame for body, ground and effects, 67,000 triangles of ground at most, hardly any frame makes garbage); co-op: the switch and the same breaks reach a friend whose marks are made anew with every snapshot (10 on the host, 11 there); arms at the wall hit clear of his legs. Full harness green.
+  - Films from what the game's code makes: `elder_fight.mp4`, `elder_fight_night.mp4` (`dotnet /tmp/test.dll elderfight <file>`, `fx/film_live.py`; the cavern's floor, the night and the player are drawn by the film).

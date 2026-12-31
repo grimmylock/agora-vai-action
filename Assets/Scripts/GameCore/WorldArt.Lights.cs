@@ -73,6 +73,7 @@ namespace GameCore
             public short[] Up; public int[] Foot; public byte[] Kind;   // sprite pixels: height, foot row, kind (0 ground, 1 wall face, 2 wall top, 3 prop)
         }
 
+        static bool HangingLamp(Spr s) => s.Name.StartsWith("p_light_", System.StringComparison.Ordinal) || s.Name.StartsWith("p_redlight_", System.StringComparison.Ordinal);
         public static LightBake BakeLight(PointLight lamp)
         {
             int R = Mathf.CeilToInt(lamp.R) + 2, mw = 2 * R + 1, ox = Mathf.RoundToInt(lamp.X) - R, oy = Mathf.RoundToInt(lamp.Y) - R;
@@ -80,7 +81,7 @@ namespace GameCore
             var casters = new List<Standing>();
             for (int y = System.Math.Max(0, oy / Px - 2); y <= System.Math.Min(_h - 1, (oy + mw) / Px + 5); y++)
                 for (int x = System.Math.Max(0, ox / Px - 2); x <= System.Math.Min(_w - 1, (ox + mw) / Px + 2); x++)
-                    if (StandingAt(x, y, out var st)) casters.Add(st);
+                    if (StandingAt(x, y, out var st) && !HangingLamp(st.Spr)) casters.Add(st);              // a lamp hung over a lit spot is as high as its own light: it would come out as a black hole in it
             casters.Sort((a, c) => a.Sort != c.Sort ? a.Sort.CompareTo(c.Sort) : a.X.CompareTo(c.X));
             var m = b.Mask;
             foreach (var st in casters)

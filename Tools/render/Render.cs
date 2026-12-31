@@ -107,10 +107,20 @@ static class RenderMain {
       int bad = 0; long all = 0;
       foreach (var z in MacroMapDatabase.Zones) { if (z.MapId != null && z.MapId != z.Id || z.Id == WorldArt.SkinZone) continue;   // a region of a map already looked at; Taken has rules of its own
         MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); var seen = new[] { new System.Collections.Generic.List<string>(), new System.Collections.Generic.List<string>() };
-        for (int b = 0; b < 2; b++) { WorldArt.Blender = b == 1; WorldArt.Begin(TerrainMap.ZoneId); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && (st.Spr.Name.StartsWith("p_") || st.Spr.Name.StartsWith("g:p"))) { seen[b].Add($"{x},{y} {System.Text.RegularExpressions.Regex.Replace(st.Spr.Name, "_at_\\d+_\\d+$|^g:p[^:]*:", "")}"); /* g:p = the same piece overgrown, which only today's small pictures get */ if (b == 1 && !st.Spr.Name.Contains("_at_") && WorldArt.SpriteOf(st.Spr) == null) bad++; } }
+        for (int b = 0; b < 2; b++) { WorldArt.Blender = b == 1; WorldArt.Begin(TerrainMap.ZoneId); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && (st.Spr.Name.StartsWith("p_") && st.Spr.Name != "p_light_0" && st.Spr.Name != "p_redlight_0" /* the lamps the concrete set hangs over lit spots */ || st.Spr.Name.StartsWith("g:p"))) { seen[b].Add($"{x},{y} {System.Text.RegularExpressions.Regex.Replace(st.Spr.Name, "_at_\\d+_\\d+$|^g:p[^:]*:", "")}"); /* g:p = the same piece overgrown, which only today's small pictures get */ if (b == 1 && !st.Spr.Name.Contains("_at_") && WorldArt.SpriteOf(st.Spr) == null) bad++; } }
         var a = new System.Collections.Generic.HashSet<string>(seen[0]); int d = 0; foreach (var q in seen[1]) if (!a.Contains(q)) { d++; if (d < 13) Console.WriteLine($"  {z.Id}: on {q}"); }
         var o2 = new System.Collections.Generic.HashSet<string>(seen[1]); foreach (var q in seen[0]) if (!o2.Contains(q)) Console.WriteLine($"  {z.Id}: off {q}");
         d += System.Math.Abs(seen[0].Count - seen[1].Count); if (d > 0) Console.WriteLine($"{z.Id}: {d} differ"); bad += d; all += seen[0].Count;
+      }
+      foreach (var (zone, _) in WorldArt.ConcreteMaps) {   // the concrete set's round corners: the edge of the picture on the floor is the edge of what stops you, column by column, within a picture pixel and a half
+        MacroState.Current.CurrentZoneId = zone; TerrainMap.BuildTerrainForZone(zone); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); int looked = 0; float worst = 0f, sumOff = 0f; int nOff = 0; bool rock = TerrainMap.GetTile(0, 0).Look == "cliff"; int footRow = rock ? 51 : 63, topRow = rock ? 16 : 4; float allowed = rock ? 9f : 2f;      // broken stone has no clean edge
+        for (int y = 1; y < TerrainMap.Height - 1; y++) for (int x = 1; x < TerrainMap.Width - 1; x++) {
+          if (!WorldArt.StandingAt(x, y, out var st) || !st.Spr.Name.StartsWith("w_concrete_")) continue; string n = st.Spr.Name.Substring(11); bool north = n[0] == 'n', south = n[0] == 's', round = (rock ? WorldArt.ShapedTile(x, y) : n.Contains("round")) && TerrainMap.GetTile(x, y + 1).Type != TileType.Solid; if (!north && !south && !round) continue; looked++;
+          for (int i = 0; i < 32; i++) { int j = south ? 0 : 95; while (j >= 0 && j < 96 && WorldArt.AlphaOf(st.Spr, i, j) < 200) j += south ? 1 : -1; float fx = (i + 0.5f) / 32f, drawn = south ? j >= 96 ? 1f : (j - topRow) / 32f : (j - footRow) / 32f, solid = south ? 1f : 0f;
+            for (int k = 0; k < 128; k++) { float fy = (k + 0.5f) / 128f; if (!WorldArt.SolidAt(x + fx, y + fy)) continue; if (south) { solid = fy; break; } solid = fy; }
+            if (round && solid == 0f) continue; float off = Math.Abs(Math.Clamp(drawn, 0f, 1f) - solid) * 32f; bool inside = rock ? i > 3 && i < 28 : i > 0 && i < 31;      // the last columns of a stone corner lie against the next wall's stones
+            if (inside) { sumOff += off; nOff++; } if (off > worst && inside) { worst = off; if (off > allowed) Console.WriteLine($"  {zone} {x},{y} {n} column {i}: drawn {drawn:0.00} solid {solid:0.00}"); } } }
+        Console.WriteLine($"ROUND {zone}: {looked} round corners, drawn and solid edge {sumOff / Math.Max(1, nOff):0.0} picture pixels apart, at most {worst:0.0}"); if (worst > allowed) bad++;
       }
       {   // Bonfire Village: with the switch on no wall or door of today's art is left inside the wall round it, few different pictures, and every modelled roof found its house; a roof opens only over what is in sight
         MacroState.Current.CurrentZoneId = "perimeter"; TerrainMap.BuildTerrainForZone("perimeter"); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); var pics = new System.Collections.Generic.HashSet<string>(); int walls = 0;
@@ -169,6 +179,20 @@ static class RenderMain {
         var tw = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 3; i++) WorldArt.ComposeGround();
         Console.WriteLine($"{id}: ComposeGround {tw.ElapsedMilliseconds / 3} ms per bake"); }
       int w = TerrainMap.Width * 16 * xs, h = TerrainMap.Height * 16 * xs;
+      if (Environment.GetEnvironmentVariable("TONES") == "1" && xs == 2) {   // how light the floor, the wall faces and the wall tops come out on the finished map (0-100): three clearly different tones, or the map does not read
+        double Lum(int gx, int gy) { var c = px[(h - 1 - gy) * w + gx]; return (c.r * .3 + c.g * .59 + c.b * .11) / 2.55; }
+        bool Bw(int x, int y) { if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) return true; var t = TerrainMap.GetTile(x, y); return t.Type == TileType.Solid; }
+        var sum = new System.Collections.Generic.Dictionary<string, (double s, double q, int n)>(); void Add(string k, double v) { sum.TryGetValue(k, out var e); sum[k] = (e.s + v, e.q + v * v, e.n + 1); }
+        for (int y = 3; y < TerrainMap.Height - 3; y++) for (int x = 1; x < TerrainMap.Width - 1; x++) {
+          var t = TerrainMap.GetTile(x, y); bool front = Bw(x, y) && !Bw(x, y + 1) && Bw(x - 1, y) && Bw(x + 1, y) && t.Look != "window";
+          if (t.Type == TileType.Empty && !Bw(x, y + 1) && !Bw(x, y + 2) && !Bw(x, y - 1) && !WorldArt.StandingAt(x, y, out _) && !WorldArt.StandingAt(x, y + 1, out _)) for (int j = 2; j < 30; j += 3) for (int i = 2; i < 30; i += 3) Add("floor " + t.Ground, Lum(x * 32 + i, y * 32 + j));
+          if (front && !WorldArt.StandingAt(x, y + 1, out _) && WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.Contains("w_")) { bool rk = t.Look == "cliff"; if (rk && !st.Spr.Name.Contains("~")) continue; int face = rk ? 28 : st.Spr.Name.Contains("w_concrete_") && st.Spr.Name.Contains("~") ? 56 : st.Spr.Name.Contains("w_cliff") ? 26 : 76; for (int j = 6; j < face; j += 4) for (int i = 3; i < 30; i += 4) Add("face", Lum(x * 32 + i, y * 32 + 31 - j)); for (int j = face + (rk ? 14 : 12); j < face + 24; j += 3) for (int i = 3; i < 30; i += 4) if (y * 32 + 31 - j >= 0) Add("top", Lum(x * 32 + i, y * 32 + 31 - j)); } }
+        var seen = new System.Collections.Generic.HashSet<string>(); for (int y = 4; y < TerrainMap.Height - 4; y++) for (int x = 4; x < TerrainMap.Width - 10; x++) {   // a clear spot of 8 x 4 tiles for the test figures, one a floor
+          string g = TerrainMap.GetTile(x, y).Ground.ToString(); if (seen.Contains(g)) continue; bool ok = true; for (int j = -2; j < 2 && ok; j++) for (int i = 0; i < 8; i++) { var t = TerrainMap.GetTile(x + i, y + j); if (t.Type != TileType.Empty || t.Ground.ToString() != g || WorldArt.StandingAt(x + i, y + j, out _)) { ok = false; break; } } if (ok) { seen.Add(g); Console.WriteLine($"SPOT {id} {g} {x + 1},{y}"); } }
+        foreach (var kv in sum) if (kv.Value.n > 400) { double m = kv.Value.s / kv.Value.n; Console.WriteLine($"TONES {id} {kv.Key}: {m:0.0} (spread {Math.Sqrt(kv.Value.q / kv.Value.n - m * m):0.0})"); } }
+      if (Environment.GetEnvironmentVariable("CAST") is { Length: > 2 } cst && xs == 2) {   // Tools/render/cast.py: you, a soldier, a Prowler, a dropped gun, on the floor under the map's own light
+        var raw = System.IO.File.ReadAllBytes(art + "/cast.raw"); int cw = BitConverter.ToInt32(raw, 4), chh = BitConverter.ToInt32(raw, 8);
+        foreach (var at in cst.Split(';')) { var q = Array.ConvertAll(at.Split(','), int.Parse); for (int k = 0; k < cw / 64; k++) for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) { int o = 12 + ((chh - 1 - j) * cw + k * 64 + i) * 4; if (raw[o + 3] < 128) continue; int gx = q[0] * 32 - 16 + k * 56 + i, gy = q[1] * 32 + 26 - 63 + j; if (gx >= 0 && gy >= 0 && gx < w && gy < h) px[(h - 1 - gy) * w + gx] = new UnityEngine.Color32(raw[o], raw[o + 1], raw[o + 2], 255); } } }
       if (Environment.GetEnvironmentVariable("VIEWLAMPS") is string vl && WorldArt.SkinOn) {   // the lamps the game's VIEW draws (not in the atlas), at the game's own cells: 1 = before the alarm, 2 = alarm on. Their pictures are 2 px a map px.
         bool alarm = vl == "2";
         void Stamp(string name, float cx, float bottom, bool flip = false) {   // cx = middle, bottom = lower edge, both in tiles, y south
@@ -198,8 +222,12 @@ static class RenderMain {
       if (Environment.GetEnvironmentVariable("FIND") is string fl)   // light sources and other looks by name: where they are
         foreach (var look in fl.Split(',')) for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++)
           if (TerrainMap.GetTile(x, y).Look == look) Console.WriteLine($"find {look} {x},{y}");
+      if (Environment.GetEnvironmentVariable("KINDS") == "1") {   // what a map is made of: walls and doors by look, floors, landmarks
+        var kd = new System.Collections.Generic.Dictionary<string, int>(); void K1(string k) { kd.TryGetValue(k, out int c); kd[k] = c + 1; }
+        for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); K1(t.Type == TileType.Solid ? "WALL " + t.Look : t.Type == TileType.Door || t.Type == TileType.DoorOpen ? "DOOR " + t.Look : "floor " + t.Ground); if (t.Type != TileType.Solid && t.Type != TileType.Door && t.Look != null) K1("look " + t.Look); }
+        var ks = new System.Collections.Generic.List<string>(); foreach (var k in kd) ks.Add(k.Key + "=" + k.Value); ks.Sort(string.CompareOrdinal); Console.WriteLine($"KINDS {id} {TerrainMap.Width}x{TerrainMap.Height}: " + string.Join(", ", ks)); foreach (var lm in TerrainMap.Landmarks) Console.WriteLine($"  {id} {lm.Name} {lm.X},{lm.Y}"); }
       if (Environment.GetEnvironmentVariable("LIGHTS") is string lq) {   // Lighting prototype (WorldArt.Lights.cs): real point lights with shadows on a region, x0,y0,x1,y1 in tiles
-        var q = Array.ConvertAll(lq.Split(','), int.Parse); var l = Atmosphere.Look(); float n = l.Night;
+        var q = Array.ConvertAll(lq.Split(','), int.Parse); q[0] = Math.Max(0, q[0]); q[1] = Math.Max(0, q[1]); q[2] = Math.Min(TerrainMap.Width - 1, q[2]); q[3] = Math.Min(TerrainMap.Height - 1, q[3]); var l = Atmosphere.Look(); float n = l.Night;
         var all = WorldArt.PlacedLights(q[0] - 12, q[1] - 12, q[2] + 12, q[3] + 12);
         Console.WriteLine($"lights: {all.Count} (night {n:0.00})");
         float amb(float day, float night) => day + (night - day) * n;
@@ -211,8 +239,8 @@ static class RenderMain {
           float Seen(float x, float y) { int ax = (int)MathF.Floor(x), ay = (int)MathF.Floor(y); float fx = x - ax, fy = y - ay; float S(int i, int j) => Vision.InSight(i, j) ? 1f : 0f; return (S(ax, ay) * (1 - fx) + S(ax + 1, ay) * fx) * (1 - fy) + (S(ax, ay + 1) * (1 - fx) + S(ax + 1, ay + 1) * fx) * fy; }
           var nightCol = new UnityEngine.Color32(5, 7, 13, 255); int st = 2, fw = lw / st;
           for (int pass = 0; pass <= all.Count + 1; pass++) {               // a light bakes per call, as in game: call until every one has
-            if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) break;
-            if (pass < all.Count + 1) continue;
+            if (!Lighting.Field(gx0, gy0, lw, lh, st, 0f, out var lr, out var lg, out var lb)) { if (!torch) break; lr = lg = lb = new float[fw * (lh / st)]; }        // no lamp about: only your own flashlight
+            else if (pass < all.Count + 1) continue; if (pass <= all.Count && lr == lg) pass = all.Count + 1;
             for (int gy = gy0; gy < gy0 + lh; gy++) for (int gx = gx0; gx < gx0 + lw; gx++) {
               int k = ((gy - gy0) / st) * fw + (gx - gx0) / st; float mx = (gx + 0.5f) / 16f - 0.5f, my = (gy + 0.5f) / 16f - 0.5f, seen = torch ? Seen(mx, my) : 1f;
               var o = AtmosphereView.FineTexel(seen, torch ? seen * Vision.Light(mx, my, false, true) : 0f, true, lr[k], lg[k], lb[k], !torch, n, nightCol); float a = o.a / 255f;

@@ -18,8 +18,10 @@ namespace GameCore
             public float At = -9f, X, Y, Vx, Vy, Fast, Yaw, Turn, Way, Run, Go, Rage, Look, Act, Life, Died = -9f; public bool Set, Dead; public string Kind; public float Start; public Act From, Now; public readonly Step[] Steps = new Step[4];          // the limbs: right hand, left hand, right foot, left foot
             public readonly Mark[] Marks = new Mark[MarksMax]; public int NextMark, Beat; public float WasMs, MouthX, MouthY, MouthZ = 1f, MouthWay, MouthUp; public bool Fresh; public readonly float[] DragX = new float[2], DragY = new float[2], DragAt = { -9f, -9f };          // LiveElder.Floor.cs
         }
+        /// <summary>The live Elder instead of today's sprite: a Testing Ground choice, off by default; the host's goes to a friend (Net.EncodeSnapshot).</summary>
+        public static bool On;
         static readonly Dictionary<Mutant, Body> Bodies = new Dictionary<Mutant, Body>();
-        public static void Forget() { Bodies.Clear(); Said.Clear(); }
+        public static void Forget() { Bodies.Clear(); Said.Clear(); ClearGround(); _drawnAt = -99f; if (_ground == null) _groundTried = false; }
         static readonly float[] Off = { CrawlHands, CrawlHands + 0.5f, 0f, 0.5f };
         static float Soft(float dt, float t) => 1f - Mathf.Exp(-dt / t);
 
@@ -82,7 +84,7 @@ namespace GameCore
         }
 
         /// <summary>The Elder as he is now, for the harness and the films.</summary>
-        public static bool PoseNow(Mutant m, float now, UnityEngine.Mesh into = null) { var model = Get(); if (model == null || !Gaunt.IsElder(m)) return false; var b = Tick(m, model, now); Pose(model, b.Now, Vs, Ns); Mouth(b, model); if (into != null) LiveMaw.Build(Vs, Ns, b.Yaw, b.Dead, model, into); return true; }
+        public static bool PoseNow(Mutant m, float now, UnityEngine.Mesh into = null) { var model = Get(); if (model == null || !Gaunt.IsElder(m)) return false; var b = Tick(m, model, now); Pose(model, b.Now, Vs, Ns); Mouth(b, model); if (_drawnAt != now) { _drawnAt = now; Work(now); } if (into != null) LiveMaw.Build(Vs, Ns, b.Yaw, b.Dead, model, into); return true; }
         /// <summary>Which way his body points and his skull looks, whether each hand and foot is down and where it was put, and where his body really has it (tiles).</summary>
         internal static (float yaw, float look) FacingOf(Mutant m) => Bodies.TryGetValue(m, out var b) ? (b.Yaw, LiveGaunt.Wrap(b.Yaw + b.Now.Look)) : default;
         internal static (bool down, float off) LimbOf(Mutant m, int k) { if (!Bodies.TryGetValue(m, out var b) || b.Kind != null || b.Act < 1f || b.Dead) return default; int t = k < 2 ? 5 + k * 4 + 2 : 5 + k * 4 + 3; var q = LiveGaunt.Turned(To[t], b.Yaw); float dx = b.X + q.x - b.Steps[k].X, dy = (b.Y + q.y - b.Steps[k].Y) * Sin; return (!b.Steps[k].Up, Mathf.Sqrt(dx * dx + dy * dy) / Unit); }

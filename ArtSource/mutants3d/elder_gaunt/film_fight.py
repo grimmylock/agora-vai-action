@@ -23,7 +23,7 @@ def read():
         for _ in range(get('i')[0]): k, x, y, n = get('B2fi'); f['who'].append((k, x, y, at, n)); at += n * 16
         out.append(f)
     return b, out
-B, FILM = read(); SAY = {'': 'hunting', 'combo2': 'two claws', 'combo3': 'three claws, each with its echo', 'combo4': 'four blows', 'roar': 'ROAR: the last phase', 'rise': 'out of his bones', 'crouch': 'about to charge', 'run': 'CHARGE', 'crash': 'into the wall: hit him now', 'smash': 'stumbles out of the charge', 'pound': 'double ring', 'rake': 'bone rake', 'scream': 'the call', 'press': 'floor bursts', 'death': 'dead'}
+B, FILM = read() if os.path.getsize(A) else (b'', []); SAY = {'': 'hunting', 'combo2': 'two claws', 'combo3': 'three claws, each with its echo', 'combo4': 'four blows', 'roar': 'ROAR: the last phase', 'rise': 'out of his bones', 'crouch': 'about to charge', 'run': 'CHARGE', 'crash': 'into the wall: hit him now', 'smash': 'stumbles out of the charge', 'pound': 'double ring', 'rake': 'bone rake', 'scream': 'the call', 'press': 'floor bursts', 'death': 'dead'}
 CR = [Image.open(FXD + 'crack%d.png' % i).convert('RGBA') for i in range(3)]; META = {q[0]: list(map(int, q[1:5])) for q in (l.split() for l in open(RES + 'Sprites/world_atlas_meta.txt')) if q and q[0].startswith(('p_stones_', 'p_rock_', 'p_rubble_'))}; ATL = Image.open(RES + 'Sprites/world_atlas.bytes').convert('RGBA')
 def atlas(n): x, y, w, h = META[n]; return ATL.crop((x, y, x + w, y + h))
 STONE = {i: atlas('p_stones_%d' % i) for i in (4, 14)}; ROCK = [atlas('p_rock_%d' % i) for i in (0, 11, 2, 4)]; RUB = atlas('p_rubble_1'); STRIP = {n: Image.open(FXD + n + '.png').convert('RGBA') for n in ('pound', 'rock', 'spike')}

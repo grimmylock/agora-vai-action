@@ -51,7 +51,7 @@ namespace GameCore
             {
                 ['3'] = new Thing { Name = "Dispatcher's Locker", Look = "stash_footlocker", Kind = "staff", Ru = 80, Desc = "A grey locker, the shift roster still taped to it.",
                                     Says = "[DEPTHS] A staff badge clipped inside the door, the photo bleached to nothing. The card readers down here still take it." },
-                ['4'] = new Thing { Name = "Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of electrical spares under a bunk.",
+                ['4'] = new Thing { Name = "Spares Crate", Look = "stash_toolbox", Kind = "fuse", Desc = "A crate of electrical spares by the battery racks.",
                                     Says = "[DEPTHS] A cartridge fuse as long as your forearm, BATTERY BANK B on the tag." },
                 ['5'] = new Thing { Name = "Battery Breaker", Look = "labswitch", Kind = "power", Needs = "fuse",
                                     Desc = "The battery bank's breaker. One fuse holder is empty and scorched.",
