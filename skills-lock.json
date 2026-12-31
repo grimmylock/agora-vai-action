@@ -1,11 +1,35 @@
 {
   "skills": {
+    "design-action-combat": {
+      "commit": "e822e1e038c94172ed35ecf986c81249795bb7a8",
+      "computedHash": "7378a1d08c4cc2d2fbff7b118f5c239eb7c02bc8c95343e6aa9d34b9b7d2501f",
+      "installMode": "copy",
+      "skillPath": "agent-skills/game-development/design-action-combat/SKILL.md",
+      "source": "mengto/skills",
+      "sourceType": "github"
+    },
     "find-skills": {
       "commit": "d39719a60cc463f507bec94c362b15b2bdd08a4e",
       "computedHash": "dbae978a235df400b15918518c12b274a8d31665b0f4114ecfd1154d0e5d6ae1",
       "installMode": "copy",
       "skillPath": "skills/find-skills/SKILL.md",
       "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "game-bosses": {
+      "commit": "e822e1e038c94172ed35ecf986c81249795bb7a8",
+      "computedHash": "7c0541a4287090351b557928589eefad21d6cefb663ab0b4de6d29ab9c51eb5d",
+      "installMode": "copy",
+      "skillPath": "agent-skills/game-development/game-bosses/SKILL.md",
+      "source": "MengTo/Skills",
+      "sourceType": "github"
+    },
+    "multiview-fit-loop": {
+      "commit": "a2634b588e80265e796aa53f8ab178d75105c2af",
+      "computedHash": "f1fdb6291a8bdc4e9aa6108c104ec5ce6c586a1076553ecad0bdbd9d5a58c9cc",
+      "installMode": "copy",
+      "skillPath": "plugin/skills/multiview-fit-loop/SKILL.md",
+      "source": "RobLe3/cc-blender-skill",
       "sourceType": "github"
     }
   },
