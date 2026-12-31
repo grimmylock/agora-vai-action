@@ -16,7 +16,7 @@ namespace GameCore
 
         static void Trod(float x, float y, float fast) { y += LiveMutants.Ground; Gore.Dust(x, y, 0.3f, fast > 4f ? 3 : 1, 0.25f + 0.1f * fast, _b.At); BossScene.Sound("step_hard", x, y, fast > 4f ? 0.7f : 0.45f, 0.75f, fast > 4f ? 0.05f : 0f); }
         /// <summary>A piece of the ceiling has come down (every machine).</summary>
-        internal static void PieceDown(float x, float y, bool stays) { BossScene.Sound("hz_slam_rock", x, y, 0.9f, stays ? 0.95f : 1.15f, 0.22f); if (!On || Get() == null) return; float now = Time.time; LiveElder.Crack(LiveElder.Dig.Crater, x, y, stays ? 0.48f : 0.62f, now); Gore.Dust(x, y, 0.95f, 7, 1.3f, now); Gore.Chips(x, y, stays ? 7 : 14, 2.2f, now); }
+        internal static void PieceDown(float x, float y, bool stays) { BossScene.Sound("hz_slam_rock", x, y, 0.9f, stays ? 0.95f : 1.15f, 0.22f); if (!On || Get() == null) return; float now = Time.time; LiveElder.Crack(LiveElder.Dig.Crater, x, y, stays ? 0.40f : 0.55f, now); Gore.Dust(x, y, 0.95f, 7, 1.3f, now); Gore.Chips(x, y, stays ? 7 : 14, 2.2f, now); }
         /// <summary>Cover has gone to pieces under a blow (BulletKit.Worn, every machine).</summary>
         internal static void Broke(float x, float y) { if (!On || !OrderlyFrame.Active || Get() == null) return; float now = Time.time; Gore.Dust(x, y, 0.8f, 5, 1.2f, now); Gore.Chips(x, y, 12, 2.8f, now); BossScene.Sound("hz_slam_dull", x, y, 0.8f, 1.25f, 0.12f); }
 

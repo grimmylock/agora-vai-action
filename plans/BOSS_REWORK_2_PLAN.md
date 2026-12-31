@@ -1,4 +1,4 @@
-# Boss rework, second round (plan, 2026-12-31; nothing built, waiting on Yan)
+# Boss rework, second round (plan, 2026-12-31; Yan answered all three questions with yes, the eel is first)
 
 Yan: "Im thinking we should probably rework the bossfights now that they're not sprites anymore, the bullet hell style fights do not seem to fit the elder and the orderly / the Eel's model needs polishing, it bugs a lot and seems to be comprised of several connected parts, especially the head, is a different thickness from the body and looks wrong and cartoonish / Elder keeps his projectiles (need new effects, current ones look bad) but introduces more physycal attacks, similar to the gaunt / The orderly is purely physical with no ranged, moves like a cockroach, fast, jumps into the walks, flies over, attacks with his saws / Plan first"
 
@@ -51,7 +51,7 @@ What is wrong now: neon green, smooth and shiny like jelly, white highlights, th
 1. Eel head and body (stills, then film).  2. Acid looks to pick from.  3. The Orderly: movement alone first, then the attacks.  4. The Pallid Elder: walk and physical attacks, then projectiles with the acid he picked.
 Each: co-op, checks, fairness measured with a simulated player, today's fights kept behind the switch until Yan says otherwise. The old hit outlines are replaced by the real bodies here: melee and climbing need it.
 
-## Open for Yan
-- May the four pattern attacks of the Pallid Elder go?
-- Saw cuts and neck strikes parryable: yes in this plan. The rest: dodge.
-- The Orderly avoiding the flashlight: keep?
+## Yan's answers
+- The four pattern attacks of the Pallid Elder (dribble, drool spirals, retch ring, crossfire) go: Yan, "yes".
+- Saw cuts and neck strikes can be parried, the rest is dodged: Yan, "yes".
+- The Orderly avoids the flashlight: Yan, "yes".

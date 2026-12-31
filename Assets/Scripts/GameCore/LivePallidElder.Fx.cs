@@ -22,7 +22,7 @@ namespace GameCore
         /// <summary>A stone from the roof has come down (every machine).</summary>
         internal static void StoneDown(float x, float y, bool stays)
         {
-            BossScene.Sound("hz_slam_rock", x, y, 0.9f, stays ? 0.85f : 1.05f, 0.22f); if (!On || Get() == null) return; float now = Time.time; LiveElder.Crack(LiveElder.Dig.Crater, x, y, stays ? 0.50f : 0.66f, now); Dust(x, y, 0.95f, 7, 1.3f, now); Chips(x, y, stays ? 7 : 14, 2.2f, now);
+            BossScene.Sound("hz_slam_rock", x, y, 0.9f, stays ? 0.85f : 1.05f, 0.22f); if (!On || Get() == null) return; float now = Time.time; LiveElder.Crack(LiveElder.Dig.Crater, x, y, stays ? 0.40f : 0.55f, now); Dust(x, y, 0.95f, 7, 1.3f, now); Chips(x, y, stays ? 7 : 14, 2.2f, now);
         }
         /// <summary>What his body does to the floor and the air, as it happens.</summary>
         static void Effects(Body b, LiveRig g, float now, float dt, string show, float u, float r)
