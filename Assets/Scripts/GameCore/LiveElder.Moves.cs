@@ -101,34 +101,37 @@ namespace GameCore
             return a;
         }
 
-        /// <summary>One foot (or hand) of a gait. p: how far along the step, 0 where it lands; it stays down for `down` of it and goes back over `stance` meanwhile, exactly as fast as he goes forward. Gives where it is along him (front: where it lands) and how high it is lifted (0 to 1).</summary>
-        static (float x, float up, float u) Tread(float p, float down, float front, float stance)
+        /// <summary>One foot (or hand) of a gait. p: how far along the step, 0 where it lands; it stays down for `down` of it and goes back over `stance` meanwhile, exactly as fast as he goes forward. over: how much farther than that it reaches out in the air before it comes down. Gives where it is along him (front: where it lands) and how high it is lifted (0 to 1).</summary>
+        static (float x, float up, float u) Tread(float p, float down, float front, float stance, float over = 0f)
         {
-            p -= Mathf.Floor(p); if (p < down) return (front - stance * p / down, 0f, p / down); float u = (p - down) / (1f - down), s = u * u * (3f - 2f * u); return (front - stance * (1f - s), Mathf.Sin(u * Mathf.PI), 1f + u);
+            p -= Mathf.Floor(p); if (p < down) return (front - stance * p / down, 0f, p / down); float u = (p - down) / (1f - down), s = u * u * (3f - 2f * u); return (front - stance * (1f - s) + over * Mathf.Sin(u * u * Mathf.PI), Mathf.Sin(u * Mathf.PI), 1f + u);
         }
-        internal static float StepPx(bool run) => run ? 236f : 104f;
-        /// <summary>Walking (run false) or charging. way: how far along his step, 0 to 1. rage: 0 stalking, 1 enraged.</summary>
+        internal static float StepPx(bool run, float rage = 0f) => run ? 340f : 150f + 24f * rage;
+        /// <summary>Crawling (run false) or charging. way: how far along his step, 0 to 1. rage: 0 stalking, 1 enraged.</summary>
         internal static Act Gait(float way, bool run, float rage = 0f)
         {
-            var a = Stand; float turn = way * Mathf.PI * 2f; if (run)          // the charge: a gallop on all fours. The hind feet land together outside the hands, throw him forward, he stretches out, the hands catch him, and he folds up again
+            var a = Stand; float turn = way * Mathf.PI * 2f, px = StepPx(run, rage); if (run)          // the charge: a gallop with everything he has. The hind feet land beside his chest and throw him forward, he hangs stretched from claws to toes, the hands catch him far out and haul him over them
             {
-                const float hind = 0.27f, fore = 0.24f; float px = StepPx(true); var r = Tread(way, hind, 2f, px * hind); var l = Tread(way + 0.09f, hind, 2f, px * hind); var hr = Tread(way + 0.50f, fore, 72f, px * fore); var hl = Tread(way + 0.60f, fore, 72f, px * fore);
-                float open = -Mathf.Cos(turn - 0.55f), air = Mathf.Cos(2f * (turn - 2.35f)); a.Fr = V(r.x + 41f, -19f, 24f * r.up); a.Fl = V(l.x + 22f, 19f, 24f * l.up); a.HeelR = r.u < 1f ? Mathf.Max(0f, r.u - 0.4f) * 0.9f : 0.55f * (2f - r.u); a.HeelL = l.u < 1f ? Mathf.Max(0f, l.u - 0.4f) * 0.9f : 0.55f * (2f - l.u);          // open: 1 stretched, -1 folded up
-                a.R = Paw(0, hr.x, 30f * hr.up); a.L = Paw(1, hl.x, 30f * hl.up); a.Hips = V(6f, 0f, -15f + 5f * air); a.Bow = 0.30f + 0.14f * open; a.Bend = 0.36f - 0.20f * open; a.Nod = 0.98f; a.Tilt = 0.05f * Mathf.Sin(turn); a.Jaw = 0.9f - 0.3f * open; return a;
+                float hind = 0.36f, fore = 0.36f; var r = Tread(way, hind, 27f, px * hind, 10f); var l = Tread(way + 0.07f, hind, 27f, px * hind, 10f); var hr = Tread(way + 0.55f, fore, 78f, px * fore, 44f); var hl = Tread(way + 0.63f, fore, 78f, px * fore, 44f);
+                float open = Mathf.Cos(turn - 2.75f), air = Mathf.Cos(2f * turn - 5.2f); a.Fr = V(r.x + 41f, -14f, 30f * r.up); a.Fl = V(l.x + 22f, 14f, 30f * l.up); a.HeelR = Push(r.u); a.HeelL = Push(l.u);          // open: 1 stretched, -1 folded up
+                a.R = Paw(0, hr.x, 40f * hr.up); a.L = Paw(1, hl.x, 40f * hl.up); a.Hips = V(4f + 12f * open, 0f, -20f + 7f * air); a.Bow = 0.30f + 0.20f * open; a.Bend = 0.34f - 0.34f * open; a.Nod = 0.98f; a.Tilt = 0.06f * Mathf.Sin(turn); a.Jaw = 0.9f + 0.3f * open; return a;
             }
-            // stalking you: the skull low and thrust out, below his shoulders, the jaws open; the claws held up in front of him, reaching with every step. The foot comes down hard and his weight drops onto it
-            const float on = 0.62f; var fr = Tread(way, on, 2f, StepPx(false) * on); var fl = Tread(way + 0.5f, on, 2f, StepPx(false) * on); a.Fr = V(fr.x + 41f, -3f, 15f * fr.up); a.Fl = V(fl.x + 22f, 3f, 15f * fl.up); a.HeelR = fr.u < 1f ? Mathf.Max(0f, fr.u - 0.65f) * 1.3f : 0.45f * (2f - fr.u); a.HeelL = fl.u < 1f ? Mathf.Max(0f, fl.u - 0.65f) * 1.3f : 0.45f * (2f - fl.u);
-            float side = Mathf.Cos(turn - 0.35f), drop = Mathf.Cos(2f * turn - 0.9f), late = Mathf.Cos(2f * turn - 1.7f);          // side: 1 as the right foot lands, -1 the left; drop: his weight coming down, twice a step; late: the skull after it
-            a.Hips = V(4f, 0f, -15f - 4f * drop - 4f * rage); a.Bow = 0.12f + 0.05f * rage; a.Bend = 0.12f + 0.04f * drop + 0.06f * rage; a.Turn = -0.07f * side; a.Twist = 0.16f * side; a.Lean = 0.05f * side; a.Nod = 0.02f + 0.05f * late; a.Look = -0.05f * side; a.Jaw = 0.85f + 0.12f * late + 0.25f * rage;
-            Arm Claw(int k, float reach) => A(k, V(47f + 13f * rage + (10f + 7f * rage) * reach, 22f, 54f + 5f * reach + 6f * rage), V(1f, 0f, -0.35f + 0.25f * reach), V(-0.2f, 0f, -1f), V(-0.8f, 0.25f, 0.9f), 0.32f - 0.22f * reach, 0.9f); a.R = Claw(0, -side); a.L = Claw(1, side); return a;
+            // the crawl (Yan: "basically on all 4's like hes dragging himself with his hands as well"): a long arm goes out as far as it reaches, the nails go in, and he hauls himself up to it; the belly low, the elbows over his back like a spider's, the skull just off the floor and always at you. A hind foot steps up behind each hand as it leaves
+            float on = 0.63f - 0.06f * rage; var fr = Tread(way, on, -8f, px * on); var fl = Tread(way + 0.5f, on, -8f, px * on); var wr = Tread(way + 0.28f, on, 88f, px * on, 11f); var wl = Tread(way + 0.28f + 0.5f, on, 88f, px * on, 11f);
+            a.Fr = V(fr.x + 41f, 0f, 15f * fr.up); a.Fl = V(fl.x + 22f, 0f, 15f * fl.up); a.HeelR = Push(fr.u); a.HeelL = Push(fl.u);
+            float reach = Mathf.Cos(turn + 0.28f * Mathf.PI * 2f), haul = Mathf.Cos(2f * (turn + 0.28f * Mathf.PI * 2f) - 1.9f);          // reach: 1 as the right hand lands, -1 the left; haul: just after a hand has landed he is pulled forward and down onto it
+            a.Hips = V(19f + 5f * haul, -3f * reach, -29f - 3f * haul); a.Bow = 0.24f; a.Bend = 0.20f + 0.05f * haul; a.Turn = -0.10f * reach; a.Twist = 0.34f * reach; a.Lean = 0.12f * reach; a.Tip = -0.06f * reach; a.Nod = 0.02f - 0.10f * haul; a.Look = -0.10f * reach; a.Tilt = 0.10f * reach; a.Jaw = 0.75f + 0.15f * haul + 0.35f * rage;
+            Arm Claw(int k, (float x, float up, float u) w) => A(k, V(w.x, 33f + 5f * w.up, 14f + 24f * w.up), V(1f, -0.12f, -0.5f - 0.7f * w.up), V(-0.5f - 0.5f * w.up, 0f, -1f), V(-0.35f, 0.45f, 1f), 0.16f + (w.u < 1f ? 0.18f * w.u : 0.35f * w.up), 0.9f); a.R = Claw(0, wr); a.L = Claw(1, wl); return a;
         }
+        /// <summary>How far a foot is up on its toes: flat as it lands, right up as it pushes off, folded as it swings.</summary>
+        static float Push(float u) => u < 1f ? Mathf.Max(0f, u - 0.45f) * 1.7f : 0.93f * (2f - u);
 
         /// <summary>For the films: a whole move as the fight plays it, with half a second of standing before it. False when it is over.</summary>
         const float WalkFilm = 3f;          // tiles a second: his own speed in the game (RtAi.Speed), a quarter faster enraged
         internal static Act Film(string what, float ms)
         {
             ms -= 400f; float Sec(string c) => ElderClips.Seconds(c) * 1000f; Act Back(Act from, float t) => Act.Mix(from, Stand, Mathf.SmoothStep(0f, 1f, t / 400f));
-            if (what == "walk" || what == "enraged") { float speed = what == "walk" ? WalkFilm : WalkFilm * 1.25f; return Gait((ms + 400f) * 0.001f * speed * 45.5f / StepPx(false), false, what == "walk" ? 0f : 1f); }
+            if (what == "walk" || what == "enraged") { float speed = what == "walk" ? WalkFilm : WalkFilm * 1.25f; return Gait((ms + 400f) * 0.001f * speed * 45.5f / StepPx(false, what == "walk" ? 0f : 1f), false, what == "walk" ? 0f : 1f); }
             if (ms < 0f) return what == "rise" ? At("rise", 0f) : Stand;
             if (what == "charge wall" || what == "charge rock") { float a = GauntBoss.ChargeTele * 1000f, run = 900f; string end = what == "charge wall" ? "crash" : "smash"; if (ms < a) return At("crouch", ms); ms -= a; if (ms < run) return Act.Mix(At("crouch", a), Gait(ms * 0.001f * GauntBoss.ChargeSpeed * 45.5f / StepPx(true), true), ms / 160f); ms -= run; return ms < Sec(end) ? At(end, ms) : Back(At(end, Sec(end)), ms - Sec(end)); }
             return At(what, ms);

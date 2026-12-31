@@ -43,7 +43,7 @@ namespace GameCore
         /// <summary>The long arm folded away: the elbow stands high up behind his back, the hand hangs against his ribs. All his claws begin here (Yan: the first set was "kinda monkey-ish": elbows out to the sides, arms swinging round him; today's sprite folds and stabs, like a mantis).</summary>
         static Arm Folded(int k, float back = 0f) { var a = A(k, V(-25f - back * 0.4f, 31f, 88f), V(0.35f, 0f, -1f), V(-1f, 0f, -0.35f), V(-0.6f, 0.15f, 0.9f), 0.15f, 0.1f); a.Own = 1f; return a; }
         /// <summary>A hand as a forefoot: x ahead of him, z off the floor; the claws forward, the elbow back, the two close together (the hind feet pass outside them).</summary>
-        static Arm Paw(int k, float x, float z) => A(k, V(x, 13f, 13f + z), V(1f, 0f, -0.42f - z * 0.03f), V(-0.42f - z * 0.03f, 0f, -1f), V(-1f, 0.3f, 0.35f), 0.10f + z * 0.02f, 0.9f);
+        static Arm Paw(int k, float x, float z) => A(k, V(x, 13f, 13f + z), V(1f, 0f, -0.42f - z * 0.03f), V(-0.42f - z * 0.03f, 0f, -1f), V(-0.6f, 0.12f, 1f), 0.10f + z * 0.02f, 0.9f);
         /// <summary>Standing: his back level, the skull held out in front, the long arms hanging dead from the shoulders, close together.</summary>
         internal static Act Stand => new Act { Jaw = 0.35f, R = A(0, V(28f, 21f, 37f), V(0.3f, 0f, -1f), V(-1f, -0.2f, -0.2f), V(-1f, 0.25f, 0.25f), 0.1f, 0.15f), L = A(1, V(37f, 20f, 38f), V(0.3f, 0f, -1f), V(-1f, -0.2f, -0.2f), V(-1f, 0.25f, 0.25f), 0.1f, 0.15f) };
 
@@ -82,9 +82,11 @@ namespace GameCore
         static readonly M[] Turns = new M[57]; static readonly P[] From = new P[57], To = new P[57], Vs = new P[2048], Ns = new P[2048]; static readonly int[] Parent = new int[57];
         static readonly P[] Feet = { new P(-41f, -18f, 5f), new P(-22f, 18f, 5f) };          // where the balls of his feet stand (R, L): one a little behind the other
         /// <summary>Two bones and what hangs at their end: a the root, e where the second one must end, pole the way the joint between is pushed. Leaves their turns in Turns[t], Turns[t + 1] and gives back where the end really is (never out of reach).</summary>
+        /// <summary>By how much an arm or a leg was too short for what a pose asked, since it was last set to 0 (for the harness: in a step, that is a hand or foot that slides).</summary>
+        internal static float Short; internal static int ShortOf;
         static P Reach(Model m, int k, P a, P e, P pole, M body)
         {
-            var j = m.J[k]; float L1 = m.L[k][0], L2 = m.L[k][1]; int t = 5 + k * 4; var r = e - a; float far = r.Length, max = (L1 + L2) * 0.995f, min = Mathf.Abs(L1 - L2) + 1f; if (far > max) { r = r * (max / far); far = max; } if (far < min) { r = r.One * min; far = min; } e = a + r;
+            var j = m.J[k]; float L1 = m.L[k][0], L2 = m.L[k][1]; int t = 5 + k * 4; var r = e - a; float far = r.Length, max = (L1 + L2) * 0.995f, min = Mathf.Abs(L1 - L2) + 1f; if (far > max) { if (far - max > Short) { Short = far - max; ShortOf = k; } r = r * (max / far); far = max; } if (far < min) { r = r.One * min; far = min; } e = a + r;
             var u = r.One; pole = (pole - u * pole.Dot(u)).One; float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var mid = a + u * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along));
             var r0 = j[2] - j[0]; var u0 = r0.One; var p0 = j[1] - j[0]; p0 = p0 - u0 * p0.Dot(u0); var n0 = r0.Cross(p0); var n = r.Cross(pole); Turns[t] = Frame(j[1] - j[0], n0, mid - a, n); Turns[t + 1] = Frame(j[2] - j[1], n0, e - mid, n); From[t] = j[0]; To[t] = a; From[t + 1] = j[1]; To[t + 1] = mid; From[t + 2] = j[2]; To[t + 2] = e; return e;
         }

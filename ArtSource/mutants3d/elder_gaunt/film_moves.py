@@ -35,7 +35,7 @@ def frame(a):
         hit = any(0 <= ms - h < 160 for h in ALL[n][0]); D.text((56 + k * W, 3), LABEL[n], fill=(240, 220, 150), font=F)
         if hit: D.rectangle((50 + k * W, 26, 50 + k * W + W - 4, 34), fill=(214, 40, 30))
     return o
-SW, SH, SF, SU = 410, 400, 90, 77; FX = os.path.dirname(os.path.abspath(__file__)) + '/../../../Assets/Resources/Sprites/Fx/px_gaunt_'
+SW, SH, SF, SU = 520, 400, 110, 77; FX = os.path.dirname(os.path.abspath(__file__)) + '/../../../Assets/Resources/Sprites/Fx/px_gaunt_'
 SCENE = [['charge wall', 'walk', 'enraged'], ['combo4', 'rake', 'press']]
 def gone(n, ms): return max(0, ms + 400) * .003 if n == 'walk' else max(0, ms + 400) * .00375 if n == 'enraged' else np.clip(ms - 1100, 0, 900) * .015 if n.startswith('charge') else 0          # tiles he has gone
 def cut(n, size, k): i = Image.open(FX + n + '.png').convert('RGBA').crop((k * size, 0, k * size + size, size)); return i
