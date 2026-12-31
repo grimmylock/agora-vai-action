@@ -13,6 +13,7 @@ static partial class Program {
     if (args.Length > 0 && args[0] == "acidfair") { GameServices.Grid = new TacticalGridSystem(); AcidFair(args.Length > 1); return 0; }          // how often the Pallid Elder's patterns hit somebody who only walks
     if (args.Length > 0 && args[0] == "orderlymove") { _moveOnly = true; args[0] = "orderlyfilm"; }
     if (args.Length > 2 && args[0] == "eelfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = EelFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame, worst {r.worst:0.0}; stretched {r.stretch:0.0}; sharpest bend {r.bend:0.00}"); return 0; }
+    if (args.Length > 0 && args[0] == "eelfair") { EelFair(); return 0; }
     if (args.Length > 0 && args[0] == "eeljit") { EelFight(null, null, false, 0f, 0f, null); Console.WriteLine($"jerk {1000 * _eelJit / Math.Max(1, _eelJitN):0.0}, visible {100f * _eelJerks / Math.Max(1, _eelJitN):0.00}% of {_eelJitN}; cuts {_eelCuts} kinks {_eelKinks}"); return 0; }
     if (args.Length > 0 && args[0] == "orderlyfair") { OrderlyFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlychecks") { OrderlyLiveChecks(); return 0; }

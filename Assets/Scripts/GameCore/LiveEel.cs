@@ -44,7 +44,7 @@ namespace GameCore
         /// <summary>The neck as laid out, walked again from the head by somebody who cannot turn sharper than a body that thick can bend: it takes a wider loop where the way was folded short. It ends wherever it has gone deep; the length in the water hangs on there. Gives back how many pieces it took.</summary>
         static int Supple(int n, P from, P root)
         {
-            const float most = 0.19f; for (int i = 0; i <= n; i++) { _wish[i] = Sp[i]; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (off < 1.4f) _wish[i].z = Mathf.Max(_wish[i].z, 0.65f - 0.4f * off); } float ahead = _h.z > 1.6f ? 2.4f : 1.4f; var t = _d * -1f; var p = from; bool sinks = false; int j = 1, q = 0, last = Mathf.Min(122, n + 40); while (q < last)
+            const float most = 0.19f; for (int i = 0; i <= n; i++) { _wish[i] = Sp[i]; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (off < 1.4f) _wish[i].z = Mathf.Max(_wish[i].z, 0.65f - 0.4f * off); } float ahead = _h.z > 1.6f ? 2.4f : 1.4f; var t = _d * -1f; var p = from; bool sinks = false; int j = 1, q = 0, last = Mathf.Min(130, n + 40); while (q < last)
             {
                 while (j < n && (_wish[j] - p).Length < ahead) j++; var want = (_wish[j] - p).One; if (j >= n) { var home = root - p; want = Flat(home).Length > 1.5f && !sinks ? home.One : V(0f, 0f, -1f); sinks |= Flat(home).Length <= 1.5f; } float a = Mathf.Acos(Mathf.Clamp(t.Dot(want), -1f, 1f)); if (a > most) { var side = want - t * t.Dot(want); if (side.Length < 0.01f) side = V(-t.y, t.x, 0.2f); t = (t * Mathf.Cos(most) + side.One * Mathf.Sin(most)).One; } else t = want; p = p + t * Piece; Sp[++q] = p; if (j >= n && p.z < -2f) break;
             }
@@ -57,7 +57,9 @@ namespace GameCore
         static void Tick(EelDeck dk, float now)
         {
             float dt = now - _at; if (!_set || dt < 0f || dt > 0.5f) { _set = true; dt = 0f; float side = dk.HomeX > EelFightSpec.CoreW / 2f ? 1f : -1f; _r = At(dk.HomeX, dk.HomeYNow, -1f); _h = _r + V(-side * 2f, 0f, 0.6f); _d = V(-side, 0f, 0f); Lay(); _cur = null; _slamWas = dk.LastSlamAt; _tailUp = 0f; }
-            _at = now; float ck = dk.Now; var c = dk.Cur; if (!ReferenceEquals(c, _cur) || c != null && c.Start != _was) { _cur = c; _was = c?.Start ?? 0f; _fromH = _h; _fromD = _d; _fromAt = now; } bool dead = dk.Dead, pinned = dk.Pinned && dk.PinnedPole >= 0;
+            _at = now; float ck = dk.Now; var c = dk.Cur; if (!ReferenceEquals(c, _cur) || c != null && c.Start != _was) { _cur = c; _was = c?.Start ?? 0f; _fromH = _h; _fromD = _d; _fromAt = now; }
+            bool dead = dk.Dead, pinned = dk.Pinned && dk.PinnedPole >= 0;
+            if (dk.Whole) { WholeTick(dk, c, ck, now, dt); Effects(dk, c, ck, now, dt, dead, pinned); return; } if (_onWay) WholeEnds(dk);
             P h = _h, d = _d, root = _r; float jaw = 0f, quick = 0.2f, coil = 0f, shake = 0f, since = ck - dk.LastSlamAt; bool exact = false; Act(dk, c, ck, since, now, dt, ref h, ref d, ref root, ref jaw, ref quick, ref coil, ref shake, ref exact);
             float ease = exact ? 1f : Soft(dt, quick); _h = Mix(_h, h, ease); _d = Mix(_d, d, exact ? 1f : Soft(dt, quick * 0.8f)).One; _jaw += (jaw - _jaw) * Soft(dt, 0.05f); _r = Mix(_r, root, dt == 0f ? 1f : Soft(dt, exact ? 0.05f : 0.12f)); _coil += (coil - _coil) * Soft(dt, coil < _coil ? 0.05f : 0.2f); _raise = shake; if (shake > 0f) { _h = _h + V(0.05f * shake * Mathf.Sin(now * 57f), 0.07f * shake * Mathf.Sin(now * 49f), 0.04f * shake * Mathf.Sin(now * 63f)); }
             Tail(dk, c, ck, since, now, dt); Rope(dt); Spine(now, dk); Effects(dk, c, ck, now, dt, dead, pinned);
@@ -102,8 +104,14 @@ namespace GameCore
             if (!_under) for (int end = 0; end < (tail > 0 ? 2 : 1); end++)
             {   // what comes over the edge slopes up onto the deck; what has gone into the water once keeps clear of the edge
                 int from_ = end == 0 ? 0 : K - 1, step = end == 0 ? 1 : -1, many = end == 0 ? n : tail; bool wet = false; var out_ = end == 0 ? _outward : _tailInto * -1f; for (int k = 0; k <= many; k++) { int i = from_ + k * step; float off = Shore(Sp[i].x, -Sp[i].y * Sin); if (!wet) { if (off >= 1.3f) { wet = true; continue; } Sp[i].z = Mathf.Max(Sp[i].z, 0.6f * Thick(i * Piece) - 2.2f * off); } else if (off < 1.2f && Sp[i].z < 1.2f) Sp[i] = Sp[i] + out_ * ((1.2f - off) * Mathf.Clamp01(1.2f - Sp[i].z)); }
-                for (int pass = 0; pass < 8; pass++) { for (int k = 1; k < many - 1; k++) { int i = from_ + k * step; Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; } for (int k = 1; k < many - 1; k++) { int i = from_ + k * step; Sp[i] = Tan[i]; } }          // (and no corner where the one becomes the other)
+                for (int pass = 0; pass < 14; pass++) { for (int k = 1; k < many - 1; k++) { int i = from_ + k * step; Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; } for (int k = 1; k < many - 1; k++) { int i = from_ + k * step; Sp[i] = Tan[i]; } }          // (and no corner where the one becomes the other)
             }
+            if (tail == 0) for (int pass = n < 40 ? -28 : 0; pass < 12; pass++) { int a = Mathf.Max(1, n - 14), b = Mathf.Min(K - 2, n + 10); for (int i = a; i <= b; i++) Tan[i] = (Sp[i - 1] + Sp[i + 1]) * 0.25f + Sp[i] * 0.5f; for (int i = a; i <= b; i++) Sp[i] = Tan[i]; }          // (where the neck goes over into the rest of him)
+            Frames();
+        }
+        /// <summary>Which way he points and where his back is at every piece.</summary>
+        static void Frames()
+        {
             for (int i = 0; i < K; i++) Tan[i] = (Sp[Mathf.Max(0, i - 1)] - Sp[Mathf.Min(K - 1, i + 1)]).One; Tan[0] = _d;          // (towards the head)
             var up = V(0f, 0f, 1f) - Tan[0] * Tan[0].z; if (up.Length < 0.25f) up = Flat(_r - _h).One * (Tan[0].z < 0f ? -1f : 1f); up = (up - Tan[0] * up.Dot(Tan[0])).One; Up[0] = up; for (int i = 1; i < K; i++) { up = (up - Tan[i] * up.Dot(Tan[i])).One; var level = V(0f, 0f, 1f) - Tan[i] * Tan[i].z; float can = level.Length; if (can > 0.3f) up = (up + level * (0.10f * can)).One; Up[i] = up; }
         }

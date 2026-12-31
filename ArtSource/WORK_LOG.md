@@ -10681,3 +10681,19 @@ Yan: "push orderly to realtime-proto, im still not feeling the eel, it's body is
 - The slam: 0.11 s frozen beat (0.05), dust along both sides of him. The film now shows the game's zoom (25 tiles wide), camera shake and the frozen beat.
 - His attacks: plan in `plans/BOSS_REWORK_2_PLAN.md`, waits for Yan.
 - The eel's own checks pass; the full harness was not run on this last step.
+
+### The eel's new attacks: strikes, hunt, coil (2026-12-31)
+
+Yan, on the plan for new attacks: "the arena is being redone now, sinchronyze with the other chat and do it together".
+- Rules in `EelDeck.Hunts.cs`, looks in `LiveEel.Hunts.cs`, both behind the live eel's switch.
+- Strikes: up over you at an edge, three bites, 0.78 s apart, each aimed anew and set 0.44 s before it lands; any of them can be parried (F), then he crashes down open. They come between any two of the heavier blows; from the second stretch of the fight on in turn with the tail's grab.
+- Hunt (from the second stretch): his chin comes over the edge, then all 34 tiles of him; he follows somebody in curves for 4.6 s, a little slower than you run. The head bites, the body pushes you aside (light damage), a dive goes over it. Out over another side.
+- Coil (from the third): a ring with one gap, laid in 1.25 s, pulled tight in 3.3 s. Out by the gap, over him with a dive, or 2 % of his health in shots and he lets go. Caught inside: 38 of 100.
+- The slam comes once at a time now and seldom. Pauses are shorter. New blows open each stretch; what he has not shown yet stays to come.
+- While his whole body is on the deck he takes half damage (he lies open for 8 s).
+- Co-op: the host moves him and decides hits; a friend's machine lays the same way from the head's places (`EelDeck.Follow`, no new bytes). Same warnings in 665 of 665 snapshots, the head 0.29 tile off on average.
+- Fairness, somebody who runs 0.3 s after it is set on him and neither dives, parries nor shoots: strikes hit 0 of 404, hunt 9, coil 11 (and his body brushed him in 94 more frames), the older blows as before (3 of 404 or none).
+- Found by the checks and fixed: the strip he comes in along was not marked (100 of the first 182 hits); his body went on in steps of 0.3 tile; his head came up facing backwards when a blow began while he still swam.
+- The test player shot 2200 a second, so whole stretches were skipped; now 500.
+- Not built: the tail as a low whip; the grating that bends and breaks (waits for the maps chat's deck); the outfalls as places to come from.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity). Film: `maps/renders/mutants3d/eel_new_attacks.mp4`, on the old deck.

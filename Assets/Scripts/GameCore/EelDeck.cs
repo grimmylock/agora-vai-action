@@ -74,14 +74,15 @@ namespace GameCore
         /// <summary>The live eel stands there and draws back for a blow: as good a target as when he lies (2026-12-31, Yan: "a longer build-up and thrash give players more time to shoot").</summary>
         public bool Rears(float now) => Live && Cur != null && !Pinned && now < Cur.Hit && now - Cur.Start > 0.4f && Cur.Kind != "grab";
         /// <summary>How much of a hit counts right now: nothing while the shield is up, x2 pinned, full while the head or tail lies on the deck (exposed), SubmergedMult while it is in the water.</summary>
-        public float Mult(float now) => Shielded ? 0f : Pinned ? PinBonus : Exposed(now) || Rears(now) ? 1f : EelFightSpec.SubmergedMult;
+        public float Mult(float now) => Shielded ? 0f : Pinned ? PinBonus : Whole ? 0.5f : Exposed(now) || Rears(now) ? 1f : EelFightSpec.SubmergedMult;
         public bool HeadUp(float now) => (LastSlamKind == 1 || LastSlamKind == 5) && !(Cur != null && Cur.Done > 0) && now - LastSlamAt < Lies && !(Cur != null && Cur.Kind == "head");       // lying on the deck (it rises again for the next slam of a combo)
         public bool TailUp(float now) => LastSlamKind == 2 && now - LastSlamAt < EelFightSpec.Expose && !(Cur != null && Cur.Kind == "tail");
-        public bool Exposed(float now) => Started && !Dead && (Pinned || HeadUp(now) || TailUp(now) || Lane(now, out _, out _));
+        public bool Exposed(float now) => Started && !Dead && (Pinned || HeadUp(now) || TailUp(now) || Whole || Lane(now, out _, out _));
 
         /// <summary>Where the hit target is (core tiles): the pole it is pinned against, the spot its head lies on after a slam, the tail's tip, the head running its band, else resting in the water beside the deck. Kind: 0 water, 1 head down, 2 tail down, 3 pinned, 4 running.</summary>
         public (float x, float y, int kind) HitPos(float now)
         {
+            if (Whole) { var (wx, wy) = OnWay(Math.Max(0f, 0.5f)); return (wx, wy, 1); }
             if (Live && Lane(now, out float lx, out float ly))
             {   // his neck lies across the deck: he is hit where it is nearest to somebody
                 OffLane(_nearX, _nearY, HomeX, HomeYNow, lx, ly, out float a); float len = Far(HomeX, HomeYNow, lx, ly), k = Math.Max(0.25f, Math.Min(1f, a / Math.Max(0.1f, len))); return (HomeX + (lx - HomeX) * k, HomeYNow + (ly - HomeYNow) * k, 1);

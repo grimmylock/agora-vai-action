@@ -21,6 +21,7 @@ namespace GameCore
         {
             if (dt <= 0f || !dk.Started) return; float high = _h.z; if (high > 1.9f && _highWas <= 1.9f && high - _highWas > 0.2f * dt) { Boil(Entry(), 2.6f, now); BossScene.Sound("eel_splash_big", Mx(_r), My(_r), 0.9f, 1f, 0.12f); } _highWas = high;
             float tip = _tailUp > 0f ? _tip.z : -9f; if (tip > 0.8f && _tipWas <= 0.8f && c != null && c.Kind == "grab") { Boil(_tailRoot, 2.4f, now); BossScene.Sound("eel_splash_big", Mx(_tailRoot), My(_tailRoot), 0.9f, 1.1f, 0.10f); } _tipWas = tip;
+            Bitten(c, now);
             // ---- a blow has landed ----
             if (dk.LastSlamAt > _slamWas + 0.01f)
             {

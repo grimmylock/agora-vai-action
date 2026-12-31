@@ -3648,3 +3648,8 @@ The saw runs through you	A serra te atravessa
 It pins you down	Ele te prende no chão
 The saws bite	As serras mordem
 The saws close	As serras se fecham
+The eel bites you	A enguia te morde
+The eel's body throws you aside	O corpo da enguia te joga para o lado
+The coils crush you	Os anéis te esmagam
+You turn its bite aside. It crashes onto the deck.	Você desvia a mordida. Ela desaba no convés.
+It lets go!	Ela solta!
