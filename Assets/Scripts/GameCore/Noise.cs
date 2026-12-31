@@ -22,11 +22,29 @@ namespace GameCore
                 if (e == source || !e.IsAlive() || e.IsAggroed || System.Math.Max(System.Math.Abs(e.X - x), System.Math.Abs(e.Y - y)) > radius) continue;
                 if (!(e is HumanEnemy)) continue;                     // mutants don't come to gunfire - to blood (Smell), when they like their odds
                 if (SquadManager.LeavingExit(e) != null) continue;      // already on its way out
-                e.PatrolTarget = spot;
+                Hear(e, spot);
             }
         }
 
-        public const int SmellRange = 25, HpPowerDivisor = 8;
+        static int Minute => (int)((MacroState.Current.Day * 24f + MacroState.Current.Hour) * 60f);
+        static void Hear(Mutant e, (int x, int y) spot) { e.PatrolTarget = e.Heard = spot; e.HeardUntil = Minute + 120; }
+
+        public const int PackWake = 8;
+
+        /// <summary>2026-12-31 (Yan: "enemies do not react to combat?"): a mutant you shoot yelps and every loose mutant within PackWake tiles of it comes for you,
+        /// as a human squad does. Melee wakes nobody: the quiet kill stays quiet.</summary>
+        public static void WakePack(Mutant hit)
+        {
+            if (!Loose(hit)) return;
+            foreach (var e in EncounterState.Enemies)
+                if (e != hit && e.IsAlive() && Loose(e) && System.Math.Max(System.Math.Abs(e.X - hit.X), System.Math.Abs(e.Y - hit.Y)) <= PackWake) e.IsAggroed = true;
+        }
+
+        /// <summary>A wild mutant: not a person, a partner, a dummy or a piece of a boss fight (those run their own waking).</summary>
+        static bool Loose(Mutant m) => !(m is HumanEnemy) && !Companion.Is(m) && !TestingGround.IsDummy(m) && !Boss.Is(m) && !BossFrame.Is(m) && !BrainBoss.Is(m)
+            && !WeaverBoss.Is(m) && !EelArena.Is(m) && m != ChoirBoss.Current && !SingerBoss.IsLamp(m) && !GrinderBody.IsProxy(m) && !SpecimenGrown.IsEye(m);
+
+        public const int SmellRange = 25;
 
         /// <summary>Yan: "make it so mutants only come over if someone dies (they smell the blood) and only if they think they can win
         /// the fight". A death at (x, y): each unaware pack within 25 tiles weighs itself (its members' HP) against everyone still
@@ -40,7 +58,7 @@ namespace GameCore
             var noses = EncounterState.Enemies.Where(e => !(e is HumanEnemy) && e.IsAlive() && !e.IsAggroed && D(e, x, y) <= SmellRange).ToList();
             foreach (var e in noses)
             {
-                int pack = noses.Where(o => D(o, e.X, e.Y) <= 6).Sum(o => o.Hp) / HpPowerDivisor;   // 2026-11-22: mutants carry ~8x the health since the HP review, the odds still count what they did (health / 8) against yours
+                int pack = noses.Where(o => D(o, e.X, e.Y) <= 6).Sum(o => o.Hp);   // health against health: both sides are on the 1000 scale (a /8 left over from 9bi, before mutant HP came back down, meant no pack ever came)
                 if (pack > standing) e.PatrolTarget = spot;
             }
         }
