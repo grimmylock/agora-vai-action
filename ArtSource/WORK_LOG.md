@@ -10599,3 +10599,11 @@ Yan (to the mutants chat): "arena should be remade just like the orderlies was, 
 - Grating: whole, bent, gone; 7 tiles at the walkway only bend, or the floor is cut off. Gone = deep water, so the drain closes the holes.
 - To change when it is built: `EelFightSpec.Middle`, `EelDeck.At` (the gantry's gap in the north), `TestingGround.EelFight` (puts you where the wall will be), the pit wall as a see-over look (`TerrainMap.BlocksSight`), the harness check on today's booth door if any.
 - Waiting for Yan's OK; then one corner in the shared style, then the whole of it.
+
+### The eel's arena, one corner in the shared style, 2026-12-31 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Build the corner". `ArtSource/blender/rooms/pit.py` (shapes) with ten-odd new materials at the end of `style.py`; picture `maps/renders/eel_arena_corner_2026-12-31.png`: map tiles 11-26, rows 7-26 of the plan, whole and broken.
+- Pit wall of old brick between concrete piers, tide mark, an outfall three tiles wide with its bars bent outward, booth windows each different; ledge, walkway; grating whole, bent, gone with beams under it; safe floor of worn slabs with a steel angle and a yellow line where the live part begins; the pole as a lightning rod with a lamp and its cable, and its stump.
+- No green anywhere: he is green. Measured as grey against the floor: floor 4, grating 10, wall 10, pole 12, he 9, you 22. So he stands out by colour, much less by brightness; to watch once he is in it for real.
+- He is cut out of the mutants chat's film and laid in; the flashlight is a preview. Not run in Unity; no harness run (no game file changed).
+- Waiting for Yan's OK, then the whole arena.
