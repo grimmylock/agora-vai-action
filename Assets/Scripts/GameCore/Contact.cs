@@ -44,7 +44,8 @@ namespace GameCore
         public static float IdleSight(Mutant e, Player p)
         {
             float sight = e.VisionRange * SightMult(e) * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f);
-            return InFront(e, p.X, p.Y) ? sight : System.Math.Min(sight, RearSight);
+            // 2026-12-31 (Yan: "enemies detect me sneaking behind them automatically when i get close"): behind its back a sneaker is not seen at all, however close
+            return InFront(e, p.X, p.Y) ? sight : p.Sneaking ? 0f : System.Math.Min(sight, RearSight);
         }
 
         /// <summary>Batch 127c (Yan: "a detection system for enemies based on line of sight, depending on which way they're moving"):

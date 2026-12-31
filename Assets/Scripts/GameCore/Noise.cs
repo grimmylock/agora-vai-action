@@ -8,19 +8,19 @@ namespace GameCore
 {
     public static class Noise
     {
-        public const int Shot = 20, Suppressed = 6, Blast = 30;
+        public const int Shot = 30, Suppressed = 10, Blast = 45;   // 2026-12-31: on the weapons' scale (30 = a rifle's full-damage reach), was 20 / 6 / 30
 
         public static void Make(int x, int y, int radius, ICombatant source)
         {
             var w = Atmosphere.Current;
             radius = (int)(radius * (w == Weather.Storm ? 0.6f : w == Weather.Rain ? 0.8f : 1f));
             if (source is Player p) Contact.Heard(x, y, radius, p);   // Batch 62: hunters hear where you are
-            OrderlyBoss.Heard(x, y, radius, source);                   // 2026-11-21: the stalker in the Hospital Morgue turns toward gunfire
+            OrderlyBoss.Heard(x, y, radius * 2 / 3, source);                   // 2026-11-21: the stalker in the Hospital Morgue turns toward gunfire
             var spot = TerrainMap.FindNearestEnterable(x, y);
             foreach (var e in EncounterState.Enemies)
             {
                 if (e == source || !e.IsAlive() || e.IsAggroed || System.Math.Max(System.Math.Abs(e.X - x), System.Math.Abs(e.Y - y)) > radius) continue;
-                if (!(e is HumanEnemy)) continue;                     // mutants don't come to gunfire - to blood (Smell), when they like their odds
+                if (!(e is HumanEnemy) && (!Loose(e) || System.Math.Max(System.Math.Abs(e.X - x), System.Math.Abs(e.Y - y)) > radius / 2)) continue;   // 2026-12-31: mutants hear it at half the distance; from further only blood brings them (Smell)
                 if (SquadManager.LeavingExit(e) != null) continue;      // already on its way out
                 Hear(e, spot);
             }
@@ -29,7 +29,7 @@ namespace GameCore
         static int Minute => (int)((MacroState.Current.Day * 24f + MacroState.Current.Hour) * 60f);
         static void Hear(Mutant e, (int x, int y) spot) { e.PatrolTarget = e.Heard = spot; e.HeardUntil = Minute + 120; }
 
-        public const int PackWake = 8;
+        public const int PackWake = 15;
 
         /// <summary>2026-12-31 (Yan: "enemies do not react to combat?"): a mutant you shoot yelps and every loose mutant within PackWake tiles of it comes for you,
         /// as a human squad does. Melee wakes nobody: the quiet kill stays quiet.</summary>
@@ -44,7 +44,7 @@ namespace GameCore
         static bool Loose(Mutant m) => !(m is HumanEnemy) && !Companion.Is(m) && !TestingGround.IsDummy(m) && !Boss.Is(m) && !BossFrame.Is(m) && !BrainBoss.Is(m)
             && !WeaverBoss.Is(m) && !EelArena.Is(m) && m != ChoirBoss.Current && !SingerBoss.IsLamp(m) && !GrinderBody.IsProxy(m) && !SpecimenGrown.IsEye(m);
 
-        public const int SmellRange = 25;
+        public const int SmellRange = 30;
 
         /// <summary>Yan: "make it so mutants only come over if someone dies (they smell the blood) and only if they think they can win
         /// the fight". A death at (x, y): each unaware pack within 25 tiles weighs itself (its members' HP) against everyone still

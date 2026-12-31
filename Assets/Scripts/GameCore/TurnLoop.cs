@@ -28,6 +28,19 @@ namespace GameCore
         public const int MutualSpotExempt = 3;
         static readonly System.Collections.Generic.HashSet<Mutant> Unaware = new System.Collections.Generic.HashSet<Mutant>();   // squads you've been told about (once each)
 
+        /// <summary>Co-op: the nearest player inside this unit's sight, so a friend sneaking behind it does not hide one walking in front. Nobody in sight: the nearest.</summary>
+        private static Player Watched(Mutant e, Player local)
+        {
+            Player best = null; int near = int.MaxValue;
+            foreach (var p in Player.All)
+            {
+                if (!p.IsAlive()) continue;
+                int d = CombatantUtil.Distance(e, p);
+                if (d < near && d <= Contact.IdleSight(e, p)) { best = p; near = d; }
+            }
+            return best ?? Rt.TargetOf(e, local);
+        }
+
         /// <summary>Vision/aggro check + idle wander for one enemy (no combat): run by the world round and once per explored tile.</summary>
         private static void CheckVisionAndWander(Mutant enemy, Player player, IGridService grid)
         {
@@ -140,7 +153,7 @@ namespace GameCore
             {
                 if (Hound.Is(enemy)) continue;                                          // 2026-12-18: Hound.Tick moves it (real time)
                 if (Companion.Is(enemy)) Companion.Act(player, grid, false);   // Batch 69: follows you, holds fire while you sneak
-                else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Rt.TargetOf(enemy, player), grid);   // co-op: the nearest player
+                else if (enemy.IsAlive() && !TestingGround.IsDummy(enemy)) CheckVisionAndWander(enemy, Watched(enemy, player), grid);   // co-op: the nearest player it could see
             }
 
             Shakedown.Tick(player);                         // Batch 73

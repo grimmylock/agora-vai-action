@@ -8419,7 +8419,7 @@ static class Program {
       Console.WriteLine($"   morgue stalker: {total} samples, {inCorr} in the corridor, {seenCells.Count} map cells visited, max notice {maxAlert:0.00}, hunted {hunted}, ended at ({h.X},{h.Y})");
       Check(total > 0 && inCorr >= total * 0.95f && seenCells.Count >= 8, "Morgue stalker: five minutes on patrol: it keeps to the long corridor and covers it");
       Check(!hunted && maxAlert < 0.7f, $"Morgue stalker: you hiding in the Anteroom, it does not find you (notice {maxAlert:0.00})");
-      h.X = 30; h.Y = 16; Rt.SetOffset(h, 0f, 0f); Noise.Make(p.X, p.Y, 20, p); int d0 = CombatantUtil.Distance(h, p); float t0 = UnityEngine.Time.time; bool arrived = false;
+      h.X = 30; h.Y = 16; Rt.SetOffset(h, 0f, 0f); Noise.Make(p.X, p.Y, Noise.Shot, p); int d0 = CombatantUtil.Distance(h, p); float t0 = UnityEngine.Time.time; bool arrived = false;
       for (int i = 0; i < 60 * 40 && !arrived; i++) { UnityEngine.Time.time += 1f / 60f; p.Hp = p.MaxHp; Boss.Tick(f, p); if (CombatantUtil.Distance(h, p) <= 3) arrived = true; }
       Check(arrived, $"Morgue stalker: a shot in the Anteroom brings it there ({d0} tiles, {UnityEngine.Time.time - t0:0} s)");
       // the key, the chase corridor, the big room
@@ -12596,17 +12596,19 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       MacroState.Current.OfflineSquads.Clear(); MacroState.Current.OfflineSquads.AddRange(keepSq); EncounterState.Enemies.Clear(); }
     // Yan: "make it so mutants only come over if someone dies (they smell the blood) and only if they think they can win the fight"
     { EncounterState.Enemies.Clear(); p.HealPermanent(5000);
-      var maw = new Mutant("Maw", px + 15, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(maw);
+      var maw = new Mutant("Maw", px + 18, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(maw);
       Noise.Make(px, py, Noise.Shot, p);
       bool deaf = maw.PatrolTarget == null;
       Noise.Smell(px + 1, py); bool wary = maw.PatrolTarget == null;
       int hp = p.Hp; p.Hp = 5; Noise.Smell(px + 1, py); bool comes = maw.PatrolTarget != null; p.HealPermanent(5000);
-      Check(deaf && wary && comes, $"mutants: deaf to gunfire ({deaf}), a lone Maw ({maw.Hp} HP) won't take on you at full health ({wary}), but comes for blood when you're weak ({comes})");
+      Check(deaf && wary && comes, $"mutants: a shot 18 tiles off is not heard ({deaf}), a lone Maw ({maw.Hp} HP) won't take on you at full health ({wary}), but comes for blood when you're weak ({comes})");
       EncounterState.Enemies.Clear(); }
     // Yan, 2026-12-31: "enemies do not react to combat?"
     { EncounterState.Enemies.Clear(); p.HealPermanent(5000);
       Mutant Maw(int dx, int dy) { var m = new Mutant("Maw", px + dx, py + dy, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(m); return m; }
       var m1 = Maw(10, 0); var m2 = Maw(14, 0); var far = Maw(30, 0);
+      Noise.Make(px, py, Noise.Shot, p); bool hears = m1.PatrolTarget != null && far.PatrolTarget == null; m1.PatrolTarget = m2.PatrolTarget = null; m1.Heard = m2.Heard = null;
+      Check(hears, $"mutants: a shot 10 tiles off draws one, 30 tiles off does not ({hears})");
       Noise.Smell(px + 11, py); bool pack = m1.PatrolTarget != null && m2.PatrolTarget != null;
       m1.IsAggroed = true; Noise.WakePack(m1); bool woke = m2.IsAggroed && !far.IsAggroed;
       Check(pack && woke, $"mutants: a healthy player does not scare off a pack smelling blood ({pack}), shooting one wakes its neighbours only ({woke})");
@@ -12621,6 +12623,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       for (int i = 0; i < 40 && spot != null; i++) { TurnLoop.TickAwareness(); best = Math.Min(best, CombatantUtil.Distance(f, spot.Value.x, spot.Value.y)); }
       Check(best < was - 3, $"humans: a follower that hears a shot walks over to look ({was} -> {best} tiles)");
       GameState.Current.CurrentTurn = turn; MacroState.Current.OfflineSquads.Clear(); MacroState.Current.OfflineSquads.AddRange(keepSq); EncounterState.Enemies.Clear(); EncounterState.InCombat = false; }
+    // Yan, 2026-12-31: "enemies detect me sneaking behind them automatically when i get close" + sight on the weapons' scale
+    { var g = new HumanEnemy("R", p.X, p.Y + 2, "Raiders", "Rookie", null, null); g.Facing = (0, 1); bool was = p.Sneaking;   // it looks away from you
+      p.Sneaking = true; float behind = Contact.IdleSight(g, p); g.Facing = (0, -1); float front = Contact.IdleSight(g, p);
+      p.Sneaking = false; g.Facing = (0, 1); float walking = Contact.IdleSight(g, p); p.Sneaking = was;
+      var rifle = new HumanEnemy("R", 0, 0, "Raiders", "Rookie", WeaponDatabase.Categories.Values.SelectMany(d => d.Values).First(w => CombatRules.Category(w) == "assault"), null);
+      Check(behind == 0f && front >= 2f && walking > 0f && walking <= Contact.RearSight && g.VisionRange == 20 && rifle.VisionRange == 30,
+        $"stealth: sneaking behind is unseen ({behind}), in front {front:0.0}, walking behind {walking:0.0}; sight bare {g.VisionRange}, rifle {rifle.VisionRange}"); }
     // "my shots seem to pass straight through them": a step is a slide, so the body you see is where the rounds hit
     { EncounterState.Enemies.Clear(); var dog = new Mutant("Dog", px + 5, py, MutantDatabase.Get("tier1", "BlindMaw")); EncounterState.Enemies.Add(dog);
       Rt.Glide(0f); var a0 = Ballistics.Pos(dog); dog.X += 1; Rt.Glide(0f); var a1 = Ballistics.Pos(dog);
@@ -13175,10 +13184,10 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         Check(Vision.Senses(p, d) && Vision.SenseRange(p) == 14, "you sense it (14 tiles at Perception 10)");
         EncounterState.Enemies.Clear(); EncounterState.InCombat = false;
         p = Arena(out px, out py); p.Sneaking = true;
-        var s2 = new HumanEnemy("Watcher", px + 8, py, "Raiders", "Rookie", wd, ad) { Facing = (-1, 0) };
+        var s2 = new HumanEnemy("Watcher", px + 14, py, "Raiders", "Rookie", wd, ad) { Facing = (-1, 0) };
         EncounterState.Enemies.Add(s2); Vision.Update(p, 0);
         for (int t = 0; t < 10; t++) TurnLoop.TickAwareness();
-        Check(!s2.IsAggroed && s2.Alert == 0f, "sneaking at 8 tiles: never noticed");
+        Check(!s2.IsAggroed && s2.Alert == 0f, "sneaking at 14 tiles, in front: never noticed");
         s2.X = px + 2; Vision.Update(p, 1); TurnLoop.TickAwareness();
         Check(s2.IsAggroed, "right next to it: spotted at once");
         EncounterState.Enemies.Clear(); EncounterState.InCombat = false; p.Sneaking = false;
@@ -13794,13 +13803,13 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
     // Batch 47: gunfire is heard - NPCs in earshot who aren't fighting walk over to look; a suppressor carries much less
     Atmosphere.Current = Weather.Clear;
     var (lw, la) = EncounterGeneration.PickFactionLoadout("Wanderers", "Rookie", 1);
-    int ldir = p.X + 26 < TerrainMap.Width ? 1 : -1;
+    int ldir = p.X + 36 < TerrainMap.Width ? 1 : -1;
     var near = new HumanEnemy("Listener A", p.X + ldir * 15, p.Y, "Wanderers", "Rookie", lw, la) { IsAggroed = false };
-    var farL = new HumanEnemy("Listener B", p.X + ldir * 26, p.Y, "Wanderers", "Rookie", lw, la) { IsAggroed = false };
+    var farL = new HumanEnemy("Listener B", p.X + ldir * 36, p.Y, "Wanderers", "Rookie", lw, la) { IsAggroed = false };
     near.PatrolTarget = null; farL.PatrolTarget = null;
     EncounterState.Enemies.Add(near); EncounterState.Enemies.Add(farL);
     Noise.Make(p.X, p.Y, Noise.Shot, p);
-    Check(near.PatrolTarget != null && Math.Abs(near.PatrolTarget.Value.x - p.X) + Math.Abs(near.PatrolTarget.Value.y - p.Y) <= 3 && farL.PatrolTarget == null, "a shot draws the NPC 15 tiles away to it, not the one 26 away");
+    Check(near.PatrolTarget != null && Math.Abs(near.PatrolTarget.Value.x - p.X) + Math.Abs(near.PatrolTarget.Value.y - p.Y) <= 3 && farL.PatrolTarget == null, "a shot draws the NPC 15 tiles away to it, not the one 36 away");
     near.PatrolTarget = null;
     Noise.Make(p.X, p.Y, Noise.Suppressed, p);
     Check(near.PatrolTarget == null, "a suppressed shot isn't heard 15 tiles away");
