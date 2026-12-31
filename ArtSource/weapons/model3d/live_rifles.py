@@ -102,9 +102,7 @@ RIFLES = {
     'Hound13': [('p stock', [(5, 17), (10, 15), (50, 12), (62, 15), (84, 9), (84, 20), (70, 26), (65, 33), (56, 30), (10, 46), (5, 45)], 4.4), ('b receiver', (80, 5, 128, 20), 5.0), ('t barrel', (128, 243, 9, 2.8)),
                 ('t magazine tube', (128, 150, 17.5, 2.6)), ('t under pump', (150, 198, 17.5, 2.6), 0, (46, 46, 46)), ('t tube front', (198, 243, 17.5, 2.6)), ('b band', (236, 5, 243, 21), 3.6), ('b front sight', (238, 4, 242, 7), 1.0), ('b guard', (85, 20, 103, 27), 1.8), ('b trigger', (90, 20, 94, 25), 1.0, 2),
                 ('b pump', (150, 11, 198, 22), 5.2, 10)],
-    'TrintaEDoze': [('p grip', [(4, 50), (8, 38), (16, 30), (28, 26), (30, 36), (22, 42), (17, 50), (17, 60), (8, 61), (4, 56)], 4.4), ('p frame', [(28, 14), (35, 5), (47, 5), (47, 36), (26, 36), (26, 26)], 5.0),
-                    ('b top strap', (47, 5, 79, 9), 3.0), ('b bottom strap', (47, 33, 77, 36), 3.4), ('t cylinder', (48, 72, 21, 11.5), 3), ('b throat', (71, 7, 80, 29), 4.0), ('t upper barrel', (79, 121, 13, 5.6)), ('t lower barrel', (79, 117, 23, 4.8)),
-                    ('b front sight', (108, 3, 116, 8), 1.0), ('b foregrip', (88, 27, 103, 57), 3.6), ('b hammer', (21, 9, 32, 16), 1.6, 1), ('b guard', (25, 36, 42, 48), 1.8), ('b trigger', (31, 37, 35, 44), 1.2, 2)],
+    'TrintaEDoze': [],      # live_trinta.py
     'RangerP8': [('p stock', [(5, 24), (10, 22), (55, 17), (66, 20), (85, 9), (86, 25), (73, 34), (69, 42), (56, 39), (10, 63), (6, 60)], 4.4), ('b receiver', (85, 5, 130, 25), 5.0), ('t barrel', (130, 248, 9.5, 3.0)),
                  ('t magazine tube', (130, 150, 19, 3.2)), ('t under pump', (150, 195, 19, 3.2), 0, (58, 59, 60)), ('t tube cap', (195, 202, 19, 4.6)), ('b front sight', (241, 4, 245, 7), 1.0), ('b guard', (86, 25, 103, 33), 1.8), ('b trigger', (92, 25, 96, 30), 1.0, 2), ('b pump', (150, 11, 195, 27), 5.4, 10)],
     'Karusel5': [('p stock', [(5, 25), (10, 23), (55, 16), (66, 19), (82, 14), (85, 22), (76, 30), (74, 40), (62, 36), (12, 52), (7, 50), (5, 35)], 4.4), ('b frame', (82, 8, 119, 23), 4.4), ('t cylinder', (93, 118, 15.5, 7.0), 3),
@@ -166,7 +164,10 @@ def hang_box(g, key):
     return [(x, y), (x+21, y), (x+21, y+len(box)), (x, y+len(box))]
 
 def build(Model, key):
-    dense, grip = placing(key); m = Model(key, dense, grip)
+    dense, grip = placing(key)
+    if key == 'TrintaEDoze':      # its own shape and paint, nothing from the drawing (2026-12-31)
+        import live_trinta; return live_trinta.build(dense, grip)
+    m = Model(key, dense, grip)
     gx = gy = None
     if key in BOXES: m.prism('magazine', hang_box(m.g, key), 5.0, (64, 76, 46), 11, True, .6)
     for row in RIFLES[key]:
@@ -186,23 +187,4 @@ def build(Model, key):
     while m.g.A[int(pv), int(gx)][3] <= 110 and pv < gy+4: pv += 1      # a short stock sits lower than that: the pin must not hang in the air
     m.ball('selector pin', gx, pv, 6.6, 1.3, (60, 62, 70))          # LEFT side only
     if key in DRUMS: m.drum = (DRUMS[key], DRUMS[key])
-    if key == 'TrintaEDoze': trinta(m)
     return m.export()
-
-def trinta(m):
-    """2026-12-31 (Yan: "it's still the png sprite"): what stands off the drawing, as built. It shows because the game now leans this gun toward the camera.
-    The five flutes turn with the cylinder; the latch and its screw are on the LEFT only."""
-    from live_skin import skin      # (live_skin imports this file)
-    m.skin = .3; skin(m); m.traced = True
-    def tube(name, x0, x1, v, r, col, y=0, group=0):
-        m.g.tube(name, x0, x1, v, r, col, y=y, seg=8); m._done(name, group, False, col)
-    v = DRUMS['TrintaEDoze']
-    for k in range(5):
-        a = 2*math.pi*(k+.5)/5
-        tube(f'flute {k}', 52, 68, v-math.cos(a)*11.4, 1.6, (20, 19, 22), math.sin(a)*11.4, 3)
-        tube(f'flute lip {k}', 52, 68, v-math.cos(a+.3)*11.6, .7, (150, 140, 132), math.sin(a+.3)*11.6, 3)
-    for x in (88, 108):      # the two straps welded round the pair of pipes
-        tube(f'strap {x}', x, x+3, 13, 6.4, (58, 52, 50)); tube(f'strap low {x}', x, x+3, 23, 5.6, (58, 52, 50))
-    for y in (-2.2, 2.2): m.prism(f'rear sight {y}', R(33, 1, 37, 6), .9, (70, 66, 66), rad=.2, y=y)      # two welded pins
-    m.prism('latch', [(30, 20), (41, 18), (43, 24), (32, 27)], 1.0, (178, 168, 150), rad=.3, y=5.8)
-    m.ball('latch screw', 40, 31, 5.6, 1.7, (40, 36, 36)); m.ball('frame screw', 33, 31, -5.6, 1.7, (40, 36, 36))
