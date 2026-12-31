@@ -25,7 +25,7 @@ gap *= 0 * trunk * np.clip((18.0 - h - .6 * n2) / 1.6, 0, 1) * np.clip((h - 12.6
 # torn skin: a ragged slit that opens in the middle, flesh in it, a raw lip, blood dried under it
 side = np.sign(y); raw = np.full(len(p), 9.); wide = np.ones(len(p)); jag = .22 * n4 + .16 * n3; stain = np.zeros(len(p), bool)
 for sd, line, w_ in ((-1, ((6.6, 17.2), (5.1, 15.9), (4.7, 14.6), (3.7, 13.3)), .62), (-1, ((4.6, 17.9), (3.6, 16.6), (3.3, 15.6)), .36), (-1, ((-10.6, 17.3), (-9.3, 16.4), (-9.0, 15.2), (-8.0, 14.0)), .50), (1, ((-1.9, 17.6), (-.6, 16.5), (-.5, 15.4), (.7, 14.0)), .52), (1, ((-9.6, 17.4), (-8.9, 16.0), (-9.6, 14.6)), .46), (1, ((9.8, 16.6), (9.3, 15.2), (10.2, 13.8)), .42)):
-    L = np.array(line); T0, tot = 0, len(L) - 1
+    sd = -sd if VAR else sd; L = np.array(line) + ((-2.2 if line[0][0] > 0 else 2.0, 0) if VAR == 2 else (0, 0)); T0, tot = 0, len(L) - 1
     for a, b in zip(L, L[1:]): t = np.clip(((np.stack([x, h], 1) - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); d = np.linalg.norm(np.stack([x, h], 1) - a - t[:, None] * (b - a), axis=1); op = w_ * np.sin(np.pi * np.clip((T0 + t) / tot, .04, .96)) ** .7; e = np.where((side == sd) & (np.abs(y) > .9) & ~head, d - op + jag, 9.); raw = np.minimum(raw, e); T0 += 1
     lx, lh = L[-1]; stain |= (side == sd) & (np.abs(x - lx - .25 * n2) < .42 + .15 * n3) & (h < lh + .3) & (h > lh - 2.6 + 1.2 * n2) & (np.abs(y) > .9)
 sock = np.zeros(len(p)); eyes = []
@@ -36,7 +36,7 @@ idx[mouth] = I['mouth']; idx[mouth & (inn < .30)] = I['gums']; idx[mouth & (inn 
 idx[head & ~jaw & (hx_ > 7.75) & (hh > .55)] = I['nose']
 paw = np.array([a[0][2:] == '3' and a[1][2:] == '3' and a[2][2:] == '3' for a in P]); fx, fy = np.where(x > 0, x - 6.2, x + 11.6), np.abs(y) - np.where(x > 0, 4.75, 4.1); reach = np.where(np.abs(fy) < .66, 1.95, .85) + .1
 cleft = paw & (fx > -.1) & (np.minimum(np.abs(fy), np.abs(np.abs(fy) - .72)) < .17); tone[cleft] *= .38; idx[paw & ~cleft & (fx > reach - .55) & (h < .62)] = I['claws']
-lev = np.clip(np.rint(8.6 * np.clip(tone * 1.06 / .86, 0, 1.05) ** .66 - .55), 0, 8).astype(int); q = gap > .25; lev[q] = np.clip(lev[q] - 2, 2, 8); q = gap > .6; lev[q] = np.clip(lev[q] - 2, 2, 8); C = TONES[lev].copy(); film = np.clip(-1.7 * dirt + .10, 0, .82)
+lev = np.clip(np.rint(8.6 * np.clip(tone * 1.06 / .86, 0, 1.05) ** .66 - .55), 0, 8).astype(int); q = gap > .25; lev[q] = np.clip(lev[q] - 2, 2, 8); q = gap > .6; lev[q] = np.clip(lev[q] - 2, 2, 8); C = coat(TONES[lev].copy(), (.78, .77, .75, .9), (.97, .93, .87, 1.0)); film = np.clip(-1.7 * dirt + .10, 0, .82)
 mixc = lambda a, b, k: a * (1 - k[:, None]) + np.array(b, float) * k[:, None]; C = mixc(C, (86, 71, 55), film)          # dirt is a grey-brown film over the skin, thickest on belly, feet and back
 C = mixc(C, (84, 40, 34), .62 * stain); C = np.where((raw < .34)[:, None], mixc(C, (150, 84, 72), np.full(len(p), .55)), C); C[raw < .10] = (128, 50, 44); C[raw < -.10] = (74, 20, 22); C[raw < -.36] = (40, 10, 14)
 C = np.where((head & jaw & (jh < -1.0 + .3 * n3) & (jx > 4.4))[:, None], mixc(C, (84, 34, 30), np.full(len(p), .6)), C); C[sock > .45] = TONES[1]; glow = np.zeros(len(p))

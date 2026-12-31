@@ -52,6 +52,12 @@ namespace GameCore
         // ------------------------------------------------------------------ host: ids and taps
         static readonly Dictionary<ICombatant, int> Ids = new Dictionary<ICombatant, int>(); static int _nextId = 1;
         static int IdOf(ICombatant u) { if (!Ids.TryGetValue(u, out var i)) Ids[u] = i = _nextId++ & 0xFFFF; return i; }
+        /// <summary>A number of its own for each enemy that is the same on the host and at every friend's (the snapshot's id): which of its looks it wears goes by it, so nothing more is sent.</summary>
+        public static int LookOf(Mutant m, int looks)
+        {
+            if (looks < 2) return 0; int id = 0; if (Net.Mode == Net.Role.Client) { foreach (var kv in Mirror) if (kv.Value == m) { id = kv.Key; break; } } else { if (Net.Mode == Net.Role.Off && Ids.Count > 400) foreach (var gone in Ids.Keys.Where(k => !k.IsAlive()).ToList()) Ids.Remove(gone); id = IdOf(m); }
+            uint h = (uint)id * 2654435761u; h ^= h >> 15; return (int)(h % (uint)looks);
+        }
         public static void ResetHost() { Ids.Clear(); _nextId = 1; Logs.Clear(); Nums.Clear(); Barks.Clear(); Fx.Clear(); _seq = 0; DoorAnim.ResetHost(); }
 
         static int _seq;

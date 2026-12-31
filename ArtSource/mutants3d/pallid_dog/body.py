@@ -33,7 +33,7 @@ for s in (1, -1):
     leg([((-9.3, 3.05, 14.9), 2.5, 1.3, 14, 0, 50), ((-7.6, 3.65, 10.9), 1.85, 1.2, -6, 1, 12), ((-9.9, 3.85, 8.3), 1.2, .9, -38, 1), ((-12.3, 3.95, 5.7), .95, .75, -22, 2), ((-12.0, 4.05, 2.2), .72, .68, 2, 2)], (-11.6, 4.1, 1.3), hole(0, s > 0), 'H' + n, s)
 # ---- tail: thin, let down
 def ring4(c, r, tilt, part): t = math.radians(tilt); u = np.array((math.cos(t), 0, math.sin(t))); c = np.array(c, float); return [put(c + u * r, part), put(c + (0, r, 0), part), put(c - u * r, part), put(c - (0, r, 0), part)]
-tail = [ring4((-13.6, 0, 16.6), .85, 60, 'tail0'), ring4((-15.5, 0, 14.8), .6, 45, 'tail0'), ring4((-16.9, 0, 12.2), .48, 25, 'tail1'), ring4((-17.7, 0, 9.6), .36, 10, 'tail2')]; bridge(T[0], tail[0]); [loft(a, b) for a, b in zip(tail, tail[1:])]; tip = put((-18.7, 0, 7.8), 'tail2'); [face(tail[-1][i], tail[-1][(i + 1) % 4], tip) for i in range(4)]
+tail = [ring4(c, r, t, k) for c, r, t, k in square((((-13.6, 0, 16.6), .85, 0, 'tail0'), ((-15.5, 0, 14.8), .6, 0, 'tail0'), ((-16.9, 0, 12.2), .48, 0, 'tail1'), ((-17.7, 0, 9.6), .36, 0, 'tail2')))]; bridge(T[0], tail[0], ((-1, 0, 0), (-1, 0, -1))); [loft(a, b) for a, b in zip(tail, tail[1:])]; tip = put((-18.7, 0, 7.8), 'tail2'); [face(tail[-1][i], tail[-1][(i + 1) % 4], tip) for i in range(4)]
 # ---- head: x runs from the back of the skull to the nose, h up from the mouth line; hung on the neck, tipped down
 HO, HA = np.array((12.8, 0, 11.7)), math.radians(-12)
 def H(x, y, h): return HO + (x * math.cos(HA) - h * math.sin(HA), y, x * math.sin(HA) + h * math.cos(HA))

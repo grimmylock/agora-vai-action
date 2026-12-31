@@ -24,6 +24,7 @@ namespace GameCore
             ["run"] = Cut("walk", Enumerable.Range(0, 64).Select(i => i % 8).ToArray(), Enumerable.Repeat(40, 64).ToArray()),                            // the walk at almost three times its pace, tipped forward (GauntBoss.Lean)
             ["crash"] = Cut("death", new[] { 2, 4, 5, 6, 5, 4, 2, 0 }, new[] { 170, 50, 70, 1000, 160, 140, 110, 100 }),                                                          // into the wall: down on one knee, then up again
             ["smash"] = Cut("slam", new[] { 4, 5, 6, 7, 8 }, new[] { 60, 180, 200, 180, 180 }),                                                                                   // through a boulder, or a lane that ran out
+            ["press"] = Cut("slam", new[] { 0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 6, 7, 8 }, new[] { 100, 180, 260, 600, 60, 180, 60, 60, 440, 60, 200, 180, 200, 200 }),            // the floor bursts of the call: the live Elder has a pose for them (LiveElder), the sprite borrows the pound
             ["pound"] = Cut("slam", new[] { 0, 1, 2, 3, 4, 5, 6, 2, 3, 4, 5, 6, 7, 8 }, new[] { 100, 180, 260, 600, 60, 180, 60, 60, 440, 60, 200, 180, 200, 200 }),            // both fists twice: 1.2 s and 2 s (GauntBoss.PoundTele, RingGap)
         };
         static Clip Cut(string src, int[] step, int[] ms) => new Clip { Src = src, Cells = All[src].Cells, Step = step, Ms = ms, Contacts = new int[0], TotalMs = ms.Sum() };

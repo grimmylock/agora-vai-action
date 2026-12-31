@@ -103,7 +103,7 @@ namespace GameCore
 
         // ---- co-op: the host sends the pose and its age (in 1/20 s); a client's mirror plays it the same way (NetWorld) ----
         // code: bit 0 a pose plays, bit 1 it faces left (only the poses from FirstFaced on), bit 3 enraged, bits 4-7 which pose (2026-12-22; before, a client saw the scream for all of them)
-        static readonly string[] NetPoses = { "scream", "roar", "rise", "slam", "shriek", "rake", "crouch", "run", "crash", "smash", "pound" }; const int FirstFaced = 5;   // (appended only, 16 at most)
+        static readonly string[] NetPoses = { "scream", "roar", "rise", "slam", "shriek", "rake", "crouch", "run", "crash", "smash", "pound", "press" }; const int FirstFaced = 5;   // (appended only, 16 at most)
         public static (byte code, byte t20) NetPose(Mutant e)       // code: bit 0 = a pose plays
         {
             if (!Is(e)) return (0, 0);
