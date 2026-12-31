@@ -57,7 +57,7 @@ namespace GameCore
                 case "run": return -14f;
                 case "rake": return t < 1100f ? 7f * Mathf.Clamp01(t / 700f) : t < 1320f ? -10f : 0f;
                 case "crouch": return 6f * Mathf.Clamp01(t / 600f);
-                case "pound": return t >= 1200f && t < 1380f || t >= 2000f && t < 2200f ? -8f : t >= 540f && t < 1140f || t >= 1500f && t < 1940f ? 5f : 0f;
+                case "pound": case "press": return t >= 1200f && t < 1380f || t >= 2000f && t < 2200f ? -8f : t >= 540f && t < 1140f || t >= 1500f && t < 1940f ? 5f : 0f;
                 case "crash": return t < 220f ? -16f : t < 1290f ? -6f : 0f;
                 case "smash": return t < 240f ? -10f : 0f;
                 default: return 0f;
@@ -200,9 +200,9 @@ namespace GameCore
             Rt.ReleaseSlide(e); _charge = null; if (c.Rock) Break(c.Rx, c.Ry);
             string pose = c.Wall ? "crash" : "smash"; float s = c.Wall ? CrashSeconds : SmashSeconds; Gaunt.ForcePose(e, pose, s, c.Dx < 0f); Done(now, s, 0.6f);
             if (c.Wall) { CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(z.Bx + c.Dx * 0.6f), Mathf.FloorToInt(z.By + c.Dy * 0.6f)); Shake(0.3f); GameLog.Event("The Elder runs into the cavern wall and drops to one knee. Now."); }
-            CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f);
+            Boom(e.X, e.Y, 0.5f);
         }
-        static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); CombatFx.SoundAt("explosion", x, y, 0.4f, 1f); }
+        static void Break(int x, int y) { if (!Rock(x, y)) return; TerrainMap.SetTileType(x, y, TileType.Difficult, "rubble"); CombatFx.PxAt("gaunt_rock", x, y); Boom(x, y, 0.4f); }
 
         // ---------------------------------------------------------------- the double ring: get out, then get back in (or dive)
         static void DoubleRing(Mutant e, float now)
@@ -220,7 +220,9 @@ namespace GameCore
             for (int i = 0; i < 5; i++) { float a = i * Mathf.PI * 2f / 5f + 0.4f; int x = Mathf.FloorToInt(ax + Mathf.Cos(a) * r), y = Mathf.FloorToInt(ay + Mathf.Sin(a) * r); if (TerrainMap.CanEnterTile(x, y)) CombatFx.PxAt("gaunt_rock", x, y); }
         }
         static void Shake(float amp) { foreach (var q in Player.All) { var fx = CombatFx.Push("camshake", q, null); fx.Seconds = amp; fx.Now = true; } }
-        static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Shake(0.2f); CombatFx.SoundAt("explosion", e.X, e.Y, 0.5f, 1f); }
+        static void Pound(Mutant e) { CombatFx.PxAt("gaunt_pound", e.X, e.Y); Shake(0.2f); Boom(e.X, e.Y, 0.5f); }
+        /// <summary>Today's bang; the live Elder has the sound of what he does instead (LiveElder.Floor.cs).</summary>
+        static void Boom(int x, int y, float loud) { if (!LiveElder.On) CombatFx.SoundAt("explosion", x, y, loud, 1f); else CombatFx.SoundAt("hz_slam_rock", x, y, loud * 1.4f, 0.9f); }
         /// <summary>The 4-hit combo's own last blow (MutantAttack): one ring, the size of the first; ComboMarks lays the marker for it ahead of the blow.</summary>
         static void Slam(Mutant e)
         {
@@ -272,9 +274,9 @@ namespace GameCore
             foreach (var p in _st)
             {
                 var (px, py) = Ballistics.Pos(p); var z = Hazards.Add(HazardShape.Disc, "burrow", "bone", now, BurrowTele, 0.25f, BurrowDamage, e); z.R = BurrowRadius; z.Ax = px; z.Ay = py; z.Once = true; z.Hit = Blow(BurrowDamage, 0.4f, "The ground bursts open under you");
-                bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay)); CombatFx.SoundAt("explosion", Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), 0.4f, 1f); } };
+                bool boom = false; z.Upd = (h, n) => { if (!boom && n >= h.TautAt) { boom = true; CombatFx.PxAt("gaunt_rock", Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay)); Boom(Mathf.FloorToInt(h.Ax), Mathf.FloorToInt(h.Ay), 0.4f); } };
             }
-            Gaunt.ForcePose(e, "pound", ElderClips.Seconds("pound")); Done(now, ElderClips.Seconds("pound"), 0f);
+            Gaunt.ForcePose(e, "press", ElderClips.Seconds("press")); Done(now, ElderClips.Seconds("press"), 0f);          // (2026-12-31: a pose of its own; today's sprite still shows the pound's pictures for it)
         }
 
         // 2026-12-11 (combo blows had no floor mark): the Elder's claws hit inside a disc of ClawReach round it, the combo's slam inside SlamRadius, and ComboMarks draws exactly those discs (bone, harmless: the blow itself

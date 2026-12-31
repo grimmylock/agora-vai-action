@@ -6,8 +6,16 @@ from mathutils.bvhtree import BVHTree
 from PIL import Image
 hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float)
 N = int(sys.argv[4]) if len(sys.argv) > 4 else 128; z = dict(np.load(sys.argv[1])); v, f, part = z['v'], z['f'], z['part']
+VAR = int(os.environ.get('VAR', 0))          # which look (Yan, 2026-12-31: "a few variations of each enemy, with a different coloring or wounds in a different place"): 0 the first one; 1, 2: other spots, other wounds, another shade of the same hide. The body and its unwrapping stay
+def coat(C, *looks):
+    """The hide in this look's own shade. looks, for VAR 1, 2 ...: (red, green, blue, how much of its colour is left)"""
+    if VAR == 0: return C
+    r, g, b, sat = looks[VAR - 1]; grey_ = C.mean(-1, keepdims=True); return np.clip((grey_ + (C - grey_) * sat) * (r, g, b), 0, 255)
+def spots(places):
+    """Wounds, each ((x, h), (two radii), side): the other side of him in look 1, moved along him in look 2."""
+    return places if VAR == 0 else [(c, r, -s) for c, r, s in places] if VAR == 1 else [((c[0] + (r[0] * 1.6 if c[0] < 0 else -r[0] * 1.6), c[1] - r[1] * .25), (r[1], r[0]), s if i % 2 else -s) for i, (c, r, s) in enumerate(places)]
 def lumps(p, size):
-    q = p / size + 90; i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
+    q = p / size + 90 + VAR * np.array((17.3, 9.1, 23.7)); i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
     for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
     return out * 1.3
 bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('b'); me.from_pydata(v.tolist(), [], f.tolist()); o = bpy.data.objects.new('b', me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True); me.uv_layers.new(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=1.536 / N); bpy.ops.object.mode_set(mode='OBJECT')
@@ -24,4 +32,6 @@ for i, (q, n) in enumerate(zip(p, nrm)): s = np.where((r @ n)[:, None] < 0, -r, 
 if os.environ.get('FLAT'): nrm = np.zeros_like(nrm) + (0, 0, .25); ao = .40 + .60 * ao          # for the game: no light painted in, only a soft dark where he folds; its own lamps do the rest
 def save(C, glow, eyes, **more):
     """C: colour a texel, glow: how much of it shines by itself."""
-    col = np.zeros((N * N, 3)); col[on] = C; gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1); Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **{**z, "eyes": np.array(eyes)}, uv=uv, tex=shape(col), glow=shape(gl)[..., 0], **more); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')
+    col = np.zeros((N * N, 3)); col[on] = C; full = np.zeros((N, N), bool); full.flat[on] = True; pic = col.reshape(N, N, 3)
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)) * 3: near = np.roll(full, (dy, dx), (0, 1)) & ~full; pic[near] = np.roll(pic, (dy, dx), (0, 1))[near]; full |= near          # the empty texels round each piece take its colour, so a thin tip never samples black
+    gl = np.zeros(N * N); gl[on] = glow; shape = lambda q: q.reshape(N, N, -1); Image.fromarray(shape(col)[::-1].astype(np.uint8)).save(sys.argv[3]); np.savez(sys.argv[2], **{**z, "eyes": np.array(eyes)}, uv=uv, tex=shape(col), glow=shape(gl)[..., 0], **more); print(f'TEXTURE {N} x {N}, {len(on) / N / N:.0%} used')

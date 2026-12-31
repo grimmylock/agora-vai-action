@@ -140,7 +140,7 @@ namespace GameCore
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
-            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
+            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
@@ -1005,7 +1005,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             UnitShadow(marker, !down, u);
-            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { _motion.SyncStains(u, marker, false); marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
