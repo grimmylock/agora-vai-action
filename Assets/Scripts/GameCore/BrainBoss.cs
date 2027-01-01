@@ -257,8 +257,8 @@ namespace GameCore
                     break;
                 case "spiral":                                   // 2026-12-02: one orb every 0.09 s, the angle turning 11 degrees each: a rotating arm that sweeps out for about 3 s (two arms from the third crack)
                     if (mv.Count == 0) { mv.A = Random.value * 360f; mv.Dir = Random.value < 0.5f ? 1 : -1; }
-                    Shoot(cx, cy, mv.A + mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring");
-                    if (f.Phase >= 3) Shoot(cx, cy, mv.A + 180f - mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring");
+                    Shoot(cx, cy, mv.A + mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring", "spiral");
+                    if (f.Phase >= 3) Shoot(cx, cy, mv.A + 180f - mv.Count * 11f * mv.Dir, OrbSpeed + 0.2f * f.Phase, "ring", "spiral");
                     if (++mv.Count < 34) { mv.DoneAt = now + 0.09f; return; }
                     Done(f, mv, now);
                     break;
@@ -318,7 +318,7 @@ namespace GameCore
                     ok = GameServices.Grid == null || GameServices.Grid.CheckLineOfSight(Mathf.FloorToInt(tx), Mathf.FloorToInt(ty), ix, iy);
                 }
                 if (!ok) continue;
-                Orbs.Add(new Orb { X = px, Y = py, Dx = -c, Dy = -sn, Speed = 0f, Rel = 2.6f, Hold = 0.9f, Map = TerrainMap.ZoneId, Kind = "ring" });
+                Orbs.Add(new Orb { X = px, Y = py, Dx = -c, Dy = -sn, Speed = 0f, Rel = 2.6f, Hold = 0.9f, Map = TerrainMap.ZoneId, Kind = "ring", Look = "close" });
             }
             GameLog.Event("A ring of orbs forms around you. There is a gap in it.");
         }
@@ -331,7 +331,7 @@ namespace GameCore
             for (int k = 0; k < n; k++)
             {
                 float a = a0 + k * 360f / n, r = a * Mathf.Deg2Rad;
-                Orbs.Add(new Orb { X = cx + Mathf.Cos(r) * 2.6f, Y = cy + Mathf.Sin(r) * 2.6f, Cx = cx, Cy = cy, R = 2.6f, A = a, W = 170f, Hold = 1.3f + k * 0.11f, Aim = players[k % players.Count], Rel = 5.2f, Map = TerrainMap.ZoneId, Kind = "ring" });
+                Orbs.Add(new Orb { X = cx + Mathf.Cos(r) * 2.6f, Y = cy + Mathf.Sin(r) * 2.6f, Cx = cx, Cy = cy, R = 2.6f, A = a, W = 170f, Hold = 1.3f + k * 0.11f, Aim = players[k % players.Count], Rel = 5.2f, Map = TerrainMap.ZoneId, Kind = "ring", Look = "orbit" });
             }
             GameLog.Event("Orbs gather and circle the vat.");
         }
@@ -614,10 +614,10 @@ namespace GameCore
 
         static void Ring(float x, float y, int n, float start, float speed, string kind) { for (int k = 0; k < n; k++) Shoot(x, y, start + k * 360f / n, speed, kind); }
 
-        public static void Shoot(float x, float y, float deg, float speed, string kind = "ring")
+        public static void Shoot(float x, float y, float deg, float speed, string kind = "ring", string look = null)          // look: which attack it belongs to (the live view draws each its own way)
         {
             float r = deg * Mathf.Deg2Rad;
-            Orbs.Add(new Orb { X = x, Y = y, Dx = Mathf.Cos(r), Dy = Mathf.Sin(r), Speed = speed, Map = TerrainMap.ZoneId, Kind = kind });
+            Orbs.Add(new Orb { X = x, Y = y, Dx = Mathf.Cos(r), Dy = Mathf.Sin(r), Speed = speed, Map = TerrainMap.ZoneId, Kind = kind, Look = look });
         }
 
         /// <summary>Orbs drift straight on; a wall, a door or cover stops them; a player in the way takes the hit (not mid-dive).</summary>

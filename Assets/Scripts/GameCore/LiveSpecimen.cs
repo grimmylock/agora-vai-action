@@ -17,7 +17,7 @@ namespace GameCore
         const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f, South = -Mathf.PI / 2f, Big = 1.9f; internal const int Eyes = 7;
         static LiveRig _small, _grown, _ball; static P[] _way, _wayBig; static bool _tried;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { On = false; _small = _grown = _ball = null; _tried = false; _tank = null; Forget(); }
+        static void Reset() { On = false; _small = _grown = _ball = null; _tried = false; _tank = null; _shotAt = null; Forget(); }
         public static void Forget() { _b = null; _e = null; _v = null; _zone = null; Pieces.Clear(); ForgetFx(); }
         static bool Load()
         {
@@ -31,9 +31,10 @@ namespace GameCore
 
         // ---- what is drawn: a list, for the scene and the films ----
         /// <summary>A mesh in the scene: its origin (X, Y up, in tiles), the floor row it is sorted by (y down) and a small step before or behind what shares it.</summary>
-        internal struct Piece { public UnityEngine.Mesh Mesh; public Texture2D Skin; public float X, Y, Row; public int Nudge; public bool Lit; public Color Tint; }
+        internal struct Piece { public UnityEngine.Mesh Mesh; public Texture2D Skin; public float X, Y, Row; public int Nudge, Order; public bool Lit; public Color Tint; }          // Order: a layer of its own instead of the row: on the floor, over everything
         internal static readonly List<Piece> Pieces = new List<Piece>(12); static float _frameAt = -9f; static string _zone;
         static void Draw(UnityEngine.Mesh m, Texture2D skin, float x, float y, float row, int nudge, bool lit, Color tint) => Pieces.Add(new Piece { Mesh = m, Skin = skin, X = x, Y = y, Row = row, Nudge = nudge, Lit = lit, Tint = tint });
+        static void Layer(Quads q, int order) { q.Hand(); if (q.N > 0) Pieces.Add(new Piece { Mesh = q.Mesh, Skin = _shotSheet, Order = order, Tint = Color.white }); }
         static void Draw(Quads q, Texture2D skin, float row, int nudge, bool lit) { q.Flat = lit; q.Hand(); if (q.N > 0) Draw(q.Mesh, skin, 0f, 0f, row, nudge, lit, Color.white); }
         /// <summary>Once a picture (CombatFxView, or a film): everything of him, from the state of the fights.</summary>
         internal static void Frame(float now)
@@ -100,7 +101,8 @@ namespace GameCore
             public Mutant Of; public bool Grown, Winds, Dead, Set; public float X, Y, High, Size = 1f, Yaw = South, Life, WindAt = -9f, WindLong = 0.6f, LooseAt = -9f, HurtAt = -9f, Died = -9f, Gone; public int Phase; public string Kind = ""; public Act Now; public readonly float[] Open = new float[Eyes], Blink = new float[Eyes]; public readonly P[] Look = new P[Eyes]; public readonly UnityEngine.Mesh Mesh = new UnityEngine.Mesh(); public Color Tint = Color.white; public float TintAt = -9f;
             public float FromX, FromY, GlideAt = -9f, GlideLong = 0.3f; public int WasX, WasY;
         }
-        static Body _b; static readonly M[] Turns = new M[3 + 3 * Eyes]; static readonly P[] To = new P[3 + 3 * Eyes], Vs = new P[2400], Ns = new P[2400]; static M _whole; static float _scale; const float EyesBig = 1.6f;          // (his eyes are the tell: bigger in his folds than life, or nobody reads them at the game's distance)
+        static Body _b; static readonly M[] Turns = new M[3 + 3 * Eyes]; static readonly P[] To = new P[3 + 3 * Eyes], Vs = new P[2400], Ns = new P[2400]; static M _whole; static float _scale, _open = 1f;          // _open: how much of a pose's gape there is room for (behind the glass: less)
+        const float EyesBig = 1.6f;          // (his eyes are the tell: bigger in his folds than life, or nobody reads them at the game's distance)
         static M Scaled(M m, float k) => new M { a = m.a * k, b = m.b * k, c = m.c * k, d = m.d * k, e = m.e * k, f = m.f * k, g = m.g * k, h = m.h * k, i = m.i * k };
         /// <summary>The eyes that are awake at each crack: three at first, then one or two more each time.</summary>
         static bool Woken(int eye, int phase) => eye <= 2 || eye == 4 && phase >= 1 || eye >= 5 && phase >= 2 || phase >= 3;
@@ -110,7 +112,7 @@ namespace GameCore
         static void Think(Body b, in Word w, float now, float dt)
         {
             b.Life += dt; if (w.Winds && !b.Winds || w.Winds && w.Kind != b.Kind) { b.WindAt = now; b.Kind = w.Kind; b.WindLong = Mathf.Max(0.2f, w.Left); b.LooseAt = -9f; } if (!w.Winds && b.Winds) b.LooseAt = now; b.Winds = w.Winds; if (w.Phase > b.Phase && b.Set) b.HurtAt = now; b.Phase = w.Phase;
-            float t = b.Life; var idle = new Act { Sq = 0.45f * Mathf.Sin(t * 2.3f) + 0.25f * Mathf.Max(0f, Mathf.Sin(t * 7.1f)), Roll = 0.05f * Mathf.Sin(t * 0.9f), Pitch = 0.04f * Mathf.Sin(t * 1.13f + 1f), Up = 0.05f * Mathf.Sin(t * 1.5f) }; var a = idle; float loose = now - b.LooseAt;
+            float t = b.Life; if (!b.Grown && b.Size <= InTank) _open = 0.66f; else _open = 1f; var idle = new Act { Sq = 0.45f * Mathf.Sin(t * 2.3f) + 0.25f * Mathf.Max(0f, Mathf.Sin(t * 7.1f)), Roll = 0.05f * Mathf.Sin(t * 0.9f), Pitch = 0.04f * Mathf.Sin(t * 1.13f + 1f), Up = 0.05f * Mathf.Sin(t * 1.5f) }; var a = idle; float loose = now - b.LooseAt;
             if (w.Still) a = new Act { Sq = -1.2f + 0.2f * Mathf.Sin(t * 0.8f), Roll = 0.30f, Pitch = 0.12f };
             else if (w.Holds != null) { a = Act.Mix(b.Now, Loosed(w.Holds), Soft(dt, 0.05f)); a.Shake = Loosed(w.Holds).Shake; if (w.Holds == "spiral") a.Yaw = 0.8f * Mathf.Sin((now - b.LooseAt) * 2.1f - 1.1f); }
             else if (b.Winds) { float u = (now - b.WindAt) / (b.WindLong * 0.6f); a = Act.Mix(idle, Wound(b.Kind), LiveGaunt.Ease(u)); a.Shake *= Mathf.Clamp01((now - b.WindAt) / b.WindLong); }
@@ -127,14 +129,15 @@ namespace GameCore
         static void Pose(Body b, LiveRig g, P[] way, float tx, float ty, bool sees, float turns, float now, float dt)
         {
             var a = b.Now; float s = b.Size, want = South; if (sees) want += Mathf.Clamp(LiveGaunt.Wrap(Mathf.Atan2(-(ty - b.Y) / Sin, tx - b.X) - South), -turns, turns); b.Yaw += LiveGaunt.Wrap(want - b.Yaw) * Soft(dt, 0.45f); float shake = a.Shake; var j = new P(shake * 0.5f * Mathf.Sin(now * 71f), shake * 0.6f * Mathf.Sin(now * 83f + 1f), shake * 0.4f * Mathf.Sin(now * 97f + 2f));
-            _whole = M.Sz(a.Yaw) * M.Sx(-a.Roll) * M.Sy(a.Pitch); _scale = s; var at = g.J[0]; Turns[0] = _whole; To[0] = _whole * at + j; for (int i = 1; i < 3; i++) { Turns[i] = _whole * M.Sx(i == 1 ? -a.Part : a.Part); To[i] = To[0]; }
+            _whole = M.Sz(a.Yaw) * M.Sx(-a.Roll) * M.Sy(a.Pitch); _scale = s; var at = g.J[0]; Turns[0] = _whole; To[0] = _whole * at + j; float part = a.Part * _open; for (int i = 1; i < 3; i++) { Turns[i] = _whole * M.Sx(i == 1 ? -part : part); To[i] = To[0]; }
             float gx = (tx - b.X) * Unit, gy = -(ty - b.Y) / Sin * Unit, gz = -b.High / Cos * Unit, c = Mathf.Cos(b.Yaw), n = Mathf.Sin(b.Yaw); var goal = new P(gx * c + gy * n, -gx * n + gy * c, gz);          // what he looks at, in his own space
             for (int i = 0; i < Eyes; i++)
             {
                 int k = 3 + i * 3, half = g.J[k].y >= 0f ? 1 : 2; var t = Turns[half]; var o = t * (g.J[k] - at) + To[half]; Turns[k] = t; To[k] = To[k + 1] = To[k + 2] = o; var d = way[i]; if (sees) { var q = t.Back * (goal - o * s).One; float dot = q.Dot(d); if (dot < 0.80f) q = (d + (q - d * dot).One * 0.72f).One; d = q; } if (b.Dead) d = (way[i] + new P(0f, 0.1f, 0.5f)).One; if (b.Look[i].Length < 0.5f) b.Look[i] = way[i]; b.Look[i] = (b.Look[i] + (d - b.Look[i]) * Soft(dt, 0.06f)).One;
                 float big = b.Grown ? 1.35f : EyesBig; Turns[k] = Scaled(t * M.Between(way[i], b.Look[i]), big); var side = new P(0f, 0f, 1f).Cross(way[i]).One; Turns[k + 1] = Scaled(t * M.Spin(side, -1.15f * b.Open[i]), big); Turns[k + 2] = Scaled(t * M.Spin(side, 0.75f * b.Open[i]), big);
             }
-            g.Skin(Turns, To, Vs, Ns, a.Sq * 0.42f); float fat = s * (1f + 0.018f * a.Sq), low = s * (1f + 0.010f * a.Sq); int nv = g.Of.V.Length; for (int i = 0; i < nv; i++) { ref var v = ref Vs[i]; v.x *= fat; v.y *= fat; v.z *= low; } LiveMaw.Build(Vs, Ns, b.Yaw, false, g.Of, b.Mesh);
+            g.Skin(Turns, To, Vs, Ns, a.Sq * 0.42f); float fat = s * (1f + 0.018f * a.Sq), low = s * (1f + 0.010f * a.Sq); int nv = g.Of.V.Length; for (int i = 0; i < nv; i++) { ref var v = ref Vs[i]; v.x *= fat; v.y *= fat; v.z *= low; } if (!b.Grown && s <= InTank) { float wide = 0f, yc = Mathf.Cos(b.Yaw), ys = Mathf.Sin(b.Yaw); for (int i = 0; i < nv; i++) wide = Mathf.Max(wide, Mathf.Abs(Vs[i].x * yc - Vs[i].y * ys)); float glass = (DrumR - 0.6f) * 2f; if (wide > glass) { glass /= wide; for (int i = 0; i < nv; i++) { Vs[i].x *= glass; Vs[i].y *= glass; } } }          // spread too wide for his tank: pressed against the glass, never through it
+            LiveMaw.Build(Vs, Ns, b.Yaw, false, g.Of, b.Mesh);
         }
         /// <summary>A point of him (model units at rest, bone), in the picture: tiles, x and y up.</summary>
         static (float x, float y) Seen(Body b, LiveRig g, int bone, P p) { var q = LiveGaunt.Turned((Turns[bone] * (p - g.J[bone]) + To[bone]) * _scale, b.Yaw); return (b.X + q.x / Unit, -b.Y + b.High + (q.z * Cos + q.y * Sin) / Unit); }
@@ -226,7 +229,7 @@ namespace GameCore
         public static float ShadowWidth(ICombatant u) => !Drawn(u) ? 0f : BrainBoss.Is(u) ? 0.02f : u == SpecimenGrown.Eye ? 1.3f : 2.5f;
 
         /// <summary>For the films: which picture a piece wears.</summary>
-        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _ball.Of.Skin) return "specimen_eye"; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
+        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _shotSheet) return "shots"; if (t == _ball.Of.Skin) return "specimen_eye"; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
         /// <summary>For the checks: how far the widest of his waking eyes is open, and how long he has been winding up.</summary>
         internal static float Opened() { float m = 0f; for (int i = 0; _b != null && i < Eyes; i++) m = Mathf.Max(m, _b.Open[i]); return m; } internal static float WoundFor() => _b == null || !_b.Winds ? 0f : Time.time - _b.WindAt;
         internal static (float x, float y, float high, string kind, float part, bool dead) StateOf() => _b == null ? default : (_b.X, _b.Y, _b.High, _b.Winds ? _b.Kind : Time.time - _b.LooseAt < 0.3f ? "!" + _b.Kind : null, _b.Now.Part, _b.Dead);
@@ -242,7 +245,7 @@ namespace GameCore
                 for (int i = 0; i < _parts.Count; i++)
                 {
                     var p = _parts[i]; if (p.Go.activeSelf != i < n) p.Go.SetActive(i < n); if (i >= n) continue; var q = Pieces[i]; if (p.Skin != q.Skin) { p.Skin = q.Skin; if (p.Lit != null) p.Lit.mainTexture = q.Skin; if (p.Flat != null) p.Flat.mainTexture = q.Skin; } if (p.F.sharedMesh != q.Mesh) p.F.sharedMesh = q.Mesh; var use = q.Lit && Lighting2D.On && p.Lit != null ? p.Lit : p.Flat; if (p.R.sharedMaterial != use) p.R.sharedMaterial = use;
-                    if (p.Tint != q.Tint) { p.Tint = q.Tint; p.Lit?.SetColor("_White", q.Tint); p.Flat?.SetColor("_Color", q.Tint); } p.R.sortingOrder = TacticalGridView.SortAt(-q.Row) + q.Nudge; p.Go.transform.localPosition = new Vector3(q.X, q.Y, 0f);
+                    if (p.Tint != q.Tint) { p.Tint = q.Tint; p.Lit?.SetColor("_White", q.Tint); p.Flat?.SetColor("_Color", q.Tint); } p.R.sortingOrder = q.Order != 0 ? q.Order : TacticalGridView.SortAt(-q.Row) + q.Nudge; p.Go.transform.localPosition = new Vector3(q.X, q.Y, 0f);
                 }
             }
         }

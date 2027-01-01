@@ -246,7 +246,7 @@ namespace GameCore
             w.Write(f.ScanAt < 0f ? -1f : now - f.ScanAt); w.Write(f.Moves.Count > 0 ? f.Moves[0].A : 0f); w.Write(f.PullUntil - now); var cones = BrainBoss.Cones.Take(2).ToList(); w.Write((byte)cones.Count); foreach (var c in cones) { w.Write(c.Angle); w.Write(c.Length); }          // 2027-01-01: the eye's scan and the pull (a friend saw neither)
             var marks = BrainBoss.Bursts.Take(4).ToList(); w.Write((byte)marks.Count); foreach (var m in marks) { w.Write(m.X); w.Write(m.Y); w.Write(m.FiredAt < 0f ? m.At - now : m.FiredAt - now - 0.0001f); } w.Flush();
             int room = Packet - (int)w.BaseStream.Length - 4; int nOrb = System.Math.Max(0, System.Math.Min(24, room / 14)); var orbs = BrainBoss.Orbs.Take(nOrb).ToList(); w.Write((byte)orbs.Count);
-            foreach (var o in orbs) { w.Write(o.X); w.Write(o.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dx * 100f), -100, 100)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dy * 100f), -100, 100)); w.Write((byte)(o.Kind == "bolt" ? 1 : o.Kind == "void" ? 2 : o.Kind == "shard" ? 3 : 0)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(o.Age * 50f), 0, 255)); }
+            foreach (var o in orbs) { w.Write(o.X); w.Write(o.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dx * 100f), -100, 100)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dy * 100f), -100, 100)); w.Write((byte)(o.Kind == "bolt" ? 1 : o.Kind == "void" ? 2 : o.Kind == "shard" ? 3 : o.Look == "spiral" ? 4 : o.Look == "orbit" ? 5 : o.Look == "close" ? 6 : 0)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(o.Age * 50f), 0, 255)); }
             w.Flush(); room = Packet - (int)w.BaseStream.Length - 2; var throws = BrainBoss.Throws.Take(System.Math.Max(0, System.Math.Min(6, room / 24))).ToList(); w.Write((byte)throws.Count);
             foreach (var t in throws) { w.Write(t.Look ?? ""); w.Write(t.X); w.Write(t.Y); w.Write(t.Flying); w.Write(now - t.Born); }
         }
@@ -274,7 +274,7 @@ namespace GameCore
             f.PulseAt = b.PulseAt ? now : -1f;
             BrainBoss.Pulse = b.Pulse ? (BrainBoss.Pulse ?? new BrainBoss.Wave()) : null; if (BrainBoss.Pulse != null) BrainBoss.Pulse.R = b.PulseR;
             BrainBoss.Beams.Clear(); foreach (var (a, l) in b.Beams) BrainBoss.Beams.Add(new BrainBoss.Beam { Angle = a, Length = l, Until = now + 1f });
-            BrainBoss.Orbs.Clear(); foreach (var o in b.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = o.x, Y = o.y, Dx = o.dx, Dy = o.dy, Kind = o.kind == 1 ? "bolt" : o.kind == 2 ? "void" : o.kind == 3 ? "shard" : "ring", Look = o.kind == 3 ? "crate" : null, Age = o.age });
+            BrainBoss.Orbs.Clear(); foreach (var o in b.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = o.x, Y = o.y, Dx = o.dx, Dy = o.dy, Kind = o.kind == 1 ? "bolt" : o.kind == 2 ? "void" : o.kind == 3 ? "shard" : "ring", Look = o.kind == 3 ? "crate" : o.kind == 4 ? "spiral" : o.kind == 5 ? "orbit" : o.kind == 6 ? "close" : null, Age = o.age });
             BrainBoss.Throws.Clear(); foreach (var t in b.Throws) BrainBoss.Throws.Add(new BrainBoss.Thrown { Look = t.look, X = t.x, Y = t.y, Flying = t.flying, Born = now - t.age });
         }
         // ------------------------------------------------------------------ 2026-12-07: the Mind Weaver (boss audit: she was left out of the snapshot, so a joined friend saw an empty hall)

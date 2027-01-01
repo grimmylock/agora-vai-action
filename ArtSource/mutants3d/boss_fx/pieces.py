@@ -23,9 +23,10 @@ def noise(x, y, size, seed, wrap=0):
         for b in (0, 1): q = np.sin(((i + a) % W if wrap else i + a) * 127.1 + (j + b) * 311.7 + seed * 74.7) * 43758.5453; out += (q - np.floor(q)) * 2 * (f if a else 1 - f) * (g if b else 1 - g)
     return out - 1
 def ramp(R, t): t = np.clip(t, 0, 1) * (len(R) - 1); i = np.clip(np.floor(t).astype(int), 0, len(R) - 2); return R[i] + (R[i + 1] - R[i]) * (t - i)[..., None]
+GLOSS = 1.
 def liquid(H, R, clear=.0, base=.42, soft=1.2, glint=1.):
     """A height field (pixels) as a lump of liquid: dark at the rim where it is thin and turned away, light where it faces the lamp, a hard small glint."""
-    gy, gx = np.gradient(H * S); n = np.stack([-gx, gy, np.full_like(H, 1.)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); l = np.clip(n @ LIGHT, 0, 1); a = np.clip(H / soft, 0, 1); rim = 1 - n[..., 2]; t = base + .42 * (l - .5) - .20 * rim + .16 * np.clip(-n[..., 1], 0, 1); c = ramp(R, t); sp = np.clip(n @ (LIGHT + (0, 0, .6)) / 1.32, 0, 1) ** 38 * glint; c = c + (255 - c) * np.clip(sp, 0, 1)[..., None]; return c, a * (1 - clear * (1 - rim) * .6)
+    glint *= GLOSS; gy, gx = np.gradient(H * S); n = np.stack([-gx, gy, np.full_like(H, 1.)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); l = np.clip(n @ LIGHT, 0, 1); a = np.clip(H / soft, 0, 1); rim = 1 - n[..., 2]; t = base + .42 * (l - .5) - .20 * rim + .16 * np.clip(-n[..., 1], 0, 1); c = ramp(R, t); sp = np.clip(n @ (LIGHT + (0, 0, .6)) / 1.32, 0, 1) ** 38 * glint; c = c + (255 - c) * np.clip(sp, 0, 1)[..., None]; return c, a * (1 - clear * (1 - rim) * .6)
 def ball(x, y, cx, cy, r, sq=1.): d = ((x - cx) ** 2 + ((y - cy) / sq) ** 2) / r ** 2; return np.sqrt(np.clip(1 - d, 0, 1)) * r
 def union(hs, k=1.6): return np.log(sum(np.exp(np.minimum(h, 60) / k) for h in hs) - len(hs) + 1) * k
 rng = np.random.default_rng(7)
@@ -80,7 +81,7 @@ for i in range(4):
 # the lightning rod of the eel's deck, lying (foot left): the map's own picture (pole.png), for when he tears it out
 place('rod', np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pole.png')).convert('RGBA')).astype(float))
 # ---- the Specimen (2027-01-01): thought made liquid, violet, lit from inside; for the rematch his flesh
-PSY = PSY_ = hx('150726 2c0f52 4b1c8a 7434c8 a262f4 cf9cff f4e6ff'); CORD = hx('1c0a0a 3c1614 5e2822 804035 a05c4b bc7e69 dcab94'); set_('psy', PSY)
+PSY = PSY_ = hx('150726 2c0f52 4b1c8a 7434c8 a262f4 cf9cff f4e6ff'); CORD = hx('1c0a0a 3c1614 5e2822 804035 a05c4b bc7e69 dcab94'); GLOSS = 0.; set_('psy', PSY); GLOSS = 1.
 def rim_(d, r, w): return np.clip(1 - np.abs(d - r) / w, 0, 1)
 HOT = hx('1c0304 4a0610 8c1018 c8281e f2602e ffb060 fff0d0')
 set_('hot', HOT)

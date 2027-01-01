@@ -1,5 +1,5 @@
 // 2027-01-01: what the Specimen's bullet hell looks like with the live body. Nothing here decides anything: every orb, beam, cone and mark is read from the fight (BrainBoss's lists in the vat room, BulletKit and Hazards in the rematch) and drawn at its true place. What he fires leaves the height of his
-// eyes and comes down to the plane it flies on within half a tile of a second, so it is seen to come out of him. In the vat room it is thought: violet, lit from inside; in the rematch it is hot blood and flesh.
+// eyes and comes down to the plane it flies on, so it is seen to come out of him. In the vat room it is thought, painted in hard texels (LiveSpecimen.Shots.cs); in the rematch it is hot blood and flesh.
 using UnityEngine;
 using P = GameCore.LiveGaunt.P;
 
@@ -9,7 +9,7 @@ namespace GameCore
     {
         static readonly Splashes Mind = new Splashes("psy"), Gore = new Splashes("blood"), Glass = new Splashes("water", "shard"); static readonly BossScene.Pic[][] _orb = new BossScene.Pic[2][], _glob = new BossScene.Pic[2][]; static readonly BossScene.Pic[] _beam = new BossScene.Pic[2]; static BossScene.Pic[] _void, _sac, _stone, _shard; static BossScene.Pic _puff; static bool _fxPics; static float _fxAt = -9f, _waveAt = -9f; static object _waveOf;
         const float Plane = 0.35f;
-        static void ForgetFx() { Mind.Clear(); Gore.Clear(); Glass.Clear(); Green.Clear(); Was.N = Is_.N = 0; _fxAt = -9f; _waveOf = null; }
+        static void ForgetFx() { Mind.Clear(); Gore.Clear(); Glass.Clear(); Green.Clear(); ForgetShots(); Was.N = Is_.N = 0; _fxAt = -9f; _waveOf = null; }
         static void FxPics() { if (_fxPics && _puff.W > 0f) return; _fxPics = true; for (int h = 0; h < 2; h++) { _orb[h] = BossScene.Row(h == 0 ? "orb" : "horb", 8); _glob[h] = BossScene.Row(h == 0 ? "psy_glob" : "hot_glob", 5); _beam[h] = BossScene.Of(h == 0 ? "beam" : "hbeam"); } _void = BossScene.Row("void", 4); _sac = BossScene.Row("sac", 4); _stone = BossScene.Row("stone", 5); _shard = BossScene.Row("shard", 5); _puff = BossScene.Of("puff"); if (_white.W <= 0f) { _white = BossScene.Of("white"); _soft = BossScene.Of("glow"); } }
         /// <summary>The attacks are drawn here and not by today's strips (CombatFxView).</summary>
         public static bool Owns => On && Time.time - _fxAt < 0.5f && Time.time >= _fxAt;
@@ -19,7 +19,7 @@ namespace GameCore
         static Flying Was = new Flying(), Is_ = new Flying();
         static void Burst(bool hot, float now)
         {
-            int j = 0, shown = 0; for (int i = 0; i < Was.N; i++) { if (j < Is_.N && Is_.Id[j] == Was.Id[i]) { j++; continue; } bool there = false; for (int k = 0; k < Is_.N && !there; k++) if (Is_.Id[k] == Was.Id[i]) { there = true; j = k + 1; } if (there || Net.Client || shown++ > 12) continue; (hot ? Gore : Mind).Splash(Was.X[i], Was.Y[i], Plane, 0.55f, now); BossScene.Lay(BossScene.Air, _soft, Was.X[i], Was.Y[i], Plane, 1.5f, 1.5f, 0f, hot ? BossScene.Tint(1f, 0.5f, 0.3f, 0.7f) : BossScene.Tint(0.8f, 0.6f, 1f, 0.7f)); }          // (a friend's orbs are new objects in every packet: no bursts there)
+            int j = 0, shown = 0; for (int i = 0; i < Was.N; i++) { if (j < Is_.N && Is_.Id[j] == Was.Id[i]) { j++; continue; } bool there = false; for (int k = 0; k < Is_.N && !there; k++) if (Is_.Id[k] == Was.Id[i]) { there = true; j = k + 1; } if (there || Net.Client || shown++ > 12) continue; if (!hot) { Burst_(Was.X[i], Was.Y[i], now); continue; } Gore.Splash(Was.X[i], Was.Y[i], Plane, 0.55f, now); BossScene.Lay(BossScene.Air, _soft, Was.X[i], Was.Y[i], Plane, 1.5f, 1.5f, 0f, BossScene.Tint(1f, 0.5f, 0.3f, 0.7f)); }          // (a friend's orbs are new objects in every packet: no bursts there)
             (Was, Is_) = (Is_, Was); Is_.N = 0;
         }
         /// <summary>How high a shot flies `age` seconds after it left him at h0.</summary>
@@ -38,29 +38,7 @@ namespace GameCore
             if (alpha < 0.9f) return; float ex = x + c * len, ey = y + s * len; BossScene.Lay(BossScene.Air, _soft, ex, ey, Plane, 1.5f + 0.3f * Mathf.Sin(now * 60f), 1.5f, 0f, hot == 1 ? BossScene.Tint(1f, 0.6f, 0.3f, 0.9f) : BossScene.Tint(0.85f, 0.7f, 1f, 0.9f)); if (Roll((int)(now * 60f), 2) < 0.5f) { var sp = hot == 1 ? Gore : Mind; sp.Add(Splashes.Bit.Drop, ex, ey, Plane, -c * 1.4f + (Roll((int)(now * 61f), 4) - 0.5f) * 2.4f, -s * 1.4f + (Roll((int)(now * 62f), 5) - 0.5f) * 2.4f, 1.6f, 0.10f, 0.7f, now); if (Roll((int)(now * 60f), 6) < 0.25f) sp.Dust(ex, ey, 0.5f, 2, 0.5f, now); }
         }
 
-        // ---- the vat room ----
-        static void VatFx(BrainBoss.Fight f, Body b, float now, float dt)
-        {
-            FxPics(); _fxAt = now; var F = BossScene.Floor; var A = BossScene.Air; var (cx, cy) = BrainBoss.Center(f); float h0 = b.High - 1f; if (b.Out(now, dt, "pulse")) { BossScene.Lay(A, _soft, cx, cy, h0, 7f, 6f, 0f, BossScene.Tint(0.8f, 0.6f, 1f, 0.6f)); Mind.Dust(cx, cy + 1.6f, 1.2f, 12, 3f, now); }
-            for (int i = 0; i < BrainBoss.Orbs.Count; i++)
-            {
-                var o = BrainBoss.Orbs[i]; int id = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o), seed = Net.Client ? i : id & 1023; bool hangs = o.Hold > 0f; if (!hangs) Is_.Add(id, o.X, o.Y); float d = Mathf.Sqrt((o.X - cx) * (o.X - cx) + (o.Y - cy) * (o.Y - cy)), high = Settle(h0, hangs || o.R > 0f || o.Kind == "shard" || o.Rel > 0f ? 9f : Mathf.Max(o.Age, d / 6f));
-                if (o.Kind == "bolt") Bolt(0, o.X, o.Y, high, Mathf.Atan2(o.Dy, o.Dx) * Mathf.Rad2Deg, 0.32f, o.Age, seed); else if (o.Kind == "shard") Chip(o.Look, o.X, o.Y, high, o.Age, seed); else if (o.Kind == "void") { BossScene.Lay(F, _soft, o.X, o.Y, 0f, 1.5f, 1.1f, 0f, BossScene.Tint(0.05f, 0f, 0.1f, 0.6f)); BossScene.Lay(A, _void[((int)(o.Age * 12f) + seed) & 3], o.X, o.Y, high, 1.05f, 1.05f, o.Age * 160f, BossScene.See(1f)); }
-                else if (hangs && o.R <= 0f) { float u = Mathf.Clamp01(o.Age / 0.35f); Orb(0, o.X, o.Y, high, 0.3f * u, 1f, seed, u); for (int k = 0; k < 3; k++) { float a = k * 2.1f + seed, r = 0.7f * (1f - u); if (u < 1f) BossScene.Lay(A, _soft, o.X + Mathf.Cos(a) * r, o.Y + Mathf.Sin(a) * r, Plane, 0.3f, 0.3f, 0f, BossScene.Tint(0.8f, 0.6f, 1f, 0.8f * u)); } }          // (the closing ring: drawn together out of motes)
-                else Orb(0, o.X, o.Y, high + (o.R > 0f && hangs ? 0.25f * Mathf.Clamp01(o.Hold - o.Age) : 0f), 0.3f, o.Age, seed);
-            }
-            Burst(false, now);
-            for (int i = 0; i < BrainBoss.Beams.Count; i++) Ray(0, cx, cy, h0, BrainBoss.Beams[i].Angle, BrainBoss.Beams[i].Length, 0.52f, 1f, now);
-            if (b.Winds && b.Kind == "laser" && Prey(f.Unit, cx, cy, out float px, out float py)) { float u = Mathf.Clamp01((now - b.WindAt) / b.WindLong), a = Mathf.Atan2(py - cy, px - cx) * Mathf.Rad2Deg + 90f; for (int k = 0; k < (f.Phase >= 3 ? 2 : 1); k++) Ray(0, cx, cy, h0, a + 180f * k, Reach(cx, cy, a + 180f * k), 0.05f + 0.07f * u, 0.16f + 0.34f * u, now); }          // where it will start: a thread of it
-            for (int i = 0; i < BrainBoss.Cones.Count; i++) Cone(cx, cy, BrainBoss.Cones[i].Angle, BrainBoss.Cones[i].Length, 1f, now); if (BrainBoss.Cones.Count == 0 && b.Winds && b.Kind == "scan") { float u = Mathf.Clamp01((now - b.WindAt) / b.WindLong), a = Aim(f); Cone(cx, cy, a, Mathf.Min(14f, Reach(cx, cy, a)), 0.10f + 0.5f * u * u, now); if (f.Phase >= 3) Cone(cx, cy, a + 310f, Mathf.Min(14f, Reach(cx, cy, a + 310f)), 0.10f + 0.5f * u * u, now); }
-            for (int i = 0; i < BrainBoss.Bursts.Count; i++)
-            {
-                var q = BrainBoss.Bursts[i]; int seed = (int)(q.X * 17f + q.Y * 31f) & 255; if (q.FiredAt < 0f) { float u = 1f - (q.At - now) / BrainBoss.BurstDelay; Mind.Mark(F, q.X, q.Y, BrainBoss.BurstR, u, q.At - now, seed, now); BossScene.Lay(A, _soft, q.X, q.Y, 0.1f, 2.4f * u, 1.6f * u, 0f, BossScene.Tint(0.6f, 0.3f, 1f, 0.35f * u)); }
-                else { float u = (now - q.FiredAt) / 0.3f; if (now - q.FiredAt < dt + 0.001f) { Mind.Splash(q.X, q.Y, 0f, 2.6f, now); Mind.Dust(q.X, q.Y, 1.0f, 8, 1.8f, now); BossScene.Sound("hz_splash", q.X, q.Y, 0.8f, 0.7f, 0.18f); } BossScene.Lay(A, _soft, q.X, q.Y, 0.4f, 4.4f, 3.6f, 0f, BossScene.Tint(0.85f, 0.7f, 1f, 0.9f * Mathf.Clamp01(1f - u))); }
-            }
-            if (BrainBoss.Pulse != null) { if (_waveOf != (object)BrainBoss.Pulse) { _waveOf = BrainBoss.Pulse; _waveAt = now; } Mind.Crest(F, cx, cy, BrainBoss.Pulse.R, _waveAt, now); }
-            if (now < f.PullUntil) Drag(cx, cy, h0, now); for (int i = 0; i < BrainBoss.Throws.Count; i++) { var t = BrainBoss.Throws[i]; float age = now - t.Born; if (age < dt + 0.001f) { Mind.Dust(t.X, t.Y + 0.4f, 0.8f, 7, 1.1f, now); Mind.Chips(t.X, t.Y + 0.3f, 6, 1.4f, now); BossScene.Sound("hz_slam_rock", t.X, t.Y, 0.6f, 1.2f, 0.1f); } BossScene.Lay(F, _soft, t.X, t.Y + 0.35f, 0f, 1.5f, 0.9f, 0f, BossScene.Tint(0f, 0f, 0f, 0.5f)); float w = t.Flying ? 1.9f : 1.7f + 0.3f * Mathf.Sin(now * 21f); BossScene.Lay(F, _soft, t.X, t.Y, 0.75f, w, w, 0f, BossScene.Tint(0.6f, 0.3f, 1f, 0.5f)); }
-        }
+        // ---- the vat room: LiveSpecimen.Shots.cs ----
         static float Reach(float x, float y, float deg) { float c = Mathf.Cos(deg * Mathf.Deg2Rad), s = Mathf.Sin(deg * Mathf.Deg2Rad), l = 0.5f; for (; l < 20f; l += 0.25f) { var t = TerrainMap.GetTile(Mathf.FloorToInt(x + c * l), Mathf.FloorToInt(y + s * l)); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door) break; } return l; }
         /// <summary>The giant eye's look: pale light on the floor that fades out to its edges, where motes crawl; more drift in it.</summary>
         static void Cone(float x, float y, float deg, float len, float al, float now)
