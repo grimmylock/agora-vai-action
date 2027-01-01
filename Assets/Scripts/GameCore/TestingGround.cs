@@ -290,7 +290,10 @@ namespace GameCore
         {
             _again = () => OrderlyFight(Player.Current, false); _againZone = OrderlyBoss.MorgueZone; Boss.Reset(); Swarm.Reset();
             Story.Clear(OrderlyBoss.Done); Story.Clear("orderly_stalking");
+            // a fresh run every time: the torch, the cranks and the opened doors of the last one are forgotten; the boiler's power is on (the real game earns it), or the door at x106 is dead
+            foreach (var key in LabLocks.KeysOf(OrderlyBoss.MorgueZone)) MacroState.Current.Keys.Remove(key); MacroState.Current.PersistedZoneTerrain.Remove(OrderlyBoss.MorgueZone);
             MacroState.Current.CurrentZoneId = OrderlyBoss.MorgueZone; ZoneTravel.EnterZone(OrderlyBoss.MorgueZone);
+            var power = LabLocks.Key("power"); MacroState.Current.Keys.Add(power); LabLocks.Granted(power, false);
             var (x, y) = TerrainMap.FindNearestEnterable(104, 16);   // 2026-12-17: the stalker is gone; you start at the Landing's east door and the power door's far side wakes the swarm (Swarm.RunTick)
             EncounterState.InCombat = false; foreach (var q in Player.All) { q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); }   // co-op: everyone starts together
             GameLog.Write("[TESTING GROUND] Hospital Morgue, the Landing. Walk east through the power door: the swarm wakes and chases you. The torch hangs in the control room off the chase corridor; the hive door (south hall, east end) shuts behind you. Main menu > Testing Ground to come back.");

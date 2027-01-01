@@ -26,7 +26,7 @@ namespace GameCore
 
         /// <summary>A hunter looking for you sees twice its idle range, cut by night and weather (and halved if you sneak).</summary>
         public static bool Sees(Mutant e, Player p) =>
-            CombatantUtil.Distance(e, p) <= e.VisionRange * 2 * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f)
+            CombatantUtil.Distance(e, p) <= System.Math.Min(e.VisionRange * 2, Vision.MaxRadius) * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f)
             && Mutual(e, p);
 
         /// <summary>Line of sight both ways: a tile line from A to B and the one from B to A can pass different sides of a corner;
@@ -44,7 +44,8 @@ namespace GameCore
         public static float IdleSight(Mutant e, Player p)
         {
             float sight = e.VisionRange * SightMult(e) * Atmosphere.SightFactor() * LightMap.Exposure(p) * (p.Sneaking ? 0.5f : 1f);
-            return InFront(e, p.X, p.Y) ? sight : System.Math.Min(sight, RearSight);
+            // 2026-12-31 (Yan: "enemies detect me sneaking behind them automatically when i get close"): behind its back a sneaker is not seen at all, however close
+            return InFront(e, p.X, p.Y) ? sight : p.Sneaking ? 0f : System.Math.Min(sight, RearSight);
         }
 
         /// <summary>Batch 127c (Yan: "a detection system for enemies based on line of sight, depending on which way they're moving"):

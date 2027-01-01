@@ -1278,9 +1278,41 @@ namespace GameCore
             float at = on ? Mathf.MoveTowards(x.color.a, covered ? 0.55f : 0f, Time.deltaTime * 2.5f) : 0f;
             x.enabled = at > 0f;
             x.color = new Color(m.color.r, m.color.g, m.color.b, at);
+            XHands(m, x, at);
             if (at <= 0f) return;
             x.sprite = m.sprite; x.flipX = m.flipX;
             x.transform.position = m.transform.position; x.transform.rotation = m.transform.rotation; x.transform.localScale = m.transform.localScale;
+        }
+
+        // 2027-01-01 (Yan: behind a wall "the weapon goes see-through as well"): the ghost above was the body alone and was drawn over the gun; his hands and weapon go over it again
+        private readonly Dictionary<Renderer, Renderer> _xheld = new Dictionary<Renderer, Renderer>();
+        private void XHands(SpriteRenderer m, SpriteRenderer x, float at)
+        {
+            if (!_held.TryGetValue(m, out var h)) return;
+            var hands = h.InHands;
+            for (int i = 0; i < hands.Length; i++) XCopy(m, x, hands[i], at);
+            if (h.Live != null) XCopy(m, x, h.Live, at);
+        }
+
+        private void XCopy(SpriteRenderer m, SpriteRenderer x, Renderer src, float at)
+        {
+            bool on = at > 0f && src.enabled && src.gameObject.activeSelf;
+            var s = src as SpriteRenderer;
+            if (!_xheld.TryGetValue(src, out var g) || g == null)
+            {
+                if (!on) return;
+                var go = new GameObject("XRayHeld"); go.transform.SetParent(x.transform, false);      // the ghost stands where he does, so a copy sits as its original does on him
+                if (s != null) { g = go.AddComponent<SpriteRenderer>(); g.sharedMaterial = _unlit; }
+                else { go.AddComponent<MeshFilter>(); g = go.AddComponent<MeshRenderer>(); g.sharedMaterial = new UnityEngine.Material(Shader.Find("Sprites/Default")); }      // the live model's own material cannot fade
+                _xheld[src] = g;
+            }
+            g.enabled = on;
+            if (!on) return;
+            g.sortingOrder = x.sortingOrder + (src.sortingOrder - m.sortingOrder);
+            g.transform.localPosition = src.transform.localPosition; g.transform.localRotation = src.transform.localRotation; g.transform.localScale = src.transform.localScale;
+            if (s != null) { var gs = (SpriteRenderer)g; gs.sprite = s.sprite; gs.flipX = s.flipX; gs.flipY = s.flipY; gs.color = new Color(s.color.r, s.color.g, s.color.b, s.color.a * at); return; }
+            g.GetComponent<MeshFilter>().sharedMesh = src.GetComponent<MeshFilter>().sharedMesh;
+            g.sharedMaterial.mainTexture = src.sharedMaterial.mainTexture; g.sharedMaterial.color = new Color(1f, 1f, 1f, at);
         }
 
         // 2026-12-31 (Yan: behind a wall "it fully reveals the full extent of the behind instead of only where the player is"): the rest of the wall or fence along that row
