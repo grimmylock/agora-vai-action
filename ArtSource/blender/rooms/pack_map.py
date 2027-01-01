@@ -2,27 +2,28 @@
 <dump dir>: the finished maps as the game builds them (`dotnet test.dll mapdump <dir>`): dump again when a plan changes. <work dirs>: where ward.py, depths.py, things.py and shells.py left their pictures. Names as in pack_ward.py (WorldArt.WardAt).
 p_ward_<y * width + x> lies on the ground and is carried by a tile with no picture of its own (rock, deep water); with _dry: what it is once the water has gone. The water's carriers are the last tiles of the map's top row."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS, MAPS = sys.argv[1], sys.argv[2].split(','), sys.argv[3:]; sys.argv = sys.argv[:1]
-import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, hospital as H, style, sheet; from sheet import S, put, also, write
+import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, hospital as H, style, sheet; from sheet import S, put, also, write
 DARK, FLOOR, WATER, EDGE, RUN, FLAT = -105, -104, -103, -102, -101, -100
-NEED = set()
+NEED = set(); NIL = np.zeros((4, 4, 4), np.uint8); NIL[0, 0, 3] = 1
 def load(j):
     for d in DIRS[::-1]:
         if os.path.exists(f'{d}/{j}.npz'): return np.load(f'{d}/{j}.npz')
     NEED.add(j); raise KeyError(j)
 ALIAS = dict(fridge_lab='coldcase', centrifuge='centri', labtable='tablelab', footlocker='stash_footlocker', tank='vtank', barcounter='bar', terminal='opc', fridge='kfridge_s', engine='engine1', wc='wc_s')
-GROUND = dict(Concrete='conc', LabTile='check', KitchenTile='small', Floor='wood', Grate='plate', Water='conc', Gravel='gravel', Mud='mud', Dirt='dirt', CaveFloor='cavefloor', SandCave='sandfloor'); NATURAL = ('gravel', 'mud', 'dirt', 'cavefloor', 'sandfloor')
+GROUND = dict(Concrete='conc', LabTile='check', KitchenTile='small', Floor='wood', Grate='steel', Water='conc', Gravel='gravel', Mud='mud', Dirt='dirt', CaveFloor='cavefloor', SandCave='sandfloor'); NATURAL = ('gravel', 'mud', 'dirt', 'cavefloor', 'sandfloor')
 # what a wall looks like, by what it is made of and the floor at its foot
 CONC = dict(check='desk', tile='rooms', small='rooms', wood='desk'); BY = dict(concrete=(CONC, 'gear'), plaster=(dict(check='rooms', tile='rooms', small='rooms', wood='panel'), 'works'), cliff=({}, 'rock'), sandstone=({}, 'sand'), hull=(dict(wood='cabin', small='rooms'), 'ship'), gothic=({}, 'stone'), wall=({}, 'stone'), window=(None, None), pillar=(None, None))
 CAVE = dict(ground=dict(Water='cavefloor'), door='plank', leaf='wood', machine=(2, 1)); HOME = dict(by=dict(plaster=({}, 'house'), wall=({}, 'house')), door='plank', leaf='wood')
-CFG = dict(secret_cave=CAVE, smugglers_tunnel=CAVE, valley_mine=CAVE, deep_caverns={**CAVE, 'ground': dict(Water='gravel')}, loading_annex={**CAVE, 'door': 'metal', 'leaf': 'steel'}, farmhouse_upper=HOME, flats_2=HOME, flats_3=HOME, school_upper=dict(by=dict(wall=({}, 'school')), door='plank', leaf='wood'),
-    chapel_crypt=dict(door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag')), stranded_ferry=dict(ground=dict(LabTile='plate', Water='plate'), door='steel'), hospital_wing={}, underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
-BARRIER = ('irongate', 'sealslab', 'portcullis_a', 'portcullis_b', 'portcullis_c'); META = {q[0]: list(map(int, q[1:7])) for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6 and q[1].lstrip('-').isdigit()}
+CFG = dict(flooded_bunker=dict(flooded=('Floor', 'LabTile')), secret_cave=CAVE, smugglers_tunnel=CAVE, valley_mine=CAVE, deep_caverns={**CAVE, 'ground': dict(Water='gravel')}, loading_annex={**CAVE, 'door': 'metal', 'leaf': 'steel'}, farmhouse_upper=HOME, flats_2=HOME, flats_3=HOME, school_upper=dict(by=dict(wall=({}, 'school')), door='plank', leaf='wood'),
+    chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
+BARRIER = ('irongate', 'sealslab', 'portcullis_a', 'portcullis_b', 'portcullis_c'); META = {q[0]: [v / (float(q[-1]) if len(q) > 12 and q[-1] in ('2', '4') else 1) for v in map(int, q[1:7])] for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6 and q[1].lstrip('-').isdigit()}
 def OLD(l): x, y, w, h, px, py = META['p_' + l + '_0']; return w / 2 - px, h - py      # how far the old picture's middle stood from its tile's: what the thing covers was laid out for it
-def REACTOR(x, y, l): a, b = int(l[-1]), int(l[-2]); ox, oy = OLD(l); w, h = META['p_' + l + '_0'][2:4]; return x * 16 + 8 + ox + (w / 2 if a == 0 else -w / 2), y * 16 + 13 - META['p_' + l + '_0'][5] + (h if b == 0 else 0)
+def REACTOR(x, y, l): a, b = int(l[-2]), 1 - int(l[-1]); ox, oy = OLD(l); w, h = META['p_' + l + '_0'][2:4]; return x * 16 + 8 + ox + (w / 2 if a == 0 else -w / 2), y * 16 + 13 - META['p_' + l + '_0'][5] + (h if b == 0 else 0)
 def pack(zone):
-    sheet.E.clear(); sheet.LIKE.clear(); g = {}; gr = {}; cfg = CFG.get(zone, {}); rows = open(f'{DUMP}/{zone}.txt').read().split('\n'); WD, HT = map(int, rows[0].split()[:2]); rng = random.Random(zone); sheet_name = 'skin_' + zone; gmap = {**GROUND, **cfg.get('ground', {})}; by = {**BY, **cfg.get('by', {})}
+    sheet.E.clear(); sheet.LIKE.clear(); g = {}; gr = {}; cfg = CFG.get(zone, {}); rows = open(f'{DUMP}/{zone}.txt').read().split('\n'); WD, HT = map(int, rows[0].split()[:2]); rng = random.Random(zone); sheet_name = 'skin_' + zone; AL = {**ALIAS, **cfg.get('alias', {})}; gmap = {**GROUND, **cfg.get('ground', {})}; by = {**BY, **cfg.get('by', {})}
     for y in range(HT):
         for x, t in enumerate(rows[1 + y].split('\t')): a, l, b, _ = t.split(' '); g[x, y] = a + '/' + l; gr[x, y] = b
+    film_ = {q for q, t in g.items() if t == 'Di/rubble' and gr[q] in cfg.get('flooded', ())}; g.update({q: 'Di/-' for q in film_})      # a flooded room: the game calls wading through it rubble
     OUT = 'So/' + collections.Counter(t[3:] for t in g.values() if t[:2] == 'So').most_common(1)[0][0]; assert len(g) == WD * HT, (zone, len(g)); kind = lambda x, y: g.get((x, y), OUT)[:2]; look = lambda x, y: g.get((x, y), OUT)[3:]; solid = lambda x, y: kind(x, y) == 'So' and look(x, y) != 'pillar'; door = lambda x, y: kind(x, y) == 'Do'; deep = lambda x, y: look(x, y) == 'deepwater'
     tiles = [(x, y) for y in range(HT) for x in range(WD)]; near = lambda x, y: any(not solid(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)); cave = OUT in ('So/cliff',)
     deck = set(); edge = [q for q in tiles if gr[q] == 'Grate' and not solid(*q) and not deep(*q) and any(deep(q[0] + a, q[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
@@ -30,16 +31,18 @@ def pack(zone):
         q = edge.pop()
         if q in deck: continue
         deck.add(q); edge += [(q[0] + a, q[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if gr.get((q[0] + a, q[1] + b)) == 'Grate' and not solid(q[0] + a, q[1] + b) and not deep(q[0] + a, q[1] + b)]
-    grate = lambda x, y: (x, y) in deck; decks = bool(deck); wet = lambda x, y: gr.get((x, y)) == 'Water' and not solid(x, y) and not deep(x, y)
+    grate = lambda x, y: (x, y) in deck; decks = bool(deck); wet = lambda x, y: (gr.get((x, y)) == 'Water' or (x, y) in film_) and not solid(x, y) and not deep(x, y)
     def floor(x, y):
         if deep(x, y) or grate(x, y): return 'bed'
-        if gr[x, y] == 'Water' and zone not in CFG:                           # under shallow water the floor of the room goes on
+        if gr[x, y] == 'Water' and 'Water' not in cfg.get('ground', {}):                           # under shallow water the floor of the room goes on
             c = collections.Counter(gr.get((x + a, y + b)) for a in range(-3, 4) for b in range(-3, 4) if not solid(x + a, y + b) and gr.get((x + a, y + b)) != 'Water').most_common(1); return gmap[c[0][0]] if c else 'conc'
         return gmap[gr[x, y]]
-    top = [q for q in tiles if q[1] == 0]; rest = [q for q in tiles if q[1] > 0 and solid(*q) and not near(*q)] + [q for q in tiles if deep(*q)]; rest.reverse(); spare = lambda: (rest or top).pop(); size = lambda n: next(e for e in sheet.E if e[0] == n)
+    top = [q for q in tiles if q[1] == 0]; rest = [q for q in tiles if q[1] > 0 and solid(*q) and not near(*q)] + [q for q in tiles if deep(*q)]; rest.reverse(); top = [q for q in top if not near(*q) or q[0] >= WD - 2]; spare = lambda: rest.pop() if rest else top.pop(0); size = lambda n: next(e for e in sheet.E if e[0] == n)
     def carry(of, X, Y, rect=None, pv=None, at=None): x, y = at or spare(); n = f'p_ward_{y * WD + x}'; also(n, of, (X, Y), 0, rect, pv); return n
     def flat(name, d, x0=-8, v1=16): put(name, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9, trim=False)
-    def lay(of, x, y, layer=FLAT, dx=0): b = size('m_' + of); return carry('m_' + of, int(x * 16 + 8 + dx), layer, None, (b[3][0], b[3][1] + (layer - int(y * 16 + 13)) * S))
+    def lay(of, x, y, layer=FLAT, dx=0):
+        if not rest: return                                                  # (dirt is the first thing to go where the map has no rock to spare)
+        b = size('m_' + of); return carry('m_' + of, int(x * 16 + 8 + dx), layer, None, (b[3][0], b[3][1] + (layer - int(y * 16 + 13)) * S))
     e = np.zeros((4, 4, 4), np.uint8); e[0, 0, 3] = 1; put('m_none', e, e, 2, 3, trim=False); black = lambda c: np.zeros((128, 192, 4), np.uint8) + np.array(c, np.uint8); put('f_dark', black((5, 6, 7, 255)), black((128, 128, 255, 255)), 0, 0, trim=False, s=1)
     # ---- the floors, as the morgue's: rectangles out of a patch of 12 x 8 tiles
     todo = {q for q in tiles if not solid(*q)} | set(cfg.get('open', ()))
@@ -76,7 +79,7 @@ def pack(zone):
     if film.any():
         d = ndimage.distance_transform_edt(film | big(solid)) + 2.6 * b_ + 1.2 * c_; v = .56 + .04 * a_ + .30 * (rip > .955) + .12 * (rip > .90) - .13 * (rip < .08) + .30 * (d < 4.2); i = np.clip((v * 8).astype(int), 0, 7); c = np.zeros(X.shape + (4,), np.uint8); c[..., :3] = still(R[i]); c[..., :3] = R[i]; c[..., 3] = np.where(film & (d > 3), 190, 0); water(c, 'f_film')
     # ---- the edge over deep water, the decks of grating
-    d = load('lips'); [flat(f'k_lip_{k}', dict(c=d['c'][:, k * 64:k * 64 + 64], n=d['n'][:, k * 64:k * 64 + 64]), v1=0) for k in range(8)]
+    d = load('lips_rock' if cave else 'lips'); [flat(f'k_lip_{k}', dict(c=d['c'][:, k * 64:k * 64 + 64], n=d['n'][:, k * 64:k * 64 + 64]), v1=0) for k in range(8)]
     for x, y in tiles:
         if deep(x, y) and not deep(x, y - 1) and not grate(x, y - 1): k = x % 4 + 4 * (not solid(x, y - 1)); carry(f'k_lip_{k}', x * 16 + 8, EDGE, None, (S // 2 + 8 * S, (EDGE + 1) * S - 1 - y * 64))
     if decks:
@@ -97,25 +100,30 @@ def pack(zone):
         d = load(KITS[k][0])
         for q in range(len(KITS[k][1])): put(f'k_{k}_{q}', d['c'][:, q * 64:q * 64 + 64], d['n'][:, q * 64:q * 64 + 64], S // 2 + 8 * S, 57 * S - 1, tall=1, trim=False)
     if rocky:
-        for what, v0 in (('top', 36), ('face', -8)):
-            for m_ in range(8): d = load(f'rock_{what}_{m_}'); [put(f'k_r{what}_{m_}_{k}', d['c'][:, k * 128:k * 128 + 128], d['n'][:, k * 128:k * 128 + 128], 16 * S + S // 2, 64 * S - 1, tall=1) for k in range(4)]
-    d = load('caps_sand' if OUT == 'So/sandstone' else 'caps'); [put(f'k_cap_{a}_{b}', d['c'][b * 64:b * 64 + 64, a * 64:a * 64 + 64], d['n'][b * 64:b * 64 + 64, a * 64:a * 64 + 64], S // 2 + 8 * S, 56 * S - 1, tall=1, trim=False) for a in range(4) for b in range(4)]
+        for what in ('top', 'face'):
+            for m_ in range(8):
+                d = load(f'rock_{what}_{m_}'); w_ = 64 if what == 'face' and m_ in (0, 4) else 128
+                for k in range(d['c'].shape[1] // w_): put(f'k_r{what}_{m_}_{k}', d['c'][:, k * w_:k * w_ + w_], d['n'][:, k * w_:k * w_ + w_], w_ // 2 + S // 2, (64 if what == 'face' else 24) * S - 1, tall=int(what == 'face'))
+    d = load('caps_sand' if OUT == 'So/sandstone' else 'caps'); [put(f'k_cap_{a}_{b}', d['c'][b * 64:b * 64 + 64, a * 64:a * 64 + 64], d['n'][b * 64:b * 64 + 64, a * 64:a * 64 + 64], S // 2 + 8 * S, 16 * S - 1, trim=False) for a in range(4) for b in range(4)]      # every wall without a face is cut low: nothing that lies south in a room is hidden
+    [put(f'k_col_{a}', np.concatenate([d['c'][:, a * 64:a * 64 + 64]] * 2)[:224], np.concatenate([d['n'][:, a * 64:a * 64 + 64]] * 2)[:224], S // 2 + 8 * S, 56 * S - 1, tall=1, trim=False) for a in range(4)]      # beside a wall that stands up: its end, as high as it is
+    sidedoor = lambda x, y: door(x, y) and solid(x, y - 1) and solid(x, y + 1) and not (solid(x - 1, y) and solid(x + 1, y)) and not look(x, y).endswith(('_l', '_r'))
+    face = lambda x, y: solid(x, y) and y + 1 < HT and not solid(x, y + 1) and not sidedoor(x, y + 1)
     TALL = ('noticeboard', 'ofile', 'fridge_lab', 'lockers', 'mimic', 'jars', 'shower', 'stairs', 'jbox', 'light', 'stove', 'nutrient', 'switchgear', 'basin_s')
     for x, y in tiles:
         if not solid(x, y) or not near(x, y): continue
         at = (x * 16 + 8, y * 16 + 15)
-        if made_of(x, y) == 'cliff': m_ = (not solid(x - 1, y)) + 2 * (not solid(x + 1, y)) + 4 * (not solid(x, y - 1) and y > 0); also(f'w_at_{x}_{y}', f'k_r{"top" if solid(x, y + 1) or y + 1 >= HT else "face"}_{m_}_{rng.randrange(4)}', at); continue
-        if solid(x, y + 1) or y + 1 >= HT: also(f'w_at_{x}_{y}', f'k_cap_{x % 4}_{y % 4}', at); continue
+        if made_of(x, y) == 'cliff': m_ = (not solid(x - 1, y)) + 2 * (not solid(x + 1, y)) + 4 * (not solid(x, y - 1) and y > 0); also(f'w_at_{x}_{y}', f'k_rface_{m_}_{x % 8}' if face(x, y) else f'k_rtop_{m_}_{rng.randrange(4)}', at); continue
+        if not face(x, y): also(f'w_at_{x}_{y}', f'k_col_{x % 4}' if face(x - 1, y) or face(x + 1, y) else f'k_cap_{x % 4}_{y % 4}', at); continue
         k = kit(x, y + 1); _, names, plain = KITS[k]; busy = look(x, y + 1) in TALL or door(x, y + 1) or door(x - 1, y) or door(x + 1, y); others = [q for q in range(plain, len(names)) if q != last.get(k) and not names[q].endswith('win')]
         q = names.index(k + 'win') if look(x, y) == 'window' and k + 'win' in names else rng.randrange(plain) if busy or rng.random() < .84 else rng.choice(others); last[k] = q if q >= plain else last.get(k); also(f'w_at_{x}_{y}', f'k_{k}_{q}', at)
     # ---- pictures of their own, only what this map shows or can turn into
-    wants = {'stash_' + k for k in ('toolbox', 'footlocker', 'duffel', 'chest', 'cache', 'safe')} | {ALIAS.get(t[3:], t[3:]) for t in g.values()} | {'rock' + a for a in ('', 'fall') if 'rock' + a in {t[3:] for t in g.values()}} | {'grime', 'oil', 'drip', 'thaw', 'damp', 'blood', 'bloodtrail', 'papers', 'rubble', 'desk_tipped', 'crate_open', 'scorch', 'desk', 'crate', 'rustbarrel'}; has = []; seen = {t[3:] for t in g.values()}
+    wants = {'stash_' + k for k in ('toolbox', 'footlocker', 'duffel', 'chest', 'cache', 'safe', 'pda')} | {AL.get(t[3:], t[3:]) for t in g.values()} | {'rock' + a for a in ('', 'fall') if 'rock' + a in {t[3:] for t in g.values()}} | {'grime', 'oil', 'drip', 'thaw', 'damp', 'blood', 'bloodtrail', 'papers', 'rubble', 'desk_tipped', 'crate_open', 'scorch', 'desk', 'crate', 'rustbarrel'}; has = []; seen = {t[3:] for t in g.values()}
     for a, b in (('bench', ('bench1',)), ('workbench', ('workbench1',)), ('console', ('opc',)), ('console', ('console',)), ('switchgear', ('burntgear',)), ('liftshaft', ('liftdoors',)), ('lever_b', ('lever_b_on',)), ('lever_c', ('lever_c_on',)), ('lever_a', ('lever_a_on',)), ('engine', ('engine',)), ('lockers', ('lockers',)), ('medcabinet', ('medcabinet_open',))): wants |= set(b) if a in seen else set()
     if 'machine' in seen: wants -= {'machine'}
     def single(job):
         if job in has: return 'm_' + job
         try: d = load(job)
-        except KeyError: d = dict(at=(-2, 2), c=e, n=e)
+        except KeyError: d = dict(at=(-2, 2), c=NIL, n=NIL)
         x0, v1 = d['at']; put('m_' + job, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9, tall=int(v1 > 22), trim=not job.startswith(W.EDGE)); has.append(job); return 'm_' + job
     for job in W.PROPS:
         base = re.sub(r'(_open)?(_\d+|_on)?$', '', job) if job.startswith('stash_') else re.sub(r'(_\d+|_on)$', '', job)
@@ -133,7 +141,7 @@ def pack(zone):
     for x, y in tiles:
         if not door(x, y): continue
         l = look(x, y); wall = lambda a, b: solid(a, b) or door(a, b); stem = l[:-2]; pair = stem in PAIRS and (l.endswith('_l') and look(x + 1, y) == stem + '_r' or l.endswith('_r') and look(x - 1, y) == stem + '_l')
-        if not pair and (not wall(x - 1, y) or not wall(x + 1, y) or (solid(x, y - 1) and solid(x, y + 1))): one('d', x, y, {'wood': 'leaf_wood', 'steel': 'leaf_0'}.get('steel' if l.startswith(('door_', 'dx_steel', 'dx_barred', 'metal')) else cfg.get('leaf', 'steel'), 'leaf_0')); continue
+        if not pair and (not wall(x - 1, y) or not wall(x + 1, y) or (solid(x, y - 1) and solid(x, y + 1))): one('d', x, y, 'low_wood_0' if cfg.get('leaf') == 'wood' and not l.startswith(('door_', 'dx_steel', 'dx_barred', 'metal')) else 'low_lab_0' if l == 'dx_lab' else 'low_steel_0'); continue
         if pair:
             for pre, of in (('n', f'dr_{PAIRS[stem]}_0'), ('o', 'way2_stone' if stem == 'dx_gothic' else 'way2_0')): e = size(single(of)); h_ = e[1].shape[0]; also(f'{pre}_{x}_{y}', 'm_' + of, (x * 16 + 8, y * 16 + 15), 1, (64 * l.endswith('_r'), 0, 64, h_), (S // 2 + 8 * S, e[3][1] + 2 * S))
             continue
@@ -156,12 +164,13 @@ def pack(zone):
             if l == run: also(f'a_{l}_{x}_{y}', 'm_' + name, (x * 16 + 8, RUN), 0, None, pv)
             else: carry('m_' + name, x * 16 + 8, RUN, None, pv)
     # ---- things at their places
+    for x, y in film_: also(f'a_rubble_{x}_{y}', 'm_none', (x * 16 + 8, y * 16 + 13), 0)
     gone = set(); done_ = set(); rot = collections.Counter(); missing = collections.Counter(); n_ = 0
     for (x, y), t in sorted(g.items(), key=lambda q: (q[0][1], q[0][0])):
         l = look(x, y)
-        if l == 'pillar' and kind(x, y) == 'So': also(f'w_at_{x}_{y}', single('pillar_' + cfg.get('pillar', 'wood')), (x * 16 + 8, y * 16 + 13)); continue
+        if l == 'pillar' and kind(x, y) == 'So': also(f'w_at_{x}_{y}', single('pillar_' + cfg.get('pillar', 'wood' if cave else 'conc')), (x * 16 + 8, y * 16 + 13)); continue
         if kind(x, y) in ('So', 'Do') or l in ('-', 'deepwater', 'cablerun', 'piperun') or (x, y) in done_: continue
-        n_ += 1; name = f'a_{l}_{x}_{y}'; X_, Y_ = x * 16 + 8, y * 16 + 13; of = ALIAS.get(l, l); v = rot[l] % max(1, count[of]); rot[l] += 1
+        n_ += 1; name = f'a_{l}_{x}_{y}'; X_, Y_ = x * 16 + 8, y * 16 + 13; of = AL.get(l, l); v = rot[l] % max(1, count[of]); rot[l] += 1
         if (x, y) in gone or l in ('part', 'carpart'): also(name, 'm_none', (X_, Y_), 0); continue
         run = 1
         while look(x + run, y) == l: run += 1
@@ -173,8 +182,8 @@ def pack(zone):
             big = 'reactor' if l[0] == 'r' else l; d = load(big)
             if 'm_' + big not in {e[0] for e in sheet.E}: put('m_' + big, d['c'], d['n'], 0, 0, trim=False, tall=int(l[0] == 't'))
             h_, w_ = d['c'].shape[:2]; ox, oy = OLD(l)
-            if l[0] == 't': also(name, 'm_' + big, (X_, Y_), 1, None, (64 * S + S // 2 - int(ox * S), int(d['at'][1]) * S - 9)); continue
-            hw, hh = 124 * S, 124 * S; rx, ry = int(l[-1]) , int(l[-2]); R_ = (rx * hw, 0 if ry == 0 else 140 * S, hw, 140 * S if ry == 0 else h_ - 140 * S); cx, cy = REACTOR(x, y, l); also(name, 'm_' + big, (X_, Y_), 0, R_, ((X_ - cx) * S + S // 2 + (hw if rx == 0 else 0), (Y_ + 1 - cy) * S - 1 + (140 * S if ry == 0 else 0))); continue
+            if l[0] == 't': also(name, 'm_' + big, (X_, Y_), 1, None, (32 * S + S // 2 - int(ox * S), int(d['at'][1]) * S - 9)); continue
+            hw, hh = 62 * S, 62 * S; rx, ry = int(l[-2]), 1 - int(l[-1]); R_ = (rx * hw, 0 if ry == 0 else 78 * S, hw, 78 * S if ry == 0 else h_ - 78 * S); cx, cy = REACTOR(x, y, l); also(name, 'm_' + big, (X_, Y_), 0, R_, ((X_ - cx) * S + S // 2 + (hw if rx == 0 else 0), (Y_ + 1 - cy) * S - 1 + (78 * S if ry == 0 else 0))); continue
         if l == 'liftshaft':
             if look(x, y + 1) == l or look(x - 1, y) == l: also(name, 'm_none', (X_, Y_), 0)
             else: also(name, 'm_liftdoors_0', (X_ + 8, Y_))
@@ -198,7 +207,7 @@ def pack(zone):
         elif l == 'tank': v = int(decks or (x * 7 + y) % 5 == 3 and zone not in ('sub_station_depths',) or x in (34, 41))
         elif l == 'lockers': v = int((x * 3 + y) % 5 == 3)
         elif l == 'machine': K_ = cfg.get('machine', (0, 1, 2, 3)); K_ = [q for q in K_ if q or run == 1 and look(x - 1, y) != l]; v = K_[rot[l] % len(K_)]; single(f'machine_{v}')
-        elif l == 'light': of, v = (cfg['light'], 0) if 'light' in cfg else ('light', 0); single(of + '_0')
+        elif l in ('light', 'redlight') and 'light' in cfg or l == 'light': of, v = (cfg['light'], 0) if 'light' in cfg else ('light', 0); single(of + '_0')
         elif l == 'labbench': v = int(look(x - 1, y) in ('microscope', 'labbench'))
         elif l == 'rail_v': of = 'rail'; v = 'h' if look(x - 1, y) == l or look(x + 1, y) == l else 'v'
         if f'm_{of}_{v}' not in {e[0] for e in sheet.E}:
@@ -212,7 +221,7 @@ def pack(zone):
     # ---- shadows at the ends of rows, and dirt with a reason
     for (x, y), t in sorted(g.items()):
         l = look(x, y); free = lambda a, b: kind(a, b) != 'So' and not deep(a, b)
-        if l in rows and look(x + 1, y) not in (l, 'burntgear') and free(x + 1, y): a, b = spare(); slot(f'p_ward_{b * WD + a}', l, rows[l][1], x + 1, y, FLAT)
+        if l in rows and look(x + 1, y) not in (l, 'burntgear') and free(x + 1, y) and rest: a, b = spare(); slot(f'p_ward_{b * WD + a}', l, rows[l][1], x + 1, y, FLAT)
         if l in ('basin_s', 'basin_w', 'shower') and free(x, y + 1): lay('drip_0', x, y + 1)
         if l in ('pumpset', 'transformer') and free(x, y + 1): lay('oil_0', x + .4, y + 1)
         if l in ('tank', 'nutrient') and rng.random() < .6 and free(x, y + 1): lay('damp_0', x, y + 1)

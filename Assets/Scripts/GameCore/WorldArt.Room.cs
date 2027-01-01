@@ -14,7 +14,12 @@ namespace GameCore
         static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : zone != null && Maps.TryGetValue(zone, out var own) ? own : NoSheets;
         /// <summary>Every other converted map, each with a sheet of its own (ArtSource/blender/rooms/pack_map.py), drawn the morgue's way. A map goes in here when all of it is converted.</summary>
         static readonly Dictionary<string, string[]> Maps = MapSheets(
-            "sub_station_depths", "sub_station_depths_1", "sub_station_depths_2");
+            "sub_station_depths", "sub_station_depths_1", "sub_station_depths_2",
+            "pumping_basement", "flooded_bunker", "camp_shelter", "maintenance_tunnels", "crusher_pit", "drydock_tunnels",
+            "underground_bunker", "lattice_foundry", "lattice_foundry_lower", "secret_lab_alpha", "secret_lab_beta", "secret_lab_gamma",
+            "reactor_core", "secret_cave", "smugglers_tunnel", "valley_mine", "deep_caverns", "loading_annex",
+            "underground_labyrinth", "farmhouse_upper", "flats_2", "flats_3", "school_upper", "chapel_crypt",
+            "siege_catacombs", "abandoned_cathedral", "stranded_ferry");
         static Dictionary<string, string[]> MapSheets(params string[] zones) { var d = new Dictionary<string, string[]>(); foreach (var z in zones) d[z] = new[] { "skin_" + z }; return d; }
         /// <summary>Is this map drawn by pack_map.py's sheet? (The harness walks them all.)</summary>
         public static IEnumerable<string> ConvertedMaps => Maps.Keys;

@@ -10,17 +10,25 @@ def ground(job):
     h = dict(dirt=(.5, .5), mud=(.6, .3), gravel=(.3, .4), cavefloor=(.7, .7), sandfloor=(.5, .2), rocktop=(.9, .7))[mat]; z = h[0] * L(15., 2) + h[1] * L(5., 5)
     if mat in ('cavefloor', 'rocktop'): z = np.round(z * 1.6) / 1.6 * .7 + z * .3                                  # flat shelves with an edge
     m.solid(mat).mesh(np.c_[XX.ravel(), YY.ravel(), z], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(k - 1) for i in range(n - 1)], smooth=mat not in ('cavefloor', 'rocktop')); g = R(7)
+    SV, SF = [], []                                                          # every stone in one mesh
     for _ in range(dict(dirt=60, mud=26, gravel=520, cavefloor=70, sandfloor=34, rocktop=40)[mat]):
-        x, y, r = g.uniform(0, 192), g.uniform(-128, 0), g.uniform(.5, 1.5) * (1 if mat != 'gravel' else .9)
+        x, y, r = g.uniform(0, 192), g.uniform(-128, 0), g.uniform(.5, 1.5)
         for ox in (-192, 0, 192):
             for oy in (-128, 0, 128):
-                if -4 < x + ox < 196 and -132 < y + oy < 4: t = (x * 7) % 3; m.solid(mat).mesh([(x + ox + r * (1 + .3 * math.sin(3 * c + t)) * math.cos(c), y + oy + r * .8 * math.sin(c), .1) for c in np.arange(6) * 1.047] + [(x + ox, y + oy, .1 + r * .75)], [(i, (i + 1) % 6, 6) for i in range(6)])
+                if -4 < x + ox < 196 and -132 < y + oy < 4: t = (x * 7) % 3; b0 = len(SV); SV += [(x + ox + r * (1 + .3 * math.sin(3 * c + t)) * math.cos(c), y + oy + r * .8 * math.sin(c), .1) for c in np.arange(6) * 1.047] + [(x + ox, y + oy, .1 + r * .75)]; SF += [(b0 + i, b0 + (i + 1) % 6, b0 + 6) for i in range(6)]
+    m.solid(mat).mesh(SV, SF)
     ward.keep(job, style.render(m, 0, 192, -128, 0, ground=False, quality=12))
 def flags(job):
     """A church floor: big worn flagstones, a brass line of a grave here and there."""
     m = Model(); g = R(5); m.solid('gap').box(-16, -144, -2, 208, 16, -.4)
     for y in range(-1, 6):
         for x in range(-1, 10): w, d = 24, 25.6; o = (y % 2) * 12; h = random.Random((x % 8) * 31 + y % 5); m.solid(h.choice(('conc', 'conc_b', 'conc')), True).box(x * w + o + .25, -(y + 1) * d + .25, -1, x * w + o + w - .25, -y * d - .25, h.uniform(-.12, .08))
+    ward.keep(job, style.render(m, 0, 192, -128, 0, ground=False, quality=12))
+def steel(job):
+    """Steel floor plates, two tiles each, a row of studs along every seam: calm enough for a hall."""
+    m = Model(); g = R(6); m.solid('gap').box(-16, -144, -2, 208, 16, -.4)
+    for y in range(-1, 5):
+        for x in range(-1, 7): m.solid('deckplate', True).box(x * 32 + .2, -(y + 1) * 32 + .2, -1, x * 32 + 31.8, -y * 32 - .2, random.Random((x % 6) * 9 + y % 4).uniform(-.06, .06)); [m.turn((x * 32 + a, -y * 32 - b, 0), [(.5, 0), (.4, .25)], seg=6) for a, b in ((2, 2), (30, 2), (2, 30), (30, 30), (16, 2), (16, 30))]
     ward.keep(job, style.render(m, 0, 192, -128, 0, ground=False, quality=12))
 # ---------------------------------------------------------------- built walls
 STONE = ['stone0', 'stone1', 'stone2', 'stonecrack', 'stoneniche', 'stonering', 'stonewin']; SAND = ['sand0', 'sand1', 'sand2', 'sandcrack', 'sandcarve', 'sandniche']; SHIP = ['ship0', 'ship1', 'ship2', 'shippipe', 'shiprust', 'shipbox', 'shipwin']; CABIN = ['cabin0', 'cabin1', 'cabin2', 'cabinring', 'cabinpic', 'cabinchip', 'cabinwin']; HOUSE = ['house0', 'house1', 'house2', 'housepic', 'housechip', 'househook', 'housewin']; SCHOOL = ['school0', 'school1', 'school2', 'schoolboard', 'schoolchip', 'schoolmap', 'schoolwin']
@@ -48,7 +56,7 @@ def sand_face(m, cx, name, v):
     if name == 'sandcrack': hole(m, cx + 1, 3, 20, 3.4, 'hole')
     if name == 'sandcarve': m.solid('hole', True); m.box(cx - 5, -.6, 12, cx + 5, -.5, 12.6); m.box(cx - 5, -.6, 25, cx + 5, -.5, 25.6); [m.turn((cx, -.5, 19), [(r, 0), (r, .12)], seg=16, axis=(0, -1, 0)) for r in (4,)]; m.solid('sandrock', True).turn((cx, -.64, 19), [(3.2, 0), (3.2, .1)], seg=16, axis=(0, -1, 0)); m.solid('hole', True); [m.rod((cx, -.8, 19), (cx + 2.8 * math.cos(a), -.8, 19 + 2.8 * math.sin(a)), .25, seg=4) for a in np.arange(5) * 1.257]
     if name == 'sandniche': m.solid('hole', True).box(cx - 4, -.55, 12, cx + 4, -.45, 24); m.solid('sandrock').box(cx - 5, -1.2, 10.4, cx + 5, .4, 12, bev=.3); m.solid('rust').turn((cx, -.9, 12), [(1.4, 0), (2.2, 2), (1.4, 4), (1.6, 4.8)], seg=12)
-    m.solid('sandfloor').mesh([(x0, -3.4, 0), (x0 + 16, -3.4, 0), (x0 + 16, 0, 3.2), (x0, 0, 3.2)], [(0, 1, 2, 3)]); top(m, x0, 'sandrock')
+    m.solid('sandfloor').mesh([(x0, -3.4, 0), (x0 + 16, -3.4, 0), (x0 + 16, 0, 3.2), (x0, 0, 3.2)], [(0, 1, 2, 3)]); top(m, x0, 'sandtop')
 def ship_face(m, cx, name, v):
     """Below deck: painted plate, a rivet row along every seam, pipes under the deckhead."""
     x0 = cx - 8; m.solid('shippaint').box(x0, 0, 0, x0 + 16, 1.4, WALL - 2); m.solid('shippaint').box(x0, -.5, 0, x0 + 16, .4, 3); m.solid('shippaint').box(x0, -.35, 18, x0 + 16, .2, 20.4); m.solid('shippaint').box(x0 + .01, -.35, 3, x0 + 2.2, .2, WALL - 2); m.solid('iron', True); [m.turn((x0 + 1.1, -.4, z), [(.45, 0), (.3, .3)], seg=6, axis=(0, -1, 0)) for z in range(5, 36, 3)]; [m.turn((x0 + 4 + 3 * k, -.4, 19.2), [(.45, 0), (.3, .3)], seg=6, axis=(0, -1, 0)) for k in range(4)]; m.solid('zinc').rod((x0, -1.8, 32), (x0 + 16, -1.8, 32), 1.2, seg=10); m.solid('copper').rod((x0, -1.4, 29.4), (x0 + 16, -1.4, 29.4), .7, seg=8)
@@ -84,7 +92,7 @@ def school_face(m, cx, name, v):
 KITS = dict(stone=(STONE, stone_face), sand=(SAND, sand_face), ship=(SHIP, ship_face), cabin=(CABIN, cabin_face), house=(HOUSE, house_face), school=(SCHOOL, school_face))
 def walls(job):
     K, f = KITS[job[5:]]; m = Model(); [f(m, k * 16 + 8, K[min(max(k, 0), len(K) - 1)], k) for k in range(-1, len(K) + 1)]; ward.keep(job, ward.foot(style.render(m, 0, len(K) * 16, -10, 57, ground=False)))
-def caps(job): mat = dict(caps_sand='sandrock')[job]; m = Model(); m.solid(mat); [m.box(x * 16, y * 16, WALL - 2, x * 16 + 16, y * 16 + 16, WALL) for x in range(-1, 5) for y in range(-1, 5)]; ward.keep(job, style.render(m, 0, 64, 40, 104, ground=False))
+def caps(job): mat = dict(caps_sand='sandtop')[job]; m = Model(); m.solid(mat); [m.box(x * 16, y * 16, WALL - 2, x * 16 + 16, y * 16 + 16, WALL) for x in range(-1, 5) for y in range(-1, 5)]; ward.keep(job, style.render(m, 0, 64, 40, 104, ground=False))
 # ---------------------------------------------------------------- rock: a cave's wall has no straight edge. Every tile meets its neighbours at the same height and the same place, between them it does what it likes
 ROCK = dict(rock=('rock', 'rocktop', WALL), )
 def bump(t): return 16 * (t * (1 - t)) ** 2                                  # 0 at both ends of a tile, 1 in its middle
@@ -102,27 +110,36 @@ def rock_top(m, x0, y0, mask, seed, mats=('rock', 'rocktop')):
             V.append((x0 + lx(v) * (1 - uu) + rx(v) * uu, y0 + ty(u) * vv, lift(u, v)))
     F = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]; m.solid(mats[1]).mesh(V, F)
     for on, side in ((w, [V[j * (n + 1)] for j in range(n + 1)][::-1]), (e, [V[j * (n + 1) + n] for j in range(n + 1)]), (nn, [V[n * (n + 1) + i] for i in range(n + 1)][::-1])):
-        if on: m.solid(mats[0]).mesh(side + [(x, y, 0) for x, y, z in side], [(i + 1, i, i + n + 1, i + n + 2) for i in range(n)])
-def rock_face(m, x0, mask, seed, mats=('rock', 'rocktop')):
+        if on: m.solid(mats[0]).mesh(side + [(x, y, z - 5) for x, y, z in side], [(i + 1, i, i + n + 1, i + n + 2) for i in range(n)])
+def field(x, z, e, s): a = x * math.tau / 128; return float(style.lumps(np.array([[20.4 * math.cos(a), 20.4 * math.sin(a), z + 60 * e]]), s, 4 + e)[0])      # runs on from tile to tile, eight tiles round
+def rock_face(m, x0, mask, seed, mats=('rock', 'rocktop'), phase=0):
     """A tile whose south side is open: the face, its foot standing out. mask: 1 west, 2 east open too."""
     nx, nz = 8, 10; w, e = mask & 1, mask & 2; V = []
     for j in range(nz + 1):
         t = j / nz; z = WALL * t
         for i in range(nx + 1):
-            u = i / nx; edge = -3.2 * (1 - t) ** 2 - 1.2 * math.sin(t * 3.1); y = edge + 2.6 * bump(u) * float(style.lumps(np.array([[x0 + u * 16, seed * 7., z]]), 6., 4)[0]); y += sum(4.4 * max(0, .3 - q) / .3 for q, o in ((u, w), (1 - u, e)) if o); X = x0 + u * 16 + (-(1.2 - wob(seed + j, .5, 1)) * (1 - u) if w else 0) + ((1.2 + wob(seed + j + 50, .5, 1)) * u if e else 0); V.append((X, y, z if j < nz else WALL + .4 * bump(u)))
+            u = i / nx; edge = -3.2 * (1 - t) ** 2 - 1.2 * math.sin(t * 3.1); X_ = phase * 16 + u * 16; l_ = field(X_, z, 0, 13.); y = edge - 1 + 3.2 * (.35 * l_ + .65 * round(l_ * 1.5) / 1.5) + 1.1 * field(X_, z, 1, 5.); y += sum(4.4 * max(0, .3 - q) / .3 for q, o in ((u, w), (1 - u, e)) if o); X = x0 + u * 16 + (-(1.2 - wob(seed + j, .5, 1)) * (1 - u) if w else 0) + ((1.2 + wob(seed + j + 50, .5, 1)) * u if e else 0); V.append((X, y, z if j < nz else WALL + .4 * bump(u)))
     V = np.array(V); m.solid(mats[0]).mesh(V, [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(nz) for i in range(nx)])
-    m.solid(mats[1]).mesh([tuple(V[nz * (nx + 1) + i]) for i in range(nx + 1)] + [(V[nz * (nx + 1) + i][0], 3, WALL) for i in range(nx + 1)], [(i, i + 1, i + nx + 2, i + nx + 1) for i in range(nx)])
+    top_ = V[nz * (nx + 1):]; return lambda x: (float(np.interp(x, top_[:, 0], top_[:, 1])), float(np.interp(x, top_[:, 0], top_[:, 2])))
 def rocks(job):
-    """rock_top_<mask>: three of a kind, 48 px apart; rock_face_<mask>: four. 1 west, 2 east, 4 north open. Canvas of each: 32 px wide, its tile in the middle."""
-    _, what, mask = job.split('_'); mask = int(mask); m = Model(); k_ = 4
-    for k in range(k_):
-        x0 = k * 32 + 8
-        if what == 'face': rock_face(m, x0, mask, 11 * k + mask * 3)
-        m.xf = (lambda q: (q[0], q[1] + (3 if what == 'face' else 0) * max(0, 1 - q[1] / 6) * (q[1] < 6), q[2])); rock_top(m, x0, 0, mask, 17 * k + mask * 5 + (100 if what == 'face' else 0)); m.xf = None
-    r = style.render(m, 0, 32 * k_, -8 if what == 'face' else 36, 64, ground=False, quality=24)
+    """rock_top_<mask>: four of a kind; rock_face_<mask>: eight that follow on each other (0 and 4, 16 px apart, no margin). 1 west, 2 east, 4 north open. Canvas of each: 32 px wide, its tile in the middle."""
+    _, what, mask = job.split('_'); mask = int(mask); m = Model(); k_ = 8 if what == 'face' else 4; row = what == 'face' and mask in (0, 4)      # a run of wall is one piece, cut up afterwards
+    for k in range(-1, k_ + 1) if row else range(k_):
+        x0 = k * 16 if row else k * 32 + 8
+        if what == 'face': F_ = rock_face(m, x0, mask, 11 * k + mask * 3, phase=k % 8); m.xf = lambda q, F_=F_: (q[0], q[1] + F_(q[0])[0] * max(0, 1 - q[1] / 6), q[2] + (F_(q[0])[1] - q[2]) * max(0, 1 - q[1] / 6))
+        rock_top(m, x0, 0, mask, 17 * k + mask * 5 + (100 if what == 'face' else 0)); m.xf = None
+    r = style.render(m, 0, (16 if row else 32) * k_, -8 if what == 'face' else 36, 64, ground=False, quality=24)
     if what == 'top': r['c'][(r['z'] < 20) & (r['m'] >= 0)] = 0
+    if what == 'face':                                                       # the dark where the rock meets the ground, in steps, under every column of it
+        c = r['c']; on = c[..., 3] > 127; last = on.shape[0] - 1 - on[::-1].argmax(0)
+        for x in np.nonzero(on.any(0))[0] // 2 * 2:
+            for d, al in ((8, 96), (18, 48)): b = min(c.shape[0], last[x] + d); q = c[last[x] + 1:b, x:x + 2]; k = q[..., 3] < al; q[k] = (0, 0, 0, al)
     ward.keep(job, r)
-JOBS = {**{'floor_' + k: ground for k in ('dirt', 'mud', 'gravel', 'cavefloor', 'sandfloor', 'rockbase')}, 'floor_flag': flags, **{'wall_' + k: walls for k in KITS}, 'caps_sand': caps, **{f'rock_top_{k}': rocks for k in range(8)}, **{f'rock_face_{k}': rocks for k in range(8)}}
+def lips_rock(job):
+    m = Model(); g = R(5)
+    for k in range(-1, 9): [m.solid('rock').box(k * 16 + a + g.uniform(-.6, .6), g.uniform(-.8, .6), -16, k * 16 + a + w, 8, g.uniform(-.9, .4), bev=.9) for a, w in ((0, 6), (5, 7), (11, 5.6))]; m.solid('tide').box(k * 16, -1.2, -16, k * 16 + 16, .2, -9 - (k * 7) % 3, bev=.4)
+    ward.keep(job, style.render(m, 0, 128, -pit.DEEP, 0, ground=False, quality=24))
+JOBS = {'lips_rock': lips_rock, **{'floor_' + k: ground for k in ('dirt', 'mud', 'gravel', 'cavefloor', 'sandfloor', 'rockbase')}, 'floor_flag': flags, 'floor_steel': steel, **{'wall_' + k: walls for k in KITS}, 'caps_sand': caps, **{f'rock_top_{k}': rocks for k in range(8)}, **{f'rock_face_{k}': rocks for k in range(8)}}
 if __name__ == '__main__':
     if len(sys.argv) < 3: print('\n'.join(JOBS))
     for j in sys.argv[2:]: JOBS[j](j); print('done', j, flush=True)

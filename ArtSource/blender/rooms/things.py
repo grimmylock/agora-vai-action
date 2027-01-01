@@ -95,16 +95,16 @@ def carlift(m): m.solid('iron'); [(m.box(x, 4, 0, x + 3, 9, 30, bev=.3), m.box(x
 def steamvent(m): pass
 # ---------------------------------------------------------------- the reactor building
 def rodrack(m, v=0): m.solid('steel').box(-8, 0, 0, 8, 16, 2.4); [(m.solid('hole', True).box(-6.8 + 4.8 * i, 1.2 + 4.8 * j, 2.4, -2.8 + 4.8 * i, 5.2 + 4.8 * j, 2.5), m.solid('bluepaint').box(-6.2 + 4.8 * i, 1.8 + 4.8 * j, 1, -3.4 + 4.8 * i, 4.6 + 4.8 * j, 4, bev=.3), m.solid('lit' if (i + j + v) % 4 == 0 else 'glass', True).box(-5.5 + 4.8 * i, 2.5 + 4.8 * j, 4, -4.1 + 4.8 * i, 3.9 + 4.8 * j, 4.2)) for i in range(3) for j in range(3) if (i * 3 + j + v * 2) % 7 != 5]
-def reactor(m, r=118):
+def reactor(m, r=61):
     """The reactor's lid: a ring of cast concrete, a steel disc with the heads of the channels standing out of it."""
-    m.solid('conc_wall').turn((0, 0, 0), [(r, 0), (r, 9), (r - 2, 11), (r - 20, 11), (r - 22, 9), (r - 22, 0)], seg=72); m.solid('ochre', True); [m.mesh([((r - a) * math.cos(t + b), (r - a) * math.sin(t + b), 11.1) for a, b in ((3, 0), (3, .05), (7, .05), (7, 0))], [(0, 1, 2, 3)]) for t in np.arange(0, math.tau, math.tau / 48)]; m.solid('steel_dark').turn((0, 0, 0), [(r - 22, 2), (r - 23, 4.6), (.1, 4.6)], seg=72); m.solid('iron'); [m.turn(((r - 30) * math.cos(a), (r - 30) * math.sin(a), 4.6), [(2.6, 0), (2.6, 2.6), (1.6, 3.6)], seg=10) for a in np.arange(36) * math.tau / 36]; g = R(3)
+    m.solid('conc_wall').turn((0, 0, 0), [(r, 0), (r, 9), (r - 1.5, 10.4), (r - 9.5, 10.4), (r - 11, 9), (r - 11, 0)], seg=72); m.solid('ochre', True); [m.mesh([((r - a) * math.cos(t + b), (r - a) * math.sin(t + b), 10.5) for a, b in ((3, 0), (3, .07), (6, .07), (6, 0))], [(0, 1, 2, 3)]) for t in np.arange(0, math.tau, math.tau / 32)]; m.solid('steel_dark').turn((0, 0, 0), [(r - 11, 2), (r - 11.5, 4.6), (.1, 4.6)], seg=72); m.solid('iron'); [m.turn(((r - 15) * math.cos(a), (r - 15) * math.sin(a), 4.6), [(1.6, 0), (1.6, 1.8), (1, 2.4)], seg=8) for a in np.arange(26) * math.tau / 26]; g = R(3)
     for i in range(-5, 6):
         for j in range(-5, 6):
-            x, y = i * 14.5, j * 14.5
-            if math.hypot(x, y) > r - 42: continue
-            h = g.choice((4, 4, 7, 10, 15)); m.solid('steel').box(x - 5.6, y - 5.6, 4.4, x + 5.6, y + 5.6, 5.4, bev=.2); m.solid('iron' if h < 5 else 'porcelain').turn((x, y, 5.4), [(3.4, 0), (3.4, h), (2.2, h + 1.4), (.1, h + 1.4)], seg=14); m.solid('lit' if g.random() < .2 else 'ember' if g.random() < .2 else 'hole', True).turn((x, y, h + 6.8), [(1.1, 0), (1, .3)], seg=8)
+            x, y = i * 12, j * 12
+            if math.hypot(x, y) > r - 20: continue
+            h = g.choice((4, 4, 7, 10, 15)); m.solid('steel').box(x - 4.8, y - 4.8, 4.4, x + 4.8, y + 4.8, 5.4, bev=.2); m.solid('iron' if h < 5 else 'porcelain').turn((x, y, 5.4), [(3, 0), (3, h), (2, h + 1.2), (.1, h + 1.2)], seg=14); m.solid('lit' if g.random() < .2 else 'ember' if g.random() < .2 else 'hole', True).turn((x, y, h + 6.8), [(1.1, 0), (1, .3)], seg=8)
 def turbine(m, k):
-    """One of four casings on a common shaft, eight tiles long. 0 the high pressure end, 1 and 2 the big ones, 3 the generator."""
+    """One of four casings on a common shaft, four tiles long (built at twice the size). 0 the high pressure end, 1 and 2 the big ones, 3 the generator."""
     m.solid('conc_wall').box(-64, 2, 0, 64, 46, 14, bev=.5); m.solid('ochre', True); [m.box(-62 + 10.6 * q, 1.7, 1, -57 + 10.6 * q, 2.1, 5) for q in range(12)]; m.solid('steel').rod((-64, 26, 34), (64, 26, 34), 7, seg=18)
     if k == 0: m.solid('gear').turn((-52, 26, 34), [(.1, 0), (14, 1), (18, 8), (30, 92), (33, 92), (33, 100), (.1, 100)], seg=28, axis=(1, 0, 0)); [(m.solid('brass').turn((x, 16, 50), [(6, 0), (6, 16), (7.6, 16), (7.6, 19)], seg=16), m.solid('buoy').turn((x, 16, 69), [(5, 0), (5, 3)], seg=16)) for x in (-28, 4)]
     elif k < 3: m.solid('gear').turn((-56, 26, 34), [(.1, 0), (16, 0), (30, 12), (33, 22), (33, 90), (30, 100), (16, 112), (.1, 112)], seg=28, axis=(1, 0, 0)); m.solid('iron'); [m.turn((x, 26, 34), [(34.4, 0), (34.4, 2)], seg=28, axis=(1, 0, 0)) for x in (-32, -12, 8, 28)]; m.solid('sheet', True).box(-16, -7.4, 18, 16, -6, 27); m.solid('bluepaint', True).box(-12, -7.8, 21, 12, -7.2, 24)
@@ -129,6 +129,7 @@ def boulder(m, v=0):
     V = [p for r in rings for p in r] + [(g.uniform(-1, 1), 8 + g.uniform(-1, 1), 12.8)]; F = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(3) for k in range(n)] + [(3 * n + k, 3 * n + (k + 1) % n, 4 * n) for k in range(n)]; m.solid('boulder').mesh(V, F); [m.solid('boulder').box(x, y, 0, x + g.uniform(1, 2.6), y + g.uniform(1, 2), g.uniform(.8, 2), bev=.3, rot=g.uniform(0, 3)) for x, y in ((g.uniform(-9, 7), g.uniform(-1, 3)) for _ in range(4))]
 def rockfall(m, v=0):
     g = R(v + 60); [m.solid('boulder').box(x - w / 2, y, z, x + w / 2, y + w * .8, z + w * .7, bev=w * .16, rot=g.uniform(0, 3)) for x, y, z, w in ((g.uniform(-6.5, 6.5), g.uniform(0, 9), z, g.uniform(3.6, 7)) for z in (0, 0, 0, 0, 0, 3, 3.6, 4, 7, 8, 11))]; m.solid('timber'); m.rod((-7, 4, 2), (5, 9, 17), .9, seg=6)
+def column(m): m.solid('conc_wall').box(-6, 2, 0, 6, 14, 48, bev=.9); m.solid('conc_wall').box(-7, 1, 0, 7, 15, 3, bev=.4); m.solid('ochre', True); [m.mesh([(-5.6 + 3.9 * k, 1.9, 8), (-3.8 + 3.9 * k, 1.9, 8), (-2 + 3.9 * k, 1.9, 12), (-3.8 + 3.9 * k, 1.9, 12)], [(0, 1, 2, 3)]) for k in range(3)]; m.solid('iron', True); [m.rod((x, 2, 30), (x + 1, 2, 22), .3, seg=4) for x in (2.6,)]
 def prop_post(m): m.solid('timber'); [m.box(x, 6, 0, x + 2.6, 9, 38, bev=.2) for x in (-7.4, 4.8)]; m.box(-9.6, 5.6, 36, 9.6, 9.6, 40, bev=.3); [m.rod((s * 5.6, 7.4, 28), (s * 1.6, 7.4, 36), .8, seg=6) for s in (-1, 1)]; m.solid('iron', True); [m.turn((x, 5.9, 33), [(.5, 0), (.5, .3)], seg=6, axis=(0, -1, 0)) for x in (-6, 6)]
 def roots(m, v=0): g = R(v + 9); m.solid('timber'); [[m.rod(a, b, r, seg=6) for a, b, r in zip(Q, Q[1:], (1.1, .9, .7, .5, .3))] for Q in ([(x + g.uniform(-1, 1) * k, 8 + g.uniform(-.6, .6) * k, 30 - 6 * k) for k in range(6)] for x in np.linspace(-6, 6, 8))]
 def claw(m, v=0): m.solid('hole', True); [m.mesh([(-5 + 2.6 * k, 3, .05), (-4.4 + 2.6 * k, 3, .05), (-1.6 + 2.6 * k, 13, .05), (-1.9 + 2.6 * k, 13, .05)], [(0, 1, 2, 3)]) for k in range(3)]
@@ -166,6 +167,7 @@ def door(m, kind, w=8, on=-1):
         if kind == 'keypad': m.solid('iron').box(w - 3.6, -1.6, 12, w - .2, -.6, 19, bev=.2); m.solid('porcelain', True); [m.box(w - 3 + .9 * i, -1.9, 12.8 + 1.1 * j, w - 2.4 + .9 * i, -1.6, 13.5 + 1.1 * j) for i in range(3) for j in range(3)]; m.solid('lit' if on else 'ember', True).box(w - 3, -1.9, 16.8, w - .8, -1.6, 18.2)
         else: m.solid('lit' if on else 'ember', True); [m.turn((s * (w - 3), -.8, 31.2), [(.9, 0), (.8, .6)], seg=8, axis=(0, -1, 0)) for s in (-1, 1)]
 def doorway(m, mat='steel_dark', w=8, o='conc_wall'): fr(m, mat, w); over(m, o, 'cap', w)
+def low(m, mat): m.solid('iron').box(-4, 0, 0, 4, 1.4, 4, bev=.2); m.solid('iron').box(-4, 14.6, 0, 4, 16, 4, bev=.2); m.solid(mat).box(-1.7, 1, 0, 1.7, 15, 5, bev=.2); m.solid('brass' if mat == 'wood' else 'steel', True).box(-1, 2.4, 5, 1, 4.4, 5.6)      # a door in a side wall: that wall is cut low, so is its door
 SINGLE = ('steel', 'lab', 'glass', 'plank', 'gothic', 'arched', 'bars', 'roller', 'cell', 'metal')
 DOORS = {**{f'dr_{k}_0': P_(door, k) for k in SINGLE}, **{f'dr_{k}2_0': P_(door, k, 16) for k in ('steel', 'glass', 'gothic', 'bars')}, **{f'dr_{k}_{"on" if o else 0}': P_(door, k, 8, o) for k in ('keypad', 'steam') for o in (0, 1)},
     'way_0': doorway, 'way_wood': P_(doorway, 'wood', 8, 'wallpaper'), 'way_stone': P_(doorway, 'stone', 8, 'stone'), 'way_lab': P_(doorway, 'enamel'), 'way2_0': P_(doorway, 'steel_dark', 16), 'way2_stone': P_(doorway, 'stone', 16, 'stone')}
@@ -175,11 +177,12 @@ def gate(m, kind, side=0):
     """A barred gate a tile wide, its neighbours carry on. side: the passage runs east and west, seen along the bars."""
     c = dict(a='buoy', b='ochre', c='bluepaint').get(kind); m.xf = (lambda q: ((q[1] - 8), q[0] + 8, q[2])) if side else None
     if kind == 'slab': m.solid('stonework').box(-8, 5, 0, 8, 11, 24, bev=.4); m.solid('stonework').turn((0, 5, 13), [(5, 0), (5, .8), (3.8, .8), (3.8, .3)], seg=18, axis=(0, -1, 0)); m.solid('brass', True).turn((0, 4.5, 13), [(1.6, 0), (1.6, .6)], seg=10, axis=(0, -1, 0)); m.xf = None; return
-    m.solid('iron' if c else 'rust'); [m.rod((x, 8, 0), (x, 8, 25 if not c else 24), .8, seg=7) for x in (-6, -2, 2, 6)]; [m.box(-8, 7.2, z, 8, 8.8, z + 1.5) for z in (4, 13, 21.6)]
+    m.solid('iron' if c else 'steel_dark'); [m.rod((x, 8, 0), (x, 8, 25 if not c else 24), .8, seg=7) for x in (-6, -2, 2, 6)]; [m.box(-8, 7.2, z, 8, 8.8, z + 1.5) for z in (4, 13, 21.6)]
     if c: m.solid(c); m.box(-8, 6.8, 23, 8, 9.2, 26, bev=.2); m.solid('iron'); [m.turn((x, 8, 0), [(.1, -2), (.9, 0)], seg=6) for x in (-6, -2, 2, 6)]
     else: m.solid('iron'); [m.turn((x, 8, 25), [(1, 0), (.1, 2.6)], seg=6) for x in (-6, -2, 2, 6)]; m.solid('brass', True).box(-1.4, 6.6, 11, 1.4, 7.4, 15)
     m.xf = None
 def slot(m, kind, side=0): c = dict(a='buoy', b='ochre', c='bluepaint', i='iron')[kind]; m.xf = (lambda q: ((q[1] - 8), q[0] + 8, q[2])) if side else None; m.solid('iron', True).box(-8, 6.4, 0, 8, 9.6, .3); m.solid('hole', True); [m.box(x - 1, 7.2, .3, x + 1, 8.8, .35) for x in (-6, -2, 2, 6)]; m.solid(c, True); [m.box(x, 6.4, .3, x + 1.4, 9.6, .4) for x in (-4.7, 3.3)]; m.xf = None
+def pda(m): m.solid('gear').box(-2.4, 5, 0, 2.4, 11, 1.2, bev=.3, rot=.3); m.solid('hole', True).box(-1.7, 6.8, 1.2, 1.7, 10.2, 1.3, rot=.3); m.solid('lit', True); [m.box(-1.3, 7.4 + .8 * k, 1.3, .9 - .5 * (k % 2), 7.7 + .8 * k, 1.36, rot=.3) for k in range(3)]; m.solid('leather', True).box(3, 4, 0, 6.4, 8, .5, rot=-.4)
 def lantern(m): m.solid('iron').rod((0, 8, 50), (0, 8, 60), .35); m.solid('iron').turn((0, 8, 48), [(2.8, 0), (.4, 2.4)], seg=6); m.solid('glow', True).turn((0, 8, 43), [(1.7, 0), (1.9, 2), (1.2, 4.6)], seg=8); m.solid('iron'); [m.rod((2.3 * math.cos(a), 8 + 2.3 * math.sin(a), 42), (2.3 * math.cos(a), 8 + 2.3 * math.sin(a), 48), .3, seg=5) for a in np.arange(6) * 1.047]; m.turn((0, 8, 41.4), [(2.6, 0), (2.6, .8)], seg=6)
 def leverc(m, c, on=0): m.solid('conc_wall').box(-4.6, 5, 0, 4.6, 12, 3, bev=.3); m.solid('iron').box(-2, 6, 3, 2, 11, 8, bev=.4); s_ = -1 if on else 1; m.solid('steel').rod((0, 8.4, 6), (s_ * 5, 8.4, 15), .8, seg=8); m.solid(c).turn((s_ * 5, 8.4, 14.4), [(.2, 0), (1.7, .9), (1.7, 2), (.2, 2.9)], seg=10)
 ward.EDGE = ward.EDGE + ('dr_', 'way', 'irongate_0', 'portcullis_b_0', 'portcullis_c_0', 'gate_a', 'rail_', 'floorpipe', 'bar_', 'serverrack', 'rodrack', 'side_'); ward.FLAT = ward.FLAT + ('litter', 'clawmarks', 'oldblood', 'oldbones', 'floorpipe', 'cables', 'rail_', 'slot_')
@@ -187,10 +190,10 @@ N = lambda f, k: {v: P_(f, v) for v in range(k)}
 V = lambda name, f, k: {f'{name}_{v}': P_(f, v) for v in range(k)}
 PROPS = {**V('bed', bed, 2), **V('bed2_s', bed, 3), **V('cot', cot, 2), **V('hospbed_s', hospbed, 3), 'nightstand_0': nightstand, 'wardrobe2_s_0': wardrobe, 'osofa_0': sofa1, **V('diningset', dining, 3), 'stool_0': stool, **V('plant', plant, 2), 'floorlamp_0': floorlamp, **V('bookshelf', bookshelf, 3), **V('bottleshelf', bottleshelf, 2), **V('bar', bar, 3), 'jukebox_0': jukebox, 'kegs_0': kegs, 'ksink_s_0': ksink, 'fridge_0': fridge, **V('snackrack', snackrack, 2), 'netrack_0': netrack, **V('trash', trash, 2), **V('litter', litter, 2),
     **V('cabinet', cabinet, 2), 'maptable_0': maptable, 'radiotable_0': radiotable, **V('weaponrack', weaponrack, 3), **V('target', target, 3), 'lanebench_0': lanebench, **V('serverrack', serverrack, 4), 'deadrack_0': deadrack, 'genset_0': genset, **V('machine', machine, 4), 'engine1_0': engine1, 'turnstile_0': turnstile, 'gunmount_0': gunmount, 'carlift_0': carlift, **V('rodrack', rodrack, 3),
-    'pillar_stone': pillar, 'column_0': pillar, 'pillar_wood': prop_post, **V('statue', statue, 2), **V('tomb', tomb, 2), 'confessional_0': confessional, 'candelabra_0': candelabra, 'font_0': font, **{f'pew_{a}_0': P_(H.pew, 0, a == 'l', a == 'r') for a in 'lmr'},
+    'pillar_stone': pillar, 'column_0': pillar, 'pillar_wood': prop_post, 'pillar_conc': column, **V('statue', statue, 2), **V('tomb', tomb, 2), 'confessional_0': confessional, 'candelabra_0': candelabra, 'font_0': font, **{f'pew_{a}_0': P_(H.pew, 0, a == 'l', a == 'r') for a in 'lmr'},
     **V('rock', boulder, 4), **V('rockfall', rockfall, 3), **V('roots', roots, 2), 'clawmarks_0': claw, **V('oldbones', oldbones, 2), 'oldblood_0': ward.blotch('scorch', ((0, 8, 4), (4, 9, 2.4), (-4, 6.6, 2)), 31), 'oldblood_1': ward.blotch('scorch', ((1, 7, 3), (-3.6, 9, 2.6), (5, 5, 1)), 32), 'rail_v': rail, 'rail_h': P_(rail, 1), **V('floorpipe', floorpipe, 3), **V('cables', cables, 2),
     'irongate_0': P_(gate, 'i'), 'side_irongate': P_(gate, 'i', 1), **{f'portcullis_{k}_0': P_(gate, k) for k in 'bc'}, 'gate_a': P_(gate, 'a'), **{f'side_portcullis_{k}': P_(gate, k, 1) for k in 'abc'}, **{f'slot_{k}_{s}': P_(slot, k, s) for k in 'abci' for s in (0, 1)}, 'lantern_0': lantern, 'sealslab_0': P_(gate, 'slab'), 'side_sealslab': P_(gate, 'slab', 1), **{f'lever_{k}_{"on_" * o}0': P_(leverc, c, o) for k, c in (('b', 'ochre'), ('c', 'bluepaint')) for o in (0, 1)},
-    'ivstand_0': H.stand, 'medcabinet_0': H.cabinet, 'medcabinet_open_0': P_(H.cabinet, True), 'optable_0': H.table, 'light_candle_0': lantern, 'leaf_wood': P_(leaf, 'wood'), 'leaf_lab': P_(leaf, 'enamel'), **DOORS}
+    'ivstand_0': H.stand, 'medcabinet_0': H.cabinet, 'medcabinet_open_0': P_(H.cabinet, True), 'optable_0': H.table, 'light_candle_0': lantern, 'stash_pda_0': pda, 'leaf_wood': P_(leaf, 'wood'), 'low_steel_0': P_(low, 'steel_dark'), 'low_wood_0': P_(low, 'wood'), 'low_lab_0': P_(low, 'enamel'), 'leaf_lab': P_(leaf, 'enamel'), **DOORS}
 for k, f, n in (('basin_e', ward.basin, -1), ('wc_e', ward.wc, -1), ('wc_w', ward.wc, 1)): PROPS[k + '_0'] = ward.turned(f, n)
 ward.WET.update(oldblood=.5); ward.WIDE += ('way2', 'dr_steel2', 'dr_glass2', 'dr_gothic2', 'dr_bars2')
 ward.PROPS.update(PROPS)
@@ -198,8 +201,8 @@ def prop(job): ward.prop(job)
 def big(job):
     """Too wide for ward.prop's canvas: the reactor's lid, the turbines."""
     m = Model()
-    if job == 'reactor': reactor(m); ward.keep(job, style.render(m, -124, 124, -124, 140, ground=True, quality=24)); return
-    turbine(m, int(job[-1])); ward.keep(job, style.render(m, -64, 64 + (16 if job[-1] == '3' else 0), -8, 104, ground=True, quality=24))
+    if job == 'reactor': reactor(m); ward.keep(job, style.render(m, -62, 62, -62, 78, ground=True, quality=24)); return
+    m.xf = lambda q: (q[0] * .5, q[1] * .5, q[2] * .5); turbine(m, int(job[-1])); m.xf = None; ward.keep(job, style.render(m, -32, 32 + (12 if job[-1] == '3' else 0), -6, 58, ground=True, quality=24))
 JOBS = {**{k: prop for k in PROPS}, 'reactor': big, **{f'turbine{k}': big for k in range(4)}}
 if __name__ == '__main__':
     if len(sys.argv) < 3: print('\n'.join(JOBS))
