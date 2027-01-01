@@ -10,6 +10,9 @@ HALLS = dict(armory=(30, 10, 41, 16, .12), mess=(54, 10, 63, 16, .2), security=(
     holding=(44, 30, 55, 36, .8), archive=(58, 18, 69, 24, .6), vault=(71, 18, 80, 24, .5), generator=(16, 38, 27, 44, .42), cooling=(30, 38, 41, 44, .52), workshop=(44, 38, 55, 44, .7), quarters=(16, 50, 27, 54, .26), laundry=(40, 50, 51, 54, .4))
 DOORS = dict(armory=[(36, 9)], mess=[(58.5, 9)], security=[(74, 9)], barracks=[(23.5, 17)], lab1=[(24, 25)], lab2=[(37, 25)], prep=[(50, 25)], lab3=[(24, 29)], cold=[(37, 29)], holding=[(50, 29)], archive=[(64, 25), (66.5, 17)], vault=[(70, 22)], generator=[(23, 45)], cooling=[(37, 45)], workshop=[(50, 45)], quarters=[(23, 49)], laundry=[(47, 49)])
 WAY = {**{'way_' + k: v for k, v in ARMS.items()}, **{'way_' + k: v[:4] for k, v in HALLS.items()}}
+def stirs(job, x):
+    """How alive it is at column x (Yan: "can these grows be animated starting from the middle point of the dungeon?"): still up to the middle of the long arms, then more and more towards him."""
+    name = job[4:]; return (x - 37) / 20 if name == 'middle1' else (x - 36) / 24 if name == 'south' else dict(middle2=1., prep=.5, cold=.3, lab2=.25, cooling=.35, holding=.85, workshop=.65, archive=.8, vault=.6).get(name, 1. if job == 'growthroom' else 0.) + 0 * x
 JOBS = [*WAY, 'growthroom', 'growth_0', 'growth_1', 'growth_2', 'growth_3', 'growth_burst_0']
 spot = lambda dx, dy: np.array((dx * 16., -((MARK[1] + dy - ROOM[1]) * 16 + 8.)))      # clay: x from the room's middle, y from the north wall's foot, the room towards -y
 def rope(c, a, b, r, g, sag=18, n=6, z=.4):

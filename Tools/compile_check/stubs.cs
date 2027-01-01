@@ -67,7 +67,7 @@ namespace UnityEngine
     public class Texture2D : Texture { public static Texture2D whiteTexture = null; public Color32[] px; public Texture2D(int w, int h) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; } public Texture2D(int w, int h, TextureFormat f, bool m, bool linear) { width = w; height = h; } public void SetPixel(int x, int y, Color c) {} public void Apply() {} public void Apply(bool updateMipmaps) {} public void Apply(bool updateMipmaps, bool makeNoLongerReadable) {} public void SetPixelData(Color32[] data, int mipLevel, int sourceDataStartIndex = 0) {} public Color GetPixel(int x, int y) => default(Color); public Color32[] GetPixels32() => px; public void SetPixels32(Color32[] p) { px = p; } }
     public enum TextureFormat { RGBA32 }
     public enum FilterMode { Point, Bilinear, Trilinear }
-    public class Material : Object { public Color color; public Texture mainTexture; public Material() {} public Material(Shader s) {} public void SetColor(string n, Color c) {} }
+    public class Material : Object { public Color color; public Texture mainTexture; public Material() {} public Material(Shader s) {} public void SetColor(string n, Color c) {} public void SetTexture(string n, Texture t) {} }
     public class Shader : Object { public static Shader Find(string name) => new Shader(); }
     public class Mesh : Object {      // keeps lists like the engine keeps its own copy: writing it again makes no garbage
         readonly List<Vector3> _v = new List<Vector3>(); readonly List<Vector2> _u = new List<Vector2>(); readonly List<int> _t = new List<int>(); static void Put<T>(List<T> to, IList<T> from) { to.Clear(); for (int i = 0; i < from.Count; i++) to.Add(from[i]); }

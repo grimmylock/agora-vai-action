@@ -407,6 +407,7 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Bosses in their arenas: Crusher Pit (Grinder), Cathedral, Ferry, Chapel Crypt, Beta (the Cracked Wall breaks open), Alpha (the vat): what they throw, break and leave behind.
   - [ ] Kick a crate, tip a table, let the brain in Lab Alpha throw his cover: all in the new look.
   - [ ] Lab Gamma from the Atrium on: does the overgrowth grow with the way you walk, and do the cords lead you? Are keys, switches and loot still easy to see?
+  - [ ] Lab Gamma's growth moves from the middle of the lab on: is it drawn at all (a mesh, not a sprite), lit like the floor round it, under your feet and the furniture? No black boxes, no gaps between pieces? `[PERF]` line "creep"?
   - [ ] Lab Gamma's Signal Room: are the Specimen's shots easy to read over the overgrowth?
   - [ ] Gates, levers, keypads, steam doors, rockfalls: before and after.
 - [ ] **Sub-Station Depths, the three maps over the eel's arena** (2027-01-01, branch claude/blender-maps, harness and offline renders only):

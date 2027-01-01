@@ -10907,3 +10907,9 @@ Yan: "can these grows be animated starting from the middle point of the dungeon?
 - Bodies: sculpted with Blender's brushes (`ArtSource/mutants3d/growths/sculpt.py`, `rig.py`; painted by `specimen/paint.py` with DRY), posed every frame in `LiveGrowths.cs`, hit on the drawn mesh. Co-op: mirrors + the two pose bytes, the knot's arms 18 bytes. Testing Ground > "What grows in Lab Gamma" (the corridor / one / four).
 - `PicHits.Lay` and `LiveSpecimen.View` are shared with the Specimen now. Checks: `growthfair` (in the full harness); film: `growthfilm`.
 - Not checked: nothing of it has run in Unity; numbers (damage, HP, distances) are my first guess. Skipped: no legs over the screen when it holds your head (only the shorter sight), no loot of their own.
+### Lab Gamma: the overgrowth stirs, 2027-01-02 (branch claude/blender-maps)
+
+Yan: "can these grows be animated starting from the middle point of the dungeon?" and, of a growth that blocks a door and strikes and of small leaping ones, "the mutant and enemie stuff you can pass to the other chat": passed on, not built here.
+- `Creep.cs`: every piece of the growth from the middle of the lab on is a mesh bent thirty times a second instead of a still picture: cords wander, thin ends most, the heart of a nest hardly; nothing at a wall, a door or a room's edge; more and more towards the Signal Room; livelier within three tiles of a player. A slow beat of light runs through it to the Signal Room. How far each point may go is worked out when the map is packed (`growth.py` `stirs`, `pack_map.py` -> `Resources/Sprites/creep_secret_lab_gamma.txt`).
+- A picture only: no rule, no collision, no net data (each machine's own clock). One lever: `Creep.On`.
+- Cost in the harness: under 1 ms for 60 pieces, no garbage (`CreepChecks`). The drawing itself is Unity's Mesh2D-Lit material, as the live bosses use: never run in Unity.

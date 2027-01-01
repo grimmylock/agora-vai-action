@@ -597,7 +597,7 @@ namespace GameCore
 
         private void AnimateFires()
         {
-            SwayTrees();
+            SwayTrees(); Creep.Tick(Time.time);
             // Batch 68: campfires burn with the Pyre's flame (ArtSource/make_bonfire.py), offset per tile
             int gf = WorldArt.GrowthFrame;   // the growth's walls pulse with the floor (cosmetic, local clock)
             foreach (int k in _grown) if (_standing.TryGetValue(k, out var gw) && gw.sr != null) { var strip = WorldArt.GrownStrip(gw.st.Spr); if (strip != null) gw.sr.sprite = strip[gf]; }
@@ -657,7 +657,7 @@ namespace GameCore
             _root = new GameObject("TacticalGridRoot");
             _root.transform.SetParent(transform, false);
             _smokePool.Clear();
-            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fadeRows = 3; _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear();
+            _speakerMark = null; _playerAlert = null; _alertMarks.Clear(); _standing.Clear(); _fadeRows = 3; _sway.Clear(); _fires.Clear(); _grown.Clear(); _faded.Clear(); Creep.Clear();
             Vision.Reset(); _lastFoot.Clear(); _shadows.Clear();
             _atmo = new AtmosphereView(_root.transform);
             _enemyMarkers.Clear();
@@ -1147,7 +1147,7 @@ namespace GameCore
             if (!has)
             {
                 if (old.sr != null) { _faded.Remove(old.sr); Destroy(old.sr.gameObject); }
-                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key); _sway.Remove(key);
+                _standing.Remove(key); _fires.Remove(key); _grown.Remove(key); _sway.Remove(key); Creep.Drop(key);
                 return;
             }
             var sr = old.sr;
@@ -1165,6 +1165,7 @@ namespace GameCore
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
+            Creep.Place(key, st.Spr, sr);
             var w1 = WorldArt.Sway(1, st.Spr);
             if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Sway(2, st.Spr)) }; else _sway.Remove(key);
         }

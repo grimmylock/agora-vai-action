@@ -3,6 +3,7 @@ static class RenderMain {
   static int Main(string[] args) {
     string art = Environment.GetEnvironmentVariable("ART_DIR") ?? "_render";
     UnityEngine.Resources.Hook = (path, type) => {
+      if (path.StartsWith("Sprites/creep_")) { string cf = art + "/../../../Assets/Resources/" + path + ".txt"; return System.IO.File.Exists(cf) ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(cf) } : null; }
       if (path == "Sprites/world_atlas") return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/world_atlas.raw") };
       if (path == "Sprites/world_atlas_meta") return new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(art + "/world_atlas.txt") };
       if (path.StartsWith("Sprites/Props/blender_")) return new UnityEngine.TextAsset { bytes = System.IO.File.ReadAllBytes(art + "/" + path.Substring("Sprites/Props/".Length) + ".raw") };
@@ -169,8 +170,9 @@ static class RenderMain {
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
       if (Environment.GetEnvironmentVariable("RENDER_X4") is string x4) {   // RENDER_X4=x0,y0,x1,y1: that part of the map at 64 px a tile (WorldArt.Room's pictures at their own size) -> x4_<zone>.raw, nothing else
-        WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1"; WorldArt.NormalsPass = Environment.GetEnvironmentVariable("NORMALS") == "1"; var q4 = Array.ConvertAll(x4.Split(','), int.Parse); int w4 = (q4[2] - q4[0]) * 64, h4 = (q4[3] - q4[1]) * 64; var p4 = WorldArt.ComposePreviewAt(id, 4, q4[0], q4[1], q4[2], q4[3]);
-        var b4 = new byte[12 + p4.Length * 4]; System.Text.Encoding.ASCII.GetBytes("RAW1").CopyTo(b4, 0); BitConverter.GetBytes(w4).CopyTo(b4, 4); BitConverter.GetBytes(h4).CopyTo(b4, 8); for (int i = 0; i < p4.Length; i++) { b4[12 + i * 4] = p4[i].r; b4[13 + i * 4] = p4[i].g; b4[14 + i * 4] = p4[i].b; b4[15 + i * 4] = 255; } System.IO.File.WriteAllBytes(art + "/x4_" + id + ".raw", b4); continue; }
+        WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1"; WorldArt.NormalsPass = Environment.GetEnvironmentVariable("NORMALS") == "1"; var q4 = Array.ConvertAll(x4.Split(','), int.Parse); int w4 = (q4[2] - q4[0]) * 64, h4 = (q4[3] - q4[1]) * 64; int film = int.TryParse(Environment.GetEnvironmentVariable("CREEPFILM"), out int cfn) ? cfn : 1; for (int fr = 0; fr < film; fr++) { Creep.PreviewAt = film > 1 ? 20f + fr / 15f : -1f;   // CREEPFILM=n: n pictures, 15 a second, of what stirs (Creep.cs) -> x4_<zone>_<k>.raw
+        var p4 = WorldArt.ComposePreviewAt(id, 4, q4[0], q4[1], q4[2], q4[3]);
+        var b4 = new byte[12 + p4.Length * 4]; System.Text.Encoding.ASCII.GetBytes("RAW1").CopyTo(b4, 0); BitConverter.GetBytes(w4).CopyTo(b4, 4); BitConverter.GetBytes(h4).CopyTo(b4, 8); for (int i = 0; i < p4.Length; i++) { b4[12 + i * 4] = p4[i].r; b4[13 + i * 4] = p4[i].g; b4[14 + i * 4] = p4[i].b; b4[15 + i * 4] = 255; } System.IO.File.WriteAllBytes(art + "/x4_" + id + (film > 1 ? "_" + fr : "") + ".raw", b4); } Creep.PreviewAt = -1f; continue; }
       if (Environment.GetEnvironmentVariable("PREVIEW_PLAYER") is string pp) { var xy = Array.ConvertAll(pp.Split(','), int.Parse); Vision.Update(new Player { X = xy[0], Y = xy[1] }, 1); }   // roofs cut away as this player would see them
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";
