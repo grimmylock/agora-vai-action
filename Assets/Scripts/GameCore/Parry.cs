@@ -47,7 +47,7 @@ namespace GameCore
         public static void Press(Player p)
         {
             var s = Rt.Of(p); float now = Time.time;
-            s.GrabAt = now; if (VergerPhase2.MashInput(p) || VergerHook.MashInput(p)) return;                      // Boss 3: any press counts against the eel's bite; holding its jaws, the key is the mash
+            s.GrabAt = now; if (VergerPhase2.MashInput(p) || VergerHook.MashInput(p) || GrinderGrind.HoldsNow(p, out _)) return;                      // Boss 3: any press counts against the eel's bite; holding its jaws, the key is the mash
             if (now < s.ParryReady || s.Diving || p == null || Body.Down(p)) return;
             var gw = Guarding(p); s.ParryWeapon = gw != null && gw != p.EquippedWeapon ? gw : null;   // a gun in hand: the slotted blade is only drawn for the guard
             s.ParryAt = now; s.ParryReady = now + Cooldown;

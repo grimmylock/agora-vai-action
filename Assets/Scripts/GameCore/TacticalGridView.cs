@@ -812,6 +812,7 @@ namespace GameCore
         /// the back sprite (UnitSprites.Away) and the held gun together, so the gun always points where the body faces.</summary>
         private Vector3? AimPoint(ICombatant u, SpriteRenderer m)
         {
+            if (GrinderBody.Held && u is Player gp && GrinderGrind.HoldsNow(gp, out _)) { var gm = GrinderBody.Head; return new Vector3(gm.x, -gm.y, 0f); }          // 2027-01-01: his blade is against the mouth, wherever the mouse is
             var at = AimRaw(u, m); if (!at.HasValue || !SuitPose.On || !_held.TryGetValue(m, out var h)) return at;
             float dx = at.Value.x - m.transform.position.x, dy = at.Value.y - m.transform.position.y, want = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg; bool busy = h.Act != Rt.Act.None && !float.IsNaN(h.ActDeg);
             if (h.TurnFrame != Time.frameCount) { bool first = h.TurnFrame < 0; h.TurnFrame = Time.frameCount; h.Turning = !first && (busy || h.Turning && Mathf.Abs(Mathf.DeltaAngle(h.TurnDeg, want)) > 1f); h.TurnDeg = h.Turning ? h.TurnDeg + Mathf.Clamp(Mathf.DeltaAngle(h.TurnDeg, want), -1100f * Time.deltaTime, 1100f * Time.deltaTime) : want; }

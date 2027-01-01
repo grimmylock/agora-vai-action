@@ -18,6 +18,7 @@ static partial class Program {
     if (args.Length > 2 && args[0] == "growthfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; var r = GrowthShow(args[1], args[2], args.Length > 3 && args[3] == "night", args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"shown {r.shown}; hits {r.hits}; {r.ms:0.00} ms; through the door {r.open}; left {r.alive}; shots {_gOn}/{_gShots} beside {_gOff}/{_gWide}; NaN {_gNaN}; in it {_gIn}"); return 0; }
     if (args.Length > 2 && args[0] == "grinderfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; var r = GrinderShow(args[1], args[2], args.Length > 3 && args[3] == "night", args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"shown {r.shown}; hits {r.hits}; {r.ms:0.00} ms; shots {_rOn}/{_rShots} beside {_rOff}/{_rWide}; NaN {_rNaN}; jerk {_rJerk:0.00}"); return 0; }
     if (args.Length > 0 && args[0] == "densityprobe") { if (args.Length > 1 && args[1].Contains("g")) GrinderFair(); if (args.Length > 1 && args[1].Contains("w")) GrowthFair(); if (args.Length > 1 && args[1].Contains("b")) BulletKitChecks(); BulletDensityProbe(); Console.WriteLine("density " + fails); return 0; }
+    if (args.Length > 0 && args[0] == "grinderchecks") { GrinderChecks(); return 0; }
     if (args.Length > 0 && args[0] == "grinderfair") { GrinderFair(); Console.WriteLine("grinder " + fails); return 0; }
     if (args.Length > 2 && args[0] == "grinderlook") { GrinderLook(args[1], args[2]); return 0; }
     if (args.Length > 0 && args[0] == "growthfair") { GrowthFair(); Console.WriteLine("growths " + fails); return 0; }
@@ -236,12 +237,11 @@ static partial class Program {
       string Snap(string name) { var sb = new System.Text.StringBuilder(); sb.Append("{\"name\":\"" + name + "\",\"head\":" + GrinderBody.HeadS.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"from\":" + GrinderBody.VisibleFrom.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"pts\":[");
         float a = GrinderBody.VisibleFrom, b = GrinderBody.HeadS; int n = System.Math.Max(2, (int)((b - a) / 0.25f) + 1);
         for (int i = 0; i < n; i++) { var q = GrinderBody.At(b - (b - a) * i / (n - 1)); sb.Append((i > 0 ? "," : "") + "[" + q.x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "," + q.y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "]"); }
-        var cov = new List<string>(); for (int y = g.Y - 16; y <= g.Y + 16; y++) for (int x = g.X - 24; x <= g.X + 24; x++) if (GrinderBody.IsCover(x, y)) cov.Add("[" + x + "," + y + "]");
-        sb.Append("],\"cover\":[" + string.Join(",", cov) + "]}"); return sb.ToString(); }
+        sb.Append("],\"cover\":[]}"); return sb.ToString(); }
       var shots = new List<string>(); T(1.5f); shots.Add(Snap("out of a hole, looking at you"));
       var hz = Hazards.Add(HazardShape.Line, "lane", "amber", UnityEngine.Time.time, 0.6f, 0.3f, 0, f); var (mx, my) = GrinderBody.Mouth(GrinderBody.HoleA); hz.Ax = mx; hz.Ay = my; float dx = p0.X + 0.5f - mx, dy = p0.Y + 0.5f - my, dl = (float)System.Math.Sqrt(dx * dx + dy * dy); hz.Bx = mx + dx / dl * ExcavatorBoss.BiteReach; hz.By = my + dy / dl * ExcavatorBoss.BiteReach;
       GrinderBody.Aim(hz.Bx, hz.By, GrinderBody.HeadS, 40f); GrinderBody.Go(GrinderBody.SAt(hz.Bx, hz.By), 45f); T(0.5f); shots.Add(Snap("the Bite, at full reach (10 tiles)")); Hazards.Reset();
-      int a0 = GrinderBody.HoleA, b0 = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(1.2f); shots.Add(Snap("lying across after a Cross (low wall)"));
+      int a0 = GrinderBody.HoleA, b0 = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(1.2f); shots.Add(Snap("a Cross, the body running after the head"));
       GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int ta = GrinderBody.CurrentHole, tb = ExcavatorBoss.CrossTo(f, p0.X + 0.5f, p0.Y + 0.5f); p0.X = 0; p0.Y = 0; GrinderBody.Shift(ta, tb); T(0.6f); shots.Add(Snap("the train: head running the track to the next hole (0.6 s)")); T(1.0f); shots.Add(Snap("the train: 1.6 s in, the body streaming out of the hole behind the head"));
       var holes = GrinderBody.Holes().Select(q => "[" + q.x + "," + q.y + "]");
       System.IO.File.WriteAllText(args[1], "{\"lair\":[" + g.X + "," + g.Y + "],\"player\":[" + p0.X + "," + p0.Y + "],\"holes\":[" + string.Join(",", holes) + "],\"shots\":[" + string.Join(",", shots) + "]}");
@@ -7919,22 +7919,17 @@ static partial class Program {
           $"Grinder body: its head comes up out of hole {a0}, {GrinderBody.HeadS:0.0} tiles along, and the boss's hit box rides it");
         int b0 = ExcavatorBoss.CrossTo(f, g.X + 0.5f, g.Y + 0.5f); var (ma, mb) = (GrinderBody.Mouth(a0), GrinderBody.Mouth(b0));
         Check(b0 >= 0 && b0 != a0 && (ma.x - mb.x) * (ma.x - mb.x) + (ma.y - mb.y) * (ma.y - mb.y) >= 144f, $"Grinder body: a Cross picks another hole across the room ({a0} -> {b0})");
-        GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(0.8f);
-        var mid = GrinderBody.At(GrinderBody.PathLen * 0.5f); var mt2 = TerrainMap.GetTile((int)mid.x, (int)mid.y);
-        Check(GrinderBody.Lying && GrinderBody.CoverCount >= 12 && mt2.Type == TileType.ScatterCover && GrinderBody.HeadS >= GrinderBody.PathLen - 0.05f,
-          $"Grinder body: after the Cross it lies across the room as low cover ({GrinderBody.CoverCount} tiles, {GrinderBody.PathLen:0.0} long)");
+        GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(0.5f); var mid = GrinderBody.At(GrinderBody.PathLen * 0.5f); var mt2 = TerrainMap.GetTile((int)mid.x, (int)mid.y); float hs0 = GrinderBody.HeadS; T(0.3f);
+        Check(GrinderBody.HeadS > hs0 + 5f && mt2.Type != TileType.ScatterCover, $"Grinder body: a Cross runs straight on, he does not stop across the room ({hs0:0.0} -> {GrinderBody.HeadS:0.0} of {GrinderBody.PathLen:0.0})");
         Check(GrinderBody.Proxies.Count > 3 && GrinderBody.Proxies.All(u => EncounterState.Enemies.Contains(u)), $"Grinder body: hit boxes along the body ({GrinderBody.Proxies.Count})");
         int hp0 = h.Hp; GrinderBody.Proxies[1].Hp -= 1000; T(1f / 60f);
         Check(hp0 - h.Hp == 500 && GrinderBody.Proxies[1].Hp == GrinderBody.ProxyHp, $"Grinder body: a hit on the body does half damage to it ({hp0 - h.Hp} of 1000)");
-        var pin = PropsTrip(); var keepH = GrinderBody.HeadS; int keepC = GrinderBody.CoverCount; GrinderBody.ClearCover(); GrinderBody.Active = false; GrinderBody.Lying = false;
-        NetWorld.ApplyProps(pin);
-        Check(GrinderBody.Active && GrinderBody.HoleA == a0 && GrinderBody.HoleB == b0 && System.Math.Abs(GrinderBody.HeadS - keepH) < 0.1f && GrinderBody.Lying && GrinderBody.CoverCount == keepC,
-          $"Grinder body co-op: a client gets the same body, lying the same way ({GrinderBody.CoverCount} of {keepC} cover tiles)");
-        T(GrinderBody.LieSeconds + 2.4f);
-        Check(GrinderBody.CoverCount == 0 && GrinderBody.HoleA == b0 && !GrinderBody.Lying, $"Grinder body: it pulls through into hole {b0}, the wall opens, and it lives there now ({GrinderBody.CoverCount} left)");
+        GrinderBody.Held = true; GrinderGrind.Grip = 0.5f; var pin = PropsTrip(); var keepH = GrinderBody.HeadS; GrinderGrind.Reset(); GrinderBody.Active = false; NetWorld.ApplyProps(pin);
+        Check(GrinderBody.Active && GrinderBody.Held && System.Math.Abs(GrinderGrind.Grip - 0.5f) < 0.01f && GrinderBody.HoleA == a0 && GrinderBody.HoleB == b0 && System.Math.Abs(GrinderBody.HeadS - keepH) < 0.1f, "Grinder body co-op: a client gets the same body, held on a blade, and how far the struggle is"); GrinderGrind.Reset();
+        GrinderBody.Cross(a0, b0, 0f, 0f, 0f, 0f, 0.6f); T(4f); Check(GrinderBody.HoleA == b0 && GrinderBody.HoleB < 0, $"Grinder body: all of him runs through into hole {b0}, and he lives there now");
         GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int stay = 0, h0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f);
         for (int k = 0; k < 6 && GrinderBody.CurrentHole == h0; k++) { if (!ExcavatorBoss.Travel(f)) stay++; }
-        bool ran = GrinderBody.Shifting; float nm = f.NextMoveAt - UnityEngine.Time.time; var far0 = GrinderBody.HeadS; T(0.3f); bool moving = GrinderBody.HeadS > far0 && GrinderBody.HoleB >= 0 && GrinderBody.CoverCount == 0 && !GrinderBody.Lying;
+        bool ran = GrinderBody.Shifting; float nm = f.NextMoveAt - UnityEngine.Time.time; var far0 = GrinderBody.HeadS; T(0.3f); bool moving = GrinderBody.HeadS > far0 && GrinderBody.HoleB >= 0;
         bool noStack = !ExcavatorBoss.Travel(f); T(nm + 0.5f);
         Check(stay >= 1 && ran && nm > 0.5f && moving && noStack && !GrinderBody.Shifting && GrinderBody.HoleA != h0 && GrinderBody.HeadS > 3f,
           $"Grinder train: it strikes from a hole more than once ({stay} stays), then runs hole to hole like a train (no lying, no jump, {nm:0.0} s) and comes up out of the next one");
@@ -8361,12 +8356,19 @@ static partial class Program {
       Reset(3, 0); Run(slam, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Dig-Slam hurts where you stood");
       Reset(3, 0); Run(slam, () => { p.X = px - 6; Rt.SetOffset(p, 0f, 0f); }, 0.1f); Check(p.Hp == p.MaxHp, "Grinder: step off the marked spot and the slam misses");
       Check(D.Moves.All(m => new[] { "grbite", "grslam", "grrush", "grburrow" }.Contains(m.Effects[0])), "Grinder: every attack is his own body, nothing is thrown");
+      {   // the dash caught on a blade: a press in time holds him, mashing stuns him, no mashing and he goes through you; no blade, no catch
+        var had = p.MeleeWeapon; var hand = p.EquippedWeapon; void Home() { foreach (var m in ExcavatorBoss.Mounds) m.Until = 0f; GrinderBody.Reset(); f.StaggerUntil = -1f; GrinderBody.FromX = px + 6.5f; GrinderBody.FromY = py + 0.5f; GrinderBody.Emerge(-1, px, py, GrinderBody.Idle); for (int i = 0; i < 40; i++) Step(); } void Dash(Boss.Move mv, bool mash, System.Action<bool> seen) { Home(); Reset(3, 0); Rt.Of(p).GrabAt = -99f; Boss.Begin(f, mv, UnityEngine.Time.time, 1f); bool held = false; float nextPress = 0f; for (int i = 0; i < 600; i++) { Boss.Tick(f, p); float now = UnityEngine.Time.time; if (!held && f.Doing != null && f.StrikeAt - now < 0.3f && Rt.Of(p).GrabAt < 0f) Parry.Press(p); if (GrinderBody.Held) { held = true; if (mash && now > nextPress) { nextPress = now + 0.12f; Parry.Press(p); } } Step(); if (held && !GrinderBody.Held || !held && f.Doing == null && p.Hp < p.MaxHp) break; } seen(held); }
+        foreach (var mv in new[] { bite, rush }) { p.MeleeWeapon = p.MakeWeapon("melee", "TacticalHatchet"); float at0 = 0f; Dash(mv, true, held => { at0 = Ballistics.Pos(h).x; Check(held && p.Hp == p.MaxHp && GrinderBody.Stunned | f.StaggerUntil > UnityEngine.Time.time + 3f && f.ExposedUntil > UnityEngine.Time.time + 3f, $"Grinder: the {mv.Name} caught on a blade and mashed: unhurt, he is stunned and open (held {held}, hurt {p.MaxHp - p.Hp})"); });
+          for (int i = 0; i < 180; i++) { Boss.Tick(f, p); Step(); } Check(GrinderBody.Stunned && f.Doing == null && System.Math.Abs(Ballistics.Pos(h).x - at0) < 0.1f, $"Grinder: after the {mv.Name} he lies where he was stopped for three seconds and does nothing"); for (int i = 0; i < 90; i++) Step(); Check(!GrinderBody.Stunned, "Grinder: then he comes round");
+          Dash(mv, false, held => Check(held && p.Hp < p.MaxHp && !GrinderBody.Held, $"Grinder: held but not mashed, the {mv.Name} goes through you")); }
+        p.MeleeWeapon = null; if (hand != null && CombatRules.IsMelee(hand)) p.EquippedWeapon = null; Dash(bite, true, held => Check(!held && p.Hp < p.MaxHp, "Grinder: no melee weapon, nothing to hold him with")); p.MeleeWeapon = had; p.EquippedWeapon = hand; Home();
+      }
       ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time); var mt = TerrainMap.GetTile(px + 2, py + 3);
       Check(ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.ScatterCover, "Grinder: rubble piles up as a real tile of low cover");
       UnityEngine.Time.time += ExcavatorBoss.MoundSeconds + 1f; ExcavatorBoss.Tick(1f / 60f); mt = TerrainMap.GetTile(px + 2, py + 3);
       Check(!ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.Empty, "Grinder: a mound crumbles away on its own");
       Reset(-1, 0); Run(rush, null, 1.5f); Check(h.X < px + 6, $"Grinder: the Burrow Rush carries it across the floor ({h.X})");
-      Reset(-1, 0); ExcavatorBoss.AddMound(px + 3.5f, py + 0.5f, UnityEngine.Time.time);
+      GrinderBody.Reset(); GrinderBody.FromX = px + 6.5f; GrinderBody.FromY = py + 0.5f; GrinderBody.Emerge(-1, px, py, GrinderBody.Idle); for (int i = 0; i < 40; i++) Step(); Reset(-1, 0); ExcavatorBoss.AddMound(px + 2.5f, py + 0.5f, UnityEngine.Time.time);
       Run(rush, null, 1.5f); Check(ExcavatorBoss.Mounds.Count == 0 && f.ExposedUntil - f.ExposedFrom >= ExcavatorBoss.StallWindow - 0.01f, $"Grinder: a mound stalls the rush into the rubble and opens a window ({f.ExposedUntil - f.ExposedFrom:0.0} s)");
       Reset(-3, 0); int bx0 = h.X; Run(burrow, null, 0.1f); Check(p.Hp < p.MaxHp && System.Math.Abs(h.X - p.X) < 4, "Grinder: the Burrow erupts where you were");
       ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time);      // co-op: what a client sees of the mounds

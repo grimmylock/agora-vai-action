@@ -465,6 +465,7 @@ namespace GameCore
             if (Net.ItemId(i.Item) is string used) p.UseConsumable(used);                      // a friend's key 1-6 or pack USE
             Execution.Tick(p);                                                                 // 2026-12-02: an execution runs (Execution.cs)
             if (Execution.Active(p)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.Parry = i.BulletTime = i.Reload = i.Throw = false; }   // locked in it (and untouchable: Rt.Untouchable)
+            if (GrinderGrind.HoldsNow(p, out _)) { i.X = i.Y = 0f; i.Fire = i.FireDown = i.Fire2Down = i.Jump = i.Sprint = i.Aim = i.Use = i.BulletTime = i.Reload = i.Throw = false; }   // 2027-01-01: both hands on the blade, the parry key is the mash
             if (s.Rolling) i.Fire = i.FireDown = i.Fire2Down = i.Aim = false;                  // 2026-12-16 (Yan: the floating hands): gun and hands are children of the body (HeldWeapon.cs Child) and spin with it, so the muzzle points off the aim: nothing fires for the roll's 0.3 s
             if (Swarm.PlayerTick(p, i, dt)) i.Fire = i.FireDown = i.Fire2Down = false;   // 2026-12-17: the flamethrower takes the trigger (Swarm.cs)
             ShoveTick(p, s); if (i.Fire || i.FireDown || i.Fire2Down) s.FiredAt = Time.time;

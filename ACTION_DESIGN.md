@@ -393,8 +393,8 @@ Yan: "i actually envisioned it helping out solo players in bossfights, having it
 
 ## Later list
 
-- **The Grinder's body (Yan, 2026-12-10; BUILT, not run in Unity):** a 45-tile ringed body (30% over the eel), code-drawn rings with the old sprite's mouth; it lives in tunnels behind the Gallery's 8 holes and every move comes out of one (Bite, Dig-Slam, Scoop, Burrow, and the Cross: hole to hole across the room, then it lies 4 s as a low wall you vault - my pick, Yan was unsure - and pulls through). Body hits: half damage. Crew targets removed. `GrinderBody.cs`, WORK_LOG RT 9ml.
-- **The Grinder is fought against his body only (Yan, 2027-01-01):** "Fight is fully against his body, no ranged": nothing is thrown or spat. All of him passes on every trip between two burrows.
+- **The Grinder's body (Yan, 2026-12-10; BUILT, not run in Unity):** a 45-tile ringed body (30% over the eel), code-drawn rings with the old sprite's mouth; it lives in tunnels behind the Gallery's 8 holes and every move comes out of one (Bite, Dig-Slam, Scoop, Burrow, and the Cross: hole to hole across the room; the 4 s as a low wall were dropped 2027-01-01, Yan: "i don't get them"). Body hits: half damage. Crew targets removed. `GrinderBody.cs`, WORK_LOG RT 9ml.
+- **The Grinder is fought against his body only (Yan, 2027-01-01):** "Fight is fully against his body, no ranged": nothing is thrown or spat. All of him passes on every trip between two burrows. His dashes (bite, double bite, the run across the room) can be parried with a melee weapon: he stops on the blade, you mash the key (the eel's numbers), a win stuns him 4 s and he takes double, a loss hurts you. The slam turns the mouth down and he eats at the spot; the rubble is left when he lifts.
 
 - **The Verger, to fix later (Yan, 2026-12-10):** his half-health cutscene (`VergerPhase2.cs`) "is very bare-bones"; and he holds the scythe the wrong way round, as does the player when he equips the Verger's scythe (`VergerScythe.cs`, the held pose in `HeldPoseMath`). Human boss: no pixelfx effects for him (Yan: the NPC bosses are not supernatural or mutated).
 

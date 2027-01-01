@@ -10,7 +10,7 @@ namespace GameCore
     public static partial class LiveGrinder
     {
         public const float Thick = 43.2f, HeadLong = 129.6f, Long = 128f; const float Unit = 32f, Step = 6f, Sin = 0.5f, Cos = 0.8660254f; const int Most = 400, Stretches = 36;          // (half his thickness, and how long each piece is)
-        static LiveRig _head; static readonly LiveRig[] _body = new LiveRig[2]; static bool _tried; internal static readonly List<LiveSpecimen.Piece> Pieces = new List<LiveSpecimen.Piece>(16); static readonly UnityEngine.Mesh[] _mesh = new UnityEngine.Mesh[Slots]; static readonly PicHits[] _hit = new PicHits[Slots]; static readonly LiveSpecimen.Piece[] _last = new LiveSpecimen.Piece[Slots]; static readonly bool[] _built = new bool[Slots]; static float _taper, _past, _lead; static P[] _v, _n;
+        static LiveRig _head; static readonly LiveRig[] _body = new LiveRig[2]; static bool _tried; internal static readonly List<LiveSpecimen.Piece> Pieces = new List<LiveSpecimen.Piece>(16); static readonly UnityEngine.Mesh[] _mesh = new UnityEngine.Mesh[Slots]; static readonly PicHits[] _hit = new PicHits[Slots]; static readonly LiveSpecimen.Piece[] _last = new LiveSpecimen.Piece[Slots]; static readonly bool[] _built = new bool[Slots]; static float _taper, _past, _lead, _roll; static P[] _v, _n;
         // his tail thins over _taper, its tip _past behind the line's start; _lead: how much of him is already beyond the line's end, in the rock. The stretches share Slots meshes (_of: which one a slot shows)
         const int Slots = 16; static readonly int[] _of = new int[Slots]; static int Slot(int i) => i == 0 ? 0 : 1 + (i - 1) % (Slots - 1);
         static readonly P[] At = new P[Most], Way = new P[Most], Side = new P[Most], Up = new P[Most]; static int _count;
@@ -50,14 +50,14 @@ namespace GameCore
         }
         static void Piece(int k, LiveRig g, float front, int turn, float open, float spin, float now)
         {
-            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = 1f; sa = 0f; } var hold = At[Mathf.Clamp((int)((front - Long * 0.5f) / Step), 0, _count - 1)]; float ax = hold.x, ay = hold.y; bool cut = Cut(hold, out var cn, out float cd); var h = _hit[k] ??= new PicHits(_v.Length); h.N = V.Length; h.F = g.Of.F; float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
+            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f + _roll, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = Mathf.Cos(_roll); sa = Mathf.Sin(_roll); } var hold = At[Mathf.Clamp((int)((front - Long * 0.5f) / Step), 0, _count - 1)]; float ax = hold.x, ay = hold.y; bool cut = Cut(hold, out var cn, out float cd); var h = _hit[k] ??= new PicHits(_v.Length); h.N = V.Length; h.F = g.Of.F; float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
             {
                 var p = V[i]; var n = N[i]; if (k == 0)
                 {
                     int bone = g.A[i]; if (bone >= 2 && bone <= 4) { float t = spin * (bone == 3 ? -1f : 1f), c = Mathf.Cos(t), d = Mathf.Sin(t), wide = 1f + open * (bone == 2 ? 0.16f : 0.08f); p = new P(p.x + open * (bone == 2 ? 7f : 3f), (p.y * c - p.z * d) * wide, (p.y * d + p.z * c) * wide); n = new P(n.x, n.y * c - n.z * d, n.y * d + n.z * c); }
                     else { float lip = bone == 0 ? 1f - g.W[i] : 0f; if (lip > 0f) { float wide = 1f + 0.20f * open * lip; p = new P(p.x + open * 6f * lip, p.y * wide, p.z * wide); } }
                 }
-                else { p = new P(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); n = new P(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca); }
+                { p = new P(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); n = new P(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca); }
                 float s = front + p.x; if (_taper > 0f && s < -_past) s = -_past; float at = Mathf.Clamp(s / Step, 0f, _count - 1.001f), swell = 1f + 0.035f * Mathf.Sin(s * 0.035f - now * 2.6f); if (_taper > 0f && s + _past < _taper) { float e = Mathf.Clamp01((s + _past) / _taper); swell *= Mathf.Pow(e * (2f - e), 0.7f); } int j = (int)at; float u = at - j, w = 1f - u; var mid = At[j] * w + At[j + 1] * u; if (s < 0f) mid = mid + Way[0] * s; else if (s > Len) mid = mid + Way[_count - 1] * (s - Len); var x = Way[j] * w + Way[j + 1] * u; var y = Side[j] * w + Side[j + 1] * u; var z = Up[j] * w + Up[j + 1] * u;
                 _v[i] = mid + (y * p.y + z * p.z) * swell; _n[i] = x * n.x + y * n.y + z * n.z; bool inside = false; if (cut) { float over = cn.Dot(_v[i]) + cd; if (over < 0f) { _v[i] = _v[i] - cn * over; inside = true; } } float pz = _v[i].z < 0f ? 0f : _v[i].z; h.X[i] = _v[i].x / Unit; h.Y[i] = -(_v[i].y * Sin + pz * Cos) / Unit; _v[i].x -= ax; _v[i].y -= ay; if (i % 16 == 0 && !inside) { row -= mid.y; rows++; }
             }

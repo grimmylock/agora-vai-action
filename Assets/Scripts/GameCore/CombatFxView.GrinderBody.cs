@@ -20,7 +20,7 @@ namespace GameCore
             LiveGrinder.Update_(); if (LiveGrinder.Owns || !GrinderBody.Active || GrinderBody.PathLen <= 0f) { HideGrinder(); return; }
             float to = Mathf.Min(GrinderBody.HeadS, GrinderBody.PathLen), from = GrinderBody.VisibleFrom, len = to - from;
             if (len < 0.3f) { HideGrinder(); return; }                                                    // down its hole: nothing is out
-            int n = Mathf.Clamp(Mathf.CeilToInt(len / GrStep) + 1, 2, GrN); float t = Time.time; bool still = GrinderBody.Lying || GrinderBody.Dead;
+            int n = Mathf.Clamp(Mathf.CeilToInt(len / GrStep) + 1, 2, GrN); float t = Time.time; bool still = GrinderBody.Stunned || GrinderBody.Dead;
             if (!_grSpBy.TryGetValue(n, out var sp)) _grSpBy[n] = sp = new Vector3[n];
             for (int i = 0; i < n; i++)
             {   // head first (i = 0), tile space -> world (x, -y); a ripple across the body, none at the ends, none when it lies still
