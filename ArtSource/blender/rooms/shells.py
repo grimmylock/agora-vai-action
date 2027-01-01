@@ -6,12 +6,12 @@ import ward, depths as D, style, hospital as H, pit; from style import Model
 WALL = H.WALL; R = random.Random
 # ---------------------------------------------------------------- natural floors: 12 x 8 tiles whose ends meet
 def ground(job):
-    mat = job[6:].replace('rockbase', 'rocktop'); m = Model(); n, k = 145, 97; U, V = np.linspace(0, 192, n), np.linspace(-128, 0, k); XX, YY = np.meshgrid(U, V); a, b = XX * math.tau / 192, YY * math.tau / 128; p = np.stack([np.cos(a).ravel() * 30, np.sin(a).ravel() * 30, np.cos(b).ravel() * 20 + 300], 1); q = np.stack([np.cos(b).ravel() * 20, np.sin(b).ravel() * 20, np.cos(a).ravel() * 30 + 90], 1); L = lambda s, e: (style.lumps(p, s, e) + style.lumps(q, s, e + 3)) / 1.4
-    h = dict(dirt=(.5, .5), mud=(.6, .3), gravel=(.3, .4), cavefloor=(.7, .7), sandfloor=(.5, .2), rocktop=(.9, .7))[mat]; z = h[0] * L(15., 2) + h[1] * L(5., 5)
-    if mat in ('cavefloor', 'rocktop'): z = np.round(z * 1.6) / 1.6 * .7 + z * .3                                  # flat shelves with an edge
-    m.solid(mat).mesh(np.c_[XX.ravel(), YY.ravel(), z], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(k - 1) for i in range(n - 1)], smooth=mat not in ('cavefloor', 'rocktop')); g = R(7)
+    mat = job[6:].replace('rockbase', 'rocktop'); m = Model(); n, k = 151, 103; U, V = np.linspace(-4, 196, n), np.linspace(-132, 4, k); XX, YY = np.meshgrid(U, V); a, b = XX * math.tau / 192, YY * math.tau / 128; p = np.stack([np.cos(a).ravel() * 30, np.sin(a).ravel() * 30, np.cos(b).ravel() * 20 + 300], 1); q = np.stack([np.cos(b).ravel() * 20, np.sin(b).ravel() * 20, np.cos(a).ravel() * 30 + 90], 1); L = lambda s, e: (style.lumps(p, s, e) + style.lumps(q, s, e + 3)) / 1.4
+    h = dict(dirt=(.5, .5), mud=(.6, .3), gravel=(.3, .4), cavefloor=(.7, .7), sandfloor=(.5, .2), rocktop=(.9, .7), grass=(.5, .6), darkgrass=(.6, .7), asphalt=(.12, .08), rockday=(.9, .8))[mat]; z = h[0] * L(15., 2) + h[1] * L(5., 5)
+    if mat in ('cavefloor', 'rocktop', 'rockday'): z = np.round(z * 1.6) / 1.6 * .7 + z * .3                                  # flat shelves with an edge
+    m.solid(mat).mesh(np.c_[XX.ravel(), YY.ravel(), z], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(k - 1) for i in range(n - 1)], smooth=mat not in ('cavefloor', 'rocktop', 'rockday')); g = R(7)
     SV, SF = [], []                                                          # every stone in one mesh
-    for _ in range(dict(dirt=60, mud=26, gravel=520, cavefloor=70, sandfloor=34, rocktop=40)[mat]):
+    for _ in range(dict(dirt=60, mud=26, gravel=520, cavefloor=70, sandfloor=34, rocktop=40, grass=20, darkgrass=20, asphalt=60, rockday=50)[mat]):
         x, y, r = g.uniform(0, 192), g.uniform(-128, 0), g.uniform(.5, 1.5)
         for ox in (-192, 0, 192):
             for oy in (-128, 0, 128):
@@ -89,6 +89,68 @@ def school_face(m, cx, name, v):
     if name == 'schoolmap': m.solid('sheet', True).box(x0 + 2, -.1, 17, x0 + 14, .2, 30); m.solid('leaf', True); [hole(m, x0 + a, s, z, r, 'leaf', -.2) for a, s, z, r in ((6, 1, 25, 2), (10.4, 2, 23, 1.8), (9, 3, 19.6, 1.2))]; m.solid('wood'); [m.rod((x0 + 1.6, -.3, z), (x0 + 14.4, -.3, z), .5, seg=6) for z in (17, 30)]
     if name == 'schoolwin': window(m, x0, 11, 30, 'enamel')
     top(m, x0)
+# ---- outer walls, for the open country. h: how high the house is (RoofView: 40 two floors, 28 one)
+OUT = {}
+def outer(name, h, mat):
+    def deco(f): OUT[name] = (h, mat, f); return f
+    return deco
+def board_up(m, x0, z0, z1): window(m, x0, z0, z1); g = R(int(x0)); m.solid('boards'); [m.box(x0 + 1.4, -2, z0 + 1 + 4.4 * k, x0 + 14.6, -1.2, z0 + 3.6 + 4.4 * k, bev=.15, rot=0) for k in range(3) if g.random() < .8]
+def drain(m, cx, h): m.solid('zinc').rod((cx + 5, -1.4, h), (cx + 5, -1.4, 1), .9, seg=8); m.solid('iron'); [m.box(cx + 3.8, -1.8, z, cx + 6.2, .2, z + .8) for z in (5, h - 8)]
+@outer('plaster', 40, 'whitewash')
+def o_plaster(m, x0, v): m.solid('whitewash').box(x0, .2, 4, x0 + 16, 1.4, 38); m.solid('conc_wall').box(x0, -.7, 0, x0 + 16, .6, 4.4, bev=.2); m.solid('conc_wall').box(x0, -.6, 20.4, x0 + 16, .5, 22, bev=.15); m.solid('conc_wall').box(x0, -.9, 36, x0 + 16, .5, 38, bev=.15)
+@outer('concrete', 40, 'panelling')
+def o_concrete(m, x0, v): m.solid('gap').box(x0, .7, 0, x0 + 16, 1.4, 38); [m.solid('panelling').box(x0 + (.2 if a else .2), 0, z + .2, x0 + 15.8, 1.2, z + 18.6, bev=.2) for a, z in ((0, .2), (1, 19.2))]; m.solid('iron', True); [m.turn((x0 + 8, -.02, z), [(.7, 0), (.7, .1)], seg=8, axis=(0, -1, 0)) for z in (15, 34)]
+@outer('wall', 40, 'old_brick')
+def o_wall(m, x0, v): pit.bricks(m, x0, x0 + 16, 4, 36, 0, 71 + v * 5, .02); m.solid('stone').box(x0, -.8, 0, x0 + 16, 1.4, 4, bev=.3); m.solid('stone').box(x0, -.9, 35.4, x0 + 16, 1.4, 38, bev=.25); m.solid('stone').box(x0, -.5, 19.6, x0 + 16, 1, 21.4, bev=.2)
+@outer('brick', 28, 'old_brick')
+def o_brick(m, x0, v): pit.bricks(m, x0, x0 + 16, 3, 25, 0, 91 + v * 5, .03); m.solid('conc_wall').box(x0, -.8, 0, x0 + 16, 1.4, 3, bev=.25); m.solid('conc_wall').box(x0, -.7, 24, x0 + 16, 1.4, 26, bev=.2)
+@outer('stucco', 28, 'whitewash')
+def o_stucco(m, x0, v): m.solid('whitewash').box(x0, .2, 8, x0 + 16, 1.4, 26); m.solid('conc_wall').box(x0, -.3, 0, x0 + 16, 1, 8.4, bev=.2); m.solid('boards').box(x0, -.9, 24, x0 + 16, .6, 26, bev=.2)
+@outer('slab', 28, 'panelling')
+def o_slab(m, x0, v): m.solid('gap').box(x0, .7, 0, x0 + 16, 1.4, 26); [m.solid('panelling').box(x0 + .15, 0, z + .15, x0 + 15.85, 1.2, z + 12.8, bev=.25) for z in (0, 13)]
+@outer('plank', 28, 'boards')
+def o_plank(m, x0, v): g = R(v + 7); m.solid('gap').box(x0, .7, 0, x0 + 16, 1.4, 26); m.solid('boards'); [m.box(x0 + 2.67 * k + .1, -g.uniform(0, .4), 0, x0 + 2.67 * k + 2.57, 1, 26, bev=.12) for k in range(6)]; m.solid('timber'); [m.box(x0, -.9, z, x0 + 16, .2, z + 1.8, bev=.15) for z in (4, 20)]
+@outer('driftwood', 28, 'grayboards')
+def o_drift(m, x0, v): g = R(v + 17); m.solid('gap').box(x0, .7, 0, x0 + 16, 1.4, 26); m.solid('grayboards'); [m.box(x0 - .2, -g.uniform(0, .7), 3.3 * k + .1, x0 + 16.2, 1, 3.3 * k + 3.1, bev=.2) for k in range(8)]
+def tinwall(mat):
+    def f(m, x0, v): m.solid(mat).mesh([(x0 + .5 * i, -.55 * (1 + math.cos(i * math.pi / 2)) + (.0 if i % 2 else 0), z) for z in (0, 26) for i in range(33)], [(i, i + 1, i + 34, i + 33) for i in range(32)]); m.solid('iron').box(x0, -1.5, 24, x0 + 16, .4, 25.4); m.solid('iron').box(x0, -1.3, 0, x0 + 16, .4, 1.4)
+    return f
+outer('metal', 28, 'tin')(tinwall('tin')); outer('hull', 28, 'rusttin')(tinwall('rusttin'))
+def boxwall(mat):
+    def f(m, x0, v): m.solid(mat).mesh([(x0 + 16 * i / 24, (-.9 if (i // 3) % 2 else .3), z) for z in (2, 24) for i in range(25)], [(i, i + 1, i + 26, i + 25) for i in range(24)]); m.solid(mat); m.box(x0, -1.4, 0, x0 + 16, .8, 2.4); m.box(x0, -1.4, 23.6, x0 + 16, .8, 26)
+    return f
+[outer('container' + n, 28, mt)(boxwall(mt)) for n, mt in (('', 'rusttin'), ('b', 'tealpaint'), ('c', 'tin'))]
+def outer_tile(m, name, x0, k, v):
+    """k: 0-2 plain, 3 worn through, 4 a pipe or a notice, 5 a window, 6 an upper window."""
+    h, mat, f = OUT[name]; f(m, x0, v); cx = x0 + 8; tall = h == 40
+    if k == 3: hole(m, cx - 1, v + 3, 12, 4.4, {'whitewash': 'old_brick', 'panelling': 'gap', 'old_brick': 'gap'}.get(mat, 'rust' if 'tin' in mat or 'paint' in mat else 'gap'), -.75 if mat != 'whitewash' else .1)
+    if k == 4: drain(m, cx, h - 2) if mat in ('whitewash', 'old_brick', 'panelling') else (m.solid('ochre').box(x0 + 4, -1.7, 11, x0 + 12, -1, 18, bev=.2), m.solid('hole', True).box(x0 + 5.4, -1.8, 13, x0 + 10.6, -1.7, 15.6))
+    if k == 5: (board_up if v % 2 else window)(m, x0, 8 if not tall else 7, 20 if not tall else 18, 'enamel' if mat in ('whitewash', 'panelling') else 'wood') if not v % 2 else board_up(m, x0, 8, 19)
+    if k == 6: window(m, x0, 25, 33, 'enamel') if tall else None
+    m.solid('cap' if mat not in ('boards', 'grayboards') else 'timber').box(x0, -.6, h - 2, x0 + 16, 16, h)
+def outers(job):
+    name = job[6:]; h = OUT[name][0]; m = Model(); K = [0, 1, 2, 3, 4, 5, 5, 6]; [outer_tile(m, name, k * 16, K[min(max(k, 0), 7)], k) for k in range(-1, 9)]; r = style.render(m, 0, 128, -10, h + 17, ground=False); c = r['c']; top = (h + 17) * 4
+    for d, al in ((16, 84), (30, 44)): q = c[top:top + d]; k_ = q[..., 3] < al; q[k_] = (0, 0, 0, al)
+    ward.keep(job, r)
+def low28(job): names, f = dict(in28_house=(['house0', 'house1', 'house2', 'housepic', 'housechip', 'house0', 'housewin', 'househook'], house_face), in28_rooms=(['plain0', 'plain1', 'plain2', 'crack0', 'fallen0', 'plain3', 'plain0', 'plain1'], H.wall_face))[job]; m = Model(); m.xf = lambda q: (q[0], q[1], q[2] * .7); [f(m, k * 16 + 8, names[min(max(k, 0), 7)], k) for k in range(-1, 9)]; m.xf = None; ward.keep(job, ward_foot(style.render(m, 0, 128, -10, 45, ground=False), 45))
+def ward_foot(r, top): c = r['c']; [c[top * 4:top * 4 + d].__setitem__(c[top * 4:top * 4 + d][..., 3] < al, (0, 0, 0, al)) for d, al in ((16, 84), (30, 44))]; return r
+# doors for them: the leaf and its frame alone, laid over a plain piece of the wall when the sheet is packed
+OD = ('plank', 'steel', 'lab', 'glass', 'roller', 'cell', 'gothic', 'bars', 'metal', 'steel2', 'glass2', 'gothic2', 'bars2', 'barn2', 'hole', 'hole2')
+def outdoor(job):
+    import things as T
+    k = job[3:]; w = 16 if k.endswith('2') else 8; k = k.rstrip('2'); m = Model(); m.xf = lambda q: (q[0], q[1] - 1.2, q[2] * .74)
+    if k == 'hole': m.solid('hole', True).box(-w + 1, 1, 0, w - 1, 1.3, 31)
+    else: T.leafs(m, 'plank' if k == 'barn' else k, w)
+    T.fr(m, T.FRAME.get(k, 'wood' if k in ('barn', 'hole') else 'steel_dark'), w); m.xf = None; ward.keep(job, style.render(m, -w, w, -2, 26, ground=False))
+# the thicket at a forest's edge, heaps at a scrapyard's: clumps wider than their tile, so a row of them closes
+def masses(job):
+    import outdoors as O
+    _, what, v = job.split('_'); v = int(v); m = Model(); g = R(v + {'foliage': 1, 'redfoliage': 31, 'junk': 61}[what])
+    if what == 'junk': O.scrap(m, v + 10); m.solid('rust'); [m.box(x, 8, 0, x + 9, 15, g.uniform(8, 15), bev=.5, rot=g.uniform(-.4, .4)) for x in (-12, -2, 5)]
+    else:
+        A, B = dict(foliage=('needle', 'scrub'), redfoliage=('rustleaf', 'dryleaf'))[what]; m.solid('bark'); [m.rod((x, 9, 0), (x + g.uniform(-3, 3), 9, 18), 1, seg=6) for x in (-5, 4)]
+        for x, y, z, r in ((-7, 10, 9, 9), (6, 11, 10, 10), (0, 7, 7, 8), (-3, 12, 19, 9), (5, 12, 20, 8), (-9, 5, 4, 6), (9, 4, 4, 6)): O.clump(m, A if g.random() < .72 else B, x + g.uniform(-2, 2), y, z + g.uniform(-2, 3), r * g.uniform(.9, 1.15), g.randrange(9999), .85)
+    ward.keep(job, style.render(m, -22, 26, -8, 44, ground=True, quality=24))
 KITS = dict(stone=(STONE, stone_face), sand=(SAND, sand_face), ship=(SHIP, ship_face), cabin=(CABIN, cabin_face), house=(HOUSE, house_face), school=(SCHOOL, school_face))
 def walls(job):
     K, f = KITS[job[5:]]; m = Model(); [f(m, k * 16 + 8, K[min(max(k, 0), len(K) - 1)], k) for k in range(-1, len(K) + 1)]; ward.keep(job, ward.foot(style.render(m, 0, len(K) * 16, -10, 57, ground=False)))
@@ -123,11 +185,11 @@ def rock_face(m, x0, mask, seed, mats=('rock', 'rocktop'), phase=0):
     top_ = V[nz * (nx + 1):]; return lambda x: (float(np.interp(x, top_[:, 0], top_[:, 1])), float(np.interp(x, top_[:, 0], top_[:, 2])))
 def rocks(job):
     """rock_top_<mask>: four of a kind; rock_face_<mask>: eight that follow on each other (0 and 4, 16 px apart, no margin). 1 west, 2 east, 4 north open. Canvas of each: 32 px wide, its tile in the middle."""
-    _, what, mask = job.split('_'); mask = int(mask); m = Model(); k_ = 8 if what == 'face' else 4; row = what == 'face' and mask in (0, 4)      # a run of wall is one piece, cut up afterwards
+    kind, what, mask = job.split('_'); MT = ('rock', 'rocktop') if kind == 'rock' else ('rock', 'rockday'); mask = int(mask); m = Model(); k_ = 8 if what == 'face' else 4; row = what == 'face' and mask in (0, 4)      # a run of wall is one piece, cut up afterwards
     for k in range(-1, k_ + 1) if row else range(k_):
         x0 = k * 16 if row else k * 32 + 8
-        if what == 'face': F_ = rock_face(m, x0, mask, 11 * k + mask * 3, phase=k % 8); m.xf = lambda q, F_=F_: (q[0], q[1] + F_(q[0])[0] * max(0, 1 - q[1] / 6), q[2] + (F_(q[0])[1] - q[2]) * max(0, 1 - q[1] / 6))
-        rock_top(m, x0, 0, mask, 17 * k + mask * 5 + (100 if what == 'face' else 0)); m.xf = None
+        if what == 'face': F_ = rock_face(m, x0, mask, 11 * k + mask * 3, MT, phase=k % 8); m.xf = lambda q, F_=F_: (q[0], q[1] + F_(q[0])[0] * max(0, 1 - q[1] / 6), q[2] + (F_(q[0])[1] - q[2]) * max(0, 1 - q[1] / 6))
+        rock_top(m, x0, 0, mask, 17 * k + mask * 5 + (100 if what == 'face' else 0), MT); m.xf = None
     r = style.render(m, 0, (16 if row else 32) * k_, -8 if what == 'face' else 36, 64, ground=False, quality=24)
     if what == 'top': r['c'][(r['z'] < 20) & (r['m'] >= 0)] = 0
     if what == 'face':                                                       # the dark where the rock meets the ground, in steps, under every column of it
@@ -139,7 +201,7 @@ def lips_rock(job):
     m = Model(); g = R(5)
     for k in range(-1, 9): [m.solid('rock').box(k * 16 + a + g.uniform(-.6, .6), g.uniform(-.8, .6), -16, k * 16 + a + w, 8, g.uniform(-.9, .4), bev=.9) for a, w in ((0, 6), (5, 7), (11, 5.6))]; m.solid('tide').box(k * 16, -1.2, -16, k * 16 + 16, .2, -9 - (k * 7) % 3, bev=.4)
     ward.keep(job, style.render(m, 0, 128, -pit.DEEP, 0, ground=False, quality=24))
-JOBS = {'lips_rock': lips_rock, **{'floor_' + k: ground for k in ('dirt', 'mud', 'gravel', 'cavefloor', 'sandfloor', 'rockbase')}, 'floor_flag': flags, 'floor_steel': steel, **{'wall_' + k: walls for k in KITS}, 'caps_sand': caps, **{f'rock_top_{k}': rocks for k in range(8)}, **{f'rock_face_{k}': rocks for k in range(8)}}
+JOBS = {'lips_rock': lips_rock, **{'floor_' + k: ground for k in ('dirt', 'mud', 'gravel', 'cavefloor', 'sandfloor', 'rockbase', 'grass', 'darkgrass', 'asphalt', 'rockday')}, 'floor_flag': flags, 'floor_steel': steel, **{'wall_' + k: walls for k in KITS}, 'caps_sand': caps, **{'outer_' + k: outers for k in OUT}, 'in28_house': low28, 'in28_rooms': low28, **{'od_' + k: outdoor for k in OD}, **{f'mass_{a}_{v}': masses for a in ('foliage', 'redfoliage', 'junk') for v in range(6)}, **{f'rockd_{a}_{k}': rocks for a in ('top', 'face') for k in range(8)}, **{f'rock_top_{k}': rocks for k in range(8)}, **{f'rock_face_{k}': rocks for k in range(8)}}
 if __name__ == '__main__':
     if len(sys.argv) < 3: print('\n'.join(JOBS))
     for j in sys.argv[2:]: JOBS[j](j); print('done', j, flush=True)

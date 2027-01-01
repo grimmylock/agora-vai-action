@@ -4020,6 +4020,9 @@ static partial class Program {
   // 2027-01-01: every map drawn by a sheet of its own (ArtSource/blender/rooms/pack_map.py, WorldArt.ConvertedMaps): every tile, and what it can turn into, has a picture; the water goes when it is pumped out. A plan that changes needs its sheet packed again: this says which tile
   static void MapArtChecks() {
     string R = "../../Assets/Resources/Sprites/"; Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+    UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);      // the real lists of pictures, blank pictures
     foreach (var Z in WorldArt.ConvertedMaps) {
       string file = "skin_" + Z; MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = false; WorldArt.Begin(Z);
       var n = new HashSet<string>(System.IO.File.ReadLines(R + file + "_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')[0])); var miss = new List<string>(); int things = 0, W = TerrainMap.Width, H = TerrainMap.Height; bool Solid(int x, int y) => x < 0 || y < 0 || x >= W || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid;
@@ -4033,10 +4036,13 @@ static partial class Program {
       Check(miss.Count == 0 && things > 5, $"Map art: {Z}: every wall, door and thing has its picture ({things} things; missing {miss.Count}: {string.Join(", ", miss.Take(12))})");
       var turns = new[] { "rubble", "stash_toolbox_open", "stash_footlocker_open", "stash_chest_open", "stash_safe_open", "stash_cache_open", "stash_duffel_open", "stash_duffel", "stash_cache", "papers", "desk_tipped", "crate_open" }.Where(l => !n.Contains("m_" + l + "_0")).ToList(); Check(turns.Count == 0, $"Map art: {Z}: and so has what it can turn into ({string.Join(", ", turns)})");
       var size = System.IO.File.ReadAllBytes(R + file + ".bytes"); int sw = size[16] << 24 | size[17] << 16 | size[18] << 8 | size[19], sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sw <= 4096 && sh <= 4096 && sw % 8 == 0 && sh % 8 == 0, $"Map art: {Z} on one small sheet ({sw} x {sh})");
+      if (WorldArt.Ready) { int pairs = 0; var cuts = new List<string>(); for (int y = 0; y < H; y++) for (int x = 0; x + 1 < W; x++) if (WorldArt.InRow(x, y) && WorldArt.InRow(x + 1, y) && WorldArt.StandingAt(x, y, out var ra) && WorldArt.StandingAt(x + 1, y, out var rb) && ra.Spr.W > 4 && rb.Spr.W > 4 && !ra.Spr.Name.Contains("console") && !rb.Spr.Name.Contains("console")) { pairs++; if (ra.Left * ra.Spr.S + ra.Spr.W > (x + 1) * 16 * ra.Spr.S + 4 || rb.Left < (x + 1) * 16 - 1) cuts.Add($"{x},{y} {ra.Spr.Name} | {rb.Spr.Name}"); }
+        Check(cuts.Count == 0, $"Map art: {Z}: furniture in a row is cut at its tile's edge (Yan, 2026-12-31; {pairs} pairs; {string.Join("; ", cuts.Take(4))})"); }
       if (WorldArt.Ready && n.Contains("p_ward_" + (W - 1) + "_dry") && LabLocks.KeysOf(Z).Any(k => k.Contains("drain"))) {
         string Water() => WorldArt.StandingAt(W - 1, 0, out var s) ? s.Spr.Name : ""; string wet = Water(); TerrainMap.DirtyTiles.Clear(); var key = LabLocks.KeysOf(Z).First(k => k.Contains("drain")); MacroState.Current.Keys.Add(key); LabLocks.Refresh();
         Check(wet == "p_ward_" + (W - 1) && Water() == wet + "_dry" && TerrainMap.DirtyTiles.Contains((W - 1, 0)), $"Map art: {Z}: the water goes when it is pumped out, and the view is told ({wet} -> {Water()})"); }
       MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); }
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
     Rt.On = false;
   }
 

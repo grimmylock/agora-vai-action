@@ -214,7 +214,7 @@ def lips(job):
     ward.keep(job, style.render(m, 0, 128, -D, 0, ground=False, quality=24))
 def floor_bed(job):
     """The bottom once the water is out: cement under silt."""
-    m = Model(); n, k = 97, 65; U, V = np.linspace(0, 192, n), np.linspace(-128, 0, k); XX, YY = np.meshgrid(U, V); a, b = XX * math.tau / 192, YY * math.tau / 128; p = np.stack([np.cos(a).ravel(), np.sin(a).ravel(), np.cos(b).ravel() * .7 + np.sin(b).ravel() * .4], 1) * 30; z = np.maximum(-.9, .5 * style.lumps(p, 14., 2) + .5 * style.lumps(p, 5., 5))
+    m = Model(); n, k = 101, 69; U, V = np.linspace(-4, 196, n), np.linspace(-132, 4, k); XX, YY = np.meshgrid(U, V); a, b = XX * math.tau / 192, YY * math.tau / 128; p = np.stack([np.cos(a).ravel(), np.sin(a).ravel(), np.cos(b).ravel() * .7 + np.sin(b).ravel() * .4], 1) * 30; z = np.maximum(-.9, .5 * style.lumps(p, 14., 2) + .5 * style.lumps(p, 5., 5))
     m.solid('silt').mesh(np.c_[XX.ravel(), YY.ravel(), z], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(k - 1) for i in range(n - 1)], smooth=True); m.solid('gap').box(-16, -144, -3, 208, 16, -1.5); ward.keep(job, style.render(m, 0, 192, -128, 0, ground=False, quality=12))
 def batrow(job):
     m = Model(); V = [0, 2, 1, 3]

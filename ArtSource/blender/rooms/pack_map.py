@@ -16,6 +16,7 @@ CONC = dict(check='desk', tile='rooms', small='rooms', wood='desk'); BY = dict(c
 CAVE = dict(ground=dict(Water='cavefloor'), door='plank', leaf='wood', machine=(2, 1)); HOME = dict(by=dict(plaster=({}, 'house'), wall=({}, 'house')), door='plank', leaf='wood')
 CFG = dict(flooded_bunker=dict(flooded=('Floor', 'LabTile')), secret_cave=CAVE, smugglers_tunnel=CAVE, valley_mine=CAVE, deep_caverns={**CAVE, 'ground': dict(Water='gravel')}, loading_annex={**CAVE, 'door': 'metal', 'leaf': 'steel'}, farmhouse_upper=HOME, flats_2=HOME, flats_3=HOME, school_upper=dict(by=dict(wall=({}, 'school')), door='plank', leaf='wood'),
     chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
+ROWED = {'labtable', 'goodsshelf', 'jars', 'kfridge_s', 'ksink_s', 'kstove_s', 'kcounter_s', 'lockers', 'fridge_lab', 'cabinet', 'bookshelf', 'bottleshelf', 'ofile', 'oshelf', 'labbench', 'microscope', 'shower', 'wardrobe2_s', 'weaponrack', 'snackrack', 'fridge'}
 BARRIER = ('irongate', 'sealslab', 'portcullis_a', 'portcullis_b', 'portcullis_c'); META = {q[0]: [v / (float(q[-1]) if len(q) > 12 and q[-1] in ('2', '4') else 1) for v in map(int, q[1:7])] for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6 and q[1].lstrip('-').isdigit()}
 def OLD(l): x, y, w, h, px, py = META['p_' + l + '_0']; return w / 2 - px, h - py      # how far the old picture's middle stood from its tile's: what the thing covers was laid out for it
 def REACTOR(x, y, l): a, b = int(l[-2]), 1 - int(l[-1]); ox, oy = OLD(l); w, h = META['p_' + l + '_0'][2:4]; return x * 16 + 8 + ox + (w / 2 if a == 0 else -w / 2), y * 16 + 13 - META['p_' + l + '_0'][5] + (h if b == 0 else 0)
@@ -54,7 +55,9 @@ def pack(zone):
         todo -= {(a, b) for a in range(x, x + w) for b in range(y, y + h)}; carry('f_' + k, x * 16 + w * 8, FLOOR, (ox * 64, oy * 64, w * 64, h * 64), (w * 32 + S // 2, S * (FLOOR + 1) - 1 - y * 64))
     if cave: d = load('floor_rockbase'); put('f_rockbase', d['c'], d['n'], 0, 0, trim=False)
     for v_ in range(0, HT, 8):
-        for u_ in range(0, WD, 12): q = S if cave else 1; carry('f_rockbase' if cave else 'f_dark', u_ * 16 + 96, DARK, (0, 0, min(192, (WD - u_) * 16) * q, min(128, (HT - v_) * 16) * q), (96 * q + (S // 2 if cave else 0), (DARK + (1 if cave else 0)) * q - (1 if cave else 0) - v_ * 16 * q))
+        for u_ in range(0, WD, 12):
+            if not any(solid(a, b) and not near(a, b) for a in range(u_, min(WD, u_ + 12)) for b in range(v_, min(HT, v_ + 8))): continue      # nothing but floor and walls here
+            q = S if cave else 1; carry('f_rockbase' if cave else 'f_dark', u_ * 16 + 96, DARK, (0, 0, min(192, (WD - u_) * 16) * q, min(128, (HT - v_) * 16) * q), (96 * q + (S // 2 if cave else 0), (DARK + (1 if cave else 0)) * q - (1 if cave else 0) - v_ * 16 * q))
     for k in {floor(*q) for q in tiles if not solid(*q)} & set(NATURAL):      # natural ground does not end in a straight line: it frays over its neighbour
         d = load('floor_' + k); N_ = np.random.default_rng(3)
         for e_ in range(4):
@@ -214,6 +217,8 @@ def pack(zone):
             if f'{of}_{v}' in W.PROPS: single(f'{of}_{v}')
             elif f'{of}_0' in W.PROPS: v = 0; single(f'{of}_0')
             else: missing[l] += 1; continue
+        if l in ROWED and (look(x - 1, y) in ROWED or look(x + 1, y) in ROWED):      # a row is cut at every tile: no shadow on the next one's front
+            e = size(f'm_{of}_{v}'); w_, h_ = e[1].shape[1], e[1].shape[0]; c_ = e[3][0] - S // 2; a_ = max(0, c_ - 32) if look(x - 1, y) in ROWED else 0; b_ = min(w_, c_ + 32) if look(x + 1, y) in ROWED else w_; also(name, e[0], (X_, Y_), None, (a_, 0, b_ - a_, h_), (e[3][0] - a_, e[3][1])); continue
         also(name, f'm_{of}_{v}', (X_, Y_))
     for l, of in (('lockers_open', 'lockers_1'), ('crate_open', 'crate_open_0'), ('fridge_lab', 'coldcase_0'), ('footlocker', 'stash_footlocker_0'), ('footlocker_open', 'stash_footlocker_open_0'), ('fridge_lab_open', 'coldcase_1'), ('switchgear', 'burntgear_0'), ('tank', 'vtank_0')):
         if l != 'switchgear' or 'switchgear' in wants:
