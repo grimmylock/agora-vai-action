@@ -1,6 +1,6 @@
 // 2027-01-01 (Yan: "Paint and animate it"; GRINDER_PLAN.md step 2): what the live Grinder does. View only: the fight keeps its rules (ExcavatorBoss.cs, GrinderBody.cs). Everything is read from what a friend's machine has too: how far the head is along its path, the holes, and the marks on the floor with their times.
 //  waiting: reared out of his hole, weaving, the mouth half shut | bite: rears and draws back, the mouth opens wide, then he drives along the floor and lies there panting | slam: up as high as he goes, then flat on the spot | rocks: the head digs into the sand, comes up full and flings them; each rock flies with its shadow
-//  cross: head low, mouth open, sand at his sides; then he lies across | burrow: down his hole, a hump of sand runs to the spot, he bursts up out of it | dead: he drops where he is and stays. Out of a hole he comes up through the floor of it, and goes down the same way.
+//  cross: head low, mouth open, sand at his sides; then he lies across | burrow: down his hole, a hump of sand runs to the spot, he bursts up out of it | dead: he drops where he is and stays. He comes out of a burrow's mouth and goes back into it: what is behind its rim is cut off there (the rims are pictures of the map, one layer behind him and one in front).
 using System.Collections.Generic;
 using UnityEngine;
 using P = GameCore.LiveGaunt.P;
@@ -15,7 +15,7 @@ namespace GameCore
         struct Pose { public float Rise, Dip, Open, Shake, Dig; }
         static bool _live, _dead, _flat; static Pose _p; static float _frameAt = -9f, _spin, _wasS, _fast, _diedAt, _stillAt, _lookX, _lookY, _struckAt = -9f, _dustAt; static Does _did; static int _wasHp, _wasA = -9, _wasB = -9; static string _zone; static readonly List<P> Line = new List<P>(96); static readonly Splashes Sand = new Splashes("blood"); static readonly List<float> Done = new List<float>(8);
         static readonly P[] Shown = new P[Most_], Off = new P[Most_]; static int _shown; static float _offAt; const int Most_ = 130;
-        static void ForgetLive() { _shown = 0; _offAt = 0f; _live = _dead = _flat = false; _p = default; _frameAt = -9f; _zone = null; _wasA = _wasB = -9; _did = Does.Waits; _struckAt = -9f; Sand.Clear(); Done.Clear(); _taper = 0f; _fast = 0f; _wasHp = 0; }
+        static void ForgetLive() { _shown = 0; _offAt = 0f; _live = _dead = _flat = false; _a = _b = default; _p = default; _frameAt = -9f; _zone = null; _wasA = _wasB = -9; _did = Does.Waits; _struckAt = -9f; Sand.Clear(); Done.Clear(); _taper = 0f; _fast = 0f; _wasHp = 0; }
         public static bool Owns => On && _live && Time.time - _frameAt < 0.3f;
         static float Soft(float dt, float t) => 1f - Mathf.Exp(-dt / t);
         static float Ease(float t) => LiveGaunt.Ease(t);
@@ -71,18 +71,37 @@ namespace GameCore
             {   // out of the floor itself: he stands up out of it and leans at whoever is near
                 float x = GrinderBody.FromX, y = GrinderBody.FromY, dx = _lookX - x, dy = _lookY - y, d = Mathf.Max(0.5f, Mathf.Sqrt(dx * dx + dy * dy)), up = -1.9f + 2.0f * s, lean = Mathf.Clamp01(s / 3f) * (1.5f + 0.25f * Mathf.Sin(now * 1.9f)); dx /= d; dy /= d; for (int i = 0; i <= 9; i++) Add(x, y, up - 11f + i * 0.9f); for (int i = 1; i <= 6; i++) { float k = i / 6f, q = k * k * lean; Add(x + dx * q + jx * k, y + dy * q * 0.7f, up - 2.9f + 2.9f * (k - 0.22f * k * k)); } _shown = 0; _offAt = 0f; Lay(Line); return;
             }
-            float from = GrinderBody.VisibleFrom, len = GrinderBody.PathLen; bool hole = GrinderBody.HoleA >= 0, into = GrinderBody.HoleB >= 0; var a = GrinderBody.At(0f); if (from < 0.05f) { var b = GrinderBody.At(1f); float bx = a.x - b.x, by = a.y - b.y; for (int i = 6; i >= 1; i--) Add(a.x + bx * 0.10f * i, a.y + by * 0.10f * i, Deep - 0.95f * i); } else _taper = 7f * Unit;
+            float from = GrinderBody.VisibleFrom, len = GrinderBody.PathLen; _a = MouthOf(GrinderBody.HoleA); _b = MouthOf(GrinderBody.HoleB); bool hole = GrinderBody.HoleA >= 0, into = GrinderBody.HoleB >= 0; var a = GrinderBody.At(0f); if (_a.On) s = Mathf.Lerp(-_a.Far - 0.4f, s, Ease(s / 2f)); if (_b.On) { s += (_b.Far + 3.4f) * Ease((s - len + 3.5f) / 3.5f); if (from > 0.05f) from += (_b.Far + 3.6f) * Ease((from - len + 3.5f) / 3.5f); } if (from < 0.05f && _a.On) from = -7f; else if (from < 0.05f) { var b = GrinderBody.At(1f); float bx = a.x - b.x, by = a.y - b.y; for (int i = 6; i >= 1; i--) Add(a.x + bx * 0.10f * i, a.y + by * 0.10f * i, Deep - 0.95f * i); } else _taper = 7f * Unit;
             bool idle = GrinderBody.Idling; int n = Mathf.Max(3, Mathf.FloorToInt((s - from) / 0.5f)); int first = Line.Count; float rise = _p.Rise * Ease(s / 3.2f); for (int i = 0; i <= n; i++)
             {
-                float d = (n - i) * Mathf.Min(0.5f, (s - from) / n), at = s - d; var q = GrinderBody.At(at); float high = Lies + rise * Ease((5.6f - d) / 4f) - _p.Dip * Ease((2.1f - d) / 2.1f) + jz * Ease((4f - d) / 4f); high = Mathf.Max(high, Lies - 1.5f * _p.Dig);
-                if (from < 2.4f) high = Mathf.Lerp(Deep, high, Ease((at + 0.15f) / 2.4f)); if (into) high = Mathf.Lerp(Deep, high, Ease((len - at + 0.1f) / 2.4f)); float side = idle ? 0.45f * Ease((5f - d) / 5f) * Mathf.Sin(now * 1.3f + d * 0.25f) : 0f; if (side != 0f || jx != 0f) { var t = GrinderBody.At(at + 0.3f); var t0 = GrinderBody.At(at - 0.3f); float tx = t.x - t0.x, ty = t.y - t0.y, tl = Mathf.Max(0.05f, Mathf.Sqrt(tx * tx + ty * ty)); side += jx * Ease((3f - d) / 3f); q.x -= ty / tl * side; q.y += tx / tl * side; } Add(q.x, q.y, high);
+                float d = (n - i) * Mathf.Min(0.5f, (s - from) / n), at = s - d; var q = Along(at, len); float high = Lies + rise * Ease((5.6f - d) / 4f) - _p.Dip * Ease((2.1f - d) / 2.1f) + jz * Ease((4f - d) / 4f); high = Mathf.Max(high, Lies - 1.5f * _p.Dig);
+                if (_a.On && at < 2f) high = Mathf.Lerp(Bore, high, Ease((at + 0.5f) / 2.5f)); else if (!_a.On && from < 2.4f) high = Mathf.Lerp(Deep, high, Ease((at + 0.15f) / 2.4f)); if (_b.On) high = Mathf.Lerp(Bore, high, Ease((len - at + 0.5f) / 2.5f)); else if (into) high = Mathf.Lerp(Deep, high, Ease((len - at + 0.1f) / 2.4f)); float side = idle ? 0.45f * Ease((5f - d) / 5f) * Mathf.Sin(now * 1.3f + d * 0.25f) : 0f; if (side != 0f || jx != 0f) { var t = Along(at + 0.3f, len); var t0 = Along(at - 0.3f, len); float tx = t.x - t0.x, ty = t.y - t0.y, tl = Mathf.Max(0.05f, Mathf.Sqrt(tx * tx + ty * ty)); side += jx * Ease((3f - d) / 3f); q.x -= ty / tl * side; q.y += tx / tl * side; } Add(q.x, q.y, high);
             }
             // a new path (he turns to another mark, or sets off for another hole): he swings over from where he was, he does not jump
-            bool turned = GrinderBody.HoleA != _wasA || GrinderBody.HoleB != _wasB || Mathf.Abs(GrinderBody.ToX - _wasX) + Mathf.Abs(GrinderBody.ToY - _wasY) > 0.05f; _wasX = GrinderBody.ToX; _wasY = GrinderBody.ToY; int last = Line.Count - 1, have = Mathf.Min(Line.Count - first, Most_); if (turned && _shown > 0 && Shown[0].z > -0.4f * Unit) { for (int k = 0; k < Most_; k++) { int a_ = Mathf.Min(k, _shown - 1), b_ = Mathf.Min(k, have - 1); Off[k] = Shown[a_] - Line[last - b_]; if (k >= have) Off[k] = Off[have - 1]; } _offAt = 1f; _offFrom = now; float far = Off[0].Length / Unit; _offLong = Mathf.Clamp(far * 0.035f, 0.18f, 0.45f); } else if (turned) _offAt = 0f;
+            bool turned = GrinderBody.HoleA != _wasA || GrinderBody.HoleB != _wasB || Mathf.Abs(GrinderBody.ToX - _wasX) + Mathf.Abs(GrinderBody.ToY - _wasY) > 0.05f; _wasX = GrinderBody.ToX; _wasY = GrinderBody.ToY; int last = Line.Count - 1, have = Mathf.Min(Line.Count - first, Most_); bool gone = _lipIn; { var q = Line[last]; _lipIn = InRock(q.x / Unit, -q.y / (2f * Unit)); } if (turned && !gone && _shown > 0 && Shown[0].z > -0.4f * Unit) { for (int k = 0; k < Most_; k++) { int a_ = Mathf.Min(k, _shown - 1), b_ = Mathf.Min(k, have - 1); Off[k] = Shown[a_] - Line[last - b_]; if (k >= have) Off[k] = Off[have - 1]; } _offAt = 1f; _offFrom = now; float far = Off[0].Length / Unit; _offLong = Mathf.Clamp(far * 0.035f, 0.18f, 0.45f); } else if (turned) _offAt = 0f;
             if (_offAt > 0f) _offAt = 1f - Ease((now - _offFrom) / _offLong); for (int k = 0; k < have; k++) { var q = Line[last - k]; if (_offAt > 0f) { float root = from < 0.05f && GrinderBody.HoleA == _wasA ? Ease((have - k) / 5f) : 1f; q = q + Off[k] * (_offAt * root); Line[last - k] = q; } Shown[k] = q; } _shown = have;
             Lay(Line);
         }
-        static float _wasX, _wasY, _offFrom, _offLong = 0.2f;
+        // ---- the burrows (ArtSource/blender/rooms/burrow.py: HOLES): which way each opens, and the line behind which he is inside the rock ----
+        /// <summary>Ox, Oy: from the hole's middle out through the rock (away from the room); Far: how far from there to the rim.</summary>
+        internal struct Mouth { public bool On; public float X, Y, Ox, Oy, Far; }
+        static Mouth _a, _b; const float Bore = 1.30f;
+        internal static Mouth MouthOf(int i)
+        {
+            var hs = GrinderBody.Holes(); if (i < 0 || i >= hs.Count) return default; var (mx, my) = GrinderBody.Mouth(i); float x = hs[i].x + 0.5f, y = hs[i].y + 0.5f, dx = x - mx, dy = y - my; bool up = Mathf.Abs(dy) > Mathf.Abs(dx); if (up && dy > 0f) return default;          // (the south ones open away from us: he comes up through the floor behind their ridge)
+            var m = new Mouth { On = true, X = x, Y = y, Ox = up ? 0f : Mathf.Sign(dx), Oy = up ? Mathf.Sign(dy) : 0f, Far = 0.5f }; if (up && dy < 0f) m.Far = 1.5f; return m;
+        }
+        static Vector2 Along(float at, float len) { if (at < 0f && _a.On) return new Vector2(_a.X - _a.Ox * at, _a.Y - _a.Oy * at); if (at > len && _b.On) return new Vector2(_b.X + _b.Ox * (at - len), _b.Y + _b.Oy * (at - len)); return GrinderBody.At(at); }
+        /// <summary>Is this stretch (its middle at hold) near a rim? Then the plane it is cut at: what has n.p + d below nothing is inside the rock.</summary>
+        /// <summary>Wholly inside the rock there?</summary>
+        static bool InRock(float x, float y) => In(_a, x, y) || In(_b, x, y);
+        static bool In(in Mouth m, float x, float y) => m.On && (x - m.X) * m.Ox + (y - m.Y) * m.Oy > m.Far && Mathf.Abs((x - m.X) * m.Oy) + Mathf.Abs((y - m.Y) * m.Ox) < 4.5f;
+        static bool Cut(P hold, out P n, out float d) { n = default; d = 0f; return Cut(_a, hold, ref n, ref d) || Cut(_b, hold, ref n, ref d); }
+        static bool Cut(in Mouth m, P hold, ref P n, ref float d)
+        {
+            if (!m.On) return false; float x = hold.x / Unit, y = -hold.y / (2f * Unit); if ((x - m.X) * m.Ox + (y - m.Y) * m.Oy < -5f || Mathf.Abs((x - m.X) * m.Oy) + Mathf.Abs((y - m.Y) * m.Ox) > 4.5f) return false; n = new P(-m.Ox, m.Oy, 0f); var at = Place(m.X + m.Ox * m.Far, m.Y + m.Oy * m.Far, 0f); d = -n.Dot(at); return true;
+        }
+        static bool _lipIn; static float _wasX, _wasY, _offFrom, _offLong = 0.2f;
 
         // ---- the sand, the rocks, what stays ----
         /// <summary>A blow lands (told by its mark, so every machine sees it at once).</summary>
@@ -107,7 +126,7 @@ namespace GameCore
         static void Hole(float x, float y, float r, float a) { LiveGrowths.Shade(x, y, r, a); LiveGrowths.Shade(x, y + 0.05f, r * 0.8f, a); }
         static void Traces(Hazard m, Does does, float now, float s, float v)
         {
-            bool tick = now - _dustAt > 0.06f; if (tick) _dustAt = now; var at = Lip(s); int beat = (int)(now * 17f); if (GrinderBody.HoleA >= 0) { var q = GrinderBody.At(0f); Hole(q.x, q.y + 0.1f, 1.75f, 0.85f); } if (GrinderBody.HoleB >= 0) { var q = GrinderBody.At(GrinderBody.PathLen); Hole(q.x, q.y + 0.1f, 1.75f, 0.85f); } if (Upright && s > 0.1f) Hole(GrinderBody.FromX, GrinderBody.FromY + 0.1f, 1.8f, 0.85f);
+            bool tick = now - _dustAt > 0.06f; if (tick) _dustAt = now; var at = Lip(s); int beat = (int)(now * 17f); if (GrinderBody.HoleA >= 0 && !_a.On) { var q = GrinderBody.At(0f); Hole(q.x, q.y + 0.1f, 1.7f, 0.85f); } if (GrinderBody.HoleB >= 0 && !_b.On) { var q = GrinderBody.At(GrinderBody.PathLen); Hole(q.x, q.y + 0.1f, 1.7f, 0.85f); } if (Upright && s > 0.1f) Hole(GrinderBody.FromX, GrinderBody.FromY + 0.1f, 1.8f, 0.85f);
             for (int i = 0; i < Line.Count; i += 2) { var q = Line[i]; float high = q.z / Unit; if (high < 0.4f) continue; float far = high - Lies; LiveGrowths.Shade(q.x / Unit, -q.y / (2f * Unit) + 0.12f, 1.55f - 0.10f * Mathf.Clamp(far, 0f, 4f), 0.34f - 0.05f * Mathf.Clamp(far, 0f, 4f)); }          // his shadow: wider apart from him, and fainter, the higher he is
             if (tick && Mathf.Abs(v) > 5f && s > 1.5f) { var b = GrinderBody.At(s - 1f); float dx = at.x - b.x, dy = at.y - b.y; Sand.Dust(at.x - dy * 1.2f, at.y + dx * 1.2f, 1f, 3, 1.8f, now); Sand.Dust(at.x + dy * 1.2f, at.y - dx * 1.2f, 1f, 3, 1.8f, now); } if (tick && GrinderBody.HoleA >= 0 && Mathf.Abs(v) > 1.5f && s < 3f) { var q = GrinderBody.At(0.3f); Rim(q.x, q.y, beat, now); } if (GrinderBody.HoleB >= 0 && tick && GrinderBody.PathLen - s < 3f && Mathf.Abs(v) > 1.5f) { var q = GrinderBody.At(GrinderBody.PathLen); Rim(q.x, q.y, beat, now); }
             if (m == null) return; float u = Mathf.Clamp01((now - m.Born) / Mathf.Max(0.05f, m.TautAt - m.Born)); if (does == Does.Cross && u > 0.3f && tick && now < m.TautAt) { Sand.Dust(m.Bx, m.By, 1.2f, 3, 0.8f, now); }          // dust pours from the hole he is going for
@@ -143,7 +162,7 @@ namespace GameCore
         }
         /// <summary>For the checks: a place on its skin in the picture, and how he holds himself.</summary>
         internal static (float x, float y)? SkinAt(ICombatant u, int f) { if (!Range(u, out int a, out int b)) return null; int i = a + f % (b - a + 1); if (!_built[i]) return null; var h = _hit[i]; f = f / 7 % (h.F.Length / 3) * 3; return ((h.X[h.F[f]] + h.X[h.F[f + 1]] + h.X[h.F[f + 2]]) / 3f, (h.Y[h.F[f]] + h.Y[h.F[f + 1]] + h.Y[h.F[f + 2]]) / 3f); }
-        internal static (string does, float rise, float open, P lip) StateOf() => (_dead ? "dead" : GrinderBody.Lying ? "lies" : GrinderBody.Shifting ? "train" : Upright && GrinderBody.HeadS > 1f ? "up" : _did == Does.Waits ? GrinderBody.Idling ? "waits" : "moves" : _did.ToString().ToLowerInvariant(), _p.Rise, _p.Open, Line.Count > 0 ? Line[Line.Count - 1] : default);
+        internal static (string does, float rise, float open, P lip) StateOf() => (_dead ? "dead" : GrinderBody.Lying ? "lies" : GrinderBody.Shifting ? "train" : Upright && GrinderBody.HeadS > 1f ? "up" : _did == Does.Waits ? GrinderBody.Idling ? "waits" : "moves" : _did.ToString().ToLowerInvariant(), _p.Rise, _p.Open, Line.Count == 0 || _lipIn ? new P(0f, 0f, -99f) : Line[Line.Count - 1]);
 
         static LiveSpecimen.View _one; static bool Fresh() => Time.time - _frameAt < 0.2f;
         /// <summary>Every frame (CombatFxView).</summary>

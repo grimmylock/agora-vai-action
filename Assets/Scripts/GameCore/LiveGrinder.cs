@@ -43,11 +43,11 @@ namespace GameCore
         /// <summary>Not wholly under the floor, and near enough to whoever plays here.</summary>
         static bool Seen(float front, float long_)
         {
-            bool over = false; var p = Player.Current; for (float s = front; s >= front - long_ - 1f; s -= long_ / 4f) { var a = At[Mathf.Clamp((int)(s / Step), 0, _count - 1)]; if (a.z < -Thick * 1.05f) continue; if (!_live || p == null || Mathf.Abs(a.x / Unit - p.X) < 22f && Mathf.Abs(-a.y / (2f * Unit) - p.Y) < 15f) over = true; } return over;
+            bool over = false; var p = Player.Current; for (float s = front; s >= front - long_ - 1f; s -= long_ / 4f) { var a = At[Mathf.Clamp((int)(s / Step), 0, _count - 1)]; if (a.z < -Thick * 1.05f || InRock(a.x / Unit, -a.y / (2f * Unit))) continue; if (!_live || p == null || Mathf.Abs(a.x / Unit - p.X) < 22f && Mathf.Abs(-a.y / (2f * Unit) - p.Y) < 15f) over = true; } return over;
         }
         static void Piece(int k, LiveRig g, float front, int turn, float open, float spin, float now)
         {
-            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = 1f; sa = 0f; } var hold = At[Mathf.Clamp((int)((front - Long * 0.5f) / Step), 0, _count - 1)]; float ax = hold.x, ay = hold.y; var h = _hit[k] ??= new PicHits(_v.Length); h.N = V.Length; h.F = g.Of.F; float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
+            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = 1f; sa = 0f; } var hold = At[Mathf.Clamp((int)((front - Long * 0.5f) / Step), 0, _count - 1)]; float ax = hold.x, ay = hold.y; bool cut = Cut(hold, out var cn, out float cd); var h = _hit[k] ??= new PicHits(_v.Length); h.N = V.Length; h.F = g.Of.F; float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
             {
                 var p = V[i]; var n = N[i]; if (k == 0)
                 {
@@ -56,9 +56,9 @@ namespace GameCore
                 }
                 else { p = new P(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); n = new P(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca); }
                 float s = front + p.x, at = Mathf.Clamp(s / Step, 0f, _count - 1.001f), swell = 1f + 0.035f * Mathf.Sin(s * 0.035f - now * 2.6f); if (_taper > 0f && s < _taper) { float e = Mathf.Clamp01(s / _taper); swell *= 0.10f + 0.90f * Mathf.Sqrt(e * (2f - e)); } int j = (int)at; float u = at - j, w = 1f - u; var mid = At[j] * w + At[j + 1] * u; if (s < 0f) mid = mid + Way[0] * s; else if (s > Len) mid = mid + Way[_count - 1] * (s - Len); var x = Way[j] * w + Way[j + 1] * u; var y = Side[j] * w + Side[j + 1] * u; var z = Up[j] * w + Up[j + 1] * u;
-                _v[i] = mid + (y * p.y + z * p.z) * swell; _n[i] = x * n.x + y * n.y + z * n.z; float pz = _v[i].z < 0f ? 0f : _v[i].z; h.X[i] = _v[i].x / Unit; h.Y[i] = -(_v[i].y * Sin + pz * Cos) / Unit; _v[i].x -= ax; _v[i].y -= ay; if (i % 16 == 0) { row -= mid.y; rows++; }
+                _v[i] = mid + (y * p.y + z * p.z) * swell; _n[i] = x * n.x + y * n.y + z * n.z; bool inside = false; if (cut) { float over = cn.Dot(_v[i]) + cd; if (over < 0f) { _v[i] = _v[i] - cn * over; inside = true; } } float pz = _v[i].z < 0f ? 0f : _v[i].z; h.X[i] = _v[i].x / Unit; h.Y[i] = -(_v[i].y * Sin + pz * Cos) / Unit; _v[i].x -= ax; _v[i].y -= ay; if (i % 16 == 0 && !inside) { row -= mid.y; rows++; }
             }
-            var mesh = _mesh[k] ??= new UnityEngine.Mesh(); LiveMaw.Build(_v, _n, 0f, true, g.Of, mesh); mesh.bounds = new Bounds(Vector3.zero, new Vector3(16f, 16f, 1f)); _last[k] = new LiveSpecimen.Piece { Mesh = mesh, Skin = g.Of.Skin, X = ax / Unit, Y = ay * Sin / Unit, Row = row / Mathf.Max(1, rows) / (2f * Unit), Nudge = 0, Lit = true, Tint = new Color(1f, 1f, 1f, 1f) };
+            var mesh = _mesh[k] ??= new UnityEngine.Mesh(); if (rows == 0) row = -ay; if (cut) { LiveMaw.Cuts = true; LiveMaw.CutN = cn; LiveMaw.CutD = cd + cn.x * ax + cn.y * ay; } LiveMaw.Build(_v, _n, 0f, true, g.Of, mesh); mesh.bounds = new Bounds(Vector3.zero, new Vector3(16f, 16f, 1f)); _last[k] = new LiveSpecimen.Piece { Mesh = mesh, Skin = g.Of.Skin, X = ax / Unit, Y = ay * Sin / Unit, Row = row / Mathf.Max(1, rows) / (2f * Unit), Nudge = 0, Lit = true, Tint = new Color(1f, 1f, 1f, 1f) };
         }
         internal static string SkinName(Texture2D t) => _head == null ? null : t == _head.Of.Skin ? "grinder_head" : t == _body[0].Of.Skin ? "grinder_a" : t == _body[1].Of.Skin ? "grinder_b" : null;
         /// <summary>A place on the map (tiles from the line's own middle, y down) at a height in tiles, as a point of the line.</summary>
