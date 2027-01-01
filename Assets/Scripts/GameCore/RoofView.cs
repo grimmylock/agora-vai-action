@@ -303,6 +303,17 @@ namespace GameCore
             }
         }
 
+        /// <summary>On a converted map (WorldArt.Over.cs) a painted roof takes the shared look's tones: darker, less colour, and worn in small squares like everything round it.</summary>
+        static void Tone(Building b)
+        {
+            if (!WorldArt.OpenLook) return; int w = b.TW;
+            for (int i = 0; i < b.Px.Length; i++)
+            {
+                var c = b.Px[i]; if (c.a == 0) continue; int x = i % w, y = i / w; float g = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f, wear = Smooth(x + b.X0 * 16, y + b.Y0 * 16, 7, 83) * 0.7f + Hash((x + b.X0 * 16) >> 1, (y + b.Y0 * 16) >> 1, 84) * 0.3f, k = wear < 0.3f ? 0.54f : wear > 0.72f ? 0.80f : 0.67f;
+                b.Px[i] = new Color32((byte)((g + (c.r - g) * 0.8f) * k), (byte)((g + (c.g - g) * 0.8f) * k), (byte)((g + (c.b - g) * 0.8f) * k), c.a);
+            }
+        }
+
         static void Paint(Building b)
         {
             if (WorldArt.RoofPic(b.X0 - 1, b.Y0 - 1, b.W + 2, b.H + 2) is WorldArt.Spr pic)
@@ -374,7 +385,7 @@ namespace GameCore
                         }
                     for (int x = 1; x < 8; x++) { int sy = vy + 7; if (In(vx + x, sy)) { int i = (ph - 1 - sy) * pw + vx + x; b.Px[i] = Tar[0]; } }   // its shadow
                 }
-            b.Base = (Color32[])b.Px.Clone();
+            Tone(b); b.Base = (Color32[])b.Px.Clone();
         }
 
         /// <summary>Batch 122: pitched, saw-tooth and slab roofs. Each roof pixel finds how far the roof's edge is up, down, left
@@ -536,7 +547,7 @@ namespace GameCore
                     if (edge) c = Mul(c, 0.55f);
                     b.Px[(ph - 1 - py) * pw + pxl] = c;
                 }
-            b.Base = (Color32[])b.Px.Clone();
+            Tone(b); b.Base = (Color32[])b.Px.Clone();
         }
 
         // ------------------------------------------------------------------ view

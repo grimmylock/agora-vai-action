@@ -570,6 +570,7 @@ namespace GameCore
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
             if (PlaceSpr(x, y, false) is Spr pc && PlaceSpr(x, y, true) is Spr po) { closed = pc; open = po; }
             else if (closed != null && open != null && KitSpr(closed, x, y) is Spr kc && KitSpr(open, x, y) is Spr ko) { closed = kc; open = ko; }
+            if (_over && closed != null && closed.Src == null && OverWall(x, y, TileAt(x, y), look, false) is Spr oc && OverWall(x, y, TileAt(x, y), look, true) is Spr oo) { closed = oc; open = oo; }
             if (closed == null || open == null || closed.S != open.S || closed.W != open.W || closed.H != open.H) return null;
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
@@ -718,6 +719,7 @@ namespace GameCore
                 }
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
+            if (_over && wall && (s == null || s.Src == null) && OverWall(x, y, t, l, t.Type == TileType.DoorOpen) is Spr ow) { ow.Like = s; s = ow; }      // the converted open maps (WorldArt.Over.cs)
             if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
             if (l != null && !wall && WallHung.Contains(l)) oy = -13; if (l != null && PairWide.Contains(l)) ox = 8;
             if (_worn != null && l == "ochair_fn" && y > 0 && _look[(y - 1) * _w + x] is string at && (at == "console" || at == "officedesk")) oy = 5;      // drawn up to the desk, not in it: the Blender chair is taller
@@ -941,12 +943,13 @@ namespace GameCore
             var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; var own_ = new Spr[GroundName.Length]; for (int i = 0; i < own_.Length; i++) own_[i] = Own("g_" + GroundName[i]);        // floors only some of its looks bring
             Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
             {
-                float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
+                float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); Color32 Here() { var f = TexFloor(_placeFloors[g].S, gx, gy); return _over ? Mul(f, 0.8f) : f; }   // the village's own earth, no lighter than what lies round it
+                if (k >= 1f) return Here();
                 if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);
                 if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);
                 if (own_[g] != null) return TexFloor(own_[g], gx, gy);
                 var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
-                return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
+                return k > 0f ? Lerp(c, Here(), k) : c;
             }
             if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && (WallMask(ex, ey) & 4) != 0; }                       // ground under a wall with more wall in front of it is never floor
             System.Action<int> paintRow = cy =>
@@ -965,7 +968,7 @@ namespace GameCore
                     bool kN = kerb && cy > 0 && _ground[ci - _w] == GroundType.Asphalt, kS = kerb && cy < _h - 1 && _ground[ci + _w] == GroundType.Asphalt;
                     bool kW = kerb && cx > 0 && _ground[ci - 1] == GroundType.Asphalt, kE = kerb && cx < _w - 1 && _ground[ci + 1] == GroundType.Asphalt;
                     kerb = kN || kS || kW || kE;
-                    float hShade = Mathf.Min(0.15f, Mathf.Abs(hgt) * 0.025f);
+                    float hShade = _over && core ? 0f : Mathf.Min(0.15f, Mathf.Abs(hgt) * 0.025f);
                     // Batch 92 (Yan: "dark, gritty, dirty"): indoor floors carry water stains and dirt banked against the walls
                     bool indoor = !core && !buried && (GroundKinds.Indoor(own) || _interior && own == GroundType.Concrete);
                     bool wN = indoor && Walled(cx, cy - 1), wS = indoor && Walled(cx, cy + 1), wW = indoor && Walled(cx - 1, cy), wE = indoor && Walled(cx + 1, cy);
@@ -982,7 +985,7 @@ namespace GameCore
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
                             Color32 c;
                             var g = own;
-                            if (core) c = coreStyle == RockTop && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
+                            if (core) c = _over && coreStyle != RockTop && coreStyle != SandTop ? Mul(Bare((int)(coreStyle == ScrapTop ? GroundType.Dirt : GroundType.DarkGrass), gx, gy), 0.7f) : (_over || coreStyle == RockTop) && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
                             else
                             {
                                 if (!uni) g = GroundPx(gx, gy);
@@ -1006,7 +1009,7 @@ namespace GameCore
                                 if (g == GroundType.Water && cy > 0 && _ground[ci - _w] == GroundType.Grate) c = UnderDeck(c, gx, py);   // a catwalk's frame and legs
                                 else if (deep && g == GroundType.Water && cy > 0 && _ground[ci - _w] != GroundType.Water && py < 6)   // a raised platform's face over it
                                     c = py == 0 ? PlatTop : py == 5 ? PlatFoot : Lerp(PlatFace, Black, 0.04f * py);
-                                if (g == GroundType.Grate) c = _conc ? c : DeckEdge(Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
+                                if (g == GroundType.Grate) c = _conc ? c : DeckEdge(_over ? c : Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
                             }
                             if (!GroundKinds.Indoor(g))
                             {
@@ -1017,7 +1020,7 @@ namespace GameCore
                             if (kerb)
                             {
                                 int e = System.Math.Min(System.Math.Min(kN ? py : 99, kS ? Px - 1 - py : 99), System.Math.Min(kW ? pxl : 99, kE ? Px - 1 - pxl : 99));
-                                if (e == 0) c = KerbDark; else if (e == 1) c = KerbLight;
+                                if (e <= 1) { c = e == 0 ? KerbDark : KerbLight; if (_over) c = Mul(c, 0.6f); }
                             }
                             if (g == GroundType.Floor && _outside != null && _outside[ci])   // Batch 97: a roofless floor is overgrown
                             {
@@ -1025,7 +1028,7 @@ namespace GameCore
                                 if (gs != null)
                                 {
                                     float k = Mathf.Clamp01((stainLat2.At(gx * 1.5f, gy * 1.5f) - 0.3f) * 2.6f);
-                                    c = Lerp(c, Procedural(gs, (int)GroundType.Grass, gx, gy), k);
+                                    c = Lerp(c, _over ? Bare((int)GroundType.DarkGrass, gx, gy) : Procedural(gs, (int)GroundType.Grass, gx, gy), k);
                                 }
                             }
                             if (indoor)
@@ -1187,14 +1190,14 @@ namespace GameCore
                     if (x < 0 || y < 0 || x >= _w || y >= _h || !StandingAt(x, y, out var st)) continue;
                     var s = st.Spr; int left = st.Left, top = st.Top;
                     // a 3/4 wall sprite is a face (H - 16 px tall) plus its top surface: the top's rows are depth, not height
-                    int hw = s.Name.StartsWith("w_") ? s.MH - Px : int.MaxValue;
+                    int hw = WallPic(s) ? s.MH - Px : int.MaxValue;
                     for (int sy = 0; sy < s.MH; sy++)
                     {
                         int up = st.Y - (top + sy);
                         if (up < 0) continue;
                         for (int sx = 0; sx < s.MW; sx++)
                         {
-                            if (AtM(s, sx, sy).a < 128) continue;
+                            if (!Covers(s, sx, sy)) continue;
                             if (up <= hw) Mark(left + sx, st.Y, up);
                             else for (int u = 0; u <= hw; u++) Mark(left + sx, st.Y - (up - hw), u);   // the wall's whole height stands on this spot
                         }

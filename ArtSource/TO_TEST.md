@@ -393,6 +393,29 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **The hive room** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both looks): burn a hatchery: it lights up, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn, stand in front of it and behind it rightly; the two south heaps fade when somebody is behind them. By flashlight on Low, Medium and High: do the folds catch the light, are roaches and the vents easy to see? Host and friend: the same hatcheries burnt, also for a friend who joins late. Console: no red, `[PERF]` while two burn.
 - **The Orderly's saws (2026-12-31, Testing Ground, live Orderly on):** do leaps and landings feel heavy, can each of the five blows be read and dodged, does F parry the pass and each cut, do tables break under the rail saw, do his saws end in the floor (leap) and not under it.
 - **The Orderly's pin and drip (2026-12-31):** the MASH prompt and its bar show while he holds you (also for a joined friend), the held body lies under him, rounds at the bag on the wall count, F mashed gets you out.
+- [ ] **The open maps, Tiers 1 to 6** (2027-01-02, branch claude/blender-maps, harness and offline renders only; New Game, or the Testing Ground's travel list):
+  - [ ] No red in the Console; `[PERF]` while walking in each tier; how long a tier takes to load.
+  - [ ] Night and flashlight: are the darker grounds still readable?
+  - [ ] Doors open and shut, side doors too; roofs fade when you walk in; windows; walls that get blown open.
+  - [ ] Shadows by day: our soft one and the sun's together, morning, noon and evening.
+  - [ ] Trees sway without jumping; cars, barrels and crates still move when kicked.
+  - [ ] Bonfire Village in its new surroundings.
+- [ ] **Every other dungeon, 27 maps** (2027-01-02, branch claude/blender-maps, harness and offline renders only; Testing Ground > NEW LOOK <map> > Go):
+  - [ ] No red in the Console on any of them; loading time of the biggest (Reactor Core, Underground Labyrinth); `[PERF]` while walking.
+  - [ ] The low side and south walls: do you still read a room as a room? Do shadows and the darkness behind walls fit them?
+  - [ ] Nothing in the old look left standing (an old sprite means a thing without a new picture: a screenshot is enough).
+  - [ ] Bosses in their arenas: Crusher Pit (Grinder), Cathedral, Ferry, Chapel Crypt, Beta (the Cracked Wall breaks open), Alpha (the vat): what they throw, break and leave behind.
+  - [ ] Kick a crate, tip a table, let the brain in Lab Alpha throw his cover: all in the new look.
+  - [ ] Lab Gamma's Signal Room: are the Specimen's shots easy to read over the overgrowth?
+  - [ ] Gates, levers, keypads, steam doors, rockfalls: before and after.
+- [ ] **Sub-Station Depths, the three maps over the eel's arena** (2027-01-01, branch claude/blender-maps, harness and offline renders only):
+  - [ ] No red in the Console; loading time of each map; `[PERF]` while walking.
+  - [ ] No thin lines between floor pieces, grating tiles, pipe and trench pieces.
+  - [ ] Flooded level: clear where you can stand; the black water reads as deadly. Run the pump: the water goes at once everywhere and the mud shows; also after a save and load, and on a friend's screen.
+  - [ ] Hanging lamps light the floor under them without a dark hole (also in the theatre and the arena: a shadow rule changed).
+  - [ ] Badge doors and blast doors: the lamp changes once you hold the badge / the power is on; barred doors open to an empty frame.
+  - [ ] The battery breaker (transformer vault, bottom right) stands half behind the south wall: can you find it?
+  - [ ] Open lockers and boxes, push a crate: each shows its new state.
 - [ ] **The whole morgue** (2027-01-01, branch claude/blender-maps, harness and offline renders only; Testing Ground > The Orderly swarm, or the Siege Ward's stair):
   - [ ] No red in the Console; how long does the map take to load (theatre and morgue sheets together)? `[PERF]` while the swarm runs.
   - [ ] No thin lines between floor pieces, wall tiles or door halves.

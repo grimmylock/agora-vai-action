@@ -10830,3 +10830,47 @@ Branch `claude/mutants3d`, switch `LiveSpecimen.On` (off by default; Testing Gro
 - Checks (`specimenfair`, part of the full harness): eyes shut in every picture of winding up, rounds on his skin 1536 of 1536 and 2401 of 2401, beside him 0 of 1070, no garbage to speak of, 0.6 and 0.8 ms a picture.
 - Films: `maps/renders/mutants3d/specimen_vat.mp4`, `specimen_rematch.mp4`. **Nothing run in Unity.**
 - Not done: the two arenas in the new map style (asked of the maps chat); in the rematch there is hardly any cover until the growths come; no broken floor in either lab.
+### Sub-Station Depths, one stretch to look at, 2027-01-01 (branch claude/blender-maps, NOT in the game)
+
+Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
+Measured brightness: floors 20 to 21, hall wall 16, control room wall 24, diagram 21; you and a Prowler stand out at least as much as in the morgue. The picture (`maps/renders/depths_stretch_2027-01-01.png`) is put together by a script from the real map, not drawn by the game; no game code changed, harness not run.
+
+### Sub-Station Depths converted, all three maps over the arena, 2027-01-01 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the Depths". The substation, the flooded level and the laboratories are in the shared style as a whole; layout, collision, doors, locks and spawns as they were. With the eel's arena the whole dungeon is done.
+- `depths.py` (pieces), `pack_depths.py` (one sheet a map: `skin_depths0/1/2`, 4096 x 1144 / 784 / 1336; a map loads only its own). Built from the finished maps (`ArtSource/plans/sub_station_depths*_looks.txt`); what any cellar has comes from the morgue's kit. New: cubicle rows, cable trenches and water pipes that join by neighbour, transformers, battery racks, pumps, tanks, glass vats, lab benches, cold cabinets, jars, showers, bunks, barred / badge / blast doors, decks of grating, the edge over deep water.
+- The water of a map is one picture worked out per map pixel, kept by the last tiles of the top row; pumped out it goes and the mud under it shows (`WorldArt.Carried`, `LabLocks.Drain`). Ground pictures are now kept by any tile without a picture of its own (rock, deep water), not only the two top rows.
+- Badge and blast doors show their lamp changed once unlocked (`n_<x>_<y>_on`).
+- `WorldArt.Lights`: a hanging lamp of a converted room counts as a hanging lamp too (it was taken for something that throws a shadow into its own light). This touches the arena and the theatre as well.
+- The render tool takes `KEYS=depths_drain1,...` (a dungeon with these locks open).
+- Graphics memory worked out, not measured: 5.9 / 4.0 / 6.8 MB. These maps no longer load `skin_concrete_depths` and `skin_works`.
+- Checks: `DepthsArtChecks`. Not run in Unity. The harness does not draw light.
+
+### Overnight, part 1: every other dungeon converted, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "looks fine, i want you to work overnight and fix all the dungeons you can, if you finished then go onto fixing the overworld. Everything must follow the artstyle you've been using up until now. If changes are needed later i'll ask, for now keep working".
+- 27 more maps: the three labs, both foundries, the reactor, seven concrete bunkers and tunnels, six caves and the sandstone labyrinth, chapel crypt, siege catacombs, cathedral, ferry, and the upper floors of farmhouse, flats and school. Left alone: the Hatch Tunnels (`taken_tunnels`, its own approved Blender version), the morgue, the theatre and the eel's arena as approved.
+- One packer for all of them and for the three Depths maps: `rooms/pack_map.py` (replaces `pack_depths.py`), fed by `dotnet test.dll mapdump <dir>` (new). Pieces: `things.py` (about 160: furniture, machines, church, doors, gates, the reactor), `shells.py` (natural floors, rock that is rugged at its edges, stone, sandstone, ship, house and school walls). A map loads its own sheet only; list in `WorldArt.Room.cs` (`Maps`).
+- **New: side and south walls are cut low**, only a wall that faces south stands up. Before, a south wall hid the last two rows of a room (the battery breaker of the substation stood half behind one). The three Depths maps have it too; the morgue, the theatre and the arena still have the old way.
+- Natural floors fray into each other instead of ending at a tile's edge. Furniture in rows is cut at the tile (Yan's rule of 2026-12-31), checked on every converted map.
+- Gates (irongate, portcullis, sealed slab, rockfall) and levers have a picture for before and after. What the game puts down that nobody thought of falls back to its old picture on these maps, so nothing you can use is ever invisible.
+- These maps no longer load `skin_concrete_*`, `skin_works`; the files are still there. Testing Ground: one "NEW LOOK <map>: Go" line each instead of the old version's two.
+- `style.py` draws pieces of one kind as one object (a tree: 360 s -> 74 s, pictures identical).
+- Checks: `MapArtChecks` walks all 30 maps with the real picture lists (walls, doors shut / open / unlocked, things, gates, rows, water). Full harness passed. Not run in Unity. Graphics memory worked out: 3 to 9 MB a map, the reactor 14.
+
+### Overnight, part 2: the open maps, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+- All six big maps (Tiers 1 to 6) and the Testing Ground in the shared look: grounds, roads, water, rock, thickets, scrap heaps, every wall and door outside and in, furniture, trees, fences, cars, yards. Bonfire Village keeps its approved houses; its earth is a fifth darker so that it is no lighter than what lies round it.
+- How: `WorldArt.Over.cs`. Things keep today's names, so places, spread, sway in the wind and kicking them stay as they were; the sheets `skin_over` (walls), `skin_over_ground`, `skin_over_trees` and `skin_over_things` answer first. Walls are chosen from a few pieces by what lies round the tile, paper or tiles inside and the building's own material outside. Made by `rooms/pack_over.py`; pieces in `outdoors.py` and `shells.py`; `names.py` says which of ours stands for which old name.
+- The ground is still painted by the game at one pixel a map pixel; only its pictures are new. Roofs are still painted by the game (`RoofView.Paint`): on these maps they get the shared tones (`RoofView.Tone`), not new models.
+- Nothing stands more than twice near itself (Yan): 14 of each thing that lies in heaps, 12 trees of each kind, 19 cars (four bodies and a lorry, wheels gone, bonnets open, side-on and end-on).
+- Trees, lamps and poles were drawn to today's size, not bigger: the maps were laid out for it.
+- Memory, worked out from the sheets' sizes, not measured: 54 MB on the card for an open map's four sheets, compressed (140 without). Walls, things and trees are on the card only, like a room's sheet; `skin_over_ground` (grounds, marks, doors) keeps its pixels because the game paints and swings with them. Lamps ask the coverage map instead (`WorldArt.Over.cs` `Covers`).
+- Our pictures carry a soft shadow of their own, weaker than in the dungeons, because the sun throws one too. That one still has the outline of today's sprite (`WorldArt.Sun.cs`).
+- Checks: `OpenMapArtChecks` walks all six maps and fails on anything that still shows an old picture, and on a ground or door that sits on a sheet without pixels. `PlasterSetChecks` no longer asks for a number of plaster houses: only the village's clinic side still wears that set. Full harness passed. Not run in Unity.
+
+### Lab Gamma's Signal Room gets its overgrowth back, 2027-01-02 (branch claude/blender-maps)
+
+- The conversion had dropped the painted growth of the Specimen's rematch room (found by the mutants chat). It is modelled now, in clay like the hive, dried, in the colours of his brain: a nest of coils at each of the four places he hangs over (`SpecimenGrown.AnchorAt`), cords between them and out to the walls, roots up the north wall. `rooms/growth.py`, materials `dried`, `sinew`, `paledry` in `style.py`. Flat: it blocks nothing.
+- Also on that sheet: `p_growth_0..3`, a knot a tile wide, and `p_growth_burst_0`. NOT placed: cover there would change the room's layout, which is Yan's decision.
+- Every dungeon sheet now also carries its things under their plain names (`p_<look>_0`): what is kicked, thrown or torn up has no tile of its own and was still shown in the old look. Checked for each map in `MapArtChecks`.

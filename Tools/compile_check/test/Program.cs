@@ -285,6 +285,9 @@ static partial class Program {
         foreach (var l in TerrainMap.Landmarks) { if (Environment.GetEnvironmentVariable("ALLREG") == null && TerrainMap.RegionAt(l.X, l.Y) != z && MacroMapDatabase.Find(z)?.IsDungeon != true) continue; int bd = 99, bx = 0, by = 0; for (int dy = -16; dy <= 16; dy++) for (int dx = -16; dx <= 16; dx++) if (Lurker.Water(l.X + dx, l.Y + dy) && Math.Max(Math.Abs(dx), Math.Abs(dy)) < bd) { bd = Math.Max(Math.Abs(dx), Math.Abs(dy)); bx = l.X + dx; by = l.Y + dy; }
           if (bd < 99) Console.WriteLine($"  {l.Name} ({l.X},{l.Y}): water at {bd} ({bx},{by}) depth {Lurker.Depth(bx, by)}"); } }
       return 0; }
+    if (args.Length > 1 && args[0] == "mapdump") {   // mapdump <dir> [map ...]: every finished map (or these) as the game builds it, a row a line, tabs between tiles: type look ground height. Read by ArtSource/blender/rooms/pack_map.py
+      foreach (var z in MacroMapDatabase.Zones.Where(z => z.MapId == null || z.MapId == z.Id)) { if (args.Length > 2 && !args.Skip(2).Contains(z.Id)) continue; MacroState.Current.CurrentZoneId = z.Id; TerrainMap.BuildTerrainForZone(z.Id); var sb = new System.Text.StringBuilder($"{TerrainMap.Width} {TerrainMap.Height} {(z.IsDungeon ? "dungeon" : "surface")} {z.Tier} {z.Name}\n");
+        for (int yy = 0; yy < TerrainMap.Height; yy++) sb.Append(string.Join("\t", Enumerable.Range(0, TerrainMap.Width).Select(xx => { var t = TerrainMap.GetTile(xx, yy); var lk = t.Type == TileType.Door || t.Type == TileType.DoorOpen || !string.IsNullOrEmpty(t.Look) ? t.Look : TerrainArt.ObjectLook(xx, yy, ZoneThemes.For(z.Id)); return $"{t.Type.ToString().Substring(0, 2)} {(string.IsNullOrEmpty(lk) ? "-" : lk)} {t.Ground} {t.Height}"; }))).Append('\n'); System.IO.File.WriteAllText(args[1] + "/" + z.Id + ".txt", sb.ToString()); } return 0; }
     if (args.Length > 5 && args[0] == "lookdump") { MacroState.Current.CurrentZoneId = args[1]; TerrainMap.BuildTerrainForZone(args[1]); int lx = int.Parse(args[2]), ly = int.Parse(args[3]), lw = int.Parse(args[4]), lh = int.Parse(args[5]); for (int yy = ly; yy < ly + lh; yy++) { var sb = new System.Text.StringBuilder(yy + ": "); for (int xx = lx; xx < lx + lw; xx++) { var t = TerrainMap.GetTile(xx, yy); sb.Append((t.Type.ToString().Substring(0, 2) + "/" + (t.Look ?? "-")).PadRight(13)); } Console.WriteLine(sb); } return 0; }
     if (args.Length > 1 && args[0] == "weaverframes") { WeaverFrames(args[1]); return 0; }   // a bot fights the real WeaverBoss on the real Coil Hall -> per-frame json for Tools/render/weaver_fight.py
     if (args.Length > 1 && args[0] == "weaverdump") { WeaverDump(args[1]); return 0; }   // real WeaverBoss threads per frame on the real Coil Hall -> json (for the preview page)
@@ -4017,6 +4020,57 @@ static partial class Program {
     MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
   }
 
+  // 2027-01-02: the open maps (WorldArt.Over.cs, ArtSource/blender/rooms/pack_over.py): every wall, door, thing and mark on them comes from the converted sheets, nothing of today's art is left standing or painted in
+  static void OpenMapArtChecks() {
+    string R = "../../Assets/Resources/Sprites/"; Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);
+      var ours = new HashSet<string>(); foreach (var sheet in new[] { "skin_over", "skin_over_ground", "skin_over_things", "skin_over_trees", "skin_village", "skin_clinic" }) foreach (var l in System.IO.File.ReadLines(R + sheet + "_meta.txt")) if (l.Length > 0) ours.Add(l.Split(' ')[0]);
+      foreach (var Z in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }) {
+        MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
+        int W = TerrainMap.Width, H = TerrainMap.Height, stands = 0; var old = new Dictionary<string, int>(); var where = new Dictionary<string, string>();
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (WorldArt.StandingAt(x, y, out var st)) { stands++; string n = st.Spr.Name; if (n.IndexOf("~j") is int jj && jj > 0) n = n.Substring(0, jj); if (ours.Contains(n)) continue; string k = System.Text.RegularExpressions.Regex.Replace(n, @"_\d+$", ""); old[k] = old.TryGetValue(k, out int c) ? c + 1 : 1; where[k] = x + "," + y; }
+        Check(WorldArt.OpenLook && old.Count == 0 && stands > 3000, $"Open map art: {Z}: everything that stands on it is ours ({stands} things; still old: {old.Values.Sum()}: {string.Join(", ", old.OrderByDescending(o => o.Value).Take(30).Select(o => $"{o.Key} x{o.Value} at {where[o.Key]}"))})");
+        MacroState.Current.PersistedZoneTerrain.Remove(Z); }
+      var dropped = new[] { "skin_over", "skin_over_things", "skin_over_trees" }.SelectMany(q => System.IO.File.ReadLines(R + q + "_meta.txt")).Select(l => l.Split(' ')[0]).Where(n => n.StartsWith("g_") || n.StartsWith("f_") || n.StartsWith("d_") || n.StartsWith("k_") && (n.EndsWith("_open") || n.Contains("_door") || n.Contains("_dx_"))).ToList();
+      Check(dropped.Count == 0, $"Open map art: what the game reads pixel by pixel (grounds, doors) is on the sheet that keeps its pixels in Unity ({string.Join(", ", dropped.Take(6))})");
+      foreach (var sheet in new[] { "skin_over", "skin_over_ground", "skin_over_things", "skin_over_trees" }) { var size = System.IO.File.ReadAllBytes(R + sheet + ".bytes"); int sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sh <= 4096, $"Open map art: {sheet} is no higher than 4096 ({sh})"); }
+    } finally { UnityEngine.Resources.Hook = hook; WorldArt.Blender = false; reset.Invoke(null, null); }
+    Rt.On = false;
+  }
+
+  // 2027-01-01: every map drawn by a sheet of its own (ArtSource/blender/rooms/pack_map.py, WorldArt.ConvertedMaps): every tile, and what it can turn into, has a picture; the water goes when it is pumped out. A plan that changes needs its sheet packed again: this says which tile
+  static void MapArtChecks() {
+    string R = "../../Assets/Resources/Sprites/"; Arena(out _, out _); Rt.On = true; Rt.Reset();
+    var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
+    try {
+    UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);      // the real lists of pictures, blank pictures
+    foreach (var Z in WorldArt.ConvertedMaps) {
+      string file = "skin_" + Z; MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = false; WorldArt.Begin(Z);
+      var n = new HashSet<string>(System.IO.File.ReadLines(R + file + "_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')[0])); var miss = new List<string>(); int things = 0, W = TerrainMap.Width, H = TerrainMap.Height; bool Solid(int x, int y) => x < 0 || y < 0 || x >= W || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid;
+      var cover = new List<string> { "crate", "papers" }; if (Z == "secret_lab_alpha" || Z == "secret_lab_gamma") cover.AddRange(new[] { "labtable", "labbench", "desk", "cabinet" }); if (Z == "secret_lab_gamma") cover.AddRange(new[] { "growth", "growth_burst" });
+      foreach (var l in cover) Check(n.Contains($"p_{l}_0"), $"Map art: {Z} has a converted {l} that can be kicked, thrown or torn up (p_{l}_0)");
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        var t = TerrainMap.GetTile(x, y); string at = x + "_" + y; void Need(bool ok, string what) { if (!ok) miss.Add(what); }
+        if (t.Type == TileType.Solid) { bool seen = t.Look == "pillar"; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) seen |= !Solid(x + a, y + b) || x + a >= 0 && y + b >= 0 && x + a < W && y + b < H && TerrainMap.GetTile(x + a, y + b).Look == "pillar"; if (seen) Need(n.Contains("w_at_" + at) && !n.Contains("p_ward_" + (y * W + x)), "w_at_" + at); }
+        else if (t.Type == TileType.Door) { Need(n.Contains("d_" + at) || n.Contains("n_" + at) && n.Contains("o_" + at), "door " + at + " " + t.Look); if (LabLocks.KeyOf(t.Look) != null && n.Contains("n_" + at)) Need(n.Contains("n_" + at + "_on"), "unlocked door " + at); }
+        else if (t.Look == "deepwater") { }
+        else if ((string.IsNullOrEmpty(t.Look) ? TerrainArt.ObjectLook(x, y, ZoneThemes.For(Z)) : t.Look) is string lk && lk != "") { things++; Need(n.Contains("a_" + lk + "_" + at), lk + " " + at); if (t.Look == null) continue; if (t.Type == TileType.Difficult && LabLocks.KeyOf(t.Look) != null || t.Look.StartsWith("lever_")) Need(n.Contains("a_" + t.Look + "_on_" + at) || n.Contains("m_" + t.Look + "_on_0"), t.Look + "_on " + at); Need(!n.Contains("p_ward_" + (y * W + x)), "ground kept by a thing " + at); }
+        else Need(!n.Contains("p_ward_" + (y * W + x)), "ground kept by a walkable tile " + at); }
+      Check(miss.Count == 0 && things > 5, $"Map art: {Z}: every wall, door and thing has its picture ({things} things; missing {miss.Count}: {string.Join(", ", miss.Take(12))})");
+      var turns = new[] { "rubble", "stash_toolbox_open", "stash_footlocker_open", "stash_chest_open", "stash_safe_open", "stash_cache_open", "stash_duffel_open", "stash_duffel", "stash_cache", "papers", "desk_tipped", "crate_open" }.Where(l => !n.Contains("m_" + l + "_0")).ToList(); Check(turns.Count == 0, $"Map art: {Z}: and so has what it can turn into ({string.Join(", ", turns)})");
+      var size = System.IO.File.ReadAllBytes(R + file + ".bytes"); int sw = size[16] << 24 | size[17] << 16 | size[18] << 8 | size[19], sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sw <= 4096 && sh <= 4096 && sw % 8 == 0 && sh % 8 == 0, $"Map art: {Z} on one small sheet ({sw} x {sh})");
+      if (WorldArt.Ready) { int pairs = 0; var cuts = new List<string>(); for (int y = 0; y < H; y++) for (int x = 0; x + 1 < W; x++) if (WorldArt.InRow(x, y) && WorldArt.InRow(x + 1, y) && WorldArt.StandingAt(x, y, out var ra) && WorldArt.StandingAt(x + 1, y, out var rb) && ra.Spr.W > 4 && rb.Spr.W > 4 && !ra.Spr.Name.Contains("console") && !rb.Spr.Name.Contains("console")) { pairs++; if (ra.Left * ra.Spr.S + ra.Spr.W > (x + 1) * 16 * ra.Spr.S + 4 || rb.Left < (x + 1) * 16 - 1) cuts.Add($"{x},{y} {ra.Spr.Name} | {rb.Spr.Name}"); }
+        Check(cuts.Count == 0, $"Map art: {Z}: furniture in a row is cut at its tile's edge (Yan, 2026-12-31; {pairs} pairs; {string.Join("; ", cuts.Take(4))})"); }
+      if (WorldArt.Ready && n.Contains("p_ward_" + (W - 1) + "_dry") && LabLocks.KeysOf(Z).Any(k => k.Contains("drain"))) {
+        string Water() => WorldArt.StandingAt(W - 1, 0, out var s) ? s.Spr.Name : ""; string wet = Water(); TerrainMap.DirtyTiles.Clear(); var key = LabLocks.KeysOf(Z).First(k => k.Contains("drain")); MacroState.Current.Keys.Add(key); LabLocks.Refresh();
+        Check(wet == "p_ward_" + (W - 1) && Water() == wet + "_dry" && TerrainMap.DirtyTiles.Contains((W - 1, 0)), $"Map art: {Z}: the water goes when it is pumped out, and the view is told ({wet} -> {Water()})"); }
+      MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); }
+    } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); }
+    Rt.On = false;
+  }
+
   // 2026-12-31: the eel's arena drawn as one place (WorldArt.SumpAt): a picture for everything on the level, grating that breaks but never cuts anyone off, a pit wall you see over, lamps that die with their poles
   static void SumpChecks() {
     string Z = LabLocks.Depths3; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
@@ -4659,7 +4713,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks(); MorgueArtChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks(); MorgueArtChecks(); MapArtChecks(); OpenMapArtChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
@@ -6654,7 +6708,7 @@ static partial class Program {
         WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId); int n = 0;
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (WorldArt.StandingAt(x, y, out var st) && st.Spr.Name.StartsWith("w_plaster_")) { walls++; if (!pics.ContainsKey(st.Spr.Name) && n++ < 2) green.Add($"{z.Id} {x},{y} {st.Spr.Name}"); } }
       Console.WriteLine($"PLASTER {walls} walls and doors on {with.Count} maps: {string.Join(", ", with)}");
-      Check(walls > 5000 && green.Count == 0, $"Plaster set: no house keeps the green hospital tile while the switch is on ({string.Join("; ", green.Take(6))})");
+      Check(green.Count == 0, $"Plaster set: no house keeps the green hospital tile while the switch is on ({string.Join("; ", green.Take(6))})");
       MacroState.Current.CurrentZoneId = "scrapyard"; TerrainMap.BuildTerrainForZone("scrapyard"); WorldArt.Blender = false; WorldArt.Begin("scrapyard"); bool old = false; for (int y = 0; y < 300 && !old; y++) for (int x = 0; x < 300 && !old; x++) old = WorldArt.StandingAt(x, y, out var st) && st.Spr.Name == "w_plaster_10_0"; Check(old, "Plaster set: with the switch off today's houses are untouched");
     } finally { UnityEngine.Resources.Hook = hook; reset.Invoke(null, null); WorldArt.Blender = false; }
   }
