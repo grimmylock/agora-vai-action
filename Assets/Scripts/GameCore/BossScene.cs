@@ -68,7 +68,7 @@ namespace GameCore
             GameObject Layer(string name, Quads q, int order) { var go = new GameObject(name); go.transform.SetParent(transform, false); go.AddComponent<MeshFilter>().sharedMesh = q.Mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = LiveElder.Skinned("Sprites/Default", null, _sheet); r.sortingOrder = order; return go; }
             void LateUpdate()
             {
-                if (!Ready || _sheet == null) return; bool live = Time.time - _filledAt < 0.05f; if (_floor != null) { if (_floor.activeSelf != live) _floor.SetActive(live); if (_air.activeSelf != live) _air.SetActive(live); }
+                if (!Ready || _sheet == null) return; bool live = Time.time - _filledAt < 0.2f; if (_floor != null) { if (_floor.activeSelf != live) _floor.SetActive(live); if (_air.activeSelf != live) _air.SetActive(live); }
                 if (live) { Floor.Hand(); Air.Hand(); if (_floor == null) { _floor = Layer("BossFloor", Floor, 60); _air = Layer("BossAir", Air, WorldArt.SortTop + 9); } } int n = live ? Among.Count : 0; while (_stand.Count < n) { var go = new GameObject("Piece"); go.transform.SetParent(transform, false); _stand.Add(go.AddComponent<SpriteRenderer>()); _shows.Add(-1f); if (_unlit == null) _unlit = LiveElder.Skinned("Sprites/Default", null, null); }
                 for (int i = 0; i < _stand.Count; i++)
                 {

@@ -76,6 +76,16 @@ namespace GameCore
         }
         static bool Out(this Body b, float now, float dt, string kind) => b.Kind == kind && !b.Winds && now - b.LooseAt < dt + 0.001f && dt > 0f;
 
+        /// <summary>What he throws on the room (the rig has six lights for a boss): his own glow, the tear in the air or the eye on its cord, his beams, the nearest shots.</summary>
+        static void Lights(float now)
+        {
+            var b = _b; if (b == null || b.Dead) return; bool g = b.Grown; float u = b.Winds ? Mathf.Clamp01((now - b.WindAt) / b.WindLong) : Mathf.Clamp01(1f - (now - b.LooseAt) / 0.3f); void Glow(float x, float y, float r, float i) { if (g) FxLights.SceneGlow(x, y, r, i, 1f, 0.38f, 0.20f); else FxLights.SceneGlow(x, y, r, i, 0.62f, 0.36f, 1f); }
+            Glow(b.X, -b.Y + b.High * 0.5f, 4f + 2f * u, 0.25f + 0.9f * u); if (!g && _v != null && _v.Rift > 0.05f) Glow(b.X + _v.Side * RiftAside, -b.Y + RiftBack + RiftHigh, 5f, 1.1f * Mathf.Min(1f, _v.Rift)); if (g && _e != null && _e.Glow > 0f) Glow(_e.X, -_e.Y + _e.High, 3.5f, 1.1f * _e.Glow);
+            for (int i = 0; !g && i < BrainBoss.Beams.Count; i++) { var m = BrainBoss.Beams[i]; float a = m.Angle * Mathf.Deg2Rad; for (int k = 1; k <= 2; k++) Glow(b.X + Mathf.Cos(a) * m.Length * k / 2.2f, -(b.Y - 1f + Mathf.Sin(a) * m.Length * k / 2.2f), 4f, 1.1f); }
+            for (int i = 0; g && i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Kind == "beam" && now >= h.TautAt && now < h.SlackAt) for (int k = 1; k <= 2; k++) Glow(Mathf.Lerp(h.Ax, h.Bx, k / 2.2f), -Mathf.Lerp(h.Ay, h.By, k / 2.2f), 4f, 1.1f); }
+            var p = Player.Current; if (p == null) return; var (px, py) = Ballistics.Pos(p); float best = 36f, x = 0f, y = 0f; for (int i = 0; i < Was.N; i++) { float d = (Was.X[i] - px) * (Was.X[i] - px) + (Was.Y[i] - py) * (Was.Y[i] - py); if (d < best) { best = d; x = Was.X[i]; y = Was.Y[i]; } } if (best < 36f) Glow(x, -y, 2.5f, 0.7f);
+        }
+
         // ---- the rematch ----
         static bool Beaming(float now, float x, float y) { for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Kind == "beam" && now >= h.TautAt && now < h.SlackAt && Mathf.Abs(h.Ax - x) + Mathf.Abs(h.Ay - y + 1f) < 1.2f) return true; } return false; }
         static void Drops(float x, float y, float now) { Gore.Splash(x, y + 0.4f, 0f, 2.6f, now); Gore.Dust(x, y + 0.3f, 1.3f, 10, 1.8f, now); BossScene.Sound("hz_slam_heavy", x, y, 1f, 0.9f, 0.35f); BossScene.Sound("hz_splash", x, y, 0.8f, 0.7f); }

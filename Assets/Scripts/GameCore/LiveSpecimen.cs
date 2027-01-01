@@ -232,13 +232,13 @@ namespace GameCore
         internal static (float x, float y, float high, string kind, float part, bool dead) StateOf() => _b == null ? default : (_b.X, _b.Y, _b.High, _b.Winds ? _b.Kind : Time.time - _b.LooseAt < 0.3f ? "!" + _b.Kind : null, _b.Now.Part, _b.Dead);
         static View _one;
         /// <summary>Every frame (CombatFxView).</summary>
-        public static void Update_() { using (Perf.Sec("live specimen")) Frame(Time.time); if (Pieces.Count > 0 && _one == null) { _one = new GameObject("LiveSpecimen").AddComponent<View>(); } if (Pieces.Count > 0) BossScene.Need(); }
+        public static void Update_() { using (Perf.Sec("live specimen")) Frame(Time.time); if (Owns) Lights(Time.time); if (Pieces.Count > 0 && _one == null) { _one = new GameObject("LiveSpecimen").AddComponent<View>(); } if (Pieces.Count > 0) BossScene.Need(); }
         sealed class View : MonoBehaviour
         {
             sealed class Part { public GameObject Go; public MeshFilter F; public MeshRenderer R; public UnityEngine.Material Lit, Flat; public Texture2D Skin; public Color Tint = Color.white; } readonly List<Part> _parts = new List<Part>();
             void LateUpdate()
             {
-                int n = Time.time - _frameAt < 0.05f ? Pieces.Count : 0; while (_parts.Count < n) { var p = new Part { Go = new GameObject("Part") }; p.Go.transform.SetParent(transform, false); p.F = p.Go.AddComponent<MeshFilter>(); p.R = p.Go.AddComponent<MeshRenderer>(); p.Lit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, null); p.Flat = LiveElder.Skinned("Sprites/Default", null, null); _parts.Add(p); }
+                int n = Time.time - _frameAt < 0.2f ? Pieces.Count : 0; while (_parts.Count < n) { var p = new Part { Go = new GameObject("Part") }; p.Go.transform.SetParent(transform, false); p.F = p.Go.AddComponent<MeshFilter>(); p.R = p.Go.AddComponent<MeshRenderer>(); p.Lit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, null); p.Flat = LiveElder.Skinned("Sprites/Default", null, null); _parts.Add(p); }
                 for (int i = 0; i < _parts.Count; i++)
                 {
                     var p = _parts[i]; if (p.Go.activeSelf != i < n) p.Go.SetActive(i < n); if (i >= n) continue; var q = Pieces[i]; if (p.Skin != q.Skin) { p.Skin = q.Skin; if (p.Lit != null) p.Lit.mainTexture = q.Skin; if (p.Flat != null) p.Flat.mainTexture = q.Skin; } if (p.F.sharedMesh != q.Mesh) p.F.sharedMesh = q.Mesh; var use = q.Lit && Lighting2D.On && p.Lit != null ? p.Lit : p.Flat; if (p.R.sharedMaterial != use) p.R.sharedMaterial = use;
