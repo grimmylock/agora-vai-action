@@ -10829,3 +10829,12 @@ Yan: "looks fine, i want you to work overnight and fix all the dungeons you can,
 - These maps no longer load `skin_concrete_*`, `skin_works`; the files are still there. Testing Ground: one "NEW LOOK <map>: Go" line each instead of the old version's two.
 - `style.py` draws pieces of one kind as one object (a tree: 360 s -> 74 s, pictures identical).
 - Checks: `MapArtChecks` walks all 30 maps with the real picture lists (walls, doors shut / open / unlocked, things, gates, rows, water). Full harness passed. Not run in Unity. Graphics memory worked out: 3 to 9 MB a map, the reactor 14.
+
+### Overnight, part 2: the open maps, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+- All six big maps (Tiers 1 to 6) and the Testing Ground in the shared look: grounds, roads, water, rock, thickets, scrap heaps, every wall and door outside and in, furniture, trees, fences, cars, yards. Bonfire Village keeps its approved houses; its earth is a fifth darker so that it is no lighter than what lies round it.
+- How: `WorldArt.Over.cs`. Things keep today's names, so places, spread, sway in the wind and kicking them stay as they were; the sheets `skin_over` (walls, grounds), `skin_over_trees` and `skin_over_things` answer first. Walls are chosen from a few pieces by what lies round the tile, paper or tiles inside and the building's own material outside. Made by `rooms/pack_over.py`; pieces in `outdoors.py` and `shells.py`; `names.py` says which of ours stands for which old name.
+- The ground is still painted by the game at one pixel a map pixel; only its pictures are new. Roofs are still painted by the game (`RoofView.Paint`): on these maps they get the shared tones (`RoofView.Tone`), not new models.
+- Nothing stands more than twice near itself (Yan): 14 of each thing that lies in heaps, 12 trees of each kind, 19 cars (four bodies and a lorry, wheels gone, bonnets open, side-on and end-on).
+- Trees, lamps and poles were drawn to today's size, not bigger: the maps were laid out for it.
+- Checks: `OpenMapArtChecks` walks all six maps and fails on anything that still shows an old picture.

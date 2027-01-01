@@ -1,5 +1,5 @@
 // 2027-01-01 (Yan: "then go onto fixing the overworld", "Everything must follow the artstyle"): the six big maps in the same look as the converted dungeons. Props, trees, decals and grounds come under today's own names from one shared
-// pair of sheets (skin_over, skin_over_things: ArtSource/blender/rooms/pack_over.py, WorldArt.Get finds them first), so what stands where, how it spreads, sways and is pushed stays as it was. Walls do not: today's are a picture per shape and neighbour, here they
+// set of sheets (skin_over, skin_over_things, skin_over_trees: ArtSource/blender/rooms/pack_over.py, WorldArt.Get finds them first), so what stands where, how it spreads, sways and is pushed stays as it was. Walls do not: today's are a picture per shape and neighbour, here they
 // are a few pieces chosen by what lies round the tile, as in the dungeons. A side that faces south shows its front, the rest of a wall its top. Bonfire Village keeps its own houses (skin_village).
 using System;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ namespace GameCore
 {
     public static partial class WorldArt
     {
-        const string OverSheet = "skin_over+skin_over_things";
+        const string OverSheet = "skin_over+skin_over_things+skin_over_trees";
         static bool _over;                                                      // the map being drawn wears it (ChooseSkin)
         /// <summary>Is the map being drawn one of the converted open ones?</summary>
         public static bool OpenLook => _over;

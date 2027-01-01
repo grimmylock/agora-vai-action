@@ -943,12 +943,13 @@ namespace GameCore
             var worn = _conc ? Get("g_concworn") : null; Spr Own(string n) => _conc && Get(n) is Spr o && o.Src != null ? o : null; var own_ = new Spr[GroundName.Length]; for (int i = 0; i < own_.Length; i++) own_[i] = Own("g_" + GroundName[i]);        // floors only some of its looks bring
             Color32 Bare(int g, int gx, int gy)                                 // a ground's own colour, before dirt, height and light; a place's own floor over today's
             {
-                float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); if (k >= 1f) return TexFloor(_placeFloors[g].S, gx, gy);
+                float k = PlacedAt(_placeFloors[g], gx, gy, stainLat2); Color32 Here() { var f = TexFloor(_placeFloors[g].S, gx, gy); return _over ? Mul(f, 0.8f) : f; }   // the village's own earth, no lighter than what lies round it
+                if (k >= 1f) return Here();
                 if (_conc && g == (int)GroundType.Concrete) return TexFloor(worn != null && stainLat.At(gx + 700, gy) * 0.75f + stainLat2.At(gx, gy) * 0.35f > 0.56f ? worn : tex[g], gx, gy);
                 if (_conc && g == (int)GroundType.Grate) return TexFloor(GrateAt(tex[g], gx, gy, stainLat, stainLat2), gx, gy);
                 if (own_[g] != null) return TexFloor(own_[g], gx, gy);
                 var c = Styles[g] != null && !texFirst[g] ? Procedural(Styles[g], g, gx, gy) : tex[g] != null ? TexFloor(tex[g], gx, gy) : new Color32(60, 60, 56, 255);
-                return k > 0f ? Lerp(c, TexFloor(_placeFloors[g].S, gx, gy), k) : c;
+                return k > 0f ? Lerp(c, Here(), k) : c;
             }
             if (_conc) { _earth = new bool[_w * _h]; for (int ey = y0; ey <= y1; ey++) for (int ex = x0; ex <= x1; ex++) _earth[ey * _w + ex] = ConcWall(ex, ey) && (WallMask(ex, ey) & 4) != 0; }                       // ground under a wall with more wall in front of it is never floor
             System.Action<int> paintRow = cy =>
@@ -967,7 +968,7 @@ namespace GameCore
                     bool kN = kerb && cy > 0 && _ground[ci - _w] == GroundType.Asphalt, kS = kerb && cy < _h - 1 && _ground[ci + _w] == GroundType.Asphalt;
                     bool kW = kerb && cx > 0 && _ground[ci - 1] == GroundType.Asphalt, kE = kerb && cx < _w - 1 && _ground[ci + 1] == GroundType.Asphalt;
                     kerb = kN || kS || kW || kE;
-                    float hShade = Mathf.Min(0.15f, Mathf.Abs(hgt) * 0.025f);
+                    float hShade = _over && core ? 0f : Mathf.Min(0.15f, Mathf.Abs(hgt) * 0.025f);
                     // Batch 92 (Yan: "dark, gritty, dirty"): indoor floors carry water stains and dirt banked against the walls
                     bool indoor = !core && !buried && (GroundKinds.Indoor(own) || _interior && own == GroundType.Concrete);
                     bool wN = indoor && Walled(cx, cy - 1), wS = indoor && Walled(cx, cy + 1), wW = indoor && Walled(cx - 1, cy), wE = indoor && Walled(cx + 1, cy);

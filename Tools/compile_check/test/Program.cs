@@ -4023,14 +4023,14 @@ static partial class Program {
     var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
     try {
       UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);
-      var ours = new HashSet<string>(); foreach (var sheet in new[] { "skin_over", "skin_over_things", "skin_village", "skin_clinic" }) foreach (var l in System.IO.File.ReadLines(R + sheet + "_meta.txt")) if (l.Length > 0) ours.Add(l.Split(' ')[0]);
+      var ours = new HashSet<string>(); foreach (var sheet in new[] { "skin_over", "skin_over_things", "skin_over_trees", "skin_village", "skin_clinic" }) foreach (var l in System.IO.File.ReadLines(R + sheet + "_meta.txt")) if (l.Length > 0) ours.Add(l.Split(' ')[0]);
       foreach (var Z in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }) {
         MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
         int W = TerrainMap.Width, H = TerrainMap.Height, stands = 0; var old = new Dictionary<string, int>(); var where = new Dictionary<string, string>();
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (WorldArt.StandingAt(x, y, out var st)) { stands++; string n = st.Spr.Name; if (n.IndexOf("~j") is int jj && jj > 0) n = n.Substring(0, jj); if (ours.Contains(n)) continue; string k = System.Text.RegularExpressions.Regex.Replace(n, @"_\d+$", ""); old[k] = old.TryGetValue(k, out int c) ? c + 1 : 1; where[k] = x + "," + y; }
         Check(WorldArt.OpenLook && old.Count == 0 && stands > 3000, $"Open map art: {Z}: everything that stands on it is ours ({stands} things; still old: {old.Values.Sum()}: {string.Join(", ", old.OrderByDescending(o => o.Value).Take(30).Select(o => $"{o.Key} x{o.Value} at {where[o.Key]}"))})");
         MacroState.Current.PersistedZoneTerrain.Remove(Z); }
-      var size = System.IO.File.ReadAllBytes(R + "skin_over_things.bytes"); int sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sh <= 4096, $"Open map art: the things fit one sheet ({sh} high)");
+      foreach (var sheet in new[] { "skin_over", "skin_over_things", "skin_over_trees" }) { var size = System.IO.File.ReadAllBytes(R + sheet + ".bytes"); int sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sh <= 4096, $"Open map art: {sheet} is no higher than 4096 ({sh})"); }
     } finally { UnityEngine.Resources.Hook = hook; WorldArt.Blender = false; reset.Invoke(null, null); }
     Rt.On = false;
   }

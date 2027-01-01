@@ -392,6 +392,12 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **The hive room** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both looks): burn a hatchery: it lights up, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn, stand in front of it and behind it rightly; the two south heaps fade when somebody is behind them. By flashlight on Low, Medium and High: do the folds catch the light, are roaches and the vents easy to see? Host and friend: the same hatcheries burnt, also for a friend who joins late. Console: no red, `[PERF]` while two burn.
 - **The Orderly's saws (2026-12-31, Testing Ground, live Orderly on):** do leaps and landings feel heavy, can each of the five blows be read and dodged, does F parry the pass and each cut, do tables break under the rail saw, do his saws end in the floor (leap) and not under it.
 - **The Orderly's pin and drip (2026-12-31):** the MASH prompt and its bar show while he holds you (also for a joined friend), the held body lies under him, rounds at the bag on the wall count, F mashed gets you out.
+- [ ] **The open maps, Tiers 1 to 6** (2027-01-02, branch claude/blender-maps, harness and offline renders only; New Game, or the Testing Ground's travel list):
+  - [ ] No red in the Console; `[PERF]` while walking in each tier; how long a tier takes to load.
+  - [ ] Night and flashlight: are the darker grounds still readable?
+  - [ ] Doors open and shut, side doors too; roofs fade when you walk in; windows; walls that get blown open.
+  - [ ] Trees sway without jumping; cars, barrels and crates still move when kicked.
+  - [ ] Bonfire Village in its new surroundings.
 - [ ] **Every other dungeon, 27 maps** (2027-01-02, branch claude/blender-maps, harness and offline renders only; Testing Ground > NEW LOOK <map> > Go):
   - [ ] No red in the Console on any of them; loading time of the biggest (Reactor Core, Underground Labyrinth); `[PERF]` while walking.
   - [ ] The low side and south walls: do you still read a room as a room? Do shadows and the darkness behind walls fit them?

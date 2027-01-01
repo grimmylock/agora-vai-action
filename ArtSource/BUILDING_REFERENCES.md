@@ -107,3 +107,9 @@ From two searches, read as search summaries; neither found a description of an o
 - An underground reservoir is brick with a cement lining and has a narrow walkway round its edge, steep stairs only for the crew.
 What we take: cubicles in rows with copper bars on porcelain over them, plates over cable trenches that lead to every row, the station drawn on the control room's wall with the desks facing it, the arena's brick and concrete.
 Sources: https://www.slideshare.net/slideshow/substation-topicdocx/263751157 , https://library.e.abb.com/public/4a1cc745c9cb8dbbc1257427002d7723/34-38%201M813_ENG72dpi.pdf , https://www.tdworld.com/substations/article/21127752/super-substation-design-and-build , https://www.smithsonianmag.com/smart-news/houston-opens-its-huge-underground-cathedral-visitors-180959204/ , https://apps.environment.nsw.gov.au/dpcheritageapp/ViewHeritageItemDetails.aspx?ID=5062281
+
+## Houses and yards seen from above, as built on 2027-01-02
+- A wall shows its front only where it faces south; its top everywhere else. The top is plain and dull so that the front and the roof carry the building.
+- Two-storey walls (plaster, concrete, old brick) are 40 px high with an upper row of windows in a rhythm of every second tile, broken now and then; huts are 28 with none.
+- One house, one material; damage has a place (a worn patch, a boarded window, a pipe), not a pattern on every tile.
+- Forest edges: trees closer and darker, single trees and bushes in front of them; paths fray, paved ground ends in slabs.

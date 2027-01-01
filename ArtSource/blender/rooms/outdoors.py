@@ -149,6 +149,38 @@ def turned(f, v, most=3.14):
     g = R(v * 7 + 1); a, k, e = g.uniform(-most, most), g.uniform(.88, 1.1), g.uniform(.92, 1.08); c, s = math.cos(a), math.sin(a)
     def h(m): m.xf = lambda q: (k * e * (c * q[0] - s * (q[1] - 8)), 8 + k / e * (s * q[0] + c * (q[1] - 8)), q[2] * k); f(m); m.xf = None
     return h
+def spun(f, a, k=1.):
+    c, s = math.cos(a), math.sin(a)
+    def h(m): m.xf = lambda q: (k * (c * q[0] - s * (q[1] - 8)), 8 + k * (s * q[0] + c * (q[1] - 8)), q[2] * k); f(m); m.xf = None
+    return h
+CARS = dict(sedan=(17, -10, 9.4, -5.4, 4.6, 14), estate=(17.5, -16, 8, -13.6, 3.6, 14.6), small=(13.6, -11, 7, -8.6, 2.4, 14.8), pickup=(20, -3.4, 9.6, -2, 5, 15), lorry=(25, 7, 23, 8, 20, 22))
+def car(m, v, kind, paint):
+    """A dead car, its nose to +x: half its length, the cabin's foot from and to, the cabin's roof from and to, how high. What is gone, open or burnt hangs on v."""
+    g = R(v * 3 + 80); L, a, b, c, d, h = CARS[kind]; z0, z1 = 3.4, 8.8 if kind != 'lorry' else 10; y0, y1 = 2.4, 13.8
+    m.solid(paint).box(-L, y0, z0, L, y1, z1, bev=1.3); T_ = [h + g.uniform(-1.3, .4) for _ in range(4)]
+    m.solid(paint).mesh([(a, 2.9, z1 - .2), (b, 2.9, z1 - .2), (b, 13.3, z1 - .2), (a, 13.3, z1 - .2), (c, 4.4, T_[0]), (d, 4.4, T_[1]), (d, 11.8, T_[2]), (c, 11.8, T_[3])], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])
+    mid = (a + b) / 2; lo, hi = z1 + .5, min(T_) - 1.3
+    for s, y_, t_ in ((1, 2.75, 4.2), (-1, 13.45, 12.)):                    # side windows, the glass gone or going
+        for p, q, p2, q2 in (((a + 1.6, mid - .5, c + 1, mid - .5), (mid + .5, b - 1.6, mid + .5, d - .6)) if kind not in ('pickup', 'lorry') else ((a + 1.4, b - 1.6, c + 1, d - .6),)):
+            V_ = [(p, y_, lo), (q, y_, lo), (q2, t_, hi), (p2, t_, hi)]; m.solid('hole' if g.random() < .7 else 'glass', True).mesh(V_, [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)])
+    m.solid('hole' if v % 3 else 'glass', True).mesh([(b + .12, 4, lo), (b + .12, 12.2, lo), (d + .3, 11, hi), (d + .3, 5.2, hi)], [(0, 1, 2, 3)]); m.solid('hole', True).mesh([(a - .12, 4, lo), (a - .12, 12.2, lo), (c - .3, 11, hi), (c - .3, 5.2, hi)], [(3, 2, 1, 0)])
+    m.solid('iron', True); [m.box(x, y_, z0 + .6, x + .4, y_ + .25, z1 - .2) for x in (a + .8, mid, b - .8) for y_ in (y0 - .15, y1 - .1)]; m.solid('steel_dark').box(L - .4, 2.8, 3.2, L + 1, 13.4, 5, bev=.3); m.solid('steel_dark').box(-L - 1, 2.8, 3.2, -L + .4, 13.4, 5, bev=.3)
+    m.solid('rust', True)
+    for _ in range(5): x = g.uniform(-L + 1, L - 6); w = g.uniform(2, 6); z = g.uniform(z0, z1 - 2.6); y_ = g.choice((y0 - .12, y1 - .1)); m.box(x, y_, z, x + w, y_ + .24, z + g.uniform(1, 2.4))
+    x = g.uniform(c, d - 4); m.box(x, 5.4, max(T_) - .7, x + g.uniform(2, 5), g.uniform(8, 11), max(T_) + .1)
+    for x in (-L * .62, L * .62):
+        for s, y_ in ((-1, 3.6), (1, 12.6)):
+            if g.random() < .72: m.solid('rubber').turn((x, y_, 3.4), [(3.5, 0), (3.5, 1.8)], seg=14, axis=(0, s, 0)); m.solid('steel_dark', True).turn((x, y_ + 1.85 * s, 3.4), [(1.7, 0), (1.7, .2)], seg=10, axis=(0, s, 0))
+            else: m.solid('hole', True).turn((x, y_ + 1.25 * s, 3.8), [(3, 0), (3, .1)], seg=12, axis=(0, s, 0)); m.solid('iron').turn((x, y_, 3), [(1.4, 0), (1.4, 1)], seg=8, axis=(0, s, 0))
+    if kind == 'pickup': m.solid('hole', True).box(-L + 1.2, 3.8, z1, a - .8, 12.4, z1 + .1); m.solid(g.choice(('wood', 'rust', 'canvas'))).box(-L + 3, 5, z1, -L + 9, 9, z1 + 4, bev=.5, rot=.3)
+    if kind == 'lorry': m.solid('timber').box(-L, 1.8, z1, a - 1.4, 14.4, z1 + 1.2, bev=.2); [m.solid('wood').box(-L, y_, z1 + 1.2, a - 1.4, y_ + .6, z1 + 5, bev=.1) for y_ in (1.8, 13.8)]; m.solid('canvas').box(-L + 6, 4, z1 + 1.2, -L + 17, 11, z1 + 6, bev=1.6, rot=.1)
+    nose = b + .6
+    if kind != 'lorry' and v % 3 == 1: m.solid('hole', True).box(nose + .6, 4, z1, L - 1, 12.2, z1 + .1); m.solid('iron').box(nose + 1.2, 5.4, z1 - 1, L - 2, 10.6, z1 + 1.2, bev=.4); m.solid(paint).mesh([(nose, 3.4, z1 + .2), (nose, 12.8, z1 + .2), (nose + 2.4, 12.8, z1 + 7), (nose + 2.4, 3.4, z1 + 7)], [(0, 1, 2, 3), (3, 2, 1, 0)])
+    m.solid('sheet' if g.random() < .5 else 'hole', True); [m.turn((L + .1, y_, 6.8), [(1.1, 0), (1.1, .2)], seg=10, axis=(1, 0, 0)) for y_ in (4.6, 11.6)]
+_K, _P = ('sedan', 'estate', 'pickup', 'small'), ('rust', 'tealpaint', 'steel_dark', 'gear', 'enamel', 'bluepaint', 'rusttin', 'leather')
+PROPS.update({f'carw_{v}': spun(P_(car, v, _K[v % 4], _P[v % 8]), (0, 3.14)[v // 2 % 2] + R(v).uniform(-.09, .09), 1.02) for v in range(10)})
+PROPS.update({f'carl_{v}': spun(P_(car, v + 20, ('lorry', 'pickup')[v % 2], _P[(v * 3 + 3) % 8]), (0, 3.14)[v % 2] + R(v).uniform(-.06, .06), 1.04) for v in range(4)})
+PROPS.update({f'carn_{v}': spun(P_(car, v + 30, _K[(v * 3 + 1) % 4], _P[(v * 3 + 1) % 8]), (1.57, -1.57)[v % 2] + R(v).uniform(-.12, .12), .92) for v in range(5)})
 # what lies in heaps and fields: enough of each that none shows up more than twice near itself (Yan)
 MANY = dict(rubble=(H.rubble, 14), rock=(T.boulder, 14), debris=(D.debris, 14), stones=(stones, 14), tires=(tires, 14), bush=(bush, 14), brush=(brush, 8), reeds=(reeds, 8), trash=(T.trash, 6), tree=(None, 12), redtree=(None, 12), pine=(pine, 12), deadtree=(dead, 12), redbush=(None, 10), rustbarrel=(ward.PROPS['rustbarrel_0'], 6), logs=(logs, 6), sandbags=(D.sandbags, 6))
 for n_, (f_, k_) in MANY.items():

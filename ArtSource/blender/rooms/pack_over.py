@@ -18,13 +18,16 @@ for z in MAPS:
             if t[0] != 'Do': continue
             doors[t[1]] += 1; near_ = [g[y + b][x + a][1] for d_ in range(1, 5) for a, b in ((-d_, 0), (d_, 0), (0, -d_), (0, d_)) if 0 <= y + b < len(g) and 0 <= x + a < len(r)]; hosts |= {(m, t[1]) for m in near_ if m in BUILT}
 ATLAS = [l.split()[0] for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt') if l.strip()]
-have = {}; META = {q[0]: list(map(int, q[1:7])) for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6}; OLD = np.array(__import__('PIL.Image').Image.open(H_ + '/../../../Assets/Resources/Sprites/world_atlas.bytes').convert('RGBA'))
+have = {}; CAR = {}; META = {q[0]: list(map(int, q[1:7])) for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6}; OLD = np.array(__import__('PIL.Image').Image.open(H_ + '/../../../Assets/Resources/Sprites/world_atlas.bytes').convert('RGBA'))
 def own(job):
     """One of our pieces, on the sheet once."""
     if job in have: return have[job]
     d = load(job)
     if d is None: have[job] = None; return None
-    x0, v1 = d['at']; put('m_' + job, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9, tall=int(v1 > 22), trim=not job.startswith(W.EDGE)); have[job] = 'm_' + job; return have[job]
+    c = d['c'].copy(); h, w = c.shape[:2]                                    # a shadow fades before the picture ends, never along a straight line
+    if not job.startswith(W.EDGE): edge = np.minimum.outer(np.minimum(h - 1 - np.arange(h), 99), np.minimum(np.arange(w), w - 1 - np.arange(w))); soft = c[..., 3] < 200; c[..., 3] = np.where(soft, c[..., 3] * np.clip(edge / 22., 0, 1), c[..., 3]).astype(np.uint8)
+    if job.startswith('rubble'): c[..., :3] = (c[..., :3] * .55).astype(np.uint8)      # broken walls out in the weather, not a ward's white tiles
+    x0, v1 = d['at']; put('m_' + job, c, d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9, tall=int(v1 > 22), trim=not job.startswith(W.EDGE)); have[job] = 'm_' + job; return have[job]
 # ---- props
 RUNTIME = re.compile(r'^(stash_|rubble|desk|crate|rustbarrel|barrel|lockers|medcabinet|campfire|logs|debris|bed|cot|sandbags|wreck)'); none = []
 for n in ATLAS:
@@ -36,7 +39,7 @@ for n in ATLAS:
     job = fam[k % len(fam)]
     if b == 'fence': job = 'fence_0'
     if b == 'fence_torn': job = 'fence_1'
-    if b == 'wreck': job = f'wreck_{k % 3}'
+    if b == 'wreck': w_ = (META[n][2] + 16) // 32; f_ = 'carn' if w_ < 2 else 'carw' if w_ < 3 else 'carl'; c_ = CAR[f_] = CAR.get(f_, -1) + 1; job = f'{f_}_{c_ % dict(carn=5, carw=10, carl=4)[f_]}'      # as wide as today's
     m = own(job)
     if m: e = next(q for q in sheet.E if q[0] == m); also(n, m, e[3][4:6], e[3][6])
 if none: print('no piece of ours:', sorted(set(none)))
@@ -45,6 +48,7 @@ for n in ATLAS:                                                             # tr
     k, base = int(n[4]), n[6:]; e = next((q for q in sheet.LIKE if q[0] == base), None)
     if not e: continue
     of = e[1]; sw = f'{n[:5]}_{of}'
+    if k == 2: also(n, of, (0, 0)); continue                                # one side and back: the wind has a direction, and a second copy of every tree is not worth its memory
     if sw not in have:
         q = next(i for i in sheet.E if i[0] == of); c, nn = q[1], q[2]; h = c.shape[0]; pv = q[3][1]; pad = 12; C = np.pad(c, ((0, 0), (pad, pad), (0, 0))); M_ = np.pad(nn, ((0, 0), (pad, pad), (0, 0)), 'edge')
         for y in range(h):
@@ -52,7 +56,9 @@ for n in ATLAS:                                                             # tr
             if s_ and y < pv - 20: on = C[y, :, 3] > 127; row = np.roll(C[y], s_, 0); keep = ~np.roll(on, s_) & (C[y, :, 3] < 128); C[y] = np.where(keep[:, None], C[y] * (C[y, :, 3:4] < 128), row); M_[y] = np.roll(M_[y], s_, 0)
         put(sw, C, M_, q[3][0] + pad, pv, tall=q[3][6], trim=False); have[sw] = sw
     also(n, sw, (0, 0))
-print(len([v for v in have.values() if v]), 'pieces'); write('skin_over_things'); sheet.E.clear(); sheet.LIKE.clear()
+print(len([v for v in have.values() if v]), 'pieces'); E_, L_ = sheet.E[:], sheet.LIKE[:]; wood = lambda n: re.search(r'(^|_)(tree|redtree|greentree|pine|deadtree)_\d+$', n)
+for name_, keep in (('skin_over_trees', True), ('skin_over_things', False)): sheet.E[:] = [q for q in E_ if bool(wood(q[0])) == keep]; sheet.LIKE[:] = [q for q in L_ if bool(wood(q[1])) == keep]; write(name_)
+sheet.E.clear(); sheet.LIKE.clear()
 def planks():
     d = load('floor_wood'); c = d['c'][:256, :256].copy(); c[..., :3] = np.clip(c[..., :3] * 1.25, 0, 255); c[..., 3] = 255; return c, d['n'][:256, :256]      # the top of a timber wall: boards laid along it
 # ---- walls: WorldArt.Over.cs
@@ -102,9 +108,11 @@ def boil(c):
     h, w = c.shape[0] // 4 * 4, c.shape[1] // 4 * 4; q = c[:h, :w].reshape(h // 4, 4, w // 4, 4, 4).transpose(0, 2, 1, 3, 4).reshape(h // 4, w // 4, 16, 4).astype(float); on = q[..., 3:] > 90; k = on.sum(2); col = (q[..., :3] * on).sum(2) / np.maximum(k, 1); return np.concatenate([col, 255. * (k > 7)], -1).astype(np.uint8)
 def flat(name, c, trim=True): put(name, c, np.zeros_like(c) + np.array((128, 128, 255, 255), np.uint8), c.shape[1] // 2, c.shape[0] // 2, trim=trim, s=1)
 GR = dict(grass='grass', darkgrass='darkgrass', dirt='dirt', mud='mud', asphalt='asphalt', concrete='conc', floor='wood', labtile='check', sand='sandfloor', gravel='gravel', cavefloor='cavefloor', grate='steel', kitchentile='small', boards='wood', sandcave='sandfloor', dampcave='cavefloor', rocktop='rockday')
+def like_rim(c):
+    r = load('rockd_top_0'); r = r['c'][r['c'][..., 3] > 250][:, :3].astype(float); c = c.astype(float); return np.clip((c - c.mean((0, 1))) * (r.std(0) / c.std((0, 1))) * .8 + r.mean(0), 0, 255)      # the middle of a cliff's top in its rim's tones
 for g, f in GR.items():
     d = load('floor_' + f)
-    if d is not None: c = boil(d['c']); c[..., 3] = 255; flat(f'g_{g}_pl', c, False); flat(f'g_{g}', c, False)
+    if d is not None: c = boil(d['c']); c[..., 3] = 255; c[..., :3] = like_rim(c[..., :3]) if g == 'rocktop' else c[..., :3]; flat(f'g_{g}_pl', c, False); flat(f'g_{g}', c, False)
 Y, X = np.mgrid[:128, :192]; p = np.stack([np.cos(X * np.pi / 96).ravel() * 30, np.sin(X * np.pi / 96).ravel() * 30, np.cos(Y * np.pi / 64).ravel() * 20 + 7], 1); L = lambda s, k: style.lumps(p, s, k).reshape(X.shape); rip = style.lumps(np.stack([np.cos(X * np.pi / 96).ravel() * 7, np.sin(X * np.pi / 96).ravel() * 7, Y.ravel() * 1.], 1), 1.6, 4).reshape(X.shape); rk = rip.argsort(None).argsort().reshape(X.shape) / rip.size
 R_ = style.RAMPS[style.NAMES.index('water')] * 255; v = .52 + .04 * L(14, 2) + .14 * (rk > .95) - .12 * (rk < .07); c = np.dstack([R_[np.clip((v * 8).astype(int), 0, 7)], np.full(X.shape, 255.)]).astype(np.uint8); flat('g_water_pl', c, False); flat('g_water', c, False)
 MARK = dict(tallgrass='tallgrass', tallgrass_dry='tallgrass', tuft='tallgrass', flowers='flowers', pebbles='stones', leaves='litter', litter='litter', bones='bones', puddle='puddle', oil='oil', blood='blood', splat='splat', bloodtrail='bloodtrail', grime='grime', scorch='scorch', papers='papers', glass='glass', oldblood='oldblood', oldbones='oldbones', clawmarks='clawmarks')
