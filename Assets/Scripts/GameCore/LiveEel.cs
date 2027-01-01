@@ -19,7 +19,7 @@ namespace GameCore
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { On = false; _head = null; _tried = false; _skins = null; Forget(); }
         public static void Forget() { _set = false; _at = -9f; _drawn = -9f; ForgetSlams(); ForgetFx(); }
-        static LiveRig Get() { if (_head == null && !_tried) { _tried = true; _head = LiveRig.Load("eel_head"); _skins = LiveMaw.Skins_("Models/live_eel_body_skin", FilterMode.Bilinear); if (_skins.Length == 0) _head = null; } return _head; }
+        static LiveRig Get() { if (_head == null && !_tried) { _tried = true; _head = LiveRig.Load("eel_head"); _skins = LiveMaw.Skins_("Models/live_eel_body_skin", FilterMode.Bilinear); if (_skins.Length == 0) _head = null; if (_head != null) WithPole(_head); } return _head; }
         public static bool Drawn => On && Rt.On && EelArena.Deck != null && Get() != null;
         /// <summary>Whether he is drawn here now and not by today's sprites (CombatFxView).</summary>
         public static bool Owns => On && Time.time - _drawn < 0.5f && Time.time >= _drawn;
@@ -113,7 +113,7 @@ namespace GameCore
         static void Frames()
         {
             for (int i = 0; i < K; i++) Tan[i] = (Sp[Mathf.Max(0, i - 1)] - Sp[Mathf.Min(K - 1, i + 1)]).One; Tan[0] = _d;          // (towards the head)
-            var up = V(0f, 0f, 1f) - Tan[0] * Tan[0].z; if (up.Length < 0.25f) up = Flat(_r - _h).One * (Tan[0].z < 0f ? -1f : 1f); up = (up - Tan[0] * up.Dot(Tan[0])).One; Up[0] = up; for (int i = 1; i < K; i++) { up = (up - Tan[i] * up.Dot(Tan[i])).One; var level = V(0f, 0f, 1f) - Tan[i] * Tan[i].z; float can = level.Length; if (can > 0.3f) up = (up + level * (0.10f * can)).One; Up[i] = up; }
+            var up = V(0f, 0f, 1f) - Tan[0] * Tan[0].z; if (up.Length < 0.25f) up = Flat(_r - _h).One * (Tan[0].z < 0f ? -1f : 1f); up = Rolled(Tan[0], (up - Tan[0] * up.Dot(Tan[0])).One); Up[0] = up; for (int i = 1; i < K; i++) { up = (up - Tan[i] * up.Dot(Tan[i])).One; var level = V(0f, 0f, 1f) - Tan[i] * Tan[i].z; float can = level.Length; if (can > 0.3f) up = (up + level * (0.10f * can)).One; Up[i] = up; }
         }
         // ---- the skin ----
         /// <summary>A stretch of him that is sorted among the bodies by where it stands on the floor (Y, map tiles down): its mesh lies round the deck's corner, y up.</summary>
@@ -134,7 +134,7 @@ namespace GameCore
             // what is under the surface: one dark shape, under everything
             { int vn = 0, tn = 0; for (int i = 0; i < K; i++) { Rings(i, vn, false); vn += C; } for (int i = K - 2; i >= 0; i--) if (Wet(i) && Wet(i + 1)) tn = Segment(i * C, tn, i); Under.Shows = tn > 0; if (tn > 0) Put(Under.Mesh, vn, tn); }
             // the head
-            var g = _head; var f = _d; var up = Up[0]; var left = up.Cross(f).One; up = f.Cross(left).One; var turn = new M { a = f.x, b = left.x, c = up.x, d = f.y, e = left.y, f = up.y, g = f.z, h = left.z, i = up.z }; float sc = Size / 32f; Ht[0] = turn; Hp[0] = V(0f, 0f, 0f); Ht[1] = turn * M.Sy(0.42f * Mathf.Max(_jaw, -0.55f) - 0.02f); Hp[1] = turn * g.J[1]; g.Skin(Ht, Hp, Hv, Hn); var at = _h - _d * HeadLong; for (int i = 0; i < g.Of.V.Length; i++) { var q = Hv[i]; q = q * sc + at; if (q.z < 0f && !Water(q.x, -q.y * Sin)) q.z = 0f; Hz[i] = q.z; if (q.z < 0f) q.z *= 0.25f; Hv[i] = q * 32f; } LiveMaw.Build(Hv, Hn, 0f, false, g.Of, Skull.Mesh); { int cn = Mathf.Min(g.Of.Corners, Hc.Length); for (int i = 0; i < cn; i++) Hc[i] = Sunk(Hz[g.Of.At[i]]); Skull.Mesh.SetColors(Hc, 0, cn); } Skull.Shows = (_h.z > -1.6f || Dry(0)) && !_under; { var q = _h - _d * (HeadLong * 0.55f); Skull.Y = Near_(q) + 0.35f; }
+            var g = _head; var f = _d; var up = Up[0]; var left = up.Cross(f).One; up = f.Cross(left).One; var turn = new M { a = f.x, b = left.x, c = up.x, d = f.y, e = left.y, f = up.y, g = f.z, h = left.z, i = up.z }; float sc = Size / 32f; Ht[0] = turn; Hp[0] = V(0f, 0f, 0f); Ht[1] = turn * M.Sy(0.42f * Mathf.Max(_jaw, -0.55f) - 0.02f); Hp[1] = turn * g.J[1]; g.Skin(Ht, Hp, Hv, Hn); var at = _h - _d * HeadLong; for (int i = 0; i < g.Of.V.Length; i++) { var q = Hv[i]; q = q * sc + at; if (q.z < 0f && !Water(q.x, -q.y * Sin)) q.z = 0f; Hz[i] = q.z; if (q.z < 0f) q.z *= 0.25f; Hv[i] = q * 32f; } PoleIn(at, f, left, up); LiveMaw.Build(Hv, Hn, 0f, false, g.Of, Skull.Mesh); { int cn = Mathf.Min(g.Of.Corners, Hc.Length); for (int i = 0; i < cn; i++) Hc[i] = i < _poleC ? Sunk(Hz[g.Of.At[i]]) : _poleTint[i - _poleC]; Skull.Mesh.SetColors(Hc, 0, cn); } Skull.Shows = (_h.z > -1.6f || Dry(0)) && !_under; { var q = _h - _d * (HeadLong * 0.55f); Skull.Y = Near_(q) + 0.35f; }
         }
         /// <summary>Is piece i drawn over the water or the deck? The neck and the tail wherever they are above the surface (over the deck they lie on it, never in it: Spine); the length in between is only the dark shape; and nothing of the neck while he swims under the deck.</summary>
         static bool Dry(int i) => Sp[i].z > -Thick(i * Piece) - Clear_ && (i <= _neckN && !_under || _tailUp > 0.1f && i >= K - 1 - _tailN);

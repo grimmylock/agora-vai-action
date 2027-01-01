@@ -10758,3 +10758,11 @@ Yan: "the arena is being redone now, sinchronyze with the other chat and do it t
 - New check: the slam breaks grating, nobody is left on a hole, the deck mends, a friend sees the same tiles.
 - Not built: the two outfalls as places to come from; the low tail whip.
 - Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity). Film on the new deck: `maps/renders/mutants3d/eel_new_deck.mp4`.
+
+### The pole between his teeth (2027-01-01)
+
+Yan: "the eel rips the pylon off and throws it? ... it doesn't really go into it's mouth during it. Besides that i'll need to playtest it, fix that and push it".
+- It was a flat picture laid over his cheek. Now it is a real pole of 17 rings in the head's own mesh (`LiveEel.Pole.cs`), sorted with it: the upper jaw covers it, the lower lies under it.
+- He rolls his head onto its side to take the standing pole crosswise, wrenches it, lifts it across his jaws with his face turned to you, and lets go as he whips round. The same grip in his death.
+- The lamp on the pole breaks off at the bite (the thrown and lying pole has none).
+- View only: the rules, the warnings and what a friend's machine gets are as they were.
