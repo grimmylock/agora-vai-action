@@ -1665,6 +1665,8 @@ static partial class Program {
         Console.WriteLine("  " + string.Join(" | ", bl)); Check(bdone >= 4 && bl.All(x => x.EndsWith("on during") && !x.Contains("ALREADY")), "bosses: the far reach of an attack clip is under the crosshair only while the clip plays (" + string.Join(" | ", bl) + ")"); }
       { var pt = Player.Current; TestingGround.OrderlyChase(pt); var chaseF = Boss.Fights.FirstOrDefault(f => f.Def == OrderlyBoss.Def && !f.Gone);
         Check(TerrainMap.ZoneId == OrderlyBoss.MorgueZone && pt.X >= 95 && pt.X <= 106 && chaseF == null && !Swarm.On, "Testing Ground: the Orderly morgue entry puts you at the Landing's east door, no stalker, the swarm still asleep"); }
+    { MacroState.Current.Keys.Add(LabLocks.Key("crank1")); TestingGround.OrderlyFight(Player.Current); var d = TerrainMap.GetTile(106, 14);
+      Check(d.Look == "door_power_on" && !LabLocks.Locked(d) && !LabLocks.HasKind("crank1") && !LabLocks.HasKind("torch"), $"Testing Ground: the Orderly corridor starts with the power door live and the last run's cranks forgotten ({d.Look})"); }
       { // 2026-12-07 (Yan: "every option for testing a boss sends the player to its arena"): each entry lands you on the boss's real map, near its lair, with the boss in place; Respawn restarts it; BACK TO RANGE returns
         var pa = Player.Current; Rt.On = true; TestingGround.Session = true; var arenaBad = new List<string>();
         var cases = new (string name, Action go, string zone, Boss.Def def)[] {
