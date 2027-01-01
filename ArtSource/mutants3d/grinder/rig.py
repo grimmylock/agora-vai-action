@@ -6,7 +6,7 @@ import numpy as np, bpy
 D, WHAT, OUT = sys.argv[1:4]; K = 13.5; LONG = 9.48; TRI = dict(head=2300, a=1350, b=1350)[WHAT]; head = WHAT == 'head'; rs = np.random.default_rng(dict(head=3, a=8, b=17)[WHAT])
 bpy.ops.wm.read_factory_settings(use_empty=True); z = np.load(f'{D}/{WHAT}_hi.npz'); me = bpy.data.meshes.new('b'); me.from_pydata(z['v'].tolist(), [], z['f'].tolist()); o = bpy.data.objects.new('b', me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o
 import bmesh; bm = bmesh.new(); bm.from_mesh(me); geo = lambda: bm.verts[:] + bm.edges[:] + bm.faces[:]
-lo_, hi_ = (-9.6, 9.) if head else (-.45, LONG + .1)
+lo_, hi_ = (-9.6, 9.) if head else (-1.1, LONG + .1)
 bmesh.ops.bisect_plane(bm, geom=geo(), plane_co=(lo_, 0, 0), plane_no=(1, 0, 0), clear_inner=True); bmesh.ops.bisect_plane(bm, geom=geo(), plane_co=(hi_, 0, 0), plane_no=(1, 0, 0), clear_outer=True); bm.to_mesh(me); bm.free()
 m = o.modifiers.new('d', 'DECIMATE'); me.calc_loop_triangles(); m.ratio = TRI / len(me.loop_triangles); m.use_collapse_triangulate = True; lo = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); lo.calc_loop_triangles(); v = np.array([q.co[:] for q in lo.vertices]); f = np.array([t.vertices[:] for t in lo.loop_triangles])
 sys.setrecursionlimit(200000); par = list(range(len(v)))          # crumbs go

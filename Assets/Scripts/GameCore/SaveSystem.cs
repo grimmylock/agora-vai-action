@@ -252,7 +252,7 @@ namespace GameCore
 
         public static bool Load(string characterId)
         {
-            WorldArt.Blender = WorldArt.Wish; LiveMutants.On = LiveMutants.Gallop = LiveGaunt.On = LiveGaunt.Climbs = LiveMaw.On = LiveProwler.Veil = LiveProwler.Dread = LiveElder.On = LivePallidElder.On = LiveEel.On = LiveSpecimen.On = false; LiveOrderly.On = true;
+            WorldArt.Blender = WorldArt.Wish; LiveMutants.On = LiveMutants.Gallop = LiveGaunt.On = LiveGaunt.Climbs = LiveMaw.On = LiveProwler.Veil = LiveProwler.Dread = LiveElder.On = LivePallidElder.On = LiveEel.On = LiveSpecimen.On = LiveGrinder.On = false; LiveOrderly.On = true;
             if (Net.Client) { GameLog.Write("The host runs this game - leave it from the pause menu first."); return false; }
             Survival.Stop();                                                       // loading a character ends a survival run
             TestingGround.Session = false;

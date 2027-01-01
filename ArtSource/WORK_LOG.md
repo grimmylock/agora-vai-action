@@ -10951,3 +10951,13 @@ Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`,
 ## 2027-01-01 The held weapon no longer goes see-through behind a wall
 Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.
 
+
+## 2027-01-01, the Grinder as a model, step 2: painted and in the fight (branch `claude/mutants3d`)
+Yan, to the grey model: "Paint and animate it".
+- Paint after his drawing (`grinder/paint.py`): bone-grey skin with brown folds, rusted lip and iron, bone teeth, yellow knobs, slime in the splits.
+- `LiveGrinder.Live.cs`: view only, read from the path, the holes and the marks (so a friend's machine shows the same). He comes up through the floor of his hole and goes down it, weaves while he waits, rears and draws back before the bite, rises high and falls flat (slam), digs his head into the sand and flings three or four real rocks (scoop), runs low with dust at his sides (cross) and lies there, runs as a hump of sand under the floor and bursts up (burrow), falls and stays (death). His tail tapers off. Marks are crumbs on the floor, no coloured shapes; old pixel effects are off with him.
+- Hit on the drawn mesh; the head in full, the body half, as before. Off by default: Testing Ground > BOSS The Grinder > "NEW: live". The switch rides in a free bit of the body's co-op byte.
+- Broken floor in the Gallery's own sand (`live_ground_gallery_skin`, `boss_fx/grounds.py`).
+- **Rules changed, for the old look too:** nothing new begins while he crosses, lies across or pulls through (the next move used to tear the body off to its own path: one of the "teleports"); the bite stops following you 0.45 s before it lands (was 0.3).
+- Checks: `grinderfair`; film: `grinderfilm`. 1.8 ms a picture in the harness, 7 at worst (lying right across). Not run in Unity.
+- Not in yet (his plan's steps 3 to 5): modelled hole rims, stalagmites, the breach arch, the late fight, a rock that stays as cover.

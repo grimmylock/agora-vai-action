@@ -1,5 +1,5 @@
 """The skins of the ground that breaks (GameCore/LiveElder.Ground.cs), one for each kind of floor the live bosses fight on: the floor's own picture in eight shades, the plain colours of what is under it, and the same burnt by acid.
-<cave|concrete|sump>: the sump is the eel's converted deck.
+<cave|concrete|sump|gallery>: the sump is the eel's converted deck.
 python3 grounds.py      reads the maps' floors, writes Assets/Resources/Models/live_ground_<cave|concrete>_skin.bytes; laid out as live_elder_ground_skin.bytes (elder_gaunt/fx/export.py), with a second set of colours to the right of the first"""
 import os
 import numpy as np
@@ -13,10 +13,10 @@ def grown(d):
     for k in range(1, 9): a, b, c, e = r.integers(-k, k + 1), r.integers(-k, k + 1), *r.uniform(0, 6.3, 2); f += np.sin(a * x + b * y + c) / k ** .7 + np.sin(b * x - a * y + e) / k ** .7
     f = np.clip((f / f.std() + .35) / .5, 0, 1)[..., None]; g = d.mean(2, keepdims=True) / d.mean(); amber = np.array((92, 62, 24)) * (.55 + .45 * g) * (.8 + .35 * f); return d * .86 * (1 - f * .82) + amber * f * .82
 def skin(name, sheet, ground, own, change=lambda d: d):
-    meta = {l.split()[0]: list(map(int, l.split()[1:5])) for l in open(RES + f'Sprites/{sheet}_meta.txt') if l.startswith(('g_', 'p_'))}; x, y, w, h = meta[ground]; x, y, w, h = (x + w // 4, y + h // 3, 256, 256) if ground[0] == 'p' else (x, y, w, h); d = np.asarray(Image.open(RES + f'Sprites/{sheet}.bytes').convert('RGB').crop((x, y, x + w, y + h)).resize((128, 128), Image.BOX), float); d = change(d); o = np.zeros((512, 512, 3))
+    meta = {l.split()[0]: list(map(int, l.split()[1:5])) for l in open(RES + f'Sprites/{sheet}_meta.txt') if l.startswith(('g_', 'p_', 'f_'))}; x, y, w, h = meta[ground]; x, y, w, h = (x + w // 4, y + h // 3, 256, 256) if ground[0] in 'pf' else (x, y, w, h); d = np.asarray(Image.open(RES + f'Sprites/{sheet}.bytes').convert('RGB').crop((x, y, x + w, y + h)).resize((128, 128), Image.BOX), float); d = change(d); o = np.zeros((512, 512, 3))
     for i, k in enumerate(LEVELS):
         o[i // 4 * 128:i // 4 * 128 + 128, i % 4 * 128:i % 4 * 128 + 128] = d * k
         for s, pal in enumerate((own, BURNT)):
             for j, c in enumerate(pal): o[256 + j * 16:272 + j * 16, s * 128 + i * 16:s * 128 + i * 16 + 16] = np.array(c) * (k if j < 7 else 1.)
     p = RES + f'Models/live_ground_{name}_skin'; Image.fromarray(o.clip(0, 255).astype(np.uint8)).save(p + '.png'); os.replace(p + '.png', p + '.bytes'); print(name, d.mean((0, 1)).round())
-if __name__ == '__main__': skin('sump', 'skin_sump', 'p_pit_1', hx('25292a 2c3132 343a3b 565d5e 626a6b 6f7778 3d4344 070808 0a0b0c 0f1111 454b4c 4d5455 5c6465 6a7273 828b8c')); skin('cave', 'skin_concrete_cave', 'g_cavefloor', EARTH); skin('concrete', 'skin_concrete_electric', 'g_concrete', CONC); skin('morgue', 'skin_concrete_electric', 'g_concrete', hx('2f2c24 3a352b 474034 7d7660 8f866c a29a7e 53492f 090908 0d0c0b 131210 5a5038 6a5d3e 85754e 9a8659 c0a468'), grown)
+if __name__ == '__main__': skin('gallery', 'skin_underground_labyrinth', 'f_sandfloor', hx('2b2116 33281b 3a2e20 6e5a3c 7d6747 8b7453 4a3a27 0a0806 0e0b08 130f0b 574731 614f37 7d6848 8d7654 a68f6b')); skin('sump', 'skin_sump', 'p_pit_1', hx('25292a 2c3132 343a3b 565d5e 626a6b 6f7778 3d4344 070808 0a0b0c 0f1111 454b4c 4d5455 5c6465 6a7273 828b8c')); skin('cave', 'skin_concrete_cave', 'g_cavefloor', EARTH); skin('concrete', 'skin_concrete_electric', 'g_concrete', CONC); skin('morgue', 'skin_concrete_electric', 'g_concrete', hx('2f2c24 3a352b 474034 7d7660 8f866c a29a7e 53492f 090908 0d0c0b 131210 5a5038 6a5d3e 85754e 9a8659 c0a468'), grown)

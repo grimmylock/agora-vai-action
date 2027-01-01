@@ -409,7 +409,7 @@ namespace GameCore
             if (e.Kind == "camshake") { if (e.Actor == Player.Current) Shake(e.Seconds); return; }   // an execution's screen shake (Execution.FireEvents): only on the executor's own screen
             if (TakePing(e, from)) return;                                                             // 2026-12-18: a squad ping (CombatFxView.Ping.cs)
             if (TakeLob(e, from, to)) return;
-            if (e.Kind == "px") { PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
+            if (e.Kind == "px") { if (LiveGrinder.Owns && e.Px != null && e.Px.StartsWith("grind_", System.StringComparison.Ordinal)) return; PxAimed(e, from); return; }                                          // RT fx 4: a ready-made strip at a tile (2026-12-04: aimed, or flying, when the event carries an aim point)
             if (e.Kind == "glint" || e.Kind == "parry" || e.Kind == "stagger" || e.Kind == "aura" || e.Kind == "finisher" || e.Kind == "smoke" || e.Kind == "deflect" || e.Kind == "dodge" || e.Kind == "hookchain" || e.Kind == "tubelash" || e.Kind == "glassburst" || e.Kind == "beastslash" || e.Kind == "howlwave" || e.Kind == "vergerhat" || e.Kind == "scytheember")
             {
                 if (e.Kind == "deflect" && e.Target != null && targetMarker != null && e.Lift < 0.5f) to = targetMarker.transform.position;

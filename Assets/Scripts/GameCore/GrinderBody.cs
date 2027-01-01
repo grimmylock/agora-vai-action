@@ -259,22 +259,22 @@ namespace GameCore
         public static void Write(BinaryWriter w)
         {
             if (!Active) { w.Write((byte)0); return; }
-            w.Write((byte)(1 | (Lying ? 2 : 0) | (Dead ? 4 : 0))); w.Write((sbyte)HoleA); w.Write((sbyte)HoleB);
+            w.Write((byte)(1 | (Lying ? 2 : 0) | (Dead ? 4 : 0) | (LiveGrinder.On ? 8 : 0))); w.Write((sbyte)HoleA); w.Write((sbyte)HoleB);
             w.Write(Q(FromX)); w.Write(Q(FromY)); w.Write(Q(ToX)); w.Write(Q(ToY)); w.Write(Q(HeadS)); w.Write(Q(TailS));
         }
         static short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), short.MinValue, short.MaxValue);
-        public sealed class NetIn { public bool Active, Lying, Dead; public int A, B; public float Fx, Fy, Tx, Ty, Head, Tail; }
+        public sealed class NetIn { public bool Active, Lying, Dead, Live; public int A, B; public float Fx, Fy, Tx, Ty, Head, Tail; }
         public static NetIn Read(BinaryReader r)
         {
             int flags = r.ReadByte(); if ((flags & 1) == 0) return new NetIn();
-            return new NetIn { Active = true, Lying = (flags & 2) != 0, Dead = (flags & 4) != 0, A = r.ReadSByte(), B = r.ReadSByte(), Fx = r.ReadInt16() / 16f, Fy = r.ReadInt16() / 16f, Tx = r.ReadInt16() / 16f, Ty = r.ReadInt16() / 16f, Head = r.ReadInt16() / 16f, Tail = r.ReadInt16() / 16f };
+            return new NetIn { Active = true, Lying = (flags & 2) != 0, Dead = (flags & 4) != 0, Live = (flags & 8) != 0, A = r.ReadSByte(), B = r.ReadSByte(), Fx = r.ReadInt16() / 16f, Fy = r.ReadInt16() / 16f, Tx = r.ReadInt16() / 16f, Ty = r.ReadInt16() / 16f, Head = r.ReadInt16() / 16f, Tail = r.ReadInt16() / 16f };
         }
         /// <summary>On a client: take the host's state; the path is rebuilt only when it changed; the cover is laid and lifted the same way.</summary>
         public static void Apply(NetIn o)
         {
             if (o == null) return;
             if (!o.Active) { if (Active) { ClearCover(); Active = false; Lying = false; } return; }
-            bool newPath = !Active || o.A != HoleA || o.B != HoleB || Mathf.Abs(o.Fx - FromX) > 0.05f || Mathf.Abs(o.Fy - FromY) > 0.05f || Mathf.Abs(o.Tx - ToX) > 0.05f || Mathf.Abs(o.Ty - ToY) > 0.05f;
+            LiveGrinder.On = o.Live; bool newPath = !Active || o.A != HoleA || o.B != HoleB || Mathf.Abs(o.Fx - FromX) > 0.05f || Mathf.Abs(o.Fy - FromY) > 0.05f || Mathf.Abs(o.Tx - ToX) > 0.05f || Mathf.Abs(o.Ty - ToY) > 0.05f;
             Active = true; Dead = o.Dead; HoleA = o.A; HoleB = o.B; FromX = o.Fx; FromY = o.Fy; ToX = o.Tx; ToY = o.Ty; if (newPath) { ClearCover(); Rebuild(); }
             HeadS = HeadGoal = o.Head; TailS = TailGoal = o.Tail;
             if (o.Lying && !Lying) LayCover(); else if (!o.Lying && Lying) ClearCover(); Lying = o.Lying;

@@ -1,4 +1,4 @@
-// 2027-01-01 (Yan: "work on the grinder"; GRINDER_PLAN.md): the Grinder as a model: a sculpted head and two sculpted stretches of body (ArtSource/mutants3d/grinder), laid one behind the other along a line in the air and bent to it, so he can lie, rear, arch and go under the floor. STEP 1: only the body; nothing in the game draws it yet.
+// 2027-01-01 (Yan: "work on the grinder"; GRINDER_PLAN.md): the Grinder as a model: a sculpted head and two sculpted stretches of body (ArtSource/mutants3d/grinder), laid one behind the other along a line in the air and bent to it, so he can lie, rear, arch and go under the floor. This file is the body; what he does is LiveGrinder.Live.cs.
 // The line is in model units (32 a tile; x right, y away from us and twice as long as it looks, z up), from his tail end to his lip. What lies under the floor is cut off there.
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,12 +7,12 @@ using P = GameCore.LiveGaunt.P;
 
 namespace GameCore
 {
-    public static class LiveGrinder
+    public static partial class LiveGrinder
     {
         public const float Thick = 43.2f, HeadLong = 129.6f, Long = 128f; const float Unit = 32f, Step = 6f, Sin = 0.5f, Cos = 0.8660254f; const int Most = 400, Stretches = 14;          // (half his thickness, and how long each piece is)
-        static LiveRig _head; static readonly LiveRig[] _body = new LiveRig[2]; static bool _tried; internal static readonly List<LiveSpecimen.Piece> Pieces = new List<LiveSpecimen.Piece>(16); static readonly UnityEngine.Mesh[] _mesh = new UnityEngine.Mesh[Stretches + 1]; static P[] _v, _n;
+        static LiveRig _head; static readonly LiveRig[] _body = new LiveRig[2]; static bool _tried; internal static readonly List<LiveSpecimen.Piece> Pieces = new List<LiveSpecimen.Piece>(16); static readonly UnityEngine.Mesh[] _mesh = new UnityEngine.Mesh[Stretches + 1]; static readonly PicHits[] _hit = new PicHits[Stretches + 1]; static readonly LiveSpecimen.Piece[] _last = new LiveSpecimen.Piece[Stretches + 1]; static readonly bool[] _built = new bool[Stretches + 1]; static float _taper; static P[] _v, _n;
         static readonly P[] At = new P[Most], Way = new P[Most], Side = new P[Most], Up = new P[Most]; static int _count;
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] internal static void Forget() { _head = _body[0] = _body[1] = null; _tried = false; Pieces.Clear(); _count = 0; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] internal static void Forget() { _head = _body[0] = _body[1] = null; _tried = false; Pieces.Clear(); _count = 0; System.Array.Clear(_built, 0, _built.Length); ForgetLive(); }
         static bool Load() { if (_tried) return _v != null; _tried = true; _v = _n = null; _head = LiveRig.Load("grinder_head"); _body[0] = LiveRig.Load("grinder_a"); _body[1] = LiveRig.Load("grinder_b"); if (_head == null || _body[0] == null || _body[1] == null) return false; int most = Mathf.Max(_head.Of.V.Length, Mathf.Max(_body[0].Of.V.Length, _body[1].Of.V.Length)); _v = new P[most]; _n = new P[most]; return true; }
 
         /// <summary>The line he lies along: a smooth curve through these points, the last one his lip.</summary>
@@ -28,16 +28,26 @@ namespace GameCore
         }
         static float Len => (_count - 1) * Step;
         /// <summary>The body along the line. open: how far the mouth gapes (0..1); spin: how far the rings of teeth have turned; now moves the swelling that runs down him.</summary>
-        internal static void Build(float open, float spin, float now)
+        /// <summary>all: every stretch is bent anew; else the far ones take turns, or (still) none that is there already.</summary>
+        internal static void Build(float open, float spin, float now, bool all = true, bool still = false)
         {
-            Pieces.Clear(); if (!Load() || _count < 4) return; float s = Len; Piece(0, _head, s, 0, open, spin, now); s -= HeadLong; for (int i = 1; i <= Stretches && s > 4f; i++, s -= Long)
+            Pieces.Clear(); if (!Load() || _count < 4) return; float s = Len, row = 0f; for (int i = 0; i <= Stretches; i++)
             {
-                Piece(i, _body[i % 2], s, i, 0f, 0f, now); var w = Way[Mathf.Clamp((int)(s / Step), 0, _count - 1)]; bool headNearer = w.y * -Cos + w.z * Sin > 0f; var q = Pieces[i]; float r = Pieces[i - 1].Row; if (headNearer ? q.Row > r - 0.01f : q.Row < r + 0.01f) { q.Row = r + (headNearer ? -0.01f : 0.01f); Pieces[i] = q; }          // at a joint what is nearer to us is drawn last: the fold over the tucked end, or the tucked end over the fold
+                float long_ = i == 0 ? HeadLong : Long; if (s < 4f && i > 0) { for (; i <= Stretches; i++) _built[i] = false; break; } if (!Seen(s, long_)) { _built[i] = false; s -= long_; row = i == 0 ? 0f : row; continue; }
+                bool fresh = !_built[i] || !still && (all || i < 2 || (_turn + i) % 3 == 0); if (fresh) { Piece(i, i == 0 ? _head : _body[i % 2], s, i, open, spin, now); _built[i] = true; } var q = _last[i];
+                if (i > 0 && _built[i - 1]) { var w = Way[Mathf.Clamp((int)(s / Step), 0, _count - 1)]; bool headNearer = w.y * -Cos + w.z * Sin > 0f; if (headNearer ? q.Row > row - 0.01f : q.Row < row + 0.01f) q.Row = row + (headNearer ? -0.01f : 0.01f); }          // at a joint what is nearer to us is drawn last: the fold over the tucked end, or the tucked end over the fold
+                row = q.Row; Pieces.Add(q); s -= long_;
             }
+        }
+        static int _turn;
+        /// <summary>Not wholly under the floor, and near enough to whoever plays here.</summary>
+        static bool Seen(float front, float long_)
+        {
+            bool over = false; var p = Player.Current; for (float s = front; s >= front - long_ - 1f; s -= long_ / 4f) { var a = At[Mathf.Clamp((int)(s / Step), 0, _count - 1)]; if (a.z < -Thick * 1.05f) continue; if (!_live || p == null || Mathf.Abs(a.x / Unit - p.X) < 22f && Mathf.Abs(-a.y / (2f * Unit) - p.Y) < 15f) over = true; } return over;
         }
         static void Piece(int k, LiveRig g, float front, int turn, float open, float spin, float now)
         {
-            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = 1f; sa = 0f; } float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
+            var V = g.Of.V; var N = g.Of.N; float a = turn * 2.4f, ca = Mathf.Cos(a), sa = Mathf.Sin(a); if (k == 0) { ca = 1f; sa = 0f; } var hold = At[Mathf.Clamp((int)((front - Long * 0.5f) / Step), 0, _count - 1)]; float ax = hold.x, ay = hold.y; var h = _hit[k] ??= new PicHits(_v.Length); h.N = V.Length; h.F = g.Of.F; float row = 0f; int rows = 0; for (int i = 0; i < V.Length; i++)
             {
                 var p = V[i]; var n = N[i]; if (k == 0)
                 {
@@ -45,10 +55,10 @@ namespace GameCore
                     else { float lip = bone == 0 ? 1f - g.W[i] : 0f; if (lip > 0f) { float wide = 1f + 0.20f * open * lip; p = new P(p.x + open * 6f * lip, p.y * wide, p.z * wide); } }
                 }
                 else { p = new P(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); n = new P(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca); }
-                float s = front + p.x, at = Mathf.Clamp(s / Step, 0f, _count - 1.001f), swell = 1f + 0.035f * Mathf.Sin(s * 0.035f - now * 2.6f); int j = (int)at; float u = at - j, w = 1f - u; var mid = At[j] * w + At[j + 1] * u; if (s < 0f) mid = mid + Way[0] * s; else if (s > Len) mid = mid + Way[_count - 1] * (s - Len); var x = Way[j] * w + Way[j + 1] * u; var y = Side[j] * w + Side[j + 1] * u; var z = Up[j] * w + Up[j + 1] * u;
-                _v[i] = mid + (y * p.y + z * p.z) * swell; _n[i] = x * n.x + y * n.y + z * n.z; if (i % 16 == 0) { row -= mid.y; rows++; }
+                float s = front + p.x, at = Mathf.Clamp(s / Step, 0f, _count - 1.001f), swell = 1f + 0.035f * Mathf.Sin(s * 0.035f - now * 2.6f); if (_taper > 0f && s < _taper) { float e = Mathf.Clamp01(s / _taper); swell *= 0.10f + 0.90f * Mathf.Sqrt(e * (2f - e)); } int j = (int)at; float u = at - j, w = 1f - u; var mid = At[j] * w + At[j + 1] * u; if (s < 0f) mid = mid + Way[0] * s; else if (s > Len) mid = mid + Way[_count - 1] * (s - Len); var x = Way[j] * w + Way[j + 1] * u; var y = Side[j] * w + Side[j + 1] * u; var z = Up[j] * w + Up[j + 1] * u;
+                _v[i] = mid + (y * p.y + z * p.z) * swell; _n[i] = x * n.x + y * n.y + z * n.z; float pz = _v[i].z < 0f ? 0f : _v[i].z; h.X[i] = _v[i].x / Unit; h.Y[i] = -(_v[i].y * Sin + pz * Cos) / Unit; _v[i].x -= ax; _v[i].y -= ay; if (i % 16 == 0) { row -= mid.y; rows++; }
             }
-            var mesh = _mesh[k] ??= new UnityEngine.Mesh(); LiveMaw.Build(_v, _n, 0f, true, g.Of, mesh); Pieces.Add(new LiveSpecimen.Piece { Mesh = mesh, Skin = g.Of.Skin, Row = row / Mathf.Max(1, rows) / (2f * Unit), Nudge = 0, Lit = true, Tint = new Color(1f, 1f, 1f, 1f) });
+            var mesh = _mesh[k] ??= new UnityEngine.Mesh(); LiveMaw.Build(_v, _n, 0f, true, g.Of, mesh); mesh.bounds = new Bounds(Vector3.zero, new Vector3(16f, 16f, 1f)); _last[k] = new LiveSpecimen.Piece { Mesh = mesh, Skin = g.Of.Skin, X = ax / Unit, Y = ay * Sin / Unit, Row = row / Mathf.Max(1, rows) / (2f * Unit), Nudge = 0, Lit = true, Tint = new Color(1f, 1f, 1f, 1f) };
         }
         internal static string SkinName(Texture2D t) => _head == null ? null : t == _head.Of.Skin ? "grinder_head" : t == _body[0].Of.Skin ? "grinder_a" : t == _body[1].Of.Skin ? "grinder_b" : null;
         /// <summary>A place on the map (tiles from the line's own middle, y down) at a height in tiles, as a point of the line.</summary>

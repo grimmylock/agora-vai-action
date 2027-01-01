@@ -17,7 +17,7 @@ namespace GameCore
 
         void DrawGrinder()
         {
-            if (!GrinderBody.Active || GrinderBody.PathLen <= 0f) { HideGrinder(); return; }
+            LiveGrinder.Update_(); if (LiveGrinder.Owns || !GrinderBody.Active || GrinderBody.PathLen <= 0f) { HideGrinder(); return; }
             float to = GrinderBody.HeadS, from = GrinderBody.VisibleFrom, len = to - from;
             if (len < 0.3f) { HideGrinder(); return; }                                                    // down its hole: nothing is out
             int n = Mathf.Clamp(Mathf.CeilToInt(len / GrStep) + 1, 2, GrN); float t = Time.time; bool still = GrinderBody.Lying || GrinderBody.Dead;

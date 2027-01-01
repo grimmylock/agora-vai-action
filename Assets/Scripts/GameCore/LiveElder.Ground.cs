@@ -26,8 +26,8 @@ namespace GameCore
         // ---- the floor it is made of (2026-12-31, for the other live bosses): the cavern's dirt, the cave's, the deck's concrete ----
         static readonly Dictionary<string, Texture2D> Themes = new Dictionary<string, Texture2D>();
         /// <summary>What the ground of this map is made of: "" the Elder Gaunt's cavern.</summary>
-        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 ? "sump" : TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "concrete" : "";
-        static bool OwnFloor(TerrainTile t) { string k = Theme; return k == "" ? WorldArt.SkinOn && t.Ground == GroundType.CaveFloor : WorldArt.Skinned && t.Ground == (k == "cave" ? GroundType.CaveFloor : GroundType.Concrete); }
+        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LiveGrinder.Zone ? "gallery" : TerrainMap.ZoneId == LabLocks.Depths3 ? "sump" : TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "concrete" : "";
+        static bool OwnFloor(TerrainTile t) { string k = Theme; return k == "gallery" ? WorldArt.Skinned : k == "" ? WorldArt.SkinOn && t.Ground == GroundType.CaveFloor : WorldArt.Skinned && t.Ground == (k == "cave" ? GroundType.CaveFloor : GroundType.Concrete); }
         static Texture2D SkinNow() { var g = Soil(); string k = Theme; if (g == null || k == "") return g?.Skin; if (!Themes.TryGetValue(k, out var t) || t == null) { var s = LiveMaw.Skins_("Models/live_ground_" + k + "_skin", FilterMode.Point); Themes[k] = t = s.Length > 0 ? s[0] : g.Skin; } return t; }
         /// <summary>Breaks the ground here, for a boss that has no mark on the floor for it: r tiles wide (Melt: a pit eaten by acid).</summary>
         internal static void Crack(Dig kind, float x, float y, float r, float now)
@@ -39,7 +39,7 @@ namespace GameCore
         internal static void Rip(float x0, float y0, float x1, float y1, float wide, float takes, float now) { if (Soil() == null) return; if (Light) { Graze(x0, y0, x1, y1, wide * 0.5f, (int)(x0 * 71f + y0 * 37f)); return; } float dx = x1 - x0, dy = y1 - y0; var b = Open(Dig.Run, x0, y0, now); b.Way = Mathf.Atan2(dy, dx); b.Long = Mathf.Sqrt(dx * dx + dy * dy); b.Wide = wide; b.Sweep = takes; Lie(b); }
         /// <summary>Once a picture, by the live bosses that use this ground: moves it on.</summary>
         internal static void GroundNow(float now) { if (_drawnAt == now) return; _drawnAt = now; Work(now); }
-        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On && TerrainMap.ZoneId == OrderlyBoss.MorgueZone;
+        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On && TerrainMap.ZoneId == OrderlyBoss.MorgueZone || LiveGrinder.On && TerrainMap.ZoneId == LiveGrinder.Zone;
         static float Frac(float v) => v - Mathf.Floor(v);
         static float Ramp(float v) => v <= 0f ? 0f : v >= 1f ? 1f : v * v * (3f - 2f * v);
         static float Hump(float v) => Mathf.Exp(-v * v);

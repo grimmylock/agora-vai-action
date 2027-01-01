@@ -328,7 +328,7 @@ namespace GameCore
                     if (st != "recovery") for (int k = 0; k < 6; k++) { float yy = h.Ay + (k + 0.5f) * (h.By - h.Ay) / 6f, sway = Mathf.Sin(now * 1.3f + k * 1.7f) * 1.5f; Quad(h.Ax - 3.5f + sway, yy, h.Ax + 3.5f + sway, yy, 0.12f, new Color(0.6f, 0.9f, 0.95f, wa * 0.8f), 3); }
                     continue;
                 }
-                if (h.Tint == "bone" && (LiveElder.OwnGround || LivePallidElder.OwnAcid || LiveEel.Owns || LiveOrderly.OwnBlood) || h.Tint == "ember" && LiveEel.Owns) continue;          // 2026-12-31: with the live Elder the ground itself warns and breaks (LiveElder.Ground.cs), at the same places and moments
+                if (h.Tint == "bone" && (LiveElder.OwnGround || LivePallidElder.OwnAcid || LiveEel.Owns || LiveOrderly.OwnBlood || LiveGrinder.Owns) || h.Tint == "ember" && LiveEel.Owns) continue;          // 2026-12-31: with the live Elder the ground itself warns and breaks (LiveElder.Ground.cs), at the same places and moments
                 if (h.Kind == "beam" && SpecimenGrown.Active && LiveSpecimen.Owns) continue;
                 if (h.Kind == "rake") { DrawRake(h, st, u, fade); continue; }
                 if (h.Tint == "bone") Bone(h, st, u, fade);

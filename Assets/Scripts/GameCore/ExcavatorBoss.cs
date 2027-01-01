@@ -150,15 +150,16 @@ namespace GameCore
             Parry.Unparryable = true; try { Melee.HitUnit(h, h.EquippedWeapon, q, mult); } finally { Parry.Unparryable = false; }
             if (knock > 0f) Rt.Knockdown(q, knock);
         };
+        static string Tint => LiveGrinder.On ? "bone" : "amber";          // (the live one: crumbs on the floor, no coloured marks)
         public static bool IsMound(int x, int y) => Mounds.Any(m => m.X == x && m.Y == y);
 
-        /// <summary>A lane from (x0,y0) toward `aim` (tracks until 0.3 s before it goes bright), stopped by walls and mounds.</summary>
+        /// <summary>A lane from (x0,y0) toward `aim` (tracks until Hazards.AimLock before it goes bright), stopped by walls and mounds.</summary>
         public static Hazard Lane(Boss.Fight f, float now, float tele, float danger, float x0, float y0, System.Func<(float x, float y)> aim, float len, float width, string kind, System.Action<Hazard, Player> hit)
         {
-            var z = Hazards.Add(HazardShape.Line, kind, "amber", now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
+            var z = Hazards.Add(HazardShape.Line, kind, Tint, now, tele, danger, 0, f); z.Width = width; z.Hit = hit; float ang = 0f;
             z.Upd = (th, n) =>
             {
-                if (n < th.TautAt - 0.3f) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
+                if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
                 float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
                 for (; l < len; l += 0.25f) { int tx = Mathf.FloorToInt(x0 + dx * l), ty = Mathf.FloorToInt(y0 + dy * l); var t = TerrainMap.GetTile(tx, ty); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door || IsMound(tx, ty)) break; }
                 th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
@@ -176,11 +177,11 @@ namespace GameCore
             if (fx == "grrocks") GrinderBody.Aim(f.AimX + 0.5f, f.AimY + 0.5f, mouthS + 3f, 6f);
             if (fx == "grburrow") GrinderBody.Go(0f, 8f);                                                                                     // back down its hole: the ripple runs under the floor
             if (fx == "grbite") { }
-            else if (fx == "grslam") { var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f; z.Ay = f.AimY + 0.5f; z.R = SlamRadius; z.Once = true; z.Hit = Blow(f, mult, 0.8f); }
+            else if (fx == "grslam") { var z = Hazards.Add(HazardShape.Disc, "disc", Tint, now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f; z.Ay = f.AimY + 0.5f; z.R = SlamRadius; z.Once = true; z.Hit = Blow(f, mult, 0.8f); }
             else if (fx == "grrocks")
             {
                 float dx = f.AimX - f.Unit.X, dy = f.AimY - f.Unit.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), sx = -dy / l * 2f, sy = dx / l * 2f; var spots = new List<(float, float)> { (0f, 0f), (sx, sy), (-sx, -sy) }; if (f.Phase >= 2) spots.Add((dx / l * 3f, dy / l * 3f));
-                foreach (var (ox, oy) in spots) { var z = Hazards.Add(HazardShape.Disc, "disc", "amber", now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f + ox; z.Ay = f.AimY + 0.5f + oy; z.R = RockRadius; z.Once = true; z.Hit = Blow(f, mult, 0f); }
+                foreach (var (ox, oy) in spots) { var z = Hazards.Add(HazardShape.Disc, "disc", Tint, now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f + ox; z.Ay = f.AimY + 0.5f + oy; z.R = RockRadius; z.Once = true; z.Hit = Blow(f, mult, 0f); }
             }
             else if (fx == "grrush")
             {   // 2026-12-10, the CROSS: out of this hole, straight across the room into the hole whose line passes closest to you (no holes: the old rush lane at you)
@@ -191,8 +192,8 @@ namespace GameCore
             }
             else if (fx == "grburrow")
             {
-                var (px, py) = aim(); var rip = Hazards.Add(HazardShape.Line, "lane", "amber", now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
-                var z = Hazards.Add(HazardShape.Disc, "erupt", "amber", now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
+                var (px, py) = aim(); var rip = Hazards.Add(HazardShape.Line, "lane", Tint, now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
+                var z = Hazards.Add(HazardShape.Disc, "erupt", Tint, now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
                 z.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); th.Ax = tx; th.Ay = ty; rip.Bx = tx; rip.By = ty; } };   // the outline follows you, then locks
             }
         }
@@ -286,6 +287,7 @@ namespace GameCore
                 foreach (var m in Mounds.ToList()) RemoveMound(m); return;
             }
             foreach (var m in Mounds.Where(m => now >= m.Until).ToList()) RemoveMound(m);
+            if (GrinderBody.Lying || GrinderBody.HoleB >= 0) f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + 0.35f);          // 2027-01-01: while he crosses, lies there and pulls through nothing else begins (the next move used to tear the body off to its own path)
             GrinderBody.Tick(f, dt);
         }
 
