@@ -10961,3 +10961,9 @@ Yan, to the grey model: "Paint and animate it".
 - **Rules changed, for the old look too:** nothing new begins while he crosses, lies across or pulls through (the next move used to tear the body off to its own path: one of the "teleports"); the bite stops following you 0.45 s before it lands (was 0.3).
 - Checks: `grinderfair`; film: `grinderfilm`. 1.8 ms a picture in the harness, 7 at worst (lying right across). Not run in Unity.
 - Not in yet (his plan's steps 3 to 5): modelled hole rims, stalagmites, the breach arch, the late fight, a rock that stays as cover.
+### The Grinder's Gallery: eight burrow mouths, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+Yan (in the mutants chat): "work on the grinder with the map chat", GRINDER_PLAN.md: "a round burrow mouth it really fits through, packed earth and broken rock, dark inside, loose spill in front". Until now the eight 'H' alcoves were plain niches with nothing in them.
+- `rooms/burrow.py`, two versions for each way a hole opens: rammed earth with slabs broken outwards round a bore 44 map px wide (the worm is to be 2.7 tiles = 43). The two north ones are seen head-on, the four side ones edge-on, of the two south ones you see the back: a ridge of what it threw up.
+- Each is cut into what lies behind the worm and what lies in front of it, placed by the line it stands on, plus loose stones on the floor.
+- Pictures only: floors, walls and the plan as they were, so you can still walk into the alcoves, over the foot of a rim. Stalagmites and boulders not touched (Yan has not picked). Checked with `MapArtChecks` alone, not the full harness; not in Unity.

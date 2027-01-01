@@ -2,7 +2,7 @@
 <dump dir>: the finished maps as the game builds them (`dotnet test.dll mapdump <dir>`): dump again when a plan changes. <work dirs>: where ward.py, depths.py, things.py and shells.py left their pictures. Names as in pack_ward.py (WorldArt.WardAt).
 p_ward_<y * width + x> lies on the ground and is carried by a tile with no picture of its own (rock, deep water); with _dry: what it is once the water has gone. The water's carriers are the last tiles of the map's top row."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS, MAPS = sys.argv[1], sys.argv[2].split(','), sys.argv[3:]; sys.argv = sys.argv[:1]
-import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, growth as GW, names as N, hospital as H, style, sheet; from sheet import S, put, also, write
+import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, growth as GW, burrow as BU, names as N, hospital as H, style, sheet; from sheet import S, put, also, write
 DARK, FLOOR, WATER, EDGE, RUN, FLAT = -105, -104, -103, -102, -101, -100
 NEED = set(); NIL = np.zeros((4, 4, 4), np.uint8); NIL[0, 0, 3] = 1
 def load(j):
@@ -152,6 +152,11 @@ def pack(zone):
                     mid = X0 + (l_ + r_) // 2 // S; n = carry(name, mid, lay_, None, ((mid - X0) * S - l_ + S // 2, S * (lay_ + 1) - 1 - Y0 * S - t_)); grid = free[np.minimum(np.arange(t_, b_ + 1, 16), h - 1)][:, np.minimum(np.arange(l_, r_ + 1, 16), w - 1)]
                     if grid.max() > .04: creep.append(f"{n} {X0 + l_ // S} {Y0 + t_ // S} {grid.shape[1]} {grid.shape[0]} {''.join(chr(48 + int(q)) for q in np.rint(grid * 60).ravel())} {job}")
         open(H_ + f'/../../../Assets/Resources/Sprites/creep_{zone}.txt', 'w').write('\n'.join(creep) + '\n'); print(len(creep), 'pieces that stir')
+    for (hx, hy), (d_, v_) in (BU.HOLES.items() if zone == 'underground_labyrinth' else ()):      # the Grinder's burrows: each rim behind the worm and in front of it, by the line they stand on; the loose stones flat
+        ox, oy = dict(s=(hx * 16 + 8, hy * 16 - 16), n=(hx * 16 + 8, hy * 16 + 16), e=(hx * 16, hy * 16 + 8), w=(hx * 16 + 16, hy * 16 + 8))[d_]
+        for part, line in ((f'spill_{d_}{v_}', FLAT - 1), (f'burrow_{d_}{v_}_back', oy + 1 if d_ == 's' else oy - 20), (f'burrow_{d_}{v_}_front', oy - 2 if d_ == 'n' else oy + 22)):
+            if part not in BU.JOBS: continue
+            e = size(single(part)); x0_, v1_ = load(part)['at']; X0, Y0 = ox + int(x0_), oy - int(v1_); mid = X0 + e[1].shape[1] // 2 // S; carry('m_' + part, mid, line, None, ((mid - X0) * S + S // 2, S * (line + 1) - 1 - Y0 * S))
     count = collections.Counter(re.sub(r'_\d+$', '', j) for j in has if re.search(r'_\d+$', j)); rows = {}
     for job, l, n in (('gearrow', 'switchgear', 9), ('batrow', 'battery', 4)):
         if l in wants:
