@@ -10472,6 +10472,52 @@ Yan, with a picture of the Control Room's consoles: "theres stuff clipping onto 
   - Films from what the game's code makes: `elder_fight.mp4`, `elder_fight_night.mp4` (`dotnet /tmp/test.dll elderfight <file>`, `fx/film_live.py`; the cavern's floor, the night and the player are drawn by the film).
 - Yan, on the finished fight: "I like the effects and everything, but i don't like how the broken ground effects dissapear out of nowhere, i also do not know a solution to that problem". Two causes: only 16 breaks were kept and each new one took the oldest away at once; and a bug: an echo claw tore the same spot anew every frame for 0.3 s (about 15 breaks for one blow), which emptied the list. **Now nothing vanishes:** a break stands 9 s, then over 14 s its raised earth sinks, splits fill to a third, pale edges darken, half its plates close; what is left is painted into the ground as a scar (`LiveElder.Scars.cs`: squares of 4 x 4 tiles, 64 px a tile, a little a picture, lit like the floor) and stays until the map is left or another Elder's fight begins. More than 16 breaks at once: the oldest crumble faster (4 s). Claw marks no longer land on walls. Harness: 63 breaks painted, 0 vanished (now a check), 1.0 ms a frame. The step from plates to painted scar compared picture by picture in the film: not to be seen. A friend who joins in mid-fight does not get the earlier scars (they are not sent). Not run in Unity. `elder_fight.mp4` is the new film; the flashlight film showed the old behaviour and is removed.
 
+## Three live bosses in one night (2026-12-31, branch `claude/mutants3d`)
+
+Yan: "everything looks great, i think it's ready. on that note, i'd like for you to work on 2 more bosses now and have them ready by morning, when i say ready i mean full ready, colored, map adjusted, everything. The EEL and the Pallid Elder. Apply the same as we did in the elder gaunt fight, take existing attacks, make them good and fair, adjust the maps to fit the fight and interact with it as well." Then: "if you're done with them soon and want another, you can do the orderly bossfight that was scrapped, bring him back as a boss after burning the hives in the morgue".
+
+All three: a body of its own (ring code, one closed skin, `ArtSource/mutants3d/pallid_elder|eel|orderly_boss`), painted, posed every frame, every move told by the body alone; view only, each behind a Testing Ground switch that is off by default, today's sprites as the fallback. **None has been run in Unity.** Shared code: `LiveRig.cs` (a body of two-bone corners), `BossScene*.cs` (effects: marks of hopping beads, pools, crowns, a jet, a wave's crest), the breaking ground of the Elder Gaunt with the floor's own colours (`boss_fx/grounds.py`: cave, concrete, morgue).
+
+- **Pallid Elder** (`LivePallidElder.cs`, `.Fx.cs`). Acid flies as lumps, eats a pit into the floor and leaves it burnt. Rules changed (`MotherHollow.cs`, `BulletKit.cs`), for today's sprite too: a somewhat longer wind-up on every spit; the wave of a crack breaks on hard cover (`BulletKit.Shelter`; before, nobody could walk away from it) and hits each player once; at every crack 3-4 marked stones fall from the roof, hurt whoever is under them (his brood too) and stay as cover, which acid and waves wear out; his leap's landing is marked and hurts (130, 1.9 tiles); a longer pause after the hose and the retch; with the live body the shots leave his real mouth. **Map:** the Mutant Den is an irregular cavern with 13 boulders instead of a square room with crates (`secret_cave` in `TierDungeons.LabPlans.cs`; `ArtSource/plans/secret_cave.txt` was already out of step and was not changed).
+- **The eel** (`LiveEel.cs`, `.Fx.cs`). 34 tiles of body that follow the head's path, four stages of wounds, water, lightning, a deck that breaks. Rules changed: the serpentine run starts on the side he is on and he rests on the other; a pole he tears out lies as rubble on the map, on a friend's screen too.
+- **The Orderly** (`LiveOrderly.cs`, `.Fx.cs`; rules `OrderlyFrame.cs`). Burning the fifth hatchery no longer ends the morgue: he comes down out of the ceiling (`OrderlyBoss.Descend`), and the done flag and the ward name tag are his. It is the walking fight of 2026-12-16 (fan, cross-cut, blood draw, rail saw, rain, curtain, spiral, drip; the bag on his pole x2.5). Changed: somewhat longer wind-ups; a sheet of slashes side by side cuts once, not two or three times at once; the wave shelters behind cover; at each crack marked pieces of the ceiling fall and stay as cover; the rail saw goes through tables; the theatre goes dark on a friend's screen too at half health. With the live body slashes leave his saws and the blood leaves the bag; blood dries into the floor and stays. **Map:** the Autopsy Theatre has seven steel tables and six cabinets (`hospital_morgue`), it was an empty hall.
+- **Testing Ground:** the boss rows of the Elder Gaunt, the Pallid Elder and the eel have "NEW: live"; the Orderly has "Him: NEW, live" and "Him: today" (the hives already burnt) beside "Theatre" (the hive, then him).
+- **Fairness, measured offline** (`dotnet /tmp/test.dll acidfair [blood]`: somebody who only walks and looks a second ahead): every pattern of the Pallid Elder and the Orderly hits in 0-7 % of the tries. A place behind cover can be reached before the wave from all of the den and 98 % of the theatre.
+- **Checks** (`LiveBossChecks` in `Tools/compile_check/test/BossFilms.cs`): every move of the three fights is shown, feet stay put, cost per frame (0.5, 1.0, 0.6 ms in harness terms), garbage, co-op (switches, the eel's head, the Orderly's poses and breaks on a friend's machine).
+- **Films** are the game's own code on the maps' own pictures, drawn by the harness: `maps/renders/mutants3d/pallid_elder_fight.mp4`, `eel_fight.mp4`, `orderly_fight.mp4` and `_night` ones. The night in them is painted, not Unity's lights.
+- **Known limits:** bullets still hit the outline of the OLD sprites, which stands near the new bodies but is not theirs (worst when they face up or down the screen); a friend who joins in the middle of a fight does not get the marks already on the floor; the hive's resin does not char or go when the hatcheries burn; the Orderly's burst bag reaches a friend with the effect of the burst, so not if he joins later.
+
+## Boss rework, second round: the eel (2026-12-31, branch `claude/mutants3d`)
+
+Yan, on the three films: "the bullet hell style fights do not seem to fit the elder and the orderly / the Eel's model needs polishing, it bugs a lot and seems to be comprised of several connected parts, especially the head, is a different thickness from the body and looks wrong and cartoonish". Plan `plans/BOSS_REWORK_2_PLAN.md`; he said yes to: the Pallid Elder loses dribble, drool spirals, retch ring and crossfire; saw cuts and neck strikes can be parried; the Orderly avoids the flashlight. Then: "the ground effects are a bit much right now, tone them down / Not every attack needs to leave a hole".
+
+- **The eel, model only, the fight is unchanged.** New head (`eel/head.py`): its back end is the body's first ring, same circle, same corners; blunt fish skull, gill flap, thin uneven teeth, small clouded eyes, thin barbs. One hide for head and body (`eel/paint.py`, `hide()`): irregular plates after Yan's drawing, ribbed belly, rust band, no red discs; wounds are small cuts. The body is rounder (16 sides, was 10).
+- **Bugs that made him look like parts:** a black ring painted round the neck; when caught on a pole the head was bent straight back and showed the cut end of the neck (now the neck lies against the pole and the head hangs past it); the coils in the water ended in flat cuts (now the outline is the water's edge and narrows to nothing); a blue glow drawn on the neck.
+- **Floor damage** (`LiveElder.Ground.cs` `Light`, `.Scars.cs` `Graze`): in the den, on the eel's deck and in the theatre only the heaviest falls break the floor (the Orderly's drop, the Pallid Elder's wave, a pole torn out, a boss's death), and smaller; other blows leave hairline cracks, acid a burn; about half the dust and chips. The Elder Gaunt's cavern is as he approved it.
+- Yan, on the second eel: "the eel still looks goofy and doesn't match the sprite, rework it again". It was a moray, not his animal. **Third head** (`eel/head.py`): the crown, lips, underside, eye and every horn measured off `ArtSource/refs/eel/eel_native.png` and compared side by side: wedge snout, huge dead eye high and forward, mouth split behind the eye that never quite shuts, thin jutting jaw, long separate fangs in raw gums, cheek plates, crooked horns, feelers, a ribbed throat pouch behind the gills. Paint in the sprite's own olive, two tones, wandering broken lines; the fin has hooked green rays and holes. Eyes, fangs and horns are closed pieces of their own standing in the skin. `texels.py` finds texels and shade about 100 times faster (`AO=corner`).
+- **The Elder Gaunt's live fight is on `realtime-proto`** (Yan: "is the elder gaunt fight in game on proto-realtime? if not then push it"): this branch up to `bbc35ff5`, merged with the newest `realtime-proto`; full harness green on the result. With it came the live Veil, Dread and Pallid Prowlers and the skins of each. All behind Testing Ground switches, off by default; not run in Unity. The Pallid Elder, the eel and the Orderly are not in it.
+- Yan: "Keep working on the eel" (no single fault named; compared with the whole sprite). Hide: clear plates only behind the head, then fine scales in long soft bands (it was one big even plate pattern to the tail), a broken brown band and a wider ribbed belly; fin a torn dark ribbon of fine rays laid back, green spines only near the head; body thins over the last third; thicker horns; smaller, darker cuts; the splash stands where the neck goes through the water; fewer pearls of water on the run. New skills in the repo: `find-skills`, `game-bosses`, `design-action-combat`, `multiview-fit-loop` (side outline against the sprite: 83 % overlap before the horns were thickened).
+
+## The eel's own fight: he slams around (2026-12-31)
+
+Yan: "copying the sprite attacks from the eel doesn't look good, we need to make it fit the new model, my idea was a fight similar to the hydra in god of war 1, where it slams around, keep the tail grab and bite-parry", and "also the eel needs to interact with the enviroment, the power pole scenes and stuff". Only with the live eel (`LiveEel.On`); today's sprites keep the old attacks.
+- Rules `EelDeck.Slams.cs`, poses and poles `LiveEel.Slams.cs`. Gone from the live fight: the circles, the tail strips, the serpentine runs, the thrown young.
+- FALL: he stands out of the water on any of the four sides, turns with you, stops 0.8 s before, and falls across the deck with his whole neck (one, later two or three times). WHOLE (from 50 %): his whole length, side to side. SWEEP (from 75 %): lays the neck down and drags it over the deck until a pole stops him; a dive goes over it. TAIL GRAB (from 75 %): hangs over you, lashes down, winds round you, drags you into the water, flings you back. BITE behind the shield: the parry as before.
+- He lies there afterwards: hit him anywhere along the neck; he is a wall you are pushed out of. Between blows he swims, under the deck too, to the side he comes from next. A new stretch of the fight opens with its new blow.
+- Poles: a fall or sweep into one stops him and shocks him (he lies 3.4 s, not 2). Parried, his jaws lock round it, it bends under him while the current goes through him; he tears it out, stands up with it, and throws it at you; it stays lying there. The last one comes out with him and he dies with it in his jaws. A pole he holds is off the map from the moment he bites it.
+- Also: sparks where he lies on the live grating, water thrown over the edge, steam from the valve if he falls on it. Only a long fall, a torn pole and a thrown one break the floor.
+- Harness: `EelFair`: somebody on every second tile who stands still until the eel is set on him, then takes 0.3 s and runs: 0 hits in about 1700 cases. The fight, the friend's copy, the old eel checks pass.
+- Not checked: Unity; two or more players in one fight with these blows (rules are per player, only the friend's picture is tested); a friend who joins late does not see poles thrown before.
+
+### The eel: motion and warnings (2026-12-31, Yan's brief, part 1; part 2, the look, waits for his OK)
+
+- Build-up: every blow draws him back into a tight S, held about half a second, then he snaps out of it in 0.2 s: tall for a fall, reared to the sky for the whole length, coiled low to one side for a sweep, low and level for a bite, the tail like a mast. Warning times: fall 2.1 s (again 1.55), whole 2.5, sweep 2.1, bite 1.9, tail 1.6-1.7; he stops following 1.0 s before the blow.
+- After the blow: a moment stunned, then he thrashes, then hauls himself back in three heaves. A wave runs down him all the time; it is pulled out of him only as he lands, so that he lies in his lane (0.00 tile off at a fall, 0.42 at the end of a sweep; the lane is 1.05 to each side).
+- Weight: contact shadow under every piece on the deck, shake 0.9, spray and water over the edge, a wet trail, grating that buckles where he crosses it (a picture: it stays as dangerous).
+- Warnings: the hazard kit's own lanes, discs and fan ("ember", `EelArena.Mark`), drawn under him (`LiveEel.Marks`): the damage uses the same shapes and numbers (`EelDeck.LaneHalf`, `HeadHalf`, `SlapHalf`, `Fan`). The bite and the tail grab now mark, and hurt along, the way they cross too.
+- Second threat: while he lies there the tail comes down on another side, with its own lane (`EelDeck.Also`; half the time before 75 %; not after the whole-length fall, which has no tail left over).
+- Hits follow the drawn body (`LiveEel.Hits.cs`): rounds, crosshair and blades, piece by piece, on the host's pose. A shot counts in full while he rears for a blow (it counted 0.3 before), on top of the longer thrash.
+- Harness: 822 of 823 rounds aimed at a drawn part hit, 0 of 722 places beside him count; `EelFair` 6 hits in about 1650 (three tiles beside a pole at the rim, for the test's simple runner); friend: the same warnings in 632 of 632 snapshots, the tail 0.07 tile off.
 ### The village's style on the five new maps, and the Blender look as the normal one, 2026-12-31
 
 Yan: "Use village style". Then, testing: "i started a new game to test and it's still on the old sprite-based stuff".
@@ -10482,6 +10528,21 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
 
+## 2026-12-31 - Roof cut along sight lines (not tile by tile)
+Yan: "can the interior reveal through windows system be adjust to not be tile by tile like that? it looks bad". The picture of the cut is now sampled 4x4 per tile along straight sight lines from your tile
+(Vision.SeesPoint; swaying 0.45 tile plus the old lean), and blended between samples, so it opens as a wedge from the window. What the rules see (Vision, Open cells, rain mask) is unchanged and still per tile.
+View only, each machine draws its own: nothing to sync in co-op. Render harness: PREVIEW_PLAYER now works in Tools/render, and a half-faded roof blends. Harness passed; NOT run in Unity.
+
+Same day, Yan: "make it so it's a see-through opacity thing, not a full reveal ... also make it so when a player is behind a wall it fully reveals the full extent of the 'behind'" and "see through roof only when looking
+from outside, when inside it's fully gone as is right now". The cut now leaves the roof 30 % opaque (and rain stays on it); a wall covering you or a friend fades its whole east-west run (same look, or any building wall; enemies still
+open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
+
+Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhouse, cabin_w) are now 'slate'/'slate2', the shake branch is gone, skin_village repacked with the two new pictures.
+
+The first Unity run of the see-through roof was slower (average frame 5 -> 7 ms, p99 9 -> 19). Cheaper now, pictures identical: roofs re-traced only when line of sight changes (Vision.Moves, not on every aim turn), corner samples first,
+flat cells skip the blending, the fade redraws 20 times a second, no new array per call. Not yet re-measured in Unity.
+
+PC repeat: walk p99 12 -> 21 ms, RoofView.Tick worst 10-16 ms (was 2-4). Now the roofs are traced and redrawn a few a frame (1.5 ms share), buildings with nothing seen or cut are skipped. A faded wall or fence stays at 35 % (the whole row had all but vanished; coordinator's call, easy to change: TacticalGridView.WallSeen). Harness only.
 ### Early raiders overgeared, 2026-12-31
 
 Yan: "The first raiders i fought when leaving the village already had tier 2 stuff and several suits of armor each as if they looted someone, armor from other factions as well."
@@ -10504,3 +10565,245 @@ Yan: "the tile count and vision range are outdated from when it was a turn-based
 Follow-up, same day: hunters in a fight see twice their sight, capped at 50 (yours); squads pick fights with each other at the old 12 (`NpcFights.FeudRange`: at gun reach the POI check saw them stop sheltering at night); a partner engages within 24 as before; the Tier 1 toll gang now gives up past 40 tiles / 70 minutes (was 22 / 25, inside its new sight). The perf world-upkeep check got its own random seed (its cost swung with earlier checks, on realtime-proto too). Harness ALL CHECKS PASSED.
 
 Co-op, same day (found by the Unity check): a guard watched only the nearest player in sight, even one it had no quarrel with, so a friend at its back hid the host in front. `TurnLoop.Watched` now picks among players it can actually see and is hostile to (`CanSee`); a friend's 'seen back' uses their own reach, not the host's screen. `Player.Join` now starts hostile to Raiders and Obelisk like any new character (it was Neutral). Two-player harness check added; ALL CHECKS PASSED. Not re-run in Unity (Yan asked to stop the checks for now).
+### The Orderly's Autopsy Theatre, plan, 2026-12-31 (nothing in the game yet)
+
+Yan: "Start the theatre" (with the mutants chat, which makes the fight: "have the orderly use ventilation tunnels to move around").
+
+- `ArtSource/plans/autopsy_theatre.py` (checks) and `autopsy_theatre.txt` (the plan as text); picture `maps/renders/theatre_plan_2026-12-31.png`: the game's own render with vents, duct, lamp and lanes marked by hand.
+- Nine vents (3 north, 2 west, 2 east, 2 grates in the floor), 5 tables and 2 trolleys at least 5 tiles apart, four charge lanes wall to wall, cabinets, the students' benches that make it a theatre, a lamp rig over the middle. The hive's five hatcheries keep their places, clear of the vents.
+- Open: the hive's resin (`GroundGrowth`) covers about half the floor and the north wall: vents have to be drawn over it. The big table in the middle goes.
+
+### The Orderly's Autopsy Theatre, room and pictures, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+The mutants chat accepted the plan for the fight ("go ahead with the art of the pieces; the places may still shift by a tile or two"). It has not measured dodging yet: his new attacks are not written.
+
+- `ArtSource/blender/maps/theatre_fit.py`: 26 pictures, exact shapes, no credits. vent_n / vent_w / vent_e / vent_floor and `_open`; duct_n, duct_w, duct_e, two corners, duct_n_burst (where he falls out); steeltable, `_tipped`, `_bent`; trolley, `_tipped`; medcabinet_open; lamprig, lamprig_down. Sheet `skin_theatre` for the Blender look, the same pictures in today's atlas (`props_labfit.py`).
+- `autopsy_theatre.py --write` writes `TierDungeons.Theatre.cs`; `HospitalMorgue()` puts it over the morgue's own plan. Move a piece in the script, never in the C#. Ends on the tile: vent_w and vent_e stand on the lower of their two tiles; vent_n and the tables on the left one.
+- The lamp rig is a light (`LightMap`, `WorldArt.Lights`); taken down it is not. Old saves get the new room (`WorldSnapshot.Retired`).
+- Cabinets are on the side walls only: the duct runs along the north one.
+- Check `TheatreChecks`. Picture `maps/renders/theatre_2026-12-31.png`: before the fight, and every piece in its broken state (render only: nothing in the game breaks them yet).
+- Not done: a burnt look for the resin after the hive.
+
+### The hive, modelled: grey model first, 2026-12-31 (branch claude/blender-maps, not in the game)
+
+Yan rejected the theatre room above ("looks 2d and low quality, it needs to be modeled in blender and added stuff that makes sense, the hatcheries too, everything") and then the hive: "It reads as a flat brown texture painted on the floor. Don't retouch it: remove it and model it." His order: (a) the grey model of one wall mass with one hatchery, (b) the same piece finished at game pixels beside the player and the Taken rock, his OK after each; then this room only, no other maps.
+
+- The room and its 26 pictures stay on this branch as layout and stand-ins only; their look is NOT approved. The painted resin (`GroundGrowth`, morgue profile) goes when the modelled one comes in.
+- `ArtSource/blender/hive/clay.py` (shapes melted in a distance field, one skin round them: real thickness, holes and undercuts), `pieces.py` (the wall mass: bulk, folds, ribs, lip, holes with bars, wall roots, hatchery sac with its tendons, nests in 3 sizes, tendrils, one gripping a pole), `show_grey.py` (grey pictures, no texture). Picture `maps/renders/hive_grey_model_2026-12-31.png`.
+- The picture Yan attached as the quality bar did not reach the session. Not made yet: burning and burnt hatcheries, swallowed furniture, colour, normal maps, blocking.
+- Full harness passed on the room's code (run 24); the grey model touches no game file.
+
+## The Orderly: his way about, first step (2026-12-31, branch `claude/mutants3d`)
+
+Yan: "orderly first, also work with the map thread to rework their arenas", "integrate them into the fight", "have the orderly use ventilation tunnels to move around"; earlier: "purely physical with no ranged, moves like a cockroach, fast, jumps into the walks, flies over, attacks with his saws".
+- `OrderlyRoach.cs`: his way is a chain of legs the host picks: bursts of 9.5 tiles/s in crooked lines round you, dead stops with only a twitch, up a wall and along it, a cling and a drop near you, a flight on the body bag, into a vent and out of another (dust falls where he crawls, the grille rattles half a second before he comes out, the first time it flies off). Everything else follows from the leg and the clock; a friend gets the leg (`NetWorld.WriteRoach`, 20 bytes).
+- `LiveOrderly.cs`: low scuttle, wall (the whole body turned up against it), leap, flight, half in a hole (`LiveMaw.Cuts`). In the pipes he can be neither seen nor hit.
+- The room is the maps thread's plan of 2026-12-31 (`TierDungeons.Theatre.cs`, merged from `claude/blender-maps`; its pictures are stand-ins and will be replaced).
+- **Not done:** his new attacks. Until then the old ranged ones still come between the moves in the game; the film leaves them out. The shelter check of the theatre is only told now: the wave goes with the old attacks. An open floor vent does not block yet. Nothing run in Unity.
+- Harness: all ten ways used, never in a wall, at most 2.0 s out of sight, a friend sees him 0.03 tile off.
+
+### The eel: loose pieces, water, warnings (2026-12-31)
+
+Yan, with two pictures (a piece of him lying alone on the deck; a stump at the edge): "the visual still bugs a lot, also the attack warnings are too much, need to be subtle like the gaunt", "Also his arena doesn't look great, when the orderly is done work with the other chat to remake this one too".
+- Loose pieces: he set off for another side with his neck still up, and it slid over the deck (19 moments in one fight). Now he goes down where he is, swims under water and deck, comes up there. The length between neck and tail is only ever the dark shape under the surface. The lightning and the drips no longer follow what is hidden.
+- The surface no longer cuts him: what is below it is seen through the water, darker, gone three quarters of a tile down (vertex colours; `LiveEel.Sunk`).
+- The neck cannot bend sharper than a body that thick (`LiveEel.Supple`): a neck folded short takes a loop. He is drawn from a tile farther out than the rules' gate, so that he can bend down behind the deck's edge; in the north he keeps 1.2 tiles further from the gantry. Pieces and head are sorted by what is nearer to us.
+- Warnings: the Elder Gaunt's own (tint "bone", `LiveElder.Ground.Edges`: pale grit hopping along the edge, clearer in the last half second), now also for a fan; the red fields are gone. What is marked is still exactly what hurts.
+- The bent grating is taken out again (it looked like something lying on the deck): it belongs into the new arena, as pieces.
+- Harness: 0 frames with a loose, cut-off or broken-backed piece (new check; the bends were 1388 frames when first counted), 711 of 712 aimed rounds hit, the rest as before. The colours of the vertices are new: whether Unity's lit 2D mesh shader takes them is not checked (TO_TEST).
+### The hive, step (b): the same piece finished at game pixels, 2026-12-31 (branch claude/blender-maps, not in the game)
+
+Yan: "Grey model OK".
+
+- `ArtSource/blender/hive/finish.py`: tones come only from the geometry (the Taken props' sun, sky light, folds, ridges), 4 tones a material and a wet highlight, no noise and no texture; normal map with skin.py's strong setting; the shadow is the difference the piece makes to the light on floor and wall. Picture `mass.png`, `mass_n.png`.
+- Two small changes to the approved shape: two tendons met in a V and made the sac look like a face, now they wrap the same way; the mouth is wider.
+- Picture `maps/renders/hive_finished_piece_2026-12-31.png`: the game's renderer draws the Taken map (tiles 92-110 x 31-43), the piece and you laid on it at game pixels. The flashlight half is the game's own darkness and cone with the normal maps' light added in Python: a preview, Unity's light was not run.
+- Next, only after Yan's OK: hatchery burning and burnt out, swallowed furniture, the room, blocking, the painted resin out.
+
+### The hive room, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan on the finished piece: "seems ok, add some red and orderly-colored accents as well, then build a few a little different ones so they do not all look the same, some in the right and left walls, maybe one up in a corner of a wall".
+
+- `ArtSource/blender/hive`: `pieces.py` (five hatcheries, each its own: one great sac with a drip stand in its grip, a squat one with a second sac, one torn open, a cluster of three over a bench, a tall one with a small one; a mass on the west wall with a trolley in it, one on the east wall with a cabinet in it, a nest up in the north-west corner), `finish.py` (whole, burning, burnt out), `pack.py` (one picture a row of floor, one flat one for shadow and low growth, three of flames -> `skin_hive`, used by both looks). Accents: red vessels, cords and throats; eggs and some tendons in the Orderly's pale grey, cords in his plum-black.
+- The painted resin (`GroundGrowth`, morgue) is gone; the floor is clean. The hatchery's own creature picture is only the red pulse in its sac now.
+- Blocking: a tile the resin fills over the knee on about half its area (`Hive.Resin`): nobody walks, climbs or vaults it, rounds below head height stop, it cannot be shot away. Tile-sized, so an edge can be off by up to half a tile. Low growth is only a picture. The corner nest hangs overhead and blocks nothing.
+- States: the hatchery's own tile says whole / burning / burnt; the host sets it, the tile log carries it (late friends too), it is saved with the map. Hatcheries, spawns and fuel did not move.
+- Moved to make room: the three north vents one tile east (165, 173, 181), the east cabinets (into the resin), four of the ten bench tiles, the bench by the door one tile south. The upright charge lane now ends at the middle hatchery, y 9.
+- Checks: `TheatreChecks` (hive part), `HiveFireChecks`; picture `maps/renders/hive_room_2026-12-31.png` (the game's own render).
+
+### The Orderly: weight, and five saw attacks (2026-12-31)
+
+Yan: "fix how the orderly jumps and flies, theres no impact, THEN start on the orderly's saw attacks".
+- Why there was no impact: `Rt.Glide` still smoothed him on the host (it is for walkers), so he was drawn up to 4 tiles behind where he was and drifted on after he had landed. `OrderlyRoach.Put` now switches it off every frame. On top of that: he bunches up before he leaps or flies (`Way.Coil`), kicks dust back off floor or wall, flies in an arc with wing beats that press dust off the floor, dives nose down, is crushed flat and skids (`Way.Land`); camera shake 0.42 at a heavy landing.
+- His blows (`OrderlySaws.cs`), only with the live body; his bullets, the wave and the falling ceiling are off for it, the sprite keeps them: PASS (both saws open, ends at a table; can be parried), COMBO (2 cuts, 3 from half health, 4 in the last quarter; each can be parried), LEAP off a wall (from 75 %; saws stick in the floor 1.9 s, 1.3 in the last quarter), SWOOP on his wings (from 50 %), RAIL saw from him to the wall, through tables (sticks 3 s, 2.2 in the last quarter). A perfect parry makes him reel 1.7 s. From half health he keeps out of the 76 degrees you look at when he picks a place. He changes target after every blow; in the last quarter he chains two. Damage before armour: 30, 22 a cut, 38, 30, 40.
+- Marks: the Elder Gaunt's crumbs; the mark is the hazard itself. The Theatre's crumbs and cracks take the concrete's colours (the resin floor is gone, its picture `live_ground_morgue_skin` deleted).
+- Harness (`OrderlyFair`): everybody who stands still is hit; of those who start to move 0.33 s after the mark the combo catches 3 of 23, the others nobody; parried in time nobody. A friend sees him 0.03 tile off.
+- Not built yet: the pin, the drip high on the wall, the torn lamps as part of his phase 3 (the lights do go out as before), table tipping (they break). Rounds still hit him on the old drawn outline. Not run in Unity.
+- `Tools/render`: `HIVE=burnt` and `BARE=1` for the film's floor.
+
+### The Orderly's attacks, second pass (2026-12-31)
+
+Yan: "Fix the attacks first" (he did not say which part; these are the faults found by going through the film).
+- The full harness had failed: 10 of 23 who backed off from the combo in time were cut (3 of 23 in the short run). Now: wind-up 0.85 s (0.62), lunge at most 0.85 tile (1.25), he stops 1.9 tiles off you instead of on top of you, and after two cuts that land he draws back.
+- The saws were drawn outside the mark (pass 1.8 tiles, rail 1.2, swoop 0.8): the arms are held in, the lanes are 2.8 / 2.4 / 2.8 wide (2.2 / 2.0 / 2.2) and run on 1.4 tiles past the place he stops at. New check: at most 4 % of the frames with a saw more than 0.3 tile outside.
+- Full harness on this state: ALL CHECKS PASSED (nothing run in Unity).
+
+### The Orderly: rounds hit the body you see, the pin, the drip (2026-12-31)
+
+Yan: "fix the bullet hits, then build the pin and drip / Then talk with the map thread about the bossfight, make sure the vents are there and stuff".
+- Hits: `LiveOrderly.Hits.cs` tests a round, the crosshair and a blade against the mesh as it is drawn, on the wall and in the air too; `LiveHits.cs` asks him or the eel. The blood bag counts (x2.5) whenever the line of the round runs through it. Harness: 1679 of 1679 rounds at drawn skin hit, 0 of 368 beside him.
+- Pin (from 75 %): crouch 0.8 s, pounce (circle 1.15, up to 7 tiles), holds you 3.3 s: 10, then 12 three times, 28 when the saws close (before armour). Out: 9 presses of the parry key, or 2600 damage to him by anybody; then he reels 1.7 s. The old mash prompt of the HUD is used again.
+- Drip (from 75 %, three times at most, 28 s apart): hangs on the north wall 4.2 s and mends 6 %. Bag burst, or 3900 damage while he drinks: he falls and lies open 3.4 s. The bag burst at any other time: he reels 2.5 s.
+- He climbs only where there is wall (not a door); never longer than 2.4 s in the pipes (was up to 3.7).
+- The Theatre's vents: all nine are in the map, each can be run into and jumped out of and has its picture shut and torn open (new check).
+- Not run in Unity. Still open: tables tip only in the plan (the rail saw breaks them), the torn lamps are only lights going out.
+### One style file and the corner sample, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan: "The new hive models are approved as a direction, but they clash with the old floor, walls and furniture. Fix the room as a whole. RULE FROM NOW ON: no room mixes old sprites and Blender art." He asked for one corner first and an OK before the rest of the room.
+
+- `ArtSource/blender/style.py`: the one look (numbers at the top, 35 materials, each held inside its brightness band; running it checks that and draws the palette). `rooms/hospital.py`: floor kit (14 tiles: plain, cracked, chipped, broken, gone, drain), wall kit (11 faces, cap), autopsy table, drip stand, lamp, duct, west vent. `hive/pieces.py`: slime and small roots at the foot, an arm up the wall for the first mass. `rooms/sample/`: how the sample was put together.
+- Picture `maps/renders/style_corner_2026-12-31.png`: the game's own renderer with scratch sheets. The lamp stands in the corner for the picture only; its place in the room stays (169,17). The flashlight half adds the normal maps' light in Python.
+- How far each thing stands out from the floor in greyscale: floor 3, wall 7, hive 8, table 9, lamp 14, the small Orderly 15, you 22, Pallid Prowler 33. The small Orderly is the weak one: its sprite is dark and broken up.
+- Why the old floor clashed: the game paints floors at 16 px a tile and everything else at 32, then puts soft blotches and specks over them (`WorldArt` ground painter). The sample lays a floor of 32 px a tile over that. In the room this must not hide blood and tracks: to be solved with the room.
+- Graphics memory of the morgue's own sheets now, colour and normals (computed from their sizes, not measured in Unity): furniture 17.3 MB (804 pictures, few used here), plaster 10.1, hive 9.2, theatre 1.3; the shared world atlas 64. A floor as one picture would cost 6.5 MB, as kit tiles 0.1: the room will use the tiles, and a sheet with only the furniture it shows.
+- Not done, waiting for Yan's OK: the rest of the room, the other four hatcheries, doors, benches, shelves, cabinets, trolleys, north and east vents, tipped, bent and open states.
+
+### The style file goes the bosses' way, 2026-12-31 (branch claude/blender-maps, nothing in the game changed)
+
+Yan on the corner: "i'd prefer if they where done in a similar fashion to the bosses, with the textures and stuff looking similar in construction", then "share the artstyle". This replaces the flat 4-tone pixel look of the entry above.
+
+- `style.py` rewritten after `ArtSource/mutants3d` (texels.py, hide.py, render.py, the Orderly's and Elder Gaunt's paint.py): their noise, their colour ramps (skin, bone, meat, steel, gauze, bag) and new ones in the same range, 8 steps, texels of .46 map px, fibres along the form, grime by how closed a spot lies, worn edges, rust, chips, runs, split skin; edges their own colour a little darker; 64 px a tile, smooth. 34 materials, each still held in a brightness band.
+- The hive is one closed low skin now (first mass 10,565 faces, corner nest 4,164, west mass 4,277), facets left visible. The bosses themselves are about 2,900.
+- Sample: `rooms/sample/pieces2.py`, `compose2.py`; picture `maps/renders/style_corner_boss_way_2026-12-31.png` with the real Orderly boss, painted from the mutants chat's own files, in it. It is put together in Python, not by the game: the game draws map art at 32 px a tile at most in the offline renderer.
+- To solve with the room: sheets at 64 px a tile take four times the graphics memory unless they are compressed on the card (about a quarter); people stay pixel sprites.
+
+### The Autopsy Theatre converted as a whole, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Do the whole room". All of it is built and painted the bosses' way (`style.py`), and nothing old is left inside its walls, in either look of the map.
+
+- `ArtSource/blender/rooms`: `hospital.py` (shapes), `theatre.py` (68 jobs, each a picture or a run; `python theatre.py` lists them), `pack_theatre.py` (sheet `skin_theatre`, 247 pictures, 4096 x 2968), `review.py` (review picture, who stands out). Floor in quarters with cracked, chipped and broken tiles near the hive and the door, dirt at drains, tables, door, vents and resin; walls, doors, duct; tables, trolleys, cabinets, benches, drip stands, hanging lamps, the theatre lamp; vents shut and open, the burst duct, tables tipped and bent, trolley tipped, cabinet open, lamp fallen, rubble.
+- The hive: five hatcheries of different size and shape (one great sac with an arm up the wall; squat with a second one; tall and torn open; a cluster of three; one leaning, eggs trailing off), whole, burning, burnt out; masses on the west and east walls, the corner nest. The 50 blocking tiles are the same as before; checked against the new shapes, none is off by much.
+- `WorldArt.Room.cs`: inside x 153-185, y 5-33 every picture comes from the room's sheet, a look without one draws nothing. 64 px a tile. The floor is drawn over the painted ground and under blood, loot and marks. Doors run back into the wall.
+- Graphics memory, worked out from sizes, not measured in Unity: the room's sheet 14.5 MB (colour compressed on the card, normal map half as fine and compressed; 58 MB if it were not). With the furniture (17.3) and plaster (10.1) the rest of the morgue wears: 41.9 MB, before 37.9. `skin_hive`, `theatre_fit.py`, the old `hive/finish.py` and `pack.py` and 26 stand-ins in the world atlas are gone; every other atlas picture is unchanged.
+- Offline: `RENDER_X4=x0,y0,x1,y1` draws a part of a map at 64 px a tile with the game's own code. Greyscale: floor 6, wall 10, hive 14, small Orderly 14, table 17, lamp 17, the boss 21, you 23, Pallid Prowler 33.
+- Not run in Unity: the compressed sheet, smooth filtering, the door frames and the flames are Unity-only or drawn there first.
+- Talked with the maps chat (Yan's wish): nothing in the converted Theatre (d4489240, its look not yet approved by Yan) is in the fight's way, the nine vents stand where he needs them. Merged here. New from that: at half his health the big lamp comes down (`lamprig_down`), a table always breaks as both its tiles, and the vent check reads the new sheet. A look without a picture in `skin_theatre` draws nothing in that room. `Tools/render`: `SETLOOK=x,y,look;...`.
+- The full harness had failed one of the new checks late in the run: the test counted 0.02 s steps on a clock too large to hold them. The tests of his blows now start from a small clock.
+- Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity).
+
+### Orderly morgue: two hold rooms, the new Orderly by default (2026-12-31, branch claude/project-thread-b1s2bo)
+Yan: "orderly is done, his arena is done ... build the dungeon accordingly with the flamethrower sequences". Merged claude/mutants3d (his body and saws, the converted Theatre) into a branch from realtime-proto (one conflict, Render.cs: both preview options kept).
+- The swarm run, torch and hive already existed; what was missing was a place to stand and hold. Crematorium Hall west door (20 s) and Body Store south door (25 s) shut when the swarm wakes; a crank beside each (LabLocks crank1/crank2, the torch needed first) winds it open (Swarm.Holds). While it winds the swarm comes all the way in from every side, breakaways come twice as fast, and an empty tank fills back to a quarter. Co-op: two bytes in the swarm block, the cranks ride the key mask, the doors the tile log.
+- LiveOrderly.On is now true by default (Testing Ground can still switch it off).
+- Not run in Unity. Numbers (20 s, 25 s) are guesses. `swarmwalk` bot not updated for the doors.
+
+### The eel moves like an animal (2026-12-31)
+
+Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "How he moves" and "The arena around him" (not the body): "arena should be remade just like the orderlies was, to fit the fight".
+- The slam: low S at the edge, then straight up out of the water (8.6 tiles, 10 for his whole length) and a topple of 0.46 s that gathers speed. Before, he went from the S to lying flat in 0.2 s. Warning and lane are the same.
+- On the deck: twice the wave, longer curves, dying down. Bitten into a pole: wilder.
+- Leaving: he turns round beside himself, slides back along his own body and goes head first over the edge, his length running out through the bend after him (`LiveEel.Slams.Slides`, 1.85 s). Before, he was pulled out backwards like a rod.
+- Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
+- The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity).
+
+### Fix for the converted Autopsy Theatre, 2027-01-01
+
+Yan: "Only the fix" (the eel's arena waits on claude/blender-maps and claude/mutants3d).
+- In Unity the room's sheet keeps no pixels, but the code that fades what hides you (`TacticalGridView.Hides` -> `WorldArt.SolidAt`) read them every frame: by the code an index error as soon as anybody stood behind a wall, a hatchery or a table there. Now `Spr.Solid`, one entry a 4 x 4 pixels, answers; the harness uses the same map and checks it.
+- The room's floor lies on the "Ground" sorting layer, so lamps and flashlights throw shadows on it.
+- Loot boxes have pictures in the room's sheet (chest, footlocker, duffel, tarp cache, shut and open); any other kind shows its old picture instead of nothing. Opening one no longer asks for a door's frames. (Sources: `ArtSource/blender/rooms/boxes.py`, on claude/blender-maps.)
+- Not run in Unity.
+
+### The Orderly on realtime-proto; the eel: no tremble, no dance (2026-12-31)
+
+Yan: "push orderly to realtime-proto, im still not feeling the eel, it's body is jittery below the water and im not feeling the attacks / What is that ''dance'' it does after every attack before retreating?"
+- realtime-proto 2de34128 = its state + claude/mutants3d up to f5a5d279 (full harness passed on the merge, not run in Unity). The eel's new motion came along, behind its Testing Ground switch.
+- Tremble: his length under the water was a chain of forces; now it lies along the way he swam (`LiveEel.Rope`, `_trail`). Pieces that visibly jerk from frame to frame: 34 % before, 6 % now (blows and dives), new check.
+- The dance was the thrash of Yan's own brief, made as an even wave. Gone: he bounces once, slides on, lies stunned in a loose curve, breathes, two spasms, starts awake, turns and goes. The opening is as long as before (2 s).
+- The slam: 0.11 s frozen beat (0.05), dust along both sides of him. The film now shows the game's zoom (25 tiles wide), camera shake and the frozen beat.
+- His attacks: plan in `plans/BOSS_REWORK_2_PLAN.md`, waits for Yan.
+- The eel's own checks pass; the full harness was not run on this last step.
+
+### The eel's new attacks: strikes, hunt, coil (2026-12-31)
+
+Yan, on the plan for new attacks: "the arena is being redone now, sinchronyze with the other chat and do it together".
+- Rules in `EelDeck.Hunts.cs`, looks in `LiveEel.Hunts.cs`, both behind the live eel's switch.
+- Strikes: up over you at an edge, three bites, 0.78 s apart, each aimed anew and set 0.44 s before it lands; any of them can be parried (F), then he crashes down open. They come between any two of the heavier blows; from the second stretch of the fight on in turn with the tail's grab.
+- Hunt (from the second stretch): his chin comes over the edge, then all 34 tiles of him; he follows somebody in curves for 4.6 s, a little slower than you run. The head bites, the body pushes you aside (light damage), a dive goes over it. Out over another side.
+- Coil (from the third): a ring with one gap, laid in 1.25 s, pulled tight in 3.3 s. Out by the gap, over him with a dive, or 2 % of his health in shots and he lets go. Caught inside: 38 of 100.
+- The slam comes once at a time now and seldom. Pauses are shorter. New blows open each stretch; what he has not shown yet stays to come.
+- While his whole body is on the deck he takes half damage (he lies open for 8 s).
+- Co-op: the host moves him and decides hits; a friend's machine lays the same way from the head's places (`EelDeck.Follow`, no new bytes). Same warnings in 665 of 665 snapshots, the head 0.29 tile off on average.
+- Fairness, somebody who runs 0.3 s after it is set on him and neither dives, parries nor shoots: strikes hit 0 of 404, hunt 9, coil 11 (and his body brushed him in 94 more frames), the older blows as before (3 of 404 or none).
+- Found by the checks and fixed: the strip he comes in along was not marked (100 of the first 182 hits); his body went on in steps of 0.3 tile; his head came up facing backwards when a blow began while he still swam.
+- The test player shot 2200 a second, so whole stretches were skipped; now 500.
+- Not built: the tail as a low whip; the grating that bends and breaks (waits for the maps chat's deck); the outfalls as places to come from.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity). Film: `maps/renders/mutants3d/eel_new_attacks.mp4`, on the old deck.
+
+### Plan for the eel's arena, 2026-12-31 (branch claude/blender-maps; plan and picture only, nothing in the game changed)
+
+Yan (to the mutants chat): "arena should be remade just like the orderlies was, to fit the fight"; here: "Start the eel plan". `ArtSource/plans/depths_v3_3.py` makes the plan from today's level 3 and checks it (PASS); picture `maps/renders/eel_arena_plan_2026-12-31.png`.
+- The floor (21 x 13), poles, ring, pump key, lift, loot and map size stay. The way in moves to the north-west corner (booth, generator room, ledge, walkway 2 wide). North side: 4 tiles of open water, then a pit wall 4 high with two outfalls 3 wide. The middle shrinks to 2 x 1.
+- Grating: whole, bent, gone; 7 tiles at the walkway only bend, or the floor is cut off. Gone = deep water, so the drain closes the holes.
+- To change when it is built: `EelFightSpec.Middle`, `EelDeck.At` (the gantry's gap in the north), `TestingGround.EelFight` (puts you where the wall will be), the pit wall as a see-over look (`TerrainMap.BlocksSight`), the harness check on today's booth door if any.
+- Waiting for Yan's OK; then one corner in the shared style, then the whole of it.
+
+### The eel's arena, one corner in the shared style, 2026-12-31 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Build the corner". `ArtSource/blender/rooms/pit.py` (shapes) with ten-odd new materials at the end of `style.py`; picture `maps/renders/eel_arena_corner_2026-12-31.png`: map tiles 11-26, rows 7-26 of the plan, whole and broken.
+- Pit wall of old brick between concrete piers, tide mark, an outfall three tiles wide with its bars bent outward, booth windows each different; ledge, walkway; grating whole, bent, gone with beams under it; safe floor of worn slabs with a steel angle and a yellow line where the live part begins; the pole as a lightning rod with a lamp and its cable, and its stump.
+- No green anywhere: he is green. Measured as grey against the floor: floor 4, grating 10, wall 10, pole 12, he 9, you 22. So he stands out by colour, much less by brightness; to watch once he is in it for real.
+- He is cut out of the mutants chat's film and laid in; the flashlight is a preview. Not run in Unity; no harness run (no game file changed).
+- Waiting for Yan's OK, then the whole arena.
+
+### The eel's arena built, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the arena". The whole of Sub-Station Depths, level 3 is one converted place: `depths_v3_3.py --write` (plan, `TierDungeons.Sump.cs`), `ArtSource/blender/rooms/sump.py` (pictures), `pack_sump.py` (sheet `skin_sump`, 941 pictures, 4096 x 3784), `boxes.py` (loot boxes, both rooms), `sheet.py` (cutting and packing, shared with the theatre, whose sheet came out byte for byte the same before the boxes went in).
+- What stands still is ONE drawing of the place, cut up by the tile each thing stands on; water, floors, grating, doors, poles, lamps have pictures of their own. The map skips the dressers (`ZoneLayoutRecipes.Finish`): nothing is strewn over it.
+- `Sump.cs` for the fight, on every machine: `Break(x, y, to)` bends or takes a grating tile (seven tiles and the walkway only bend), `State`, `Fell(x, y)` tears out a pole (stump, its corner dark). Gone = deep water; pumped out, the holes can be walked.
+- The pit wall is seen over from the booth (`TerrainMap.BlocksSight`). `EelFightSpec.Middle` is 2 x 1. The dungeon's reward box used to land on the live grating: it is by the boat at the bottom now.
+- **A bug in the theatre as it is on realtime-proto (840811f6), fixed here:** in Unity a room's sheet keeps no pixels, but the code that fades what hides you reads them every frame: an error as soon as somebody stands behind a wall or a hatchery there. `Spr.Solid` (one entry a 4 x 4 pixels) answers instead, in the harness too. Also: the rooms' floors lie on the "Ground" layer now, so lamps throw shadows on them; a stash in a room can no longer be invisible, nor play a door's opening.
+- Graphics memory worked out, not measured: the sheet 18.5 MB compressed; this map no longer loads `skin_concrete_depths`.
+- Not run in Unity. The fight does not use any of this yet: the mutants chat fits it.
+
+### The eel in his new arena (2027-01-01)
+
+Yan: "the arena is being redone now, sinchronyze with the other chat and do it together". The maps chat's arena (ff7ee51d) is merged into claude/mutants3d and the fight fitted to it.
+- He comes from anywhere along the north now (the gantry is gone; `EelDeck.At`), the walkway at the north-west corner excepted. `LiveEel.Shore/Water` follow the new water and the pit's wall.
+- The great slam bends the grating under his neck, a second one there makes it go; the one with his whole length tears it at once (`EelArena.Breaks`, `Sump.Break`). Whoever stood there is put back on the concrete. A friend gets the tiles with the doors' changes (`DoorAnim`).
+- Torn poles leave the arena's stump, their lamps go dark (`Sump.Fell`). In his jaws and in the air he has the new pole. Whoever lost to him finds grating and poles whole again (`Sump.Mend`, called on entering while he lives).
+- The ground that breaks has a skin made from this deck's own floor (`live_ground_sump_skin`, `grounds.py`). Cracks and burns stay on the concrete, off the water and the grating.
+- His dark shape under water is drawn on the layer "Ground", order 108: over the water, under the deck (Unity only, not seen yet).
+- New check: the slam breaks grating, nobody is left on a hole, the deck mends, a friend sees the same tiles.
+- Not built: the two outfalls as places to come from; the low tail whip.
+- Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity). Film on the new deck: `maps/renders/mutants3d/eel_new_deck.mp4`.
+
+### The pole between his teeth (2027-01-01)
+
+Yan: "the eel rips the pylon off and throws it? ... it doesn't really go into it's mouth during it. Besides that i'll need to playtest it, fix that and push it".
+- It was a flat picture laid over his cheek. Now it is a real pole of 17 rings in the head's own mesh (`LiveEel.Pole.cs`), sorted with it: the upper jaw covers it, the lower lies under it.
+- He rolls his head onto its side to take the standing pole crosswise, wrenches it, lifts it across his jaws with his face turned to you, and lets go as he whips round. The same grip in his death.
+- The lamp on the pole breaks off at the bite (the thrown and lying pole has none).
+- View only: the rules, the warnings and what a friend's machine gets are as they were.
+
+### The rest of the morgue: one stretch as a sample, 2027-01-01 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Start the rest of the morgue". 153 x 30 tiles, about 27 rooms. `ArtSource/blender/rooms/ward.py`: a kit that REPEATS, since one picture a floor (as in the theatre) is too big for a whole map: floor patches of 12 x 8 tiles that every room is cut out of, walls from 11 (rooms) and 8 (corridor) tiles, one picture a piece of furniture; dirt lies over the floor as flat pictures, each with a reason. New materials at the end of `style.py`.
+- Sample `maps/renders/morgue_stretch_2027-01-01.png`: map tiles 43-61, rows 1-18 (Cold Storage Middle, part of Dissection Middle, the corridor), layout read from the game, put together by a script of mine from the kit, not yet by the game's code.
+- Changed on purpose: the lab's sample fridges are a bank of body drawers; the lab bench is a fireclay dissection table; the corridor's lamps are caged ones on the wall, where hanging ones would cover the doors; floor drains added as marks on the floor.
+- Grey values: tile floor 24 (as in the theatre), lino 18, corridor wall 15, room wall 26; you stand out by 22, a Pallid Prowler by 35.
+- References: BUILDING_REFERENCES "a hospital morgue". No harness run, not run in Unity. Waiting for Yan's OK, then all rooms, and the morgue goes in only when all of it is done.
+
+### The whole morgue converted, 2027-01-01 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style, in one go with nothing old left; layout, collision, doors and spawns as they were.
+- `ward.py` (about 100 pieces), `pack_ward.py` (sheet `skin_ward`: 158 pictures, 4096 x 1320, for the whole map). Which picture a tile wears is decided in Python from `ArtSource/plans/hospital_morgue_looks.txt` (the finished map, written by the harness's `lookdump`) and stored as names that share pictures; the game only looks them up (`WorldArt.WardAt`). Floors are rectangles cut from six patches of 12 x 8 tiles, dirt lies over them. The theatre keeps its sheet; a converted map can have several now.
+- The next dungeon can reuse the way, and much of the kit.
+- Rooms and their jobs: body drawers in the cold stores, fireclay tables in dissection, lockers in the changing rooms, tiled washroom, panelled office, chapel and porters' lobby, brick in the boiler room, service corridor, laundry and crematorium (furnaces, one still glowing).
+- `Furnish.cs` seeded its choices with `string.GetHashCode()`, which differs from run to run on .NET: the same map came out with other furniture (and in one spot other collision) each time. Now the game's own stable hash, for every map. In Unity today's furniture on other maps may therefore differ from before. The morgue's lockers are no longer turned into lab fridges.
+- Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
+- Checks: `MorgueArtChecks`. Not run in Unity.
+
+## 2027-01-01 - Gun barrels: brown on the Karusel-5, flat from above
+Yan (clip): "the top of that shotgun is brown for some reason and the barrel doesn't seem modeled". Cause: a thin barrel's colour was the median of its drawing box, and the Karusel's wooden forend reaches into that box; from above the widened top facet was then one flat colour. `live_hand.py`: colour from the top half of the box, and a plain from-above picture for thin barrels (lit line, metal, darker edges). All gun models with thin barrels rebuilt. topchecks only; not run in Unity. Other half of Yan's message (gun see-through behind walls) is the window thread's.

@@ -57,6 +57,7 @@ namespace GameCore
             _radius = System.Math.Min(radius, MaxRadius); _cone = System.Math.Min(cone, MaxRadius); _aim = aim; _look = System.Math.Min(look, MaxRadius);
             Version++;
             if (!moved) return;
+            Moves++;
             _px = p.X; _py = p.Y; _stamp = worldStamp; _tiles = TerrainMap.Tiles;
             _w = TerrainMap.Width; _h = TerrainMap.Height;
             if (_los == null || _los.Length != _w * _h) _los = new bool[_w * _h]; else System.Array.Clear(_los, 0, _los.Length);
@@ -92,6 +93,40 @@ namespace GameCore
                             if (Los(grid, ox, oy, x, y)) _show[y * _w + x] = true;
                         }
                 }
+        }
+
+        /// <summary>Is a point (in tiles, anywhere inside a cell) in sight, leaning included? The same blockers as Los, along a straight line: the roof's cut is drawn by it. Picture only.</summary>
+        public static bool SeesPoint(float x, float y)
+        {
+            if (_show == null) return true;
+            float dx = x - _px - 0.5f, dy = y - _py - 0.5f;
+            if (dx * dx + dy * dy > MaxRadius * MaxRadius) return false;
+            float cx = _px + 0.5f, cy = _py + 0.5f;
+            if (Ray(cx, cy, x, y) || Ray(cx - Sway, cy, x, y) || Ray(cx + Sway, cy, x, y) || Ray(cx, cy - Sway, x, y) || Ray(cx, cy + Sway, x, y)) return true;   // swaying within your own tile: a window shows about as much as the tile rule says it does
+            if (dx * dx + dy * dy <= LeanReach * LeanReach)
+                for (int n = 0; n < 4; n++)
+                {
+                    int ox = _px + (n == 0 ? 1 : n == 1 ? -1 : 0), oy = _py + (n == 2 ? 1 : n == 3 ? -1 : 0);
+                    if (ox >= 0 && oy >= 0 && ox < _w && oy < _h && !TerrainMap.BlocksSight(ox, oy) && Ray(ox + 0.5f, oy + 0.5f, x, y)) return true;
+                }
+            return false;
+        }
+
+        const float Sway = 0.45f;
+        static bool Ray(float x0, float y0, float tx, float ty)
+        {
+            float dx = tx - x0, dy = ty - y0;
+            int ex = (int)x0, ey = (int)y0, x = ex, y = ey, endX = (int)tx, endY = (int)ty, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+            float stepX = dx == 0 ? float.MaxValue : System.Math.Abs(1f / dx), stepY = dy == 0 ? float.MaxValue : System.Math.Abs(1f / dy), nextX = stepX * (dx > 0 ? ex + 1 - x0 : x0 - ex), nextY = stepY * (dy > 0 ? ey + 1 - y0 : y0 - ey);
+            int h0 = _winH[(ey - _wy0) * WinW + ex - _wx0], h1 = _winH[(endY - _wy0) * WinW + endX - _wx0];   // this pass's window (no tile lookups: this runs thousands of times a step)
+            for (int n = System.Math.Abs(endX - x) + System.Math.Abs(endY - y); n > 1; n--)   // every tile crossed between the two ends
+            {
+                float t;
+                if (nextX < nextY) { t = nextX; nextX += stepX; x += sx; } else { t = nextY; nextY += stepY; y += sy; }
+                int k = (y - _wy0) * WinW + x - _wx0;
+                if (_winBlock[k] || _winH[k] > h0 + (h1 - h0) * t + 0.5f) return false;
+            }
+            return true;
         }
 
         // ---- the per-pass window: blocks-sight and height of every tile within MaxRadius + 1 of the player (one TerrainMap lookup per tile instead of one per ray step)
@@ -148,7 +183,9 @@ namespace GameCore
             return v;
         }
 
-        public static void Reset() { Spotlight = null; _los = null; _show = null; _px = int.MinValue; _radius = MaxRadius; _cone = 0f; _look = 0f; Version++; }
+        /// <summary>Counts line-of-sight passes only (Version also moves when the light or the aim does): what InSight and SeesPoint answer changes only with it.</summary>
+        public static int Moves { get; private set; }
+        public static void Reset() { Moves++; Spotlight = null; _los = null; _show = null; _px = int.MinValue; _radius = MaxRadius; _cone = 0f; _look = 0f; Version++; }
 
         /// <summary>0..1 how lit a cell is from the player's own light (1 inside the radius, the cone
         /// fading toward its edges and its reach). Line of sight not included.</summary>

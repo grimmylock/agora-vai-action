@@ -100,7 +100,7 @@ namespace GameCore
             if (f.PulseAt >= 0f)
             {
                 if (now < f.PulseAt) return;
-                f.PulseAt = -1f; f.Next = now + 1.6f; var (cx, cy) = f.Emitter();
+                f.PulseAt = -1f; f.Next = now + 1.6f; if (OrderlyRoach.On) return; var (cx, cy) = f.Emitter();          // (the live Orderly only screams: his blows are saws, OrderlySaws.cs)
                 BulletKit.Emit(Pat.Pulse, cx, cy, 0f, cx, cy, f.CoverWear, f.Look); CombatFx.Push("pulse", f.Unit, null, null).Now = true; return;
             }
             if (players.Count == 0) return;

@@ -27,7 +27,9 @@ namespace GameCore
             {
                 case "lamp": l = new PointLight { H = 56f, R = 10f * Px, Cr = 1f, Cg = 0.78f, Cb = 0.48f, Power = 1.75f }; return true;   // the lamp sprite is 62 px tall, its head ~56 up
                 case "campfire": l = new PointLight { H = 10f, R = 8f * Px, Cr = 1f, Cg = 0.46f, Cb = 0.16f, Power = 1.5f, Flicker = 0.16f }; return true;
+                case "lamprig": l = new PointLight { H = 34f, R = 9f * Px, Cr = 1f, Cg = 0.95f, Cb = 0.82f, Power = 1.35f }; return true;
                 case "light": l = new PointLight { H = 26f, R = 6f * Px, Cr = 1f, Cg = 0.93f, Cb = 0.76f, Power = 1.1f }; return true;
+                case "pole": if (_zone != LabLocks.Depths3) return false; l = new PointLight { H = 32f, R = 7f * Px, Cr = 1f, Cg = 0.93f, Cb = 0.76f, Power = 1.2f }; return true;
                 case "redlight": l = new PointLight { H = 22f, R = 5f * Px, Cr = 1f, Cg = 0.10f, Cb = 0.06f, Power = 1.0f }; return true;
             }
             return false;

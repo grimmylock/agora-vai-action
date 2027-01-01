@@ -23,10 +23,10 @@ namespace GameCore
         public static MapLayout Apply(MapLayout m, string zoneId)
         {
             if (m?.Tiles == null || m.Looks == null || Planned.Contains(zoneId)) return m;
-            int h = m.Tiles.Length, w = m.Tiles[0].Length, zh = zoneId == null ? 0 : zoneId.GetHashCode() & 0xffff;
+            int h = m.Tiles.Length, w = m.Tiles[0].Length, zh = zoneId == null ? 0 : (int)(ZoneExitPlacer.StableHash(zoneId) & 0xffff);
             bool Cover(int x, int y) => m.Tiles[y][x] == "HardCover" || m.Tiles[y][x] == "ScatterCover";
             // 1. lab stock
-            if (m.Grounds != null)
+            if (m.Grounds != null && zoneId != OrderlyBoss.MorgueZone)      // (the morgue's lockers are lockers)
                 for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++)
                 {
                     if (m.Grounds[y][x] != "LabTile" || !Cover(x, y)) continue;

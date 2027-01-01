@@ -92,6 +92,7 @@ namespace GameCore
 
         public static int MaxIntegrity(TerrainTile t)
         {
+            if (Hive.Resin(t)) return 0;   // the hive's resin (2026-12-31): only fire marks it
             int byType = MaxIntegrity(t.Type);
             return byType <= 0 || t.Type == TileType.Door || t.Type == TileType.Barrel ? byType : Materials.Toughness(Materials.Of(t), byType) * CoverHpMult;
         }

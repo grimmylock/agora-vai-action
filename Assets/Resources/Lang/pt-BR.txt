@@ -1472,6 +1472,12 @@ A thrown eel shocks you	A enguia arremessada te eletrocuta
 The eel's bite	A mordida da enguia
 The head slams down	A cabeça despenca sobre você
 The tail sweeps you	A cauda te varre
+The eel falls on you	A enguia desaba sobre você
+The neck sweeps you off your feet	O pescoço te derruba
+The pole hits you	O poste te acerta
+The tail comes down on you	A cauda desaba sobre você
+The tail winds round you	A cauda se enrola em você
+The eel crashes into the pole. The current runs through it.	A enguia se choca contra o poste. A corrente atravessa ela.
 The eel drags you toward the water.	A enguia te arrasta em direção à água.
 The tail throws you back on the deck.	A cauda te joga de volta no convés.
 The eel's skin crawls with a blue shield. Shots do nothing. Stand close to a power pole: its next head slam goes for the pole, so step out of the ring in time and it grounds itself.	A pele da enguia se cobre de um escudo azul. Tiros não fazem nada. Fique perto de um poste de força: a próxima cabeçada vai no poste, então saia do anel a tempo e ela se aterra sozinha.
@@ -3625,3 +3631,35 @@ The acid burns into it.	O ácido corrói a carne.
 The bite opens a bleeding wound.	A mordida abre um ferimento que sangra.
 The tail cuts it open.	A cauda o rasga.
 {} walks with the squad ({} HP)	{1} anda com o esquadrão ({2} HP)
+The Orderly: the Hospital Morgue was a nest. The hatcheries on the Theatre's walls are burnt out. What tended them has come down from the ceiling.	O Enfermeiro: o Necrotério do Hospital era um ninho. As chocadeiras nas paredes do Teatro estão queimadas. O que cuidava delas desceu do teto.
+The lamps swing. What nursed the hive lets go of the ceiling: a patient folded over backwards, two arms grown into bone saws, a bag of dark blood on a pole in his spine.	As lâmpadas balançam. O que cuidava da colmeia solta o teto: um paciente dobrado para trás, dois braços que viraram serras de osso, uma bolsa de sangue escuro num suporte cravado na espinha.
+The last hatchery bursts. The room goes quiet, and the grey things stop where they stand. Above the lamps, something heavy shifts its weight.	A última chocadeira estoura. A sala silencia, e as coisas cinzentas param onde estão. Acima das lâmpadas, algo pesado muda de posição.
+A stone from the roof hits you	Uma pedra do teto atinge você
+A piece of the ceiling hits you	Um pedaço do teto atinge você
+A blade of blood cuts you	Uma lâmina de sangue corta você
+The Pallid Elder comes down on you	O Ancião Pálido cai sobre você
+It has you under it, and the saws are coming down. Mash the parry key!	Ele está em cima de você, e as serras estão descendo. Aperte a tecla de aparar sem parar!
+It hangs from the wall and squeezes the bag on its pole. Shoot the bag!	Ele se pendura na parede e espreme a bolsa na haste. Atire na bolsa!
+The saw takes you as it passes	A serra te pega ao passar
+The saw cuts you	A serra te corta
+It comes down on you	Ele cai em cima de você
+It cuts you from above	Ele te corta do alto
+The saw runs through you	A serra te atravessa
+It pins you down	Ele te prende no chão
+The saws bite	As serras mordem
+The saws close	As serras se fecham
+The door slams up into its frame. Go.	A porta sobe de uma vez até o batente. Vão.
+Cremator Door Motor	Motor da porta do crematório
+The starter for the motor on the Body Store door, a tag wired to it: SLOW. DO NOT LEAVE UNATTENDED. You would need fire to stand here that long.	A partida do motor da porta do depósito de corpos, com uma etiqueta presa: LENTO. NÃO DEIXE SEM VIGIA. Só com fogo para aguentar tanto tempo aqui.
+[MORGUE] The motor catches and the door starts to grind up. Everything in the walls has heard it.	[NECROTÉRIO] O motor pega e a porta começa a subir rangendo. Tudo o que está nas paredes ouviu.
+Body Store Crank	Manivela do depósito de corpos
+A geared crank for the south door, its chain slack. You would need fire to stand here that long.	Uma manivela de engrenagem para a porta sul, a corrente frouxa. Só com fogo para aguentar tanto tempo aqui.
+[MORGUE] The chain takes up and the south door begins to lift, one tooth at a time.	[NECROTÉRIO] A corrente estica e a porta sul começa a subir, um dente de cada vez.
+The door is down and its motor is cold. Something beside it must start it.	A porta está abaixada e o motor, frio. Algo ao lado deve ligá-lo.
+The eel bites you	A enguia te morde
+The eel's body throws you aside	O corpo da enguia te joga para o lado
+The coils crush you	Os anéis te esmagam
+You turn its bite aside. It crashes onto the deck.	Você desvia a mordida. Ela desaba no convés.
+It lets go!	Ela solta!
+[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
+Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.

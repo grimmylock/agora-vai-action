@@ -140,7 +140,7 @@ namespace GameCore
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
-            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
+            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LivePallidElder.ShadowWidth(u) is float pw && pw > 0f ? pw : LiveOrderly.ShadowWidth(u) is float ow && ow > 0f ? ow : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
@@ -589,7 +589,7 @@ namespace GameCore
             {
                 int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
                 if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
-                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                var f = kv.Value[(int)(Time.time / (e.st.Spr.Name[0] == 'p' && e.st.Spr.Name.StartsWith("p_hive_", System.StringComparison.Ordinal) ? 0.12f : 0.55f) + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
                 if (e.sr.sprite != f) e.sr.sprite = f;
             }
         }
@@ -1005,7 +1005,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             UnitShadow(marker, !down, u);
-            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LivePallidElder.Show(u, marker, TileWorldSize); LiveOrderly.Show(u, marker, TileWorldSize);          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { _motion.SyncStains(u, marker, false); marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
@@ -1158,14 +1158,14 @@ namespace GameCore
             }
             if (st.Fades && st.Spr.MH / 16 + 1 > _fadeRows) _fadeRows = st.Spr.MH / 16 + 1;
             sr.sprite = WorldArt.SpriteOf(st.Spr);
-            sr.sortingOrder = st.Sort;
+            bool floor = st.Sort <= WorldArt.SortBase - 100; sr.sortingLayerName = floor ? "Ground" : "Default"; sr.sortingOrder = floor ? st.Sort - WorldArt.SortBase + 110 : st.Sort;      // a converted room's floor lies on the painted ground and takes the lamps' shadows with it
             sr.color = Color.white;
             sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
-            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
-            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
+            var w1 = WorldArt.Sway(1, st.Spr);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Sway(2, st.Spr)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
@@ -1214,13 +1214,13 @@ namespace GameCore
             TickGhosts();
             if (!_world) return;
             _fadeNow.Clear();
-            int ux = 0, foot = 0;
+            int ux = 0, foot = 0; bool wholeRun = true;
             bool Check(SpriteRenderer m)
             {
                 if (m == null || !m.gameObject.activeSelf || _held.TryGetValue(m, out var oh) && (oh.Act == Rt.Act.Vault || oh.Act == Rt.Act.Climb)) return false;      // the cover he is going over stays solid
                 var p = m.transform.position;
                 ux = Mathf.RoundToInt(p.x * TerrainArt.Px); foot = Mathf.RoundToInt(-p.y * TerrainArt.Px + 7f);
-                _covering.Clear();
+                _covering.Clear(); _runFrom.Clear();
                 int cx = Mathf.FloorToInt(p.x), cy = Mathf.FloorToInt(-p.y);
                 for (int y = cy; y <= cy + _fadeRows; y++)
                     for (int x = cx - 3; x <= cx + 3; x++)
@@ -1228,16 +1228,22 @@ namespace GameCore
                         if (x < 0 || y < 0 || x >= TerrainMap.Width || y >= TerrainMap.Height) continue;
                         if (!_standing.TryGetValue(y * TerrainMap.Width + x, out var e) || !e.st.Fades || e.st.Sort <= WorldArt.SortBase + foot) continue;
                         if (e.st.Left < ux + 6 && e.st.Left + e.st.Spr.MW > ux - 6 && e.st.Top < foot && e.st.Top + e.st.Spr.MH > foot - 14 && Hides(e.st, ux, foot))
-                            _covering.Add(e.sr);
+                        { _covering.Add(e.sr); _runFrom.Add(y * TerrainMap.Width + x); }
                     }
                 if (_covering.Count == 0) return false;
                 // 2026-12-25 (Unity check: 19 canopies at 22 % add up to solid): all the layers over one unit together stay at most 35 % opaque
                 float a = Mathf.Min(0.22f, 1f - Mathf.Pow(0.65f, 1f / _covering.Count));   // one layer: 0.22 as before (Yan, 2026-12-11: see into small buildings)
-                foreach (var sr in _covering) if (!_fadeNow.TryGetValue(sr, out float had) || a < had) _fadeNow[sr] = a;
+                if (wholeRun) WidenToRun();   // after a: the added pieces stand side by side, not one over another
+                foreach (var sr in _covering)
+                {
+                    float to = wholeRun && _walls.Contains(sr) ? WallSeen : a;
+                    if (!_fadeNow.TryGetValue(sr, out float had) || to < had) _fadeNow[sr] = to;
+                }
                 return true;
             }
             XRay(_playerMarker, Check(_playerMarker));
             foreach (var fm in _friendMarkers.Values) XRay(fm, Check(fm));               // 2026-12-11: a co-op friend behind a wall fades it for this view too
+            wholeRun = false;   // an enemy behind a wall opens only its own spot
             for (int i = 0; i < _enemyMarkers.Count && i < EncounterState.Enemies.Count; i++)
                 if (EncounterState.Enemies[i].IsAlive()) Check(_enemyMarkers[i]);
             foreach (var sr in _fadeNow.Keys) _faded.Add(sr);
@@ -1274,6 +1280,31 @@ namespace GameCore
             if (at <= 0f) return;
             x.sprite = m.sprite; x.flipX = m.flipX;
             x.transform.position = m.transform.position; x.transform.rotation = m.transform.rotation; x.transform.localScale = m.transform.localScale;
+        }
+
+        // 2026-12-31 (Yan: behind a wall "it fully reveals the full extent of the behind instead of only where the player is"): the rest of the wall or fence along that row
+        private readonly List<int> _runFrom = new List<int>();
+        private const float WallSeen = 0.35f;   // a wall or fence you are behind stays as visible as a see-through roof (at 0.22 and less a long fence all but vanished)
+        private readonly HashSet<SpriteRenderer> _walls = new HashSet<SpriteRenderer>();
+        private void WidenToRun()
+        {
+            int W = TerrainMap.Width;
+            _walls.Clear();
+            foreach (int key in _runFrom)
+            {
+                var from = TerrainMap.GetTile(key % W, key / W);
+                if (from.Type != TileType.Solid) continue;   // a crate or a bush hides only itself
+                for (int dir = -1; dir <= 1; dir += 2)
+                    for (int x = key % W + dir; x >= 0 && x < W; x += dir)
+                    {
+                        var t = TerrainMap.GetTile(x, key / W);
+                        if (t.Type != TileType.Door && t.Type != TileType.DoorOpen && (t.Type != TileType.Solid || t.Look != from.Look && !RoofView.WallAt(x, key / W))) break;
+                        if (!_standing.TryGetValue(key / W * W + x, out var e) || !e.st.Fades) continue;
+                        if (!_covering.Contains(e.sr)) _covering.Add(e.sr);
+                        _walls.Add(e.sr);
+                        if (_standing.TryGetValue(key, out var seed)) _walls.Add(seed.sr);
+                    }
+            }
         }
 
         private readonly List<SpriteRenderer> _covering = new List<SpriteRenderer>(), _solid = new List<SpriteRenderer>();

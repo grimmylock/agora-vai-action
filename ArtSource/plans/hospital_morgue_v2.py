@@ -114,7 +114,7 @@ import os
 for j, row in enumerate(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'AutopsyTheatre.plan'), encoding='utf8').read().split('\nrows\n')[1].split('\nend')[0].split('\n')):
     for i, ch in enumerate(row):
         if ch not in '.#D7' and 154 <= 153 + i <= 184 and 6 <= 5 + j <= 32: d.dput(153 + i, 5 + j, ch)
-d.room('Autopsy Theatre', 154, 6, 184, 32, 'labtable medcabinet ivstand pew_m bench', hall="the Orderly's finale box: 31 x 27")
+d.room('Autopsy Theatre', 154, 6, 184, 32, 'steeltable trolley medcabinet pew_m lamprig vent_n vent_floor duct_n', hall="the Orderly's finale box: 31 x 27")
 for (x, y) in [(156, 11), (182, 11), (156, 27), (182, 27), (169, 11), (169, 27)]: put(x, y, 'i')
 # Incinerator Wing props: along the walls only, the middle stays open for the swarm
 for x in (126, 132, 138, 144): d.D('machine', 21, (x,))
@@ -127,6 +127,7 @@ d.D('workbench', 6, (144,)); d.D('officedesk', 6, (148,)); put(149, 6, 'R'); put
 d.D('lockers', 6, (150,)); d.D('jerrycan', 7, (143,))
 d.room('Crematorium Control', 142, 6, 151, 13, 'workbench officedesk lockers jerrycan')
 for x in (112, 124, 136, 148): d.D('boxstack', 34, (x,))
+put(122, 23, '¤'); put(122, 24, '═'); put(116, 26, '§'); put(116, 27, '═')   # 2026-12-31: the two door cranks of the hold rooms (LabLocks), a cable from the first to its door
 # ---- lights: the corridor only (and the Theatre); the Boiler Wing's red lamps
 for x in range(10, 91, 10): put(x, 16, 'i')
 # ---- floors

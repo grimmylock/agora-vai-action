@@ -43,6 +43,7 @@ namespace GameCore
             Reset(); if (zone != LabLocks.Depths3 || Story.Has(Fled)) return;
             if (!TierDungeons.LabPlans.TryGetValue(zone, out var rows)) return; var o = FindOrigin(rows); if (o == null) return;
             Origin = o.Value; BuildGrid(rows); Deck = new EelDeck(MaxHp, 20261130) { InGrid = dp => Grid.Contains((Mathf.FloorToInt(Origin.x + dp.X), Mathf.FloorToInt(Origin.y + dp.Y)))&& !dp.OnCore };
+            Sump.Mend();          // (he lives: whoever lost to him finds the deck whole again, he needs its four poles)
             Unit = new Mutant(Name, Origin.x - 7, Origin.y + 6, Def) { Hp = MaxHp + Cushion }; EncounterState.Enemies.Add(Unit); lastHp = Unit.Hp; Rt.HoldSlide(Unit);      // (it rests in the water beside the deck; HitPos moves it; the slide is held so it never glides across the deck)
         }
 
@@ -75,7 +76,7 @@ namespace GameCore
             {
                 if (!Map.TryGetValue(p, out var dp)) { dp = new DeckPlayer(Map.Count + 1, 0, 0); Map[p] = dp; ById[dp.Id] = p; }
                 float ga = Rt.Of(p).GrabAt; if (LastPress.TryGetValue(p, out float lp) && ga > lp) { dp.PressAt = Deck.Now; dp.Presses++; } LastPress[p] = ga;
-                var (wx, wy) = Ballistics.Pos(p); dp.Hp = 1e9f; dp.Dead = Body.Down(p); if (!dp.Dragged) { dp.X = wx - Origin.x; dp.Y = wy - Origin.y; }      // a downed player is no target and takes no ring damage (he can be revived)
+                var (wx, wy) = Ballistics.Pos(p); dp.Hp = 1e9f; dp.Dead = Body.Down(p); dp.Leaps = Rt.Of(p).Diving; if (!dp.Dragged) { dp.X = wx - Origin.x; dp.Y = wy - Origin.y; }      // a downed player is no target and takes no ring damage (he can be revived)
             }
             var dps = alive.Select(p => Map[p]).ToList();
             if (!Deck.Started)
@@ -96,19 +97,43 @@ namespace GameCore
                 if (dp.Dragged) { Place(p, dp.X, dp.Y); Rt.Knockdown(p, 0.15f); }      // held under: carried to the water's edge, sprawled, until the tail throws him back
                 else if (dp.StunUntil > Deck.Now && (!Applied.TryGetValue(p, out var st) || st != dp.StunUntil)) { Applied[p] = dp.StunUntil; Rt.Knockdown(p, EelDeck.RingStun); }      // the ring's short stun
             }
+            if (Deck.HeadUp(Deck.Now) && Deck.Lane(Deck.Now, out float lx, out float ly)) foreach (var p in alive) Shove(p, Map[p], lx, ly, dt);
             if (!Deck.Dead) { var (hx, hy, _) = Deck.HitPos(Deck.Now); Place(Unit, hx, hy); }      // the hit target follows the eel (guns and blades reach what is on the deck; the water takes most of a shot)
             if (Deck.Dead) Deck.Now += dt;      // the deck's clock stops at death; the view's death animation (3.2 s) needs it to run out
             if (Deck.Dead && !spoiled) { spoiled = true; Hazards.ClearOwner(Deck); Story.Set(Fled); EncounterState.Enemies.Remove(Unit); Unit.Hp = 0; GameLog.Event("The eel goes slack. The grating goes quiet."); Spoils(); }
         }
 
+        /// <summary>His neck lies there like a wall: whoever stands in it is pushed out to the side he is on.</summary>
+        static void Shove(Player p, DeckPlayer d, float x, float y, float dt)
+        {
+            float rx = Deck.HomeX, ry = Deck.HomeYNow, off = EelDeck.OffLane(d.X, d.Y, rx, ry, x, y, out float along), len = EelDeck.Far(rx, ry, x, y); if (d.Dead || d.Dragged || off > 1.1f || along < 0f || along > len + 1f) return; float dx = (x - rx) / len, dy = (y - ry) * 2f / len, s = (d.X - rx) * dy - (d.Y - ry) * 2f * dx > 0f ? 1f : -1f, nx = d.X + dy * s * 5f * dt, ny = d.Y - dx * s * 2.5f * dt; var (wx, wy) = ToWorld(nx, ny);
+            if (TerrainMap.CanEnterTile(Mathf.FloorToInt(wx), Mathf.FloorToInt(wy))) Place(p, nx, ny);
+        }
+
+        // ---- the live eel's warnings (EelDeck.Slams.cs): the hazard kit's own lanes, discs and fan, exactly what the deck hurts with; they follow him while he aims, and the kit carries them to a friend
+        static void Mark(EelDeck.Tell c)
+        {
+            float tele = c.Hit - Deck.Now, now = Time.time; bool Off() => Deck == null || Deck.Cur != c && Deck.Also != c || c.Kind == "grab" && c.SerpPhase >= 2f || c.Kind == "bite" && c.Side >= 2; void Ends(Hazard z, float t) { if (Off() && t < z.TautAt) z.GoneAt = z.SlackAt = z.TautAt = t; }
+            void Lane(float half) { var z = Hazards.Add(HazardShape.Line, "lane", "bone", now, tele, 0.3f, 0, Deck); z.Width = half * 2f; z.Upd = (q, t) => { Ends(q, t); if (Off()) return; var (gx, gy) = c.Kind == "slap" || c.Kind == "grab" ? EelDeck.Gate(c.Side, c.Centre) : (Deck.HomeX, Deck.HomeYNow); (q.Ax, q.Ay) = ToWorld(gx, gy); (q.Bx, q.By) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            void Disc(float r) { var z = Hazards.Add(HazardShape.Disc, "disc", "bone", now, tele, 0.3f, 0, Deck); z.R = r; z.Upd = (q, t) => { Ends(q, t); if (!Off()) (q.Ax, q.Ay) = ToWorld(c.X, c.Y); }; z.Upd(z, now); }
+            void Comes() { var z = Hazards.Add(HazardShape.Line, "lane", "bone", now, tele, 0.3f, 0, Deck); z.Width = EelDeck.StrikeHalf * 2f; z.Upd = (q, t) => { Ends(q, t); if (Off()) return; (q.Ax, q.Ay) = ToWorld(Deck.HomeX, Deck.HomeYNow); var (tx, ty) = Deck.ComesTo(c); (q.Bx, q.By) = ToWorld(tx, ty); }; z.Upd(z, now); }
+            switch (c.Kind)
+            {
+                case "fall": case "whole": Lane(EelDeck.LaneHalf); Disc(EelDeck.HeadHalf); break; case "slap": Lane(EelDeck.SlapHalf); break; case "grab": Lane(EelDeck.SlapHalf); Disc(EelDeck.GrabReach); break; case "bite": Lane(EelDeck.LaneHalf); Disc(EelDeck.BiteReach); break; case "hurl": Disc(EelDeck.PoleReach); break; case "strike": Disc(EelDeck.StrikeHalf); break;
+                case "coil": { var z = Hazards.Add(HazardShape.Ring, "ring", "bone", now, tele, 0.3f, 0, Deck); z.R = EelDeck.CoilWide; z.Width = EelDeck.WallHalf * 2f; z.Upd = (q, t) => { Ends(q, t); if (!Off()) (q.Ax, q.Ay) = ToWorld(c.X, c.Y); }; z.Upd(z, now); Comes(); break; }
+                case "hunt": Comes(); break;
+                case "sweep": { var z = Hazards.Add(HazardShape.Cone, "cone", "bone", now, tele, System.Math.Abs(c.Y - c.X) / EelDeck.Fine / 0.75f + 0.25f, 0, Deck); (z.Ax, z.Ay) = ToWorld(Deck.HomeX, Deck.HomeYNow); (z.Angle, z.Span) = EelDeck.Fan(c); z.R = EelDeck.SweepReach + EelDeck.HeadHalf; z.Upd = Ends; break; }
+            }
+        }
+
         // ---- the telegraphs as hazard-kit markers (harmless: EelDeck does the damage): drawn by the kit's view and carried to co-op clients by the hazard block of the snapshot
         static void MarkHead(float cx, float cy, float tele)
         {
-            var (wx, wy) = ToWorld(cx, cy); var z = Hazards.Add(HazardShape.Disc, "disc", "ember", Time.time, tele, 0.3f, 0, Deck); z.Ax = wx; z.Ay = wy; z.R = EelFightSpec.HeadRadius;
+            var (wx, wy) = ToWorld(cx, cy); var z = Hazards.Add(HazardShape.Disc, "disc", LiveEel.On ? "bone" : "ember", Time.time, tele, 0.3f, 0, Deck); z.Ax = wx; z.Ay = wy; z.R = EelFightSpec.HeadRadius;
         }
         static void MarkTail(EelDeck.Tell c, float tele)
         {
-            bool horiz = c.Side < 2; float L = EelFightSpec.TailLength; var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele, 0.3f, 0, Deck); z.Width = EelFightSpec.TailHalfWidth * 2f;
+            bool horiz = c.Side < 2; float L = EelFightSpec.TailLength; var z = Hazards.Add(HazardShape.Line, "lane", LiveEel.On ? "bone" : "ember", Time.time, tele, 0.3f, 0, Deck); z.Width = EelFightSpec.TailHalfWidth * 2f;
             float ax, ay, bx, by; if (horiz) { ay = by = c.Y; ax = c.Side == 0 ? 0f : EelFightSpec.CoreW; bx = c.Side == 0 ? L : EelFightSpec.CoreW - L; } else { ax = bx = c.X; ay = c.Side == 2 ? 0f : EelFightSpec.CoreH; by = c.Side == 2 ? L : EelFightSpec.CoreH - L; }
             var (wax, way) = ToWorld(ax, ay); var (wbx, wby) = ToWorld(bx, by); z.Ax = wax; z.Ay = way; z.Bx = wbx; z.By = wby;
         }
@@ -119,7 +144,7 @@ namespace GameCore
             for (float x = -3f; x < EelFightSpec.CoreW + 3f; x += step)
             {
                 float y0 = EelFightSpec.SerpY(x, c.Centre, c.SerpPhase), y1 = EelFightSpec.SerpY(x + step, c.Centre, c.SerpPhase);
-                var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele + (x + 3f) / EelFightSpec.HeadSpeed, step / EelFightSpec.HeadSpeed + 0.25f, 0, Deck); z.Width = EelFightSpec.BandHalf * 2f;
+                var z = Hazards.Add(HazardShape.Line, "lane", "ember", Time.time, tele + (c.Side == 1 ? EelFightSpec.CoreW + 3f - x - step : x + 3f) / EelFightSpec.HeadSpeed, step / EelFightSpec.HeadSpeed + 0.25f, 0, Deck); z.Width = EelFightSpec.BandHalf * 2f;
                 var (ax, ay) = ToWorld(x, y0); var (bx, by) = ToWorld(x + step, y1); z.Ax = ax; z.Ay = ay; z.Bx = bx; z.By = by;
             }
         }
@@ -132,30 +157,48 @@ namespace GameCore
             var c = Deck.Cur; float tele = c != null ? Mathf.Max(Hazards.MinTele, c.Hit - Deck.Now) : Hazards.DefaultTele;
             switch (e.Kind)
             {
+                case "tell:fall": case "tell:whole": case "tell:sweep": case "tell:grab": case "tell:hurl": case "tell:strike": case "tell:hunt": case "tell:coil": if (c != null) Mark(c); break;
+                case "tell:slap": if (Deck.Also != null) Mark(Deck.Also); break;
+                case "tell:bite" when EelDeck.Live: if (c != null && c.Done == 0) Mark(c); break;
                 case "tell:head": if (c != null) MarkHead(c.X, c.Y, tele); break;
                 case "tell:bite": if (c != null) MarkHead(e.X, e.Y, tele); break;
                 case "tell:tail": if (c != null) MarkTail(c, tele); break;
                 case "tell:serp": case "tell:serp2": if (c != null) MarkSerp(c, tele); break;
                 case "shield_timeout": GameLog.Event("Nobody grounded it. The shield gutters out, and the eel thrashes a pole loose on its own."); break;
-                case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
-                case "ring": case "hazard": case "head": case "tail": case "bite":
+                case "slam": Px("splash", e.X, e.Y); Boss.HitStopPublic(LiveEel.On && Deck.LastSlamKind == 1 ? 0.11f : 0.05f); break;                       // 2026-12-19: a slam splashes and stops the frame for a beat (the view shakes the camera)
+                case "ring": case "hazard": case "head": case "tail": case "bite": case "crush": case "sweep": case "pole": case "slap": case "strike": case "wall": case "squeeze":
                     if (p == null) break; int dmg = Mathf.Max(1, Mathf.RoundToInt(e.Dmg * 10f));         // the deck's numbers are per 100 HP; the game's players have 1000
-                    string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : "The tail sweeps you";
+                    string what = e.Kind == "ring" ? "The grating shocks you" : e.Kind == "hazard" ? "A thrown eel shocks you" : e.Kind == "bite" ? "The eel's bite" : e.Kind == "head" ? "The head slams down" : e.Kind == "crush" ? "The eel falls on you" : e.Kind == "sweep" ? "The neck sweeps you off your feet" : e.Kind == "pole" ? "The pole hits you" : e.Kind == "slap" ? "The tail comes down on you" : e.Kind == "strike" ? "The eel bites you" : e.Kind == "wall" ? "The eel's body throws you aside" : e.Kind == "squeeze" ? "The coils crush you" : EelDeck.Live ? "The tail winds round you" : "The tail sweeps you"; if (e.Kind == "crush" || e.Kind == "sweep" || e.Kind == "pole" || e.Kind == "slap") Rt.Knockdown(p, 0.5f);
                     if (e.Kind == "ring" || e.Kind == "hazard") { Acc.TryGetValue(p, out int acc); acc += dmg; if (acc < 25) { Acc[p] = acc; break; } dmg = acc; Acc[p] = 0; }          // per-second damage arrives in small steps: apply it in lumps so the log is not spammed
-                    Hurt(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
+                    if (e.Kind == "wall" || e.Kind == "strike") { float sx = e.X - (e.Kind == "wall" ? e.X2 : c != null ? c.X : e.X), sy = e.Y - (e.Kind == "wall" ? e.Y2 : c != null ? c.Y : e.Y), sl = Mathf.Sqrt(sx * sx + sy * sy); if (sl > 0.05f) Rt.Shove(p, sx / sl * 1.3f, sy / sl * 1.3f, 0.25f); } if (e.Kind == "squeeze") Rt.Knockdown(p, 0.8f); Hurt(p, dmg, what, e.Kind == "ring" || e.Kind == "hazard" ? "Psi" : "Phys"); break;
+                case "deflect": if (p != null) { GameLog.Write("You turn its bite aside. It crashes onto the deck."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
+                case "letsgo": GameLog.Event("It lets go!"); break; case "snap": Boss.HitStopPublic(0.03f); break;
                 case "dragged": if (p != null) GameLog.Write("The eel drags you toward the water."); break;
                 case "thrown": if (p != null) { Place(p, e.X, e.Y); GameLog.Write("The tail throws you back on the deck."); } break;
-                case "grounded": Px("thunderclap", e.X + 0.5f, e.Y + 0.5f); LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
+                case "grounded": if (EelDeck.Live) Fell(e.X, e.Y); Px("thunderclap", e.X + 0.5f, e.Y + 0.5f); LastPole = Deck.PinnedPole >= 0 ? Deck.PinnedPole : LastPole; GameLog.Event("The head crashes into the pole and the shield grounds out. The eel convulses: now it takes double, from guns and blades."); break;
                 case "electrify": Px("thunderclap", EelFightSpec.CoreW / 2f, EelFightSpec.CoreH / 2f); break;   // (boss fx pass: the deck comes alive)
                 case "shield": Px("eel_shield", Deck.HomeX, Deck.HomeYNow); break;                                 // the electric shield goes up round it
                 case "juvenile_land": Px("zap_hit", e.X, e.Y); break;
                 case "parry": if (p != null) { GameLog.Event("You catch its jaws! Mash the parry key to shut them."); CombatFx.PxAt("parry", Mathf.FloorToInt(Origin.x + e.X), Mathf.FloorToInt(Origin.y + e.Y)); Boss.HitStopPublic(0.12f); } break;
                 case "jawshut": GameLog.Event("The jaws slam shut. You drive its head into the pole."); break;
-                case "torn": Px("eel_torn", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
+                case "polehit": GameLog.Write("The eel crashes into the pole. The current runs through it."); break;
+                case "breaks": Breaks(e.X, e.Y, e.X2, e.Y2, e.Dur > 0f); break;
+                case "torn": Fell(e.X, e.Y); Px("eel_torn", e.X + 0.5f, e.Y + 0.5f); GameLog.Event("The pole tears loose. Cables spit sparks across the deck."); break;
             }
         }
 
-        static void Hurt(Player p, int dmg, string what, string kind)
+        /// <summary>2026-12-31: a pole that is torn off is gone from the map too: a stump you can walk over (a friend's machine: NetWorld.ApplyEel).</summary>
+        internal static void Fell(float cx, float cy) => Sump.Fell(Origin.x + Mathf.FloorToInt(cx), Origin.y + Mathf.FloorToInt(cy));
+        /// <summary>The great slam goes through the grating: where his neck lies over it, it bends, and the second time it goes; with his whole length on it, it goes at once under the middle of him (host; a friend's machine gets the tiles with the doors', DoorAnim). Whoever stood on a tile that goes is put back on the concrete.</summary>
+        internal static void Breaks(float ax, float ay, float bx, float by, bool whole)
+        {
+            for (int y = -2; y < EelFightSpec.CoreH + 2; y++) for (int x = -2; x < EelFightSpec.CoreW + 2; x++)
+            {
+                int wx = Origin.x + x, wy = Origin.y + y, was = Sump.State(wx, wy); float off = Hazards.SegDist(x + 0.5f, y + 0.5f, ax, ay, bx, by); if (was < 0 || off > EelDeck.LaneHalf || !Sump.Break(wx, wy, whole && off < 0.6f ? 2 : was + 1) || Sump.State(wx, wy) != 2) continue;
+                foreach (var p in Player.All) if (Ballistics.Pos(p) is var at && Mathf.FloorToInt(at.x) == wx && Mathf.FloorToInt(at.y) == wy) Place(p, Mathf.Clamp(at.x - Origin.x, 0.5f, EelFightSpec.CoreW - 0.5f), Mathf.Clamp(at.y - Origin.y, 0.5f, EelFightSpec.CoreH - 0.5f));
+            }
+        }
+        internal static void Hurt(Player p, int dmg, string what, string kind)
         {
             int dealt = Mathf.RoundToInt(dmg * (1f - Mathf.Min(0.75f, kind == "Psi" ? p.AnomDR : p.PhysDR)));
             p.Hp = System.Math.Max(0, p.Hp - dealt);

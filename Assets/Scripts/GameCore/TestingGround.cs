@@ -276,6 +276,8 @@ namespace GameCore
             if (of != null) { var (ox, oy) = TerrainMap.FindNearestEnterable(th.X, th.Y - 3); of.X = ox; of.Y = oy; Rt.SetOffset(of, 0f, 0f); }   // (the stalker was somewhere down the corridor: it is in the room, as it would be at the finale)
             ArenaLog("The Autopsy Theatre: the Orderly.");
         }
+        /// <summary>2026-12-31: the same with the hives already burnt: he comes down out of the ceiling.</summary>
+        public static void OrderlyAlone(Player p) { OrderlyFight(p, true); _again = () => OrderlyAlone(Player.Current); Hive.Reset(); Swarm.Stop(); OrderlyBoss.Descend(); ArenaLog("The Autopsy Theatre: the hives are burnt, and the Orderly comes down."); }
 
         /// <summary>2026-12-17 (the swarm prototype, ORDERLY_SWARM_PLAN.md): the Morgue corridor, a flamethrower in every player's hands, a swarm of small Orderlies streaming in from the west end. Hold the left button to burn them off; the fuel runs out. Prototype: no real (shootable) Orderlies yet.</summary>
         public static void OrderlySwarm(Player p)
@@ -376,9 +378,9 @@ namespace GameCore
             MacroState.Current.CurrentZoneId = LabLocks.Depths3;
             ZoneTravel.EnterZone(LabLocks.Depths3);
             EncounterState.Enemies.RemoveAll(e => !EelArena.Is(e)); EncounterState.InCombat = false;
-            if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x + 10, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the gantry, north of the deck
+            if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x - 2, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the ledge at the walkway, north-west of the deck
             if (EelArena.Unit != null && hpFraction < 1f) EelArena.SetHp(System.Math.Max(2, (int)(EelArena.MaxHp * hpFraction)));
-            GameLog.Write("[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
+            GameLog.Write("[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
         }
 
         /// <summary>Yan: "when i die in the testing ground i have to leave to the menu, add a respawn button in the death screen only for

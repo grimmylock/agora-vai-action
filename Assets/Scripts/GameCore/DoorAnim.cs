@@ -23,6 +23,8 @@ namespace GameCore
         public static void Changed(int x, int y, TileType ot, string ol, TileType nt, string nl)
         {
             if (nl == "rubble" && ol == "rock") { Log(x, y, (byte)nt, nl); return; }   // 2026-12-22: a boulder the Elder Gaunt (or a blast) breaks is broken on every screen
+            if (nl != null && nl.StartsWith("hive_", System.StringComparison.Ordinal)) { Log(x, y, (byte)nt, nl); Hive.Redraw(nl); return; }   // 2026-12-31: a hatchery whole, burning or burnt out: the host's word, on every screen
+            if ((nl ?? ol) is string g && g.StartsWith("grating_", System.StringComparison.Ordinal)) { Log(x, y, (byte)nt, nl ?? ""); return; }          // the eel's deck: a tile of grating bent, gone or whole again
             if (!IsDoor(ot) && !IsDoor(nt)) return;
             float now = Time.time;
             Log(x, y, (byte)nt, nl ?? "");

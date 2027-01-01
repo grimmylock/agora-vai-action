@@ -23,12 +23,29 @@ namespace GameCore
             g.Field = Read(); g.Lane = Read(); int f = r.ReadInt32(); g.FaceColour = new byte[f]; g.FaceCount = new byte[f]; g.FaceAt = new int[f]; var v = new List<Vector3>(); for (int i = 0; i < f; i++) { g.FaceColour[i] = r.ReadByte(); g.FaceCount[i] = r.ReadByte(); g.FaceAt[i] = v.Count; for (int k = 0; k < g.FaceCount[i]; k++) v.Add(new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle())); } g.FaceV = v.ToArray();
             var skins = LiveMaw.Skins_("Models/live_elder_ground_skin", FilterMode.Point); if (skins == null || skins.Length == 0) return null; g.Skin = skins[0]; return _ground = g;
         }
+        // ---- the floor it is made of (2026-12-31, for the other live bosses): the cavern's dirt, the cave's, the deck's concrete ----
+        static readonly Dictionary<string, Texture2D> Themes = new Dictionary<string, Texture2D>();
+        /// <summary>What the ground of this map is made of: "" the Elder Gaunt's cavern.</summary>
+        internal static string Theme => TerrainMap.ZoneId == MotherHollow.Zone ? "cave" : TerrainMap.ZoneId == LabLocks.Depths3 ? "sump" : TerrainMap.ZoneId == OrderlyBoss.MorgueZone ? "concrete" : "";
+        static bool OwnFloor(TerrainTile t) { string k = Theme; return k == "" ? WorldArt.SkinOn && t.Ground == GroundType.CaveFloor : WorldArt.Skinned && t.Ground == (k == "cave" ? GroundType.CaveFloor : GroundType.Concrete); }
+        static Texture2D SkinNow() { var g = Soil(); string k = Theme; if (g == null || k == "") return g?.Skin; if (!Themes.TryGetValue(k, out var t) || t == null) { var s = LiveMaw.Skins_("Models/live_ground_" + k + "_skin", FilterMode.Point); Themes[k] = t = s.Length > 0 ? s[0] : g.Skin; } return t; }
+        /// <summary>Breaks the ground here, for a boss that has no mark on the floor for it: r tiles wide (Melt: a pit eaten by acid).</summary>
+        internal static void Crack(Dig kind, float x, float y, float r, float now)
+        {
+            if (Soil() == null || Theme == "sump" && !Bare(TerrainMap.GetTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y)))) return; if (Light) { if (kind == Dig.Melt) { Stain(x, y, r * 0.9f, (int)(x * 71f + y * 37f + now * 5f), 24f, 26f, 15f); return; } if (r < 0.6f) { Graze(x, y, x, y, r * 1.7f, (int)(x * 71f + y * 37f + now * 5f)); return; } r *= 0.8f; } var b = Open(kind, x, y, now); b.R = r; Lie(b); }
+        /// <summary>2026-12-31 (Yan: "the ground effects are a bit much ... Not every attack needs to leave a hole"): outside the Elder Gaunt's cavern only the heaviest falls (0.6 tile and more) break the floor; every other blow leaves hairline cracks, acid a burn.</summary>
+        static bool Light => Theme != "";
+        /// <summary>A crack that runs from here to there in `takes` seconds.</summary>
+        internal static void Rip(float x0, float y0, float x1, float y1, float wide, float takes, float now) { if (Soil() == null) return; if (Light) { Graze(x0, y0, x1, y1, wide * 0.5f, (int)(x0 * 71f + y0 * 37f)); return; } float dx = x1 - x0, dy = y1 - y0; var b = Open(Dig.Run, x0, y0, now); b.Way = Mathf.Atan2(dy, dx); b.Long = Mathf.Sqrt(dx * dx + dy * dy); b.Wide = wide; b.Sweep = takes; Lie(b); }
+        /// <summary>Once a picture, by the live bosses that use this ground: moves it on.</summary>
+        internal static void GroundNow(float now) { if (_drawnAt == now) return; _drawnAt = now; Work(now); }
+        internal static bool GroundWanted => On || LivePallidElder.On || LiveEel.On || LiveOrderly.On && TerrainMap.ZoneId == OrderlyBoss.MorgueZone;
         static float Frac(float v) => v - Mathf.Floor(v);
         static float Ramp(float v) => v <= 0f ? 0f : v >= 1f ? 1f : v * v * (3f - 2f * v);
         static float Hump(float v) => Mathf.Exp(-v * v);
 
         // ---- what is broken ----
-        internal enum Dig : byte { Disc, Ring, Bulge, Crater, Split, Trail, Run, Gouge }
+        internal enum Dig : byte { Disc, Ring, Bulge, Crater, Split, Trail, Run, Gouge, Melt, Scuff }
         /// <summary>One break in the ground. X, Y its middle or where it starts (tiles, y down), Way where it runs (radians, y down), Born when it begins to show, Blow when it is hit, R and R2 its edges, Long and Wide of a lane, Sweep how long a blow takes along it. Drawn anew until `Still`, then only now and then while it crumbles (Calm 0 to 1), then painted into the ground for good (LiveElder.Scars.cs).</summary>
         internal sealed class Break
         {
@@ -47,9 +64,9 @@ namespace GameCore
         /// <summary>Which plates of it have floor to lie on: 0 none (a wall does not break), 1 some floor, 2 the cavern's own dirt.</summary>
         static void Lie(Break b)
         {
-            if (b.Kind == Dig.Gouge) return; var c = Shape(b); float ca = Mathf.Cos(-b.Way), sa = Mathf.Sin(-b.Way); for (int i = 0; i < c.Length; i++)
+            if (b.Kind == Dig.Gouge || b.Kind == Dig.Melt || b.Kind == Dig.Scuff) return; var c = Shape(b); float ca = Mathf.Cos(-b.Way), sa = Mathf.Sin(-b.Way); for (int i = 0; i < c.Length; i++)
             {
-                float x = b.X + c.X[i] * ca - c.Y[i] * sa, y = b.Y - (c.X[i] * sa + c.Y[i] * ca); var t = TerrainMap.GetTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y)); b.Floor[i] = (byte)(t == null || t.Type == TileType.Solid ? 0 : DirtEverywhere || WorldArt.SkinOn && t.Ground == GroundType.CaveFloor ? 2 : 1);
+                float x = b.X + c.X[i] * ca - c.Y[i] * sa, y = b.Y - (c.X[i] * sa + c.Y[i] * ca); var t = TerrainMap.GetTile(Mathf.FloorToInt(x), Mathf.FloorToInt(y)); b.Floor[i] = (byte)(t == null || t.Type == TileType.Solid ? 0 : DirtEverywhere || OwnFloor(t) ? 2 : 1);
             }
         }
         static Cells Shape(Break b) => b.Kind == Dig.Split || b.Kind == Dig.Trail || b.Kind == Dig.Run ? Soil().Lane : Soil().Field;
@@ -65,24 +82,24 @@ namespace GameCore
         {
             for (int i = 0; i < Hazards.All.Count; i++)
             {
-                var h = Hazards.All[i]; if (h.Tint != "bone" || h.R <= 0f && h.Shape != HazardShape.Line) continue; bool line = h.Shape == HazardShape.Line; if (now > h.TautAt + 0.3f) continue; if (line && now < h.TautAt - LockOf(h)) continue;          // still aiming
+                var h = Hazards.All[i]; if (h.Tint != "bone" || h.Shape == HazardShape.Cone || h.R <= 0f && h.Shape != HazardShape.Line) continue; bool line = h.Shape == HazardShape.Line; if (now > h.TautAt + 0.3f) continue; if (line && now < h.TautAt - LockOf(h)) continue;          // still aiming
                 float way = line ? Mathf.Atan2(h.By - h.Ay, h.Bx - h.Ax) : 0f; bool known = false; for (int k = 0; k < BreaksMax; k++) { var b = Breaks[k]; if (b == null || !b.Used || b.From != h.Kind || Mathf.Abs(b.Taut - h.TautAt) > 0.15f || Mathf.Abs(b.X - h.Ax) + Mathf.Abs(b.Y - LiveMutants.Ground - h.Ay) > 1.2f) continue; if (line && Mathf.Abs(LiveGaunt.Wrap(b.Way - way)) > 0.2f || (b.Kind == Dig.Ring) != (h.Shape == HazardShape.Ring)) continue; known = true; break; }
                 if (known) continue; float len = line ? Mathf.Sqrt((h.Bx - h.Ax) * (h.Bx - h.Ax) + (h.By - h.Ay) * (h.By - h.Ay)) : 0f; if (line && len < 1f) continue;
-                bool boulder = h.Kind == "burrow" && h.R > 1.75f; var o = Open(line ? h.Kind == "rake" ? Dig.Split : Dig.Trail : h.Shape == HazardShape.Ring ? Dig.Ring : h.Kind == "burrow" ? Dig.Bulge : Dig.Disc, h.Ax, h.Ay + LiveMutants.Ground, line ? h.TautAt - LockOf(h) : Mathf.Min(now, h.Born)); o.From = h.Kind; o.Taut = o.Blow = h.TautAt; o.Rocks = boulder;
-                if (line) { o.Way = way; o.Long = len; o.Wide = h.Kind == "rake" ? 1f : 1.5f; o.Sweep = h.SlackAt - h.TautAt; o.X += Mathf.Cos(way) * 0.6f; o.Y += Mathf.Sin(way) * 0.6f; o.Long -= 0.6f; } else if (h.Shape == HazardShape.Ring) { o.R = h.R - h.Width * 0.5f; o.R2 = h.R + h.Width * 0.5f; } else o.R = h.R; Lie(o);
+                bool boulder = h.Kind == "burrow" && h.R > 1.75f; var o = Open(Light || h.Kind == "saw" || h.Kind == "leap" || h.Kind == "pounce" ? Dig.Scuff : line ? h.Kind == "rake" ? Dig.Split : Dig.Trail : h.Shape == HazardShape.Ring ? Dig.Ring : h.Kind == "burrow" ? Dig.Bulge : Dig.Disc, h.Ax, h.Ay + LiveMutants.Ground, line ? h.TautAt - LockOf(h) : Mathf.Min(now, h.Born)); o.From = h.Kind; o.Taut = o.Blow = h.TautAt; o.Rocks = boulder;
+                if (line) { o.Way = way; o.Long = len; o.Wide = h.Kind == "rake" ? 1f : 1.5f; o.Sweep = Mathf.Max(h.SlackAt - h.TautAt, OrderlyFrame.Active ? len / 15f : 0f); o.X += Mathf.Cos(way) * 0.6f; o.Y += Mathf.Sin(way) * 0.6f; o.Long -= 0.6f; } else if (h.Shape == HazardShape.Ring) { o.R = h.R - h.Width * 0.5f; o.R2 = h.R + h.Width * 0.5f; } else o.R = h.R; Lie(o);
             }
             for (int k = 0; k < BreaksMax; k++)
             {
-                var b = Breaks[k]; if (b == null || !b.Used) continue; float old = now - b.Blow; if (old < -20f || old > 400f) { b.Used = false; continue; }          // (another map, another clock)
+                var b = Breaks[k]; if (b == null || !b.Used) continue; float old = now - b.Blow; if (b.Kind == Dig.Scuff) { if (!b.Torn && old >= 0f) { b.Torn = true; Graze(b.X, b.Y, b.X + Mathf.Cos(b.Way) * b.Long, b.Y + Mathf.Sin(b.Way) * b.Long, b.Long > 0f ? b.Wide * 0.4f : b.R * 0.55f, b.Seed); } if (old > 0.6f || old < -20f) b.Used = false; continue; }          // (it is only there to be known until its blow has fallen) if (old < -20f || old > 400f) { b.Used = false; continue; }          // (another map, another clock)
                 if (b.From == "echo" && !b.Torn && now >= b.Taut) { b.Torn = true; var g = Open(Dig.Gouge, b.X, b.Y, now); g.Way = Roll(b.Seed, 1) * 6.283f; g.Wide = 0.95f; }          // the echo: his claw tears the ground by itself
             }
         }
         /// <summary>How old the breaks are, and what that does: the ones that have stood long enough crumble, one of them laid anew in a picture; the crumbled ones are painted into the ground.</summary>
         static void Age(float now, float dt)
         {
-            int used = 0, oldest = int.MaxValue; for (int i = 0; i < BreaksMax; i++) { var b = Breaks[i]; if (b == null || !b.Used) continue; used++; if (b.Still && b.Calm < 1f && b.Number < oldest) oldest = b.Number; } Break turn = null; for (int i = 0; i < BreaksMax; i++)
+            int used = 0, oldest = int.MaxValue; for (int i = 0; i < BreaksMax; i++) { var b = Breaks[i]; if (b == null || !b.Used || b.Kind == Dig.Scuff) continue; used++; if (b.Still && b.Calm < 1f && b.Number < oldest) oldest = b.Number; } Break turn = null; for (int i = 0; i < BreaksMax; i++)
             {
-                var b = Breaks[i]; if (b == null || !b.Used || !b.Still || b.Calm >= 1f) continue; float old = now - b.Blow; bool hurry = used > Roomy && b.Number < oldest + used - Roomy; if (old < (b.Kind == Dig.Disc && b.R < 2f ? 3f : hurry ? 2f : Stands)) continue; b.Calm = Mathf.Min(1f, b.Calm + dt / (hurry ? 4f : Crumbles)); if (now >= b.Next && (turn == null || b.Next < turn.Next)) turn = b;
+                var b = Breaks[i]; if (b == null || !b.Used || !b.Still || b.Calm >= 1f || b.Kind == Dig.Scuff) continue; float old = now - b.Blow; bool hurry = used > Roomy && b.Number < oldest + used - Roomy; if (old < (b.Kind == Dig.Disc && b.R < 2f ? 3f : hurry ? 2f : Stands)) continue; b.Calm = Mathf.Min(1f, b.Calm + dt / (hurry ? 4f : Crumbles)); if (now >= b.Next && (turn == null || b.Next < turn.Next)) turn = b;
             }
             if (turn != null) { Shape(turn, now); turn.Next = now + 0.2f; } Paint(now);
         }
@@ -92,7 +109,7 @@ namespace GameCore
         static readonly float[] Far = new float[2048], Lifts = new float[2048], Gaps = new float[2048], Tx = new float[2048], Ty = new float[2048], Fresh_ = new float[2048], Shift = new float[2048]; static readonly int[] Order = new int[2048]; static float _worn;
         const float Px = 1f / 16f;          // the numbers below are in the map's pixels, as in ground.py
         static int Level(float nx, float ny, float nz) { float l = Mathf.Sqrt(nx * nx + ny * ny + nz * nz), k = 0.62f + 0.50f * (nx * -0.504f + ny * -0.252f + nz * 0.826f) / Mathf.Max(0.001f, l); return Mathf.Clamp(Mathf.RoundToInt((Mathf.Max(0.40f, k) - 0.40f) / 0.84f * 7f), 0, 7); }
-        static Vector2 Plain(int colour, int level) => new Vector2((level * 16 + 8) / 512f, 1f - (256 + (colour - 1) * 16 + 8) / 512f);
+        static float _set; static Vector2 Plain(int colour, int level) => new Vector2((level * 16 + 8 + _set) / 512f, 1f - (256 + (colour - 1) * 16 + 8) / 512f);
         static void Four(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, Vector2 uv)
         {
             if (_gv + 4 > GroundVerts) return; int v = _gv; Gv[v] = new Vector3(ax, ay, 0f); Gv[v + 1] = new Vector3(bx, by, 0f); Gv[v + 2] = new Vector3(cx, cy, 0f); Gv[v + 3] = new Vector3(dx, dy, 0f); Gu[v] = Gu[v + 1] = Gu[v + 2] = Gu[v + 3] = uv; _gv += 4; Tri(v, v + 1, v + 2); Tri(v, v + 2, v + 3);
@@ -118,9 +135,29 @@ namespace GameCore
         /// <summary>The mesh of one break at `now`, in tiles round its place, y up. Says whether it still moves.</summary>
         static bool Shape(Break b, float now)
         {
-            _gv = _gt = 0; _worn = Ramp(b.Calm); float t = now - b.Born, a = now - b.Blow; bool moves; if (b.Kind == Dig.Gouge) moves = Gouged(b, t); else if (b.Kind == Dig.Split || b.Kind == Dig.Trail || b.Kind == Dig.Run) moves = Laned(b, t, a); else moves = Round(b, t, a);
+            if (b.Kind == Dig.Scuff) return false;
+            _gv = _gt = 0; _worn = Ramp(b.Calm); float t = now - b.Born, a = now - b.Blow; bool moves; if (b.Kind == Dig.Melt) moves = Melted(b, t); else if (b.Kind == Dig.Gouge) moves = Gouged(b, t); else if (b.Kind == Dig.Split || b.Kind == Dig.Trail || b.Kind == Dig.Run) moves = Laned(b, t, a); else moves = Round(b, t, a);
             for (int i = 0; i < _gv; i++) Gn[i] = new Vector3(0f, 0f, -1f); b.Mesh.Clear(); if (_gt > 0) { b.Mesh.SetVertices(Gv, 0, _gv); b.Mesh.SetNormals(Gn, 0, _gv); b.Mesh.SetUVs(0, Gu, 0, _gv); b.Mesh.SetTriangles(Gt, 0, _gt, 0, false); b.Mesh.bounds = new Bounds(Vector3.zero, new Vector3(50f, 50f, 1f)); } b.Faces = _gt / 3; return moves;
         }
+        static readonly float[] MeltR = { 1.10f, 0.99f, 0.88f, 0.72f, 0.42f }, MeltZ = { 0f, 0.075f, 0.01f, -0.09f, -0.13f };
+        /// <summary>A pit eaten by acid: a lip that ran and set again, a slope, a dark floor. It opens from the middle, and what is left of it later is a shallow burnt dish.</summary>
+        static bool Melted(Break b, float t)
+        {
+            const int N = 34; float grow = 0.35f + 0.65f * Ramp(t / 0.35f), calm = Ramp(b.Calm), high = Ramp(t / 0.5f) * (1f - 0.75f * calm); _set = 128f; for (int k = 0; k < 5; k++) for (int i = 0; i < N; i++)
+            {
+                int q = i % N; float a = q * 6.2832f / N, r = b.R * grow * (MeltR[k] + (k == 4 ? 0.10f : 0.08f) * (Roll(b.Seed + (k == 0 ? 9 : 0), q) - 0.5f) + 0.05f * Mathf.Sin(a * 3f + b.Seed)); Mx[k * N + i] = Mathf.Cos(a) * r; My[k * N + i] = Mathf.Sin(a) * r; Mz[k * N + i] = MeltZ[k] * high * (0.7f + 0.6f * Roll(b.Seed + k, q + 40));
+            }
+            for (int k = 0; k < 4; k++) for (int i = 0; i < N; i++)
+            {
+                int j = (i + 1) % N, A = k * N + i, B = k * N + j, C = A + N, D = B + N; float mx = (Mx[A] + Mx[D]) * 0.5f, my = (My[A] + My[D]) * 0.5f; if (k < 2 && Roll(b.Seed + k * 7, i + 90) < (k == 0 ? 1.1f : 0.7f) * calm) continue;          // (its lip crumbles)
+                var tile = TerrainMap.GetTile(Mathf.FloorToInt(b.X + mx), Mathf.FloorToInt(b.Y - my)); if (tile == null || tile.Type == TileType.Solid) continue;
+                float ux = Mx[B] - Mx[A], uy = My[B] - My[A], uz = Mz[B] - Mz[A], vx = Mx[C] - Mx[A], vy = My[C] - My[A], vz = Mz[C] - Mz[A], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nz < 0f) { nx = -nx; ny = -ny; nz = -nz; } float w = Roll(b.Seed + k, i + 60); int colour = k == 0 ? w < 0.35f * (1f - calm) ? 7 : 3 : k == 1 ? (w < 0.45f * (1f - calm) ? 4 : 7) : k == 2 ? (w < 0.4f || calm > w ? 3 : 2) : calm > 0.3f + 0.6f * w ? 2 : 1;
+                Four(Mx[A], My[A] + Mz[A], Mx[B], My[B] + Mz[B], Mx[D], My[D] + Mz[D], Mx[C], My[C] + Mz[C], Plain(colour, Level(nx * 1.5f, ny * 1.5f, nz)));
+            }
+            int mid = _gv; if (_gv + N + 1 < GroundVerts) { var uv = calm > 0.5f ? Plain(1, 4) : Plain(9, 4); Gv[_gv] = new Vector3(0f, -0.13f * high, 0f); Gu[_gv++] = uv; for (int i = 0; i < N; i++) { Gv[_gv] = new Vector3(Mx[4 * N + i], My[4 * N + i] + Mz[4 * N + i], 0f); Gu[_gv++] = calm > 0.5f ? Plain(1, 5) : Plain(10, 4); } for (int i = 0; i < N; i++) Tri(mid, mid + 1 + i, mid + 1 + (i + 1) % N); }
+            _set = 0f; return t < 0.5f;
+        }
+        static readonly float[] Mx = new float[170], My = new float[170], Mz = new float[170];
         const float WaveTime = 0.20f;
         /// <summary>Discs, rings, the bulge that bursts, the pit under his fists: plates of the round field.</summary>
         static bool Round(Break b, float t, float a)
@@ -154,7 +191,7 @@ namespace GameCore
             var c = Soil().Lane; float ca = Mathf.Cos(-b.Way), sa = Mathf.Sin(-b.Way), L = b.Long * 16f, ph = Roll(b.Seed, 2) * 6.283f, calm = Ramp(b.Calm), wide = (b.Kind == Dig.Run ? 2.6f : 5.6f * b.Wide) * (1f - 0.66f * calm), take = b.Kind == Dig.Run ? b.Sweep : 0.34f; bool run = b.Kind == Dig.Run, trail = b.Kind == Dig.Trail;
             float Mid(float x) => (4.2f * Mathf.Sin(x / 21f + ph) + 2f * Mathf.Sin(x / 8.3f + ph * 2f)) * Mathf.Min(1f, x / 26f) * (run ? 0.6f : 1f); float Opened(float x) => Ramp((t - take * x / L) / 0.10f); float Passed(float x) => run ? -1f : a - b.Sweep * x / L;
             float Width(float x) { float h = Passed(x), hold = trail ? 0.16f : 0.45f; return wide * Mathf.Min(1f, x / 12f + 0.2f) * Mathf.Min(1f, (L - x) / 26f + 0.12f) * (1f + 0.3f * Mathf.Sin(x / 5f + ph)) * Opened(x) * (run ? 1f : hold + (h > 0f ? (1f - hold) * Ramp(h / 0.08f) : 0f)); }
-            for (float x = 0f; x < L; x += 2.4f) { float x2 = Mathf.Min(L, x + 2.4f), w = Width(x) * 0.5f, w2 = Width(x2) * 0.5f; if (w + w2 < 0.25f) continue; float m = Mid(x), m2 = Mid(x2); Swath(x, m - w - 0.6f, x2, m2 - w2 - 0.6f, x2, m2 + w2 + 0.6f, x, m + w + 0.6f, ca, sa, Plain(8 + (int)(Roll(b.Seed, (int)(x * 3f)) * 2.99f), 4)); }
+            for (float x = 0f; x < L; x += 2.4f) { float x2 = Mathf.Min(L, x + 2.4f), w = Width(x) * 0.5f, w2 = Width(x2) * 0.5f; if (w + w2 < 0.25f) continue; float m = Mid(x), m2 = Mid(x2); Swath(x, m - w - 0.6f, x2, m2 - w2 - 0.6f, x2, m2 + w2 + 0.6f, x, m + w + 0.6f, ca, sa, run && calm > 0.25f && Theme != "cave" ? Plain(1 + (int)(Roll(b.Seed, (int)(x * 3f)) * 1.99f), 3) : Plain(8 + (int)(Roll(b.Seed, (int)(x * 3f)) * 2.99f), 4)); }          // (a crack in a slab fills with grit; a gorge in the dirt stays dark)
             int n = 0; for (int i = 0; i < c.Length; i++)
             {
                 float x = c.X[i] * 16f; if (x > L) break; if (b.Floor[i] == 0) continue; float y = c.Y[i] * 16f, w = Width(x), o = Opened(x), h = Passed(x), jolt = h > 0f ? Mathf.Exp(-h / 0.16f) * Ramp(h / 0.05f) : 0f, q = Hump((Mathf.Abs(y) - w * 0.5f) / (run ? 3.4f : 4.6f)) * Mathf.Min(1f, (L - x) / 26f + 0.15f) * o * (trail && h < 0f ? 0.55f : 1f); if (calm > 0f && Mathf.Abs(y) > w * 0.5f + 2f) q = Settled(q, c.N[i], calm); if (q < 0.10f || Mathf.Abs(y) < w * 0.40f && o > 0.3f) continue;
@@ -188,6 +225,11 @@ namespace GameCore
                     int drift = (int)(len * 2.4f); for (int k = 0; k < drift; k++) { float d = Mathf.Repeat(Roll(seed, k + 900) * len + now * (h.Kind == "charge" ? 5f : 2.2f), len), o = (Roll(seed, k + 950) - 0.5f) * h.Width * 0.8f; if (d >= from) Crumb(gx + dx * d - dy * o, gy + dy * d + dx * o, k + 3000, seed, 0.6f + 0.4f * u, clear * 0.7f, now); }          // pebbles running the way the blow will go
                     continue;
                 }
+                if (h.Shape == HazardShape.Cone)
+                {   // a fan: along both its sides and its rim, and pebbles running the way it is swept
+                    float a0 = (h.Angle - h.Span * 0.5f) * Mathf.Deg2Rad, open = h.Span * Mathf.Deg2Rad; int rim = (int)(open * h.R / 0.115f), leg = (int)(h.R / 0.115f); for (int k = 0; k < rim; k++) { float a = a0 + open * (k + Roll(seed, k)) / rim, q = h.R + 0.07f * (Roll(seed, k + 700) - 0.5f); Crumb(gx + Mathf.Cos(a) * q, gy + Mathf.Sin(a) * q, k, seed, u, clear, now); } for (int s = 0; s < 2; s++) for (int k = 5; k < leg; k++) { float a = a0 + open * s, q = (k + Roll(seed + s, k)) * 0.115f, o = 0.07f * (Roll(seed + s, k + 700) - 0.5f); Crumb(gx + Mathf.Cos(a) * q - Mathf.Sin(a) * o, gy + Mathf.Sin(a) * q + Mathf.Cos(a) * o, k, seed + 3 + s, u, clear, now); }
+                    int loose = (int)(h.R * open * 2.2f); for (int k = 0; k < loose; k++) { float a = a0 + open * Mathf.Repeat(Roll(seed, k + 900) + now * 0.12f, 1f), q = h.R * Mathf.Sqrt(Roll(seed, k + 950)); Crumb(gx + Mathf.Cos(a) * q, gy + Mathf.Sin(a) * q, k + 3000, seed, 0.5f + 0.4f * u, clear * 0.5f, now); } continue;
+                }
                 bool ring = h.Shape == HazardShape.Ring; for (int s = 0; s < (ring ? 2 : 1); s++) { float r = ring ? h.R + (s == 0 ? 0.5f : -0.5f) * h.Width : h.R; int n = (int)(r * 6.2832f / 0.112f); for (int k = 0; k < n; k++) { float a = (k + 1.6f * Roll(seed + s, k)) / n * 6.2832f, q = r + 0.07f * (Roll(seed + s, k + 700) - 0.5f); Crumb(gx + Mathf.Cos(a) * q, gy + Mathf.Sin(a) * q, k, seed + s * 7, u, clear, now); } }
             }
             _edge ??= new UnityEngine.Mesh(); _edge.Clear(); if (_gt > 0) { _edge.SetVertices(Gv, 0, _gv); _edge.SetUVs(0, Gu, 0, _gv); _edge.SetTriangles(Gt, 0, _gt, 0, false); _edge.bounds = new Bounds(Vector3.zero, new Vector3(2000f, 2000f, 1f)); } _edgeFaces = _gt / 3;
@@ -204,7 +246,7 @@ namespace GameCore
             if (Soil() == null) return; if (now < _workAt) ClearGround(); float dt = Mathf.Clamp(now - _workAt, 0f, 0.1f); _workAt = now; Watch(now); for (int i = 0; i < BreaksMax; i++) { var b = Breaks[i]; if (b != null && b.Used && !b.Still && now >= b.Born) b.Still = !Shape(b, now); } Age(now, dt); Edges(now);
         }
         internal static void ClearGround() { for (int i = 0; i < BreaksMax; i++) if (Breaks[i] != null) Breaks[i].Used = false; _workAt = -9f; _painting = null; Scars.Clear(); ScarsPainted = BreaksLost = 0; }
-        internal static int BreaksLost; internal static int BreaksMade => _breaks; internal static Break[] AllBreaks => Breaks; internal static UnityEngine.Mesh EdgeMesh => _edge; internal static Texture2D GroundSkin => Soil()?.Skin;
+        internal static int BreaksLost; internal static int BreaksMade => _breaks; internal static Break[] AllBreaks => Breaks; internal static UnityEngine.Mesh EdgeMesh => _edge; internal static Texture2D GroundSkin => SkinNow();
         internal static (int breaks, int faces, int edge) GroundCount() { int n = 0, f = 0; for (int i = 0; i < BreaksMax; i++) if (Breaks[i] != null && Breaks[i].Used) { n++; f += Breaks[i].Faces; } return (n, f, _edgeFaces); }
     }
 }
