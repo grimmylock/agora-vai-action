@@ -10974,3 +10974,12 @@ Yan (in the mutants chat): "work on the grinder with the map chat", GRINDER_PLAN
 Yan, after the live film: "He seems a bit shorter in some parts than others, like when he goes to a burrow besides the current one he seems smaller than when he goes to one for away, also his ranged attack doesn't look good, remove it. Fight is fully against his body, no ranged". Then: "coordinate with the map thread, its working right now as well".
 - Length: his tail used to leave the old hole as soon as his head was in the next one, so one saw only as much of him as the way was long. Now `HeadS` runs on into the rock until all 45 tiles have gone by (`GrinderBody.cs`), on trips and after a Cross; the head at 14 tiles a second (was 12), then the rest gathers speed to 34. All 56 trips: 44.2 to 44.9 tiles go by, at most 4 s. `TailS` is gone, the co-op block is 13 bytes (was 15).
 - The Scoop (thrown gravel, `grrocks`) is removed from the fight in both looks, and with it his plan's "boulder throw" and "one rock stays as cover". Left: Bite, Dig-Slam (still leaves its rubble mound), Cross, Burrow, Double Bite in phase 2.
+
+### Rock that looks like rock: the Labyrinth and five caves, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+Yan, of the picture of the Grinder's Gallery: "those borders on the map do not look natural".
+- Causes: the Labyrinth's sandstone is natural rock in the map's own data, I had given it masonry; and every wall, in the caves too, was put together from pieces one tile wide, so its edge followed the square grid, with a strip of even width and then black.
+- New: `rooms/cavewall.py`. The outline of the whole map is rounded and broken like rock (at most 6 map px off the plan), then modelled as one surface: ledged cliffs where a wall faces south, low rims where you look over it, lost in the dark a little way in. No piece repeats.
+- Maps: `underground_labyrinth`, `secret_cave`, `smugglers_tunnel`, `valley_mine`, `deep_caverns`, `loading_annex`. Pictures only: floor plan, collision, doors, spawns untouched.
+- That rock has sheets of its own (`skin_<map>_rock`, `_rock2`, `_rock3`; `RockMaps` in `WorldArt.Room.cs` says how many; `MapArtChecks` checks that every piece is drawn). Memory worked out, not measured: the Labyrinth 54 MB, the others 15 to 30. The loading screen now reads a converted map's sheets a step a frame (`LoadSkinStep`), where they used to come all at once when the map was first drawn.
+- The side burrows of the Gallery have rock behind their cut, no straight back.
