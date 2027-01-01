@@ -10829,7 +10829,8 @@ Branch `claude/mutants3d`, switch `LiveSpecimen.On` (off by default; Testing Gro
 - **Co-op:** a friend gets the switch (last free bit of the weather byte) and now also sees the scan, the spots it marks and the pull; before, they saw none of the three. On a friend's screen the orbs in the vat room vanish without a splash.
 - Checks (`specimenfair`, part of the full harness): eyes shut in every picture of winding up, rounds on his skin 1536 of 1536 and 2401 of 2401, beside him 0 of 1070, no garbage to speak of, 0.6 and 0.8 ms a picture.
 - Films: `maps/renders/mutants3d/specimen_vat.mp4`, `specimen_rematch.mp4`. **Nothing run in Unity.**
-- Not done: the two arenas in the new map style (asked of the maps chat); in the rematch there is hardly any cover until the growths come; no broken floor in either lab.
+- Both rooms are in the new map style since the merge of `claude/blender-maps` 8747fefa (the Signal Room with a nest at each of his four places); full harness after it: ALL CHECKS PASSED.
+- Open: cover in the rematch (pictures `growth` are on the sheet, 6 hit points in `BrainBoss.CoverHp`, NOT placed: it changes the layout, Yan decides); no broken floor in either lab.
 ### Sub-Station Depths, one stretch to look at, 2027-01-01 (branch claude/blender-maps, NOT in the game)
 
 Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
