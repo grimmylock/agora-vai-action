@@ -38,7 +38,9 @@ MATERIALS = dict(
     # the pump hall (the eel's arena): nothing green, he is
     conc=M('floor', CONC, .41, (.05, .05, .04), extra=('scuff',)), conc_b=M('floor', CONC, .37, (.05, .05, .04), extra=('scuff',)), gap=M('floor', CONC, .22, (.04, .04, .04)), water=M('water', '050809 070b0d 0a0f12 0d1418 11191e 151f25 1a262d 202e36', .42, (.16, .06, .03)), conc_wall=M('wall', CONC, .56, (.13, .09, .05), extra=('run', 'pits')), old_brick=M('wall', BRICK, .56, (.13, .12, .07), extra=('run',)), tide=M('wall', '0b0c0a 14150f 1e1f17 2a2a1f 383729 494634 5e5842 787056', .42, (.16, .12, .08), extra=('run',)),
     grate=M('floor', STEEL, .38, (.08, .06, .05), .06, 'y', extra=('rust',)), scraped=M('prop', STEEL, .54, (.12, .08, .06), .10, 'y', extra=('worn', 'rust')), brass=M('prop', '1a1206 2e2009 48330f 654a18 846325 a58038 c49f55 dcc080', .66, (.08, .05, .04), extra=('worn',)), porcelain=M('prop', GAUZE, .86, (.05, .04, .03), extra=('run',)), ochre=M('prop', '1c1407 32240c 4d3813 6a4e1b 876726 a48136 bd9b50 d2b674', .60, (.10, .07, .05), extra=('chip',)), buoy=M('prop', '1c0806 330e0a 501610 6e2118 8a3022 a24433 b8604c cc8470', .62, (.08, .05, .04), extra=('run',)),
-    silt=M('floor', '0c0a08 16130f 211d17 2d2820 3a342a 474035 544c40 625a4d', .44, (.14, .10, .06), extra=('pits',)))
+    silt=M('floor', '0c0a08 16130f 211d17 2d2820 3a342a 474035 544c40 625a4d', .44, (.14, .10, .06), extra=('pits',)),
+    # the morgue's corridors and rooms
+    lino=M('floor', '0f0d0a 1a1712 25211a 302b22 3b352a 464033 524b3c 5e5646', .48, (.05, .04, .04), .03, 'x', extra=('scuff',)), lino_b=M('floor', '0f0d0a 1a1712 25211a 302b22 3b352a 464033 524b3c 5e5646', .42, (.05, .04, .04), .03, 'x', extra=('scuff',)), gloss=M('wall', '0d1210 161d1a 202a26 2b3732 37453f 44544c 53645b 64766c', .52, (.10, .06, .04), extra=('run', 'chip')), vinyl=M('prop', '08080a 101013 191a1e 24252a 303238 3e4148 4e525a 62666f', .60, (.10, .07, .05), extra=('worn',)))
 NAMES = list(MATERIALS)
 
 def lum(c): return np.asarray(c, float) @ (.299, .587, .114) * 100

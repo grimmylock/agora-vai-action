@@ -91,3 +91,11 @@ From two searches (engineering guides for pumping stations; read as search summa
 - A trash rack stands before the pumps; dirt settles on the bottom. A gantry crane over the pit lifts pumps out.
 What we take: outfall pipes in a high wall straight over the water, a row of drowned pumps, a fallen crane, a rack at the drain, a control booth looking down into the pit, one walkway in, at a corner.
 Sources: https://www.txdot.gov/manuals/des/hyd/chapter-11--pump-stations/section-2--pump-station-components/overview-of-components.html , https://www.epa.gov/sites/production/files/2016-01/documents/pump-station-drawings.pdf , https://portal.ct.gov/-/media/dot/documents/ddrainage/123pdf.pdf
+
+## Place: a hospital morgue (2027-01-01, the rest of `hospital_morgue`; kit `ArtSource/blender/rooms/ward.py`)
+From two searches, read as search summaries (health building guides, photo collections of closed morgues):
+- Bodies are kept in banks of steel cabinets with doors stacked two or three high, trays on rollers; the floor in front stays clear to pull a tray out. Or a walk-in cold room with racks.
+- The dissection room lies beside the cold store: fixed tables, washbasins, floor drains, an apron on a hook, a board on the wall; water stains on the floor.
+- What we add from the game: trolleys wear the corridor's walls and floor, so a bump rail and a worn track.
+Not found: old wall and floor finishes in words; those follow the Autopsy Theatre (glazed tiles, painted line, plaster).
+Sources: https://services.dha.gov.ae/tahpi-app/HealthFacilityGuidelines/Guidelines/FileContent/Preview/DHAHFG/DHA_part_b_mortuary_unit , https://www.mymortuarycooler.com/blogs/mortuary-equipment-planning-guides/hospital-morgue-design-guide , https://weburbanist.com/2012/06/04/morbid-abandonments-14-deserted-morgues-mortuaries/

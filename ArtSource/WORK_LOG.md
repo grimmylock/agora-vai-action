@@ -10780,3 +10780,11 @@ Yan: "the eel rips the pylon off and throws it? ... it doesn't really go into it
 - He rolls his head onto its side to take the standing pole crosswise, wrenches it, lifts it across his jaws with his face turned to you, and lets go as he whips round. The same grip in his death.
 - The lamp on the pole breaks off at the bite (the thrown and lying pole has none).
 - View only: the rules, the warnings and what a friend's machine gets are as they were.
+
+### The rest of the morgue: one stretch as a sample, 2027-01-01 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Start the rest of the morgue". 153 x 30 tiles, about 27 rooms. `ArtSource/blender/rooms/ward.py`: a kit that REPEATS, since one picture a floor (as in the theatre) is too big for a whole map: floor patches of 12 x 8 tiles that every room is cut out of, walls from 11 (rooms) and 8 (corridor) tiles, one picture a piece of furniture; dirt lies over the floor as flat pictures, each with a reason. New materials at the end of `style.py`.
+- Sample `maps/renders/morgue_stretch_2027-01-01.png`: map tiles 43-61, rows 1-18 (Cold Storage Middle, part of Dissection Middle, the corridor), layout read from the game, put together by a script of mine from the kit, not yet by the game's code.
+- Changed on purpose: the lab's sample fridges are a bank of body drawers; the lab bench is a fireclay dissection table; the corridor's lamps are caged ones on the wall, where hanging ones would cover the doors; floor drains added as marks on the floor.
+- Grey values: tile floor 24 (as in the theatre), lino 18, corridor wall 15, room wall 26; you stand out by 22, a Pallid Prowler by 35.
+- References: BUILDING_REFERENCES "a hospital morgue". No harness run, not run in Unity. Waiting for Yan's OK, then all rooms, and the morgue goes in only when all of it is done.
