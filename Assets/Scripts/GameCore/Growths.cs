@@ -149,7 +149,7 @@ namespace GameCore
             _zone = TerrainMap.ZoneId; if (m.Name == Big) { Knot = m; return; } if (code == 0) return; Nerve n = null; for (int i = 0; i < All.Count && n == null; i++) if (All[i].U == m) n = All[i]; if (n == null) All.Add(n = new Nerve { U = m }); if (n.State != (St)code) { n.State = (St)code; n.At = Time.time - age; n.Held = 0f; n.PressAt = -1f; }
         }
         /// <summary>How many bytes of the packet the enemies must leave free for what NetPose and Write add.</summary>
-        public static int NetReserve() => _zone == null ? 1 : 2 * All.Count + 20;
+        public static int NetReserve() => _zone == null ? 0 : 2 * All.Count + 20;          // (the one idle byte is in the packet's own slack)
         public static void Write(System.IO.BinaryWriter w)
         {
             bool on = Knot != null && Knot.IsAlive(); w.Write((byte)(!on ? 0 : Time.time < ShutAt + ShutFor ? 2 : 1)); if (!on) return; w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - ShutAt) * 50f), 0, 255)); for (int i = 0; i < Arms; i++) { var a = Arm_[i]; w.Write((byte)a.State); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((Time.time - a.At) * 50f), 0, 255)); w.Write((sbyte)Mathf.RoundToInt(a.Dx * 100f)); w.Write((sbyte)Mathf.RoundToInt(a.Dy * 100f)); }
