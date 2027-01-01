@@ -7926,7 +7926,7 @@ static partial class Program {
         NetWorld.ApplyProps(pin);
         Check(GrinderBody.Active && GrinderBody.HoleA == a0 && GrinderBody.HoleB == b0 && System.Math.Abs(GrinderBody.HeadS - keepH) < 0.1f && GrinderBody.Lying && GrinderBody.CoverCount == keepC,
           $"Grinder body co-op: a client gets the same body, lying the same way ({GrinderBody.CoverCount} of {keepC} cover tiles)");
-        T(GrinderBody.LieSeconds + GrinderBody.PullSeconds + 0.6f);
+        T(GrinderBody.LieSeconds + 2.4f);
         Check(GrinderBody.CoverCount == 0 && GrinderBody.HoleA == b0 && !GrinderBody.Lying, $"Grinder body: it pulls through into hole {b0}, the wall opens, and it lives there now ({GrinderBody.CoverCount} left)");
         GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int stay = 0, h0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f);
         for (int k = 0; k < 6 && GrinderBody.CurrentHole == h0; k++) { if (!ExcavatorBoss.Travel(f)) stay++; }
@@ -7936,8 +7936,8 @@ static partial class Program {
           $"Grinder train: it strikes from a hole more than once ({stay} stays), then runs hole to hole like a train (no lying, no jump, {nm:0.0} s) and comes up out of the next one");
         { // co-op: a client mid-run gets the same body from the props block (HeadS/TailS/holes), no extra wire
           GrinderBody.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); int c0 = GrinderBody.CurrentHole; p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); for (int k = 0; k < 8 && !GrinderBody.Shifting; k++) ExcavatorBoss.Travel(f); T(0.6f);
-          var pin2 = PropsTrip(); float h1 = GrinderBody.HeadS, t1 = GrinderBody.TailS; int a1 = GrinderBody.HoleA, b1 = GrinderBody.HoleB; GrinderBody.Active = false; GrinderBody.Reset(); GrinderBody.Apply(pin2.Grinder);
-          Check(GrinderBody.Active && GrinderBody.HoleA == a1 && GrinderBody.HoleB == b1 && System.Math.Abs(GrinderBody.HeadS - h1) < 0.1f && System.Math.Abs(GrinderBody.TailS - t1) < 0.1f, "Grinder train co-op: a client mid-run gets the same body (holes, head and tail) from the snapshot");
+          var pin2 = PropsTrip(); float h1 = GrinderBody.HeadS, t1 = GrinderBody.VisibleFrom; int a1 = GrinderBody.HoleA, b1 = GrinderBody.HoleB; GrinderBody.Active = false; GrinderBody.Reset(); GrinderBody.Apply(pin2.Grinder);
+          Check(GrinderBody.Active && GrinderBody.HoleA == a1 && GrinderBody.HoleB == b1 && System.Math.Abs(GrinderBody.HeadS - h1) < 0.1f && System.Math.Abs(GrinderBody.VisibleFrom - t1) < 0.1f, "Grinder train co-op: a client mid-run gets the same body (holes, head and tail) from the snapshot");
         }
         { // the eruption's outline: its own hazard kind (rides the wire) that follows you until 0.45 s before it lands
           GrinderBody.Reset(); Hazards.Reset(); ExcavatorBoss.Travel(f, true); T(1.5f); p.X = g.X; p.Y = g.Y; Rt.SetOffset(p, 0f, 0f); var bm = D.Moves.First(m => m.Name == "Burrow"); f.StrikeAt = UnityEngine.Time.time + 1.5f;
@@ -8344,7 +8344,7 @@ static partial class Program {
     try {
       var D = ExcavatorBoss.Def; var f = Boss.Spawn(D, px + 6, py); var h = f.Unit;
       Check(D.Hazard && !Boss.Deflects(h) && D.Moves.All(m => m.Effects != null), "Grinder: a hazard boss, every blow is a hazard effect");
-      var bite = D.Moves.First(m => m.Name == "Bite"); var slam = D.Moves.First(m => m.Name == "Dig-Slam"); var rocks = D.Moves.First(m => m.Name == "Scoop"); var rush = D.Moves.First(m => m.Name == "Burrow Rush"); var burrow = D.Moves.First(m => m.Name == "Burrow");
+      var bite = D.Moves.First(m => m.Name == "Bite"); var slam = D.Moves.First(m => m.Name == "Dig-Slam"); var rush = D.Moves.First(m => m.Name == "Burrow Rush"); var burrow = D.Moves.First(m => m.Name == "Burrow");
       void Reset(int dx, int dy) { Hazards.Reset(); f.Doing = null; f.OpenUntil = -1f; f.StaggerUntil = -1f; f.ExposedFrom = f.ExposedUntil = -1f; h.X = px + 6; h.Y = py; Rt.SetOffset(h, 0f, 0f); h.Hp = h.MaxHp; p.X = px + dx; p.Y = py + dy; Rt.SetOffset(p, 0f, 0f); p.Hp = p.MaxHp; Rt.Of(p).ProneUntil = -1f; Rt.Of(p).DiveUntil = -1f; Body.Reset(); }
       void Step() { UnityEngine.Time.time += 1f / 60f; Hazards.Tick(1f / 60f); ExcavatorBoss.Tick(1f / 60f); p.Hp = System.Math.Max(1, p.Hp); h.Hp = h.MaxHp; }
       void Run(Boss.Move mv, System.Action mid = null, float after = 3.2f) { Boss.Begin(f, mv, UnityEngine.Time.time, 1f); mid?.Invoke(); for (int i = 0; i < 600 && f.Doing != null; i++) { Boss.Tick(f, p); Step(); }
@@ -8356,7 +8356,7 @@ static partial class Program {
       Reset(3, 0); Run(bite, null, 0.1f); Check(f.ExposedUntil > f.ExposedFrom, "Grinder: a bite leaves its head open for a moment");
       Reset(3, 0); Run(slam, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Dig-Slam hurts where you stood");
       Reset(3, 0); Run(slam, () => { p.X = px - 6; Rt.SetOffset(p, 0f, 0f); }, 0.1f); Check(p.Hp == p.MaxHp, "Grinder: step off the marked spot and the slam misses");
-      Reset(3, 0); Run(rocks, null, 0.1f); Check(p.Hp < p.MaxHp, "Grinder: the Scoop's rubble lands where you stood");
+      Check(D.Moves.All(m => new[] { "grbite", "grslam", "grrush", "grburrow" }.Contains(m.Effects[0])), "Grinder: every attack is his own body, nothing is thrown");
       ExcavatorBoss.AddMound(px + 2.5f, py + 3.5f, UnityEngine.Time.time); var mt = TerrainMap.GetTile(px + 2, py + 3);
       Check(ExcavatorBoss.IsMound(px + 2, py + 3) && mt.Type == TileType.ScatterCover, "Grinder: rubble piles up as a real tile of low cover");
       UnityEngine.Time.time += ExcavatorBoss.MoundSeconds + 1f; ExcavatorBoss.Tick(1f / 60f); mt = TerrainMap.GetTile(px + 2, py + 3);

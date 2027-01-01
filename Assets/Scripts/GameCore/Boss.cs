@@ -571,7 +571,6 @@ namespace GameCore
                            // 2026-11-21 the Ferryman
             
             if (fx == "digslam") { f.StruckAt = Time.time; ExcavatorBoss.DigSlam(f, m, hi0); return; }   // 2026-11-21 the Excavator
-            if (fx == "rocks") { f.StruckAt = Time.time; ExcavatorBoss.Rocks(f, m, hi0); return; }
             if (fx == "slab") { f.StruckAt = Time.time; OrderlyBoss.Slab(f, p, m, hi0); return; }         // 2026-11-21 the Orderly
             if (fx == "drip") { OrderlyBoss.Drip(f); return; }
             if (f.Def.Hazard && fx != null) { f.StruckAt = Time.time; if (f.Def == SingerBoss.Def) SingerBoss.Land(f, m, fx, hi0); else if (f.Def == ExcavatorBoss.Def) ExcavatorBoss.Land(f, m, fx, hi0); else if (f.Def == FerrymanBoss.Def) FerrymanBoss.Land(f, m, fx, hi0); else if (f.Def == OrderlyBoss.Def) OrderlyBoss.Land(f, m, fx, hi0); if (f.Doing != null && f.HitsLeft > 1) { f.AimX = p.X; f.AimY = p.Y; } return; }   // 2026-12-07 the Pallid Elder: hazards (MotherHollow.cs); the next blow of a volley aims anew

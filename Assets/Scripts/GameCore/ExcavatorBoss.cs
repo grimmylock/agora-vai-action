@@ -3,11 +3,11 @@
 // The fight is Boss.cs with effects of its own:
 //  - the Bite (red: a long lunge of the head; dive or get outside its reach), the Burrow Rush (red: it drives straight at you, 8 tiles);
 //  - the Dig-Slam (red): it rears and crashes down on where you stood when it rose: everyone within SlamRadius of that spot is hit and knocked down;
-//  - the Scoop (red): it spits gravel that lands on three spots round where you stood: each RockRadius wide;
 //  - phase 2 (it goes berserk): the Double Bite.
+// 2027-01-01 (Yan: "his ranged attack doesn't look good, remove it. Fight is fully against his body, no ranged"): the Scoop's thrown gravel is gone. Everything that hurts is his own body.
 // It finds you when a player comes near the Pit Floor (a landmark of the Tier 5 map), once. Co-op: the nearest player; the slam and the gravel catch everyone in them. Host-side only.
 // 2026-12-07: a HAZARD fight now (BOSS_HAZARD_REWORK.md 3.6; the kit is Hazards.cs). BITE = a lane from the head; DIG-SLAM = a disc where you stood, and it leaves a RUBBLE MOUND (a real low-cover tile for ~25 s: it
-// shelters you, and a rush that runs into it STALLS); SCOOP = gravel discs on 3-4 marked spots; BURROW RUSH = a wide lane it runs down (a mound or the wall stalls it: x2 window 4 s); BURROW = a dashed ripple
+// shelters you, and a rush that runs into it STALLS); BURROW RUSH = a wide lane it runs down (a mound or the wall stalls it: x2 window 4 s); BURROW = a dashed ripple
 // line to a marked disc, then it erupts there; DOUBLE BITE (phase 2) = two lanes. (The three crew targets between its rings were removed 2026-12-10, Yan.)
 // 2026-12-10: the BODY (GrinderBody.cs, drawn by CombatFxView.GrinderBody.cs): every move comes out of one of the eight holes, the boss unit rides the head; the Burrow Rush is now the CROSS
 // (hole to hole across the room, then the body lies as a low wall for 4 s and pulls through into the far hole); the body takes half damage. Death scene only. NOT built: the worm really vanishing under the ground (it stays drawn; it jumps at the eruption), the mound state on co-op clients (lanes and discs sync), phase 3.
@@ -21,7 +21,7 @@ namespace GameCore
     public static class ExcavatorBoss
     {
         public const string Lair = "Grinder's Gallery", Done = "excavator_done", Trophy = "Grinder Tooth";
-        public const float WakeRange = 18f, SlamRadius = 2.0f, RockRadius = 1.2f;
+        public const float WakeRange = 18f, SlamRadius = 2.0f;
 
         public static readonly Boss.Def Def = new Boss.Def
         {
@@ -31,7 +31,6 @@ namespace GameCore
             {
                 new Boss.Move { Name = "Bite", Wind = 1.1f, Danger = true, MaxDist = 40f, Mult = 1.3f, Effects = new[] { "grbite" }, Weight = 3, Open = 1.6f, Clip = "bite" },
                 new Boss.Move { Name = "Dig-Slam", Wind = 1.2f, Danger = true, MaxDist = 40f, Mult = 1.6f, Effects = new[] { "grslam" }, Weight = 2, Open = 1.8f, Clip = "slam" },
-                new Boss.Move { Name = "Scoop", Wind = 1.3f, Danger = true, MaxDist = 40f, Mult = 0.9f, Effects = new[] { "grrocks" }, Weight = 2, Open = 1.8f, Clip = "spit" },
                 new Boss.Move { Name = "Burrow Rush", Wind = 1.0f, Danger = true, MaxDist = 40f, Mult = 1.5f, Effects = new[] { "grrush" }, Weight = 2, Cooldown = 8f, Open = 2.2f, Clip = "walk" },
                 new Boss.Move { Name = "Burrow", Wind = 1.5f, Danger = true, MinDist = 3f, MaxDist = 40f, Mult = 1.4f, Effects = new[] { "grburrow" }, Weight = 2, Cooldown = 14f, Open = 2.0f, Clip = "slam" },
                 new Boss.Move { Name = "Double Bite", Wind = 0.9f, Danger = true, MaxDist = 40f, Mult = 1.1f, Effects = new[] { "grbite" }, Weight = 3, Open = 2.0f, Phase2Only = true, Clip = "bite" },
@@ -87,17 +86,6 @@ namespace GameCore
             HitAround(f, m, hi, f.AimX + 0.5f, f.AimY + 0.5f, SlamRadius, 0.8f);
         }
 
-        /// <summary>The Scoop's blow: rubble comes down on three spots: where the target stood, and two tiles either side of it.</summary>
-        public static void Rocks(Boss.Fight f, Boss.Move m, int hi)
-        {
-            var h = f.Unit; float dx = f.AimX - h.X, dy = f.AimY - h.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)); float sx = -dy / l * 2f, sy = dx / l * 2f;
-            foreach (var (ox, oy) in new[] { (0f, 0f), (sx, sy), (-sx, -sy) })
-            {
-                float cx = f.AimX + 0.5f + ox, cy = f.AimY + 0.5f + oy;
-                CombatFx.PxAt("grind_rocks", (int)cx, (int)cy); HitAround(f, m, hi, cx, cy, RockRadius, 0f);
-            }
-            Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f);
-        }
 
         // ======================= 2026-12-07: the Grinder as a HAZARD fight =======================
         public const float BiteReach = 10f, BiteWidth = 2.0f, RushWidth = 3.0f, RushMax = 16f, RushSeconds = 0.5f, EruptRadius = 2.4f, MoundSeconds = 25f, StallWindow = 4f, BiteWindow = 1.6f;
@@ -174,15 +162,9 @@ namespace GameCore
             var (ax0, ay0) = aim(); float mouthS = GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f;
             if (fx == "grbite") { Lane(f, now, tele, 0.3f, hx, hy, aim, BiteReach, BiteWidth, "lane", Blow(f, mult, 0.5f)); GrinderBody.Aim(ax0, ay0, mouthS + 1.2f, 4f); }      // it draws back, looking at you
             else if (fx == "grslam") { GrinderBody.Aim(f.AimX + 0.5f, f.AimY + 0.5f, mouthS + Mathf.Max(1.5f, 0.55f * Dist(hx, hy, f.AimX + 0.5f, f.AimY + 0.5f)), 6f); }   // it rears out toward where you stand
-            if (fx == "grrocks") GrinderBody.Aim(f.AimX + 0.5f, f.AimY + 0.5f, mouthS + 3f, 6f);
             if (fx == "grburrow") GrinderBody.Go(0f, 8f);                                                                                     // back down its hole: the ripple runs under the floor
             if (fx == "grbite") { }
             else if (fx == "grslam") { var z = Hazards.Add(HazardShape.Disc, "disc", Tint, now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f; z.Ay = f.AimY + 0.5f; z.R = SlamRadius; z.Once = true; z.Hit = Blow(f, mult, 0.8f); }
-            else if (fx == "grrocks")
-            {
-                float dx = f.AimX - f.Unit.X, dy = f.AimY - f.Unit.Y, l = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), sx = -dy / l * 2f, sy = dx / l * 2f; var spots = new List<(float, float)> { (0f, 0f), (sx, sy), (-sx, -sy) }; if (f.Phase >= 2) spots.Add((dx / l * 3f, dy / l * 3f));
-                foreach (var (ox, oy) in spots) { var z = Hazards.Add(HazardShape.Disc, "disc", Tint, now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f + ox; z.Ay = f.AimY + 0.5f + oy; z.R = RockRadius; z.Once = true; z.Hit = Blow(f, mult, 0f); }
-            }
             else if (fx == "grrush")
             {   // 2026-12-10, the CROSS: out of this hole, straight across the room into the hole whose line passes closest to you (no holes: the old rush lane at you)
                 int b = CrossTo(f, ax0, ay0); _crossTo = b;
@@ -223,14 +205,12 @@ namespace GameCore
             if (f.Mirror || Net.Client) return; float now = Time.time; var h = f.Unit; float idleS = (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle;
             if (fx == "grbite") BiteBody(f, Hazards.All.Where(q => q.Owner == f && q.Kind == "lane").OrderBy(q => Mathf.Abs(q.TautAt - now)).FirstOrDefault());
             else if (fx == "grslam") GrinderBody.Go(GrinderBody.SAt(f.AimX + 0.5f, f.AimY + 0.5f), 30f, BiteWindow + 0.4f, idleS, 8f);
-            else if (fx == "grrocks") GrinderBody.Go(GrinderBody.HeadS, 6f, 1.2f, idleS, 8f);
             if (fx == "grbite")
             {
                 Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
                 if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Blow(f, Boss.MultOf(m, 0), 0.5f)); f.ExposedUntil = now + Mathf.Max(Hazards.MinTele, m.Gap) + BiteWindow;   /* review C3: the same delay as the second bite's telegraph */ } }
             }
             else if (fx == "grslam") { CombatFx.PxAt("grind_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); AddMound(f.AimX, f.AimY, now); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
-            else if (fx == "grrocks") { Sfx.Play("explosion_0", TacticalGridView.GridToWorld(f.AimX, f.AimY), 0.6f, 0.05f, 1.3f); foreach (var z in Hazards.All.Where(z => z.Owner == f && z.Kind == "disc")) CombatFx.PxAt("grind_rocks", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay)); f.ExposedFrom = now; f.ExposedUntil = now + 1.2f; }
             else if (fx == "grrush") StartRush(f, now);
             else if (fx == "grburrow")
             {
