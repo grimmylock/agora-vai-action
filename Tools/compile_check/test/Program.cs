@@ -4017,6 +4017,17 @@ static partial class Program {
     MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
   }
 
+  // 2027-01-02: Lab Gamma's overgrowth stirs (Creep.cs): the file fits the sheet, nothing stirs before the middle of the lab or under a wall, pieces never part at their seams, and a frame of it costs little and leaves no garbage
+  static void CreepChecks() {
+    string R = "../../Assets/Resources/Sprites/"; var all = Creep.Read(System.IO.File.ReadAllText(R + "creep_secret_lab_gamma.txt")); var size = System.IO.File.ReadLines(R + "skin_secret_lab_gamma_meta.txt").Where(l => l.StartsWith("p_ward_")).Select(l => l.Split(' ')).ToDictionary(q => q[0]);
+    int wrong = all.Count(q => !size.TryGetValue(q.Key, out var m) || int.Parse(m[3]) != (q.Value.Cols - 1) * 16 || int.Parse(m[4]) != (q.Value.Rows - 1) * 16 || q.Value.Go.Length > 256); Check(all.Count > 100 && wrong == 0, $"Creep: {all.Count} pieces, each as big as its picture ({wrong} not)");
+    bool had = Rt.On; Rt.On = true; Arena(out _, out _); var dx = new float[256]; var dy = new float[256]; var gl = new float[256]; float far = 0f, early = 0f, apart = 0f, still = 1e9f; var seen = new Dictionary<(string, int, int), (float, float)>();
+    foreach (float now in new[] { 3.1f, 17.9f, 90.4f }) { seen.Clear(); foreach (var p in all.Values) { Creep.Pose(p, now, dx, dy, gl); for (int i = 0; i < p.Go.Length; i++) { float d = Math.Max(Math.Abs(dx[i]), Math.Abs(dy[i])); far = Math.Max(far, d); if (d > 0f) still = Math.Min(still, p.X(i)); if (p.X(i) < 30 * 16) early = Math.Max(early, d); var at = (p.Place, (int)p.X(i), (int)p.Y(i)); if (seen.TryGetValue(at, out var o)) apart = Math.Max(apart, Math.Max(Math.Abs(o.Item1 - dx[i]), Math.Abs(o.Item2 - dy[i]))); else seen[at] = (dx[i], dy[i]); } } }
+    Check(early == 0f && still >= 30 * 16, $"Creep: nothing stirs before the middle of the lab (the first that does: column {still / 16f:0.0})"); Check(far > 1f && far < 4f, $"Creep: a point goes {far:0.0} map pixels at most"); Check(apart < 0.01f, $"Creep: no piece parts from the next ({apart:0.000})");
+    long a0 = GC.GetAllocatedBytesForCurrentThread(); var w = System.Diagnostics.Stopwatch.StartNew(); var few = all.Values.Take(60).ToArray(); long a1 = GC.GetAllocatedBytesForCurrentThread(); for (int f = 0; f < 200; f++) { Creep.Look(); for (int i = 0; i < few.Length; i++) Creep.Pose(few[i], f / 30f, dx, dy, gl); } long got = GC.GetAllocatedBytesForCurrentThread() - a1; double ms = w.Elapsed.TotalMilliseconds / 200;
+    Check(ms < 1.0 && got < 20000, $"Creep: 60 pieces in view cost {ms:0.00} ms a picture, {got / 200} B of garbage"); Rt.On = had;
+  }
+
   // 2027-01-02: the open maps (WorldArt.Over.cs, ArtSource/blender/rooms/pack_over.py): every wall, door, thing and mark on them comes from the converted sheets, nothing of today's art is left standing or painted in
   static void OpenMapArtChecks() {
     string R = "../../Assets/Resources/Sprites/"; Arena(out _, out _); Rt.On = true; Rt.Reset();
@@ -4710,7 +4721,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks(); MorgueArtChecks(); MapArtChecks(); OpenMapArtChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks(); MorgueArtChecks(); MapArtChecks(); CreepChecks(); OpenMapArtChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks

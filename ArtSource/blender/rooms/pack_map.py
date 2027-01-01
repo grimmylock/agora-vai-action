@@ -138,14 +138,20 @@ def pack(zone):
         if n[2:] in has: own, k = [n[2:]], 0
         if own: e = size('m_' + own[k % len(own)]); also(n, e[0], e[3][4:6], e[3][6])
     if cfg.get('growth'):                                                    # the grown Specimen's overgrowth, from the entrance to his room: over the floors, and up the foot of each north wall; cut small, so only what it covers takes room on the sheet
-        for job, (gx, gy, _, _) in {**GW.WAY, 'growthroom': GW.ROOM}.items():
-            d = load(job); c = d['c'].copy(); c[..., :3] = c[..., :3] * .74; x0, v1 = (int(q) for q in d['at']); X0 = int(GW.MID) + x0 if job == 'growthroom' else gx * 16; wall_ = v1 * S; h, w = c.shape[:2]
+        creep = []
+        for job, (gx, gy, gx1, gy1) in {**GW.WAY, 'growthroom': GW.ROOM}.items():
+            d = load(job); x0, v1 = (int(q) for q in d['at']); X0 = int(GW.MID) + x0 if job == 'growthroom' else gx * 16; h, w = d['c'].shape[:2]; pad = ((4, -(h + 4) % 16), (0, -w % 16)); c = np.pad(d['c'], (*pad, (0, 0))); c[..., :3] = c[..., :3] * .74; nn = np.pad(d['n'], (*pad, (0, 0)), 'edge'); h, w = c.shape[:2]; wall_ = (v1 + 1) * S; Y0 = gy * 16 - v1 - 1
+            # how far each spot may stir (WorldArt reads it as creep_<map>, Creep.cs): thin cords most, the heart of a nest least, nothing at a wall, a door or a room's edge, and only from the middle of the lab on
+            thick = ndimage.distance_transform_edt(np.pad(c[..., 3] > 127, 1))[1:-1, 1:-1]; free = np.clip(1.2 - ndimage.gaussian_filter(ndimage.maximum_filter(thick, 21), 9) / 26, .22, 1)
+            V, U = np.mgrid[:h, :w] / 4.; wx, wy = X0 + U, Y0 + V; edge = np.minimum(np.minimum(wx - gx * 16, gx1 * 16 + 16 - wx), np.minimum(np.abs(wy - gy * 16), gy1 * 16 + 16 - wy)); free = free * np.clip(edge / 20, 0, 1) * np.clip(GW.stirs(job, wx / 16), 0, 1)
             for a, b, lay_ in [(0, wall_, gy * 16)] + [(q, min(h, q + 192), EDGE) for q in range(wall_, h, 192)]:
                 for l in range(0, w, 192):
                     on = c[a:b, l:l + 192, 3] > 8
                     if on.sum() < 12: continue
-                    ys, xs = np.nonzero(on.any(1))[0], np.nonzero(on.any(0))[0]; t_, l_ = a + ys[0] // 4 * 4, l + xs[0] // 4 * 4; b_, r_ = a + ys[-1] + 1, l + xs[-1] + 1; name = f'k_{job}_{a}_{l}'; put(name, c[t_:b_, l_:r_], d['n'][t_:b_, l_:r_], 0, 0, trim=False)
-                    mid = X0 + (l_ + r_) // 2 // S; carry(name, mid, lay_, None, ((mid - X0) * S - l_ + S // 2, S * (lay_ + 1) - 1 - (gy * 16 - v1) * S - t_))
+                    ys, xs = np.nonzero(on.any(1))[0], np.nonzero(on.any(0))[0]; t_, l_ = a + ys[0] // 16 * 16, l + xs[0] // 16 * 16; b_, r_ = a + (ys[-1] // 16 + 1) * 16, l + (xs[-1] // 16 + 1) * 16; name = f'k_{job}_{a}_{l}'; put(name, c[t_:b_, l_:r_], nn[t_:b_, l_:r_], 0, 0, trim=False)
+                    mid = X0 + (l_ + r_) // 2 // S; n = carry(name, mid, lay_, None, ((mid - X0) * S - l_ + S // 2, S * (lay_ + 1) - 1 - Y0 * S - t_)); grid = free[np.minimum(np.arange(t_, b_ + 1, 16), h - 1)][:, np.minimum(np.arange(l_, r_ + 1, 16), w - 1)]
+                    if grid.max() > .04: creep.append(f"{n} {X0 + l_ // S} {Y0 + t_ // S} {grid.shape[1]} {grid.shape[0]} {''.join(chr(48 + int(q)) for q in np.rint(grid * 60).ravel())} {job}")
+        open(H_ + f'/../../../Assets/Resources/Sprites/creep_{zone}.txt', 'w').write('\n'.join(creep) + '\n'); print(len(creep), 'pieces that stir')
     count = collections.Counter(re.sub(r'_\d+$', '', j) for j in has if re.search(r'_\d+$', j)); rows = {}
     for job, l, n in (('gearrow', 'switchgear', 9), ('batrow', 'battery', 4)):
         if l in wants:

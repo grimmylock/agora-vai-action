@@ -10853,3 +10853,10 @@ Yan (in the mutants chat): "the second lab with the second brainfight should hav
 - Same dried flesh as the Signal Room's nests, in the order the locks let the player in (`rooms/growth.py`: `ARMS`, `HALLS`, how far gone each place is): one thread out of a crack in the Atrium; thin cords and a patch in the North Arm; the Security Office; then the Middle Arm with its labs, one cord at its west end and three at the power door, bigger patches, more roots on the walls; the South Arm to its east end; behind the power door two nests, roots on the whole wall and over the Archive's door frame; then the Signal Room as it was.
 - The cords join up from corridor to corridor and run to the Signal Room's door; rooms branch off them through their doors.
 - Flat or on the wall, under everything that stands or lies there; no tile changed, nothing blocks. From the map's own sheet, so host and friend see the same. Only what it covers is on the sheet (16 MB for the whole map, worked out).
+
+### Lab Gamma: the overgrowth stirs, 2027-01-02 (branch claude/blender-maps)
+
+Yan: "can these grows be animated starting from the middle point of the dungeon?" and, of a growth that blocks a door and strikes and of small leaping ones, "the mutant and enemie stuff you can pass to the other chat": passed on, not built here.
+- `Creep.cs`: every piece of the growth from the middle of the lab on is a mesh bent thirty times a second instead of a still picture: cords wander, thin ends most, the heart of a nest hardly; nothing at a wall, a door or a room's edge; more and more towards the Signal Room; livelier within three tiles of a player. A slow beat of light runs through it to the Signal Room. How far each point may go is worked out when the map is packed (`growth.py` `stirs`, `pack_map.py` -> `Resources/Sprites/creep_secret_lab_gamma.txt`).
+- A picture only: no rule, no collision, no net data (each machine's own clock). One lever: `Creep.On`.
+- Cost in the harness: under 1 ms for 60 pieces, no garbage (`CreepChecks`). The drawing itself is Unity's Mesh2D-Lit material, as the live bosses use: never run in Unity.

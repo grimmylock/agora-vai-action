@@ -130,6 +130,12 @@ namespace GameCore
             {
                 while (ro < roofs.Count && RoofView.SortOf(roofs[ro]) < st.Sort) Roof(roofs[ro++]);
                 var s = st.Spr; int k = n / s.S, left = k * (s.S * st.X + s.S / 2 - s.PvX) - ox, top = k * (s.S * (st.Y + 1) - 1 - s.PvY) - oy;
+                if (Creep.PreviewAt >= 0f && Creep.Of(s.Name) is Creep.Piece cr)      // the overgrowth as it lies at that moment
+                {
+                    var dx = new float[256]; var dy = new float[256]; var gl = new float[256]; Creep.Pose(cr, Creep.PreviewAt, dx, dy, gl);
+                    for (int j = Math.Max(-16, -top); j < s.H * k + 16 && top + j < h; j++) for (int i = Math.Max(-16, -left); i < s.W * k + 16 && left + i < w; i++) { Creep.Source(cr, s.S, (i + .5f) / k, (j + .5f) / k, dx, dy, gl, out int sx, out int sy, out float tone); if (sx < 0 || sy < 0 || sx >= s.W || sy >= s.H) continue; var c = At(s, sx, sy); c = new Color32((byte)(c.r * tone), (byte)(c.g * tone), (byte)(c.b * tone), c.a); if (c.a != 0) { int q = (h - 1 - top - j) * w + left + i; o[q] = Over(o[q], c); } }
+                    continue;
+                }
                 for (int j = Math.Max(0, -top); j < s.H * k && top + j < h; j++) for (int i = Math.Max(0, -left); i < s.W * k && left + i < w; i++) { var c = At(s, i / k, j / k); if (c.a != 0) { int q = (h - 1 - top - j) * w + left + i; o[q] = Over(o[q], c); } }
             }
             while (ro < roofs.Count) Roof(roofs[ro++]);
