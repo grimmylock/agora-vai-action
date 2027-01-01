@@ -137,9 +137,15 @@ def pack(zone):
         b = re.sub(r'_\d+$', '', n); k = int(n[len(b) + 1:] or 0); own = [j for j in has if re.sub(r'_\d+$', '', j) == AL.get(b[2:], b[2:])] or [j for j in N.family(b) if j in has]
         if n[2:] in has: own, k = [n[2:]], 0
         if own: e = size('m_' + own[k % len(own)]); also(n, e[0], e[3][4:6], e[3][6])
-    if cfg.get('growth'):                                                    # the grown Specimen's overgrowth: over the floor, and up the foot of the north wall
-        d = load('growthroom'); c = d['c'].copy(); c[..., :3] = c[..., :3] * .74; x0, v1 = (int(q) for q in d['at']); h, w = c.shape[:2]; put('k_growthroom', c, d['n'], 0, 0, trim=False); X0, Y0 = int(GW.MID) + x0, GW.ROOM[1] * 16
-        for a, b, Y, lay_ in ((v1 * S, h, Y0, EDGE), (0, v1 * S, Y0 - v1, Y0)): carry('k_growthroom', X0 + w // S // 2, lay_, (0, a, w, b - a), (w // 2 + S // 2, S * (lay_ + 1) - 1 - Y * S))
+    if cfg.get('growth'):                                                    # the grown Specimen's overgrowth, from the entrance to his room: over the floors, and up the foot of each north wall; cut small, so only what it covers takes room on the sheet
+        for job, (gx, gy, _, _) in {**GW.WAY, 'growthroom': GW.ROOM}.items():
+            d = load(job); c = d['c'].copy(); c[..., :3] = c[..., :3] * .74; x0, v1 = (int(q) for q in d['at']); X0 = int(GW.MID) + x0 if job == 'growthroom' else gx * 16; wall_ = v1 * S; h, w = c.shape[:2]
+            for a, b, lay_ in [(0, wall_, gy * 16)] + [(q, min(h, q + 192), EDGE) for q in range(wall_, h, 192)]:
+                for l in range(0, w, 192):
+                    on = c[a:b, l:l + 192, 3] > 8
+                    if on.sum() < 12: continue
+                    ys, xs = np.nonzero(on.any(1))[0], np.nonzero(on.any(0))[0]; t_, l_ = a + ys[0] // 4 * 4, l + xs[0] // 4 * 4; b_, r_ = a + ys[-1] + 1, l + xs[-1] + 1; name = f'k_{job}_{a}_{l}'; put(name, c[t_:b_, l_:r_], d['n'][t_:b_, l_:r_], 0, 0, trim=False)
+                    mid = X0 + (l_ + r_) // 2 // S; carry(name, mid, lay_, None, ((mid - X0) * S - l_ + S // 2, S * (lay_ + 1) - 1 - (gy * 16 - v1) * S - t_))
     count = collections.Counter(re.sub(r'_\d+$', '', j) for j in has if re.search(r'_\d+$', j)); rows = {}
     for job, l, n in (('gearrow', 'switchgear', 9), ('batrow', 'battery', 4)):
         if l in wants:
