@@ -15,10 +15,12 @@ static partial class Program {
     if (args.Length > 2 && args[0] == "eelfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = EelFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame, worst {r.worst:0.0}; stretched {r.stretch:0.0}; sharpest bend {r.bend:0.00}"); return 0; }
     if (args.Length > 0 && args[0] == "eelfair") { EelFair(); return 0; }
     if (args.Length > 0 && args[0] == "eeljit") { EelFight(null, null, false, 0f, 0f, null); Console.WriteLine($"jerk {1000 * _eelJit / Math.Max(1, _eelJitN):0.0}, visible {100f * _eelJerks / Math.Max(1, _eelJitN):0.00}% of {_eelJitN}; cuts {_eelCuts} kinks {_eelKinks}"); return 0; }
+    if (args.Length > 0 && args[0] == "gearfair") { GearFair(); Console.WriteLine("gear " + fails); return 0; }
     if (args.Length > 0 && args[0] == "specimenfair") { SpecimenFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlyfair") { OrderlyFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlychecks") { OrderlyLiveChecks(); return 0; }
     if (args.Length > 1 && args[0] == "covers") { TerrainMap.BuildTerrainForZone(args[1]); Console.WriteLine(string.Join(";", Enumerable.Range(0, TerrainMap.Width * TerrainMap.Height).Where(i => Covers(TerrainMap.GetTile(i % TerrainMap.Width, i / TerrainMap.Width))).Select(i => $"{i % TerrainMap.Width},{i / TerrainMap.Width},-"))); return 0; }          // for the films' pictures (SETLOOK)
+    if (args.Length > 2 && args[0] == "beakerfilm") { _beakerOnly = true; args[0] = "vatfilm"; }
     if (args.Length > 2 && (args[0] == "vatfilm" || args[0] == "grownfilm")) { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; var r = SpecimenShow(args[1], args[2], args[0] == "grownfilm", args.Length > 3 && args[3] == "night", args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"shown {r.shown}; hits {r.hits}; {r.ms:0.00} ms a picture"); return 0; }
     if (args.Length > 2 && args[0] == "orderlyfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = OrderlyShow(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame; a standing foot strays {r.slip:0.00}; lowest corner {r.low:0.00}"); return 0; }
     if (args.Length > 2 && args[0] == "pallidfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = PallidFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame; a standing foot strays {r.slip:0.00}; lowest corner {r.low:0.00}"); return 0; }
@@ -429,7 +431,7 @@ static partial class Program {
     NetLocksChecks();
     SoloDeathChecks();
     FireModeChecks();
-    NetBrainChecks();  SpecimenFair();
+    NetBrainChecks();  SpecimenFair();  GearFair();
     BulletKitChecks(); BulletDensityProbe(); SpecimenFrameChecks();
     TakenChecks();
     TakenDescentSaveChecks();

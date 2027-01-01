@@ -62,7 +62,7 @@ namespace GameCore
         public static readonly List<Burst> Bursts = new List<Burst>();
         public static Wave Pulse;
         static readonly Dictionary<Player, float> LaserHitAt = new Dictionary<Player, float>();
-        public static void Reset() { Current = null; Orbs.Clear(); Throws.Clear(); Beams.Clear(); Cones.Clear(); Bursts.Clear(); Pulse = null; LaserHitAt.Clear(); }
+        public static void Reset() { BrainGear.Reset(); Current = null; Orbs.Clear(); Throws.Clear(); Beams.Clear(); Cones.Clear(); Bursts.Clear(); Pulse = null; LaserHitAt.Clear(); }
         public static bool Is(ICombatant u) => Current != null && !Current.Gone && Current.Unit == u;
         /// <summary>A client that has just entered the map (Net.OnSnapshot clears the enemy list): the dormant vat goes back in, so the host's snapshots have something to move.</summary>
         public static void NetRestore() { var f = Current; if (f != null && !f.Gone && !EncounterState.Enemies.Contains(f.Unit)) EncounterState.Enemies.Add(f.Unit); }
@@ -114,7 +114,7 @@ namespace GameCore
         {
             var m = new Mutant(Name, x, y, Def) { Hp = MaxHp };
             EncounterState.Enemies.Add(m);
-            Orbs.Clear(); Throws.Clear(); Beams.Clear(); Pulse = null;
+            Orbs.Clear(); Throws.Clear(); Beams.Clear(); Pulse = null; BrainGear.Reset();
             Cones.Clear(); Bursts.Clear();
             return Current = new Fight { Unit = m, HomeX = m.X, HomeY = m.Y };
         }
@@ -170,7 +170,7 @@ namespace GameCore
                 else return;
             }
             if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; }   // it's a vat: nothing walks it off its spot
-            FlyOrbs(dt, players);
+            FlyOrbs(dt, players); BrainGear.Tick(f, dt, players);
             FlyThrows(dt, players, now);
             SweepBeams(dt, players, now);
             TickCones(f, dt, players, now);

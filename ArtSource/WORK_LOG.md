@@ -10891,3 +10891,11 @@ Yan (in the mutants chat): "the second lab with the second brainfight should hav
 - Same dried flesh as the Signal Room's nests, in the order the locks let the player in (`rooms/growth.py`: `ARMS`, `HALLS`, how far gone each place is): one thread out of a crack in the Atrium; thin cords and a patch in the North Arm; the Security Office; then the Middle Arm with its labs, one cord at its west end and three at the power door, bigger patches, more roots on the walls; the South Arm to its east end; behind the power door two nests, roots on the whole wall and over the Archive's door frame; then the Signal Room as it was.
 - The cords join up from corridor to corridor and run to the Signal Room's door; rooms branch off them through their doors.
 - Flat or on the wall, under everything that stands or lies there; no tile changed, nothing blocks. From the map's own sheet, so host and friend see the same. Only what it covers is on the sheet (16 MB for the whole map, worked out).
+
+### The brain throws the lab's equipment: step 1, one beaker (2027-01-01)
+
+Yan (his plan, other chat): the glowing balls and the painted shots of the batch above are both rejected ("the bullet hell sprite thingy doesn't work, it doesn't fit the game anymore"); the brain throws the lab's own equipment in roughly today's patterns, with physics and breaking. Order: one beaker, stop, show him.
+- `BrainGear.cs` (rules, off by default: Testing Ground > BOSS The Specimen > "Beaker"), `LiveSpecimen.Gear.cs` (view), model `ArtSource/mutants3d/specimen/gear.py` (exact shapes: base, two halves of the wall, lip, liquid; they fit along a jagged break, so whole and broken are one model).
+- It stands on the lab table, shakes 0.6 s, lifts, is thrown at where you stood, breaks with two small hops, leaves an amber stain, lies harmless, rattles 0.8 s, is dragged back to the vat low and fast, circles it and is thrown again as the same lump of splinters. Starts back only when nobody is within 2 tiles.
+- Scripted, no physics engine: each part's place follows from the piece's number and age. Seven bytes a piece to a friend, written before the orbs so it is never cut.
+- Check `gearfair` (in the full harness). Film `maps/renders/mutants3d/specimen_beaker.mp4`. Nothing run in Unity. The old shots stay until Yan has accepted step 2.

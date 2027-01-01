@@ -245,19 +245,20 @@ namespace GameCore
             var beams = BrainBoss.Beams.Take(4).ToList(); w.Write((byte)beams.Count); foreach (var b in beams) { w.Write(b.Angle); w.Write(b.Length); }
             w.Write(f.ScanAt < 0f ? -1f : now - f.ScanAt); w.Write(f.Moves.Count > 0 ? f.Moves[0].A : 0f); w.Write(f.PullUntil - now); var cones = BrainBoss.Cones.Take(2).ToList(); w.Write((byte)cones.Count); foreach (var c in cones) { w.Write(c.Angle); w.Write(c.Length); }          // 2027-01-01: the eye's scan and the pull (a friend saw neither)
             var marks = BrainBoss.Bursts.Take(4).ToList(); w.Write((byte)marks.Count); foreach (var m in marks) { w.Write(m.X); w.Write(m.Y); w.Write(m.FiredAt < 0f ? m.At - now : m.FiredAt - now - 0.0001f); } w.Flush();
+            BrainGear.Write(w); w.Flush();          // (before what only fills the room that is left: never cut)
             int room = Packet - (int)w.BaseStream.Length - 4; int nOrb = System.Math.Max(0, System.Math.Min(24, room / 14)); var orbs = BrainBoss.Orbs.Take(nOrb).ToList(); w.Write((byte)orbs.Count);
             foreach (var o in orbs) { w.Write(o.X); w.Write(o.Y); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dx * 100f), -100, 100)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dy * 100f), -100, 100)); w.Write((byte)(o.Kind == "bolt" ? 1 : o.Kind == "void" ? 2 : o.Kind == "shard" ? 3 : o.Look == "spiral" ? 4 : o.Look == "orbit" ? 5 : o.Look == "close" ? 6 : 0)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(o.Age * 50f), 0, 255)); }
             w.Flush(); room = Packet - (int)w.BaseStream.Length - 2; var throws = BrainBoss.Throws.Take(System.Math.Max(0, System.Math.Min(6, room / 24))).ToList(); w.Write((byte)throws.Count);
             foreach (var t in throws) { w.Write(t.Look ?? ""); w.Write(t.X); w.Write(t.Y); w.Write(t.Flying); w.Write(now - t.Born); }
         }
-        public class BrainIn { public bool Has, Started, Drained, Gone, Pulse, PulseAt; public int Phase, Hp; public string Stage, Doing; public float StageAge, Wind, PulseR, ScanAge, Aim, Pull; public List<(float a, float l)> Cones = new List<(float, float)>(); public List<(float x, float y, float at)> Marks = new List<(float, float, float)>(); public List<(float a, float l)> Beams = new List<(float, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); public List<(string look, float x, float y, bool flying, float age)> Throws = new List<(string, float, float, bool, float)>(); }
+        public class BrainIn { public bool Has, Started, Drained, Gone, Pulse, PulseAt; public int Phase, Hp; public List<BrainGear.In> Gear; public string Stage, Doing; public float StageAge, Wind, PulseR, ScanAge, Aim, Pull; public List<(float a, float l)> Cones = new List<(float, float)>(); public List<(float x, float y, float at)> Marks = new List<(float, float, float)>(); public List<(float a, float l)> Beams = new List<(float, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); public List<(string look, float x, float y, bool flying, float age)> Throws = new List<(string, float, float, bool, float)>(); }
         public static BrainIn ReadBrain(BinaryReader r)
         {
             var b = new BrainIn { Has = r.ReadBoolean() }; if (!b.Has) return b;
             int fl = r.ReadByte(); b.Started = (fl & 1) != 0; b.Drained = (fl & 2) != 0; b.Gone = (fl & 4) != 0; b.Pulse = (fl & 8) != 0; b.PulseAt = (fl & 16) != 0; b.Phase = r.ReadByte(); b.Stage = r.ReadString(); b.StageAge = r.ReadSingle(); b.Hp = r.ReadInt32();
             b.Doing = r.ReadString(); b.Wind = r.ReadSingle(); b.PulseR = r.ReadSingle();
             int n = r.ReadByte(); for (int i = 0; i < n; i++) b.Beams.Add((r.ReadSingle(), r.ReadSingle()));
-            b.ScanAge = r.ReadSingle(); b.Aim = r.ReadSingle(); b.Pull = r.ReadSingle(); n = r.ReadByte(); for (int i = 0; i < n; i++) b.Cones.Add((r.ReadSingle(), r.ReadSingle())); n = r.ReadByte(); for (int i = 0; i < n; i++) b.Marks.Add((r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
+            b.ScanAge = r.ReadSingle(); b.Aim = r.ReadSingle(); b.Pull = r.ReadSingle(); n = r.ReadByte(); for (int i = 0; i < n; i++) b.Cones.Add((r.ReadSingle(), r.ReadSingle())); n = r.ReadByte(); for (int i = 0; i < n; i++) b.Marks.Add((r.ReadSingle(), r.ReadSingle(), r.ReadSingle())); b.Gear = BrainGear.Read(r);
             n = r.ReadByte(); for (int i = 0; i < n; i++) { float x = r.ReadSingle(), y = r.ReadSingle(); float dx = r.ReadSByte() / 100f, dy = r.ReadSByte() / 100f; int kind = r.ReadByte(); b.Orbs.Add((x, y, dx, dy, kind, r.ReadByte() / 50f)); }
             n = r.ReadByte(); for (int i = 0; i < n; i++) b.Throws.Add((r.ReadString(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean(), r.ReadSingle()));
             return b;
@@ -269,7 +270,7 @@ namespace GameCore
             if (b == null || !b.Has || f == null) return; float now = Time.time;
             f.Started = b.Started; f.Drained = b.Drained; f.Phase = b.Phase; f.Stage = string.IsNullOrEmpty(b.Stage) ? null : b.Stage; f.StageAt = now - b.StageAge; f.Unit.Hp = b.Hp; f.Unit.IsAggroed = b.Started;
             if (b.Gone && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); }
-            f.Moves.Clear(); if (!string.IsNullOrEmpty(b.Doing)) f.Moves.Add(new BrainBoss.Move { Kind = b.Doing, WindUntil = now + b.Wind, A = b.Aim }); f.ScanAt = b.ScanAge < 0f ? -1f : now - b.ScanAge; f.PullUntil = now + b.Pull;
+            f.Moves.Clear(); if (!string.IsNullOrEmpty(b.Doing)) f.Moves.Add(new BrainBoss.Move { Kind = b.Doing, WindUntil = now + b.Wind, A = b.Aim }); f.ScanAt = b.ScanAge < 0f ? -1f : now - b.ScanAge; f.PullUntil = now + b.Pull; BrainGear.Apply(b.Gear);
             BrainBoss.Cones.Clear(); foreach (var (a, l) in b.Cones) BrainBoss.Cones.Add(new BrainBoss.Cone { Angle = a, Length = l, Until = now + 1f }); BrainBoss.Bursts.Clear(); foreach (var (x, y, at) in b.Marks) BrainBoss.Bursts.Add(new BrainBoss.Burst { X = x, Y = y, At = now + at, FiredAt = at < 0f ? now + at : -1f });
             f.PulseAt = b.PulseAt ? now : -1f;
             BrainBoss.Pulse = b.Pulse ? (BrainBoss.Pulse ?? new BrainBoss.Wave()) : null; if (BrainBoss.Pulse != null) BrainBoss.Pulse.R = b.PulseR;

@@ -229,7 +229,7 @@ namespace GameCore
         public static float ShadowWidth(ICombatant u) => !Drawn(u) ? 0f : BrainBoss.Is(u) ? 0.02f : u == SpecimenGrown.Eye ? 1.3f : 2.5f;
 
         /// <summary>For the films: which picture a piece wears.</summary>
-        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _shotSheet) return "shots"; if (t == _ball.Of.Skin) return "specimen_eye"; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
+        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _shotSheet) return "shots"; if (t == _ball.Of.Skin) return "specimen_eye"; if (_beaker != null && t == _beaker.Of.Skin) return "gear_beaker"; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
         /// <summary>For the checks: how far the widest of his waking eyes is open, and how long he has been winding up.</summary>
         internal static float Opened() { float m = 0f; for (int i = 0; _b != null && i < Eyes; i++) m = Mathf.Max(m, _b.Open[i]); return m; } internal static float WoundFor() => _b == null || !_b.Winds ? 0f : Time.time - _b.WindAt;
         internal static (float x, float y, float high, string kind, float part, bool dead) StateOf() => _b == null ? default : (_b.X, _b.Y, _b.High, _b.Winds ? _b.Kind : Time.time - _b.LooseAt < 0.3f ? "!" + _b.Kind : null, _b.Now.Part, _b.Dead);

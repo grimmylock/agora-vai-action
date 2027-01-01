@@ -9,7 +9,7 @@ namespace GameCore
     {
         static readonly Splashes Mind = new Splashes("psy"), Gore = new Splashes("blood"), Glass = new Splashes("water", "shard"); static readonly BossScene.Pic[][] _orb = new BossScene.Pic[2][], _glob = new BossScene.Pic[2][]; static readonly BossScene.Pic[] _beam = new BossScene.Pic[2]; static BossScene.Pic[] _void, _sac, _stone, _shard; static BossScene.Pic _puff; static bool _fxPics; static float _fxAt = -9f, _waveAt = -9f; static object _waveOf;
         const float Plane = 0.35f;
-        static void ForgetFx() { Mind.Clear(); Gore.Clear(); Glass.Clear(); Green.Clear(); ForgetShots(); Was.N = Is_.N = 0; _fxAt = -9f; _waveOf = null; }
+        static void ForgetFx() { Mind.Clear(); Gore.Clear(); Glass.Clear(); Green.Clear(); ForgetShots(); ForgetGear(); Was.N = Is_.N = 0; _fxAt = -9f; _waveOf = null; }
         static void FxPics() { if (_fxPics && _puff.W > 0f) return; _fxPics = true; for (int h = 0; h < 2; h++) { _orb[h] = BossScene.Row(h == 0 ? "orb" : "horb", 8); _glob[h] = BossScene.Row(h == 0 ? "psy_glob" : "hot_glob", 5); _beam[h] = BossScene.Of(h == 0 ? "beam" : "hbeam"); } _void = BossScene.Row("void", 4); _sac = BossScene.Row("sac", 4); _stone = BossScene.Row("stone", 5); _shard = BossScene.Row("shard", 5); _puff = BossScene.Of("puff"); if (_white.W <= 0f) { _white = BossScene.Of("white"); _soft = BossScene.Of("glow"); } }
         /// <summary>The attacks are drawn here and not by today's strips (CombatFxView).</summary>
         public static bool Owns => On && Time.time - _fxAt < 0.5f && Time.time >= _fxAt;
