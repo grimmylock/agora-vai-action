@@ -39,7 +39,8 @@ namespace GameCore
         internal static void Frame(float now)
         {
             if (_frameAt == now) return; if (!On || !Rt.On || !Load()) { if (_zone != null) Forget(); return; } if (_zone != TerrainMap.ZoneId) { Forget(); _zone = TerrainMap.ZoneId; }
-            bool lab = _zone == BrainBoss.Lab; var g = SpecimenGrown.Shown; if (!lab && g == null && !(_b != null && _b.Dead && _b.Grown)) { Pieces.Clear(); _frameAt = now; return; }
+            bool lab = _zone == BrainBoss.Lab; if (lab && Player.Current != null && Mathf.Abs(Player.Current.X - BrainBoss.VatX) + Mathf.Abs(Player.Current.Y - BrainBoss.VatY) > 45) lab = false;          // (the other end of the map: nobody sees the tank)
+            var g = SpecimenGrown.Shown; if (!lab && g == null && !(_b != null && _b.Dead && _b.Grown)) { Pieces.Clear(); _frameAt = now; return; }
             float dt = now - _frameAt; if (dt < 0f || dt > 0.4f) dt = 0f; _frameAt = now; Pieces.Clear(); BossScene.Begin(now); Mind.Pictures(); Gore.Pictures(); if (lab) Vat(now, dt); else Grown(g, now, dt); Mind.Draw(now); Gore.Draw(now); Glass.Draw(now);
         }
 

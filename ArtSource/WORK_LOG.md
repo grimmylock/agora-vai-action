@@ -10814,3 +10814,19 @@ Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`,
 - The film has the game's own zoom now.
 - Film: `maps/renders/mutants3d/eel_pipes_whip.mp4`. Nothing run in Unity.
 - Full harness: ALL CHECKS PASSED.
+
+### The live Specimen: both fights (2027-01-01, overnight)
+
+Yan: "i want you to work overnight on both specimens bossfights, both the brain in the vat and the rematch later / this boss will keep it's ''bullet hell'' style fight, but we need it to work with the blender models and effects / coordinate with the map making chat/thread to fix their dungeons accordingly".
+Branch `claude/mutants3d`, switch `LiveSpecimen.On` (off by default; Testing Ground > BOSS The Specimen > "NEW: live", and the same button on the rematch). Every rule, number and pattern is as before.
+- **Bodies** (`ArtSource/mutants3d/specimen/`): the brain sculpted with Blender's own brushes: two halves with real folds, cerebellum, stem, seven eyes in the folds, each a ball with two lids. A second sculpt for the rematch, grown and torn. The giant eye: bed of six muscles, fat, nerve, heavy lids. Four skins each, more wounds at each crack.
+- **The tank** (`vat.py`, `glass.py`): exact shapes in the maps' own style (`style.py`): riveted foot, drum between posts, cap with pumps and hoses, filter column, watch desk. Cracks at 75 and 50 %, liquid runs out over the floor; at 25 % the front bursts and he sags in the rest. It stays standing, broken and empty, after he has gone; nobody walks through its foot.
+- **What he shows:** his eyes shine and follow you; they shut when he winds up and snap open as he fires, more of them awake at each crack. Each attack has a pose of its own (drawn in small, tilted, swollen, rolled back, pressed down ...); for the beam and the splitting shots his halves part and light comes out of the cleft.
+- **The giant eye** comes out of a tear in the air beside the tank for the scan. In his escape he floats out of the tank and into that tear.
+- **Rematch:** he hangs in the air on cords that drag after him, swims between his four places instead of blinking out, the eye swings on a real cord. Shot, it drops and stays lying; when he goes too far the cord tears off him. In the end he convulses, falls, and stays there in his blood.
+- **Attacks:** violet and lit from inside in the vat room, hot blood in the rematch. What he fires starts at his height and comes down to the plane it flies on. Warnings are beads and thin threads, no bright shapes.
+- He is hit on the mesh as it is drawn, and so is the eye (`PicHits`, now shared with the Orderly). The tank is hit on foot, drum and cap.
+- **Co-op:** a friend gets the switch (last free bit of the weather byte) and now also sees the scan, the spots it marks and the pull; before, they saw none of the three. On a friend's screen the orbs in the vat room vanish without a splash.
+- Checks (`specimenfair`, part of the full harness): eyes shut in every picture of winding up, rounds on his skin 1536 of 1536 and 2401 of 2401, beside him 0 of 1070, no garbage to speak of, 0.6 and 0.8 ms a picture.
+- Films: `maps/renders/mutants3d/specimen_vat.mp4`, `specimen_rematch.mp4`. **Nothing run in Unity.**
+- Not done: the two arenas in the new map style (asked of the maps chat); in the rematch there is hardly any cover until the growths come; no broken floor in either lab.
