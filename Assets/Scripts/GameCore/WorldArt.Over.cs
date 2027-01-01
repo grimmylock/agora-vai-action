@@ -1,6 +1,6 @@
 // 2027-01-01 (Yan: "then go onto fixing the overworld", "Everything must follow the artstyle"): the six big maps in the same look as the converted dungeons. Props, trees, decals and grounds come under today's own names from one shared
-// sheet (skin_over: ArtSource/blender/rooms/pack_over.py, WorldArt.Get finds them first), so what stands where, how it spreads, sways and is pushed stays as it was. Walls do not: today's are a picture per shape and neighbour, here they
-// are a few pieces chosen by what lies round the tile, as in the dungeons. Only a side that faces south stands up; the rest of a wall is cut low. Bonfire Village keeps its own houses (skin_village).
+// pair of sheets (skin_over, skin_over_things: ArtSource/blender/rooms/pack_over.py, WorldArt.Get finds them first), so what stands where, how it spreads, sways and is pushed stays as it was. Walls do not: today's are a picture per shape and neighbour, here they
+// are a few pieces chosen by what lies round the tile, as in the dungeons. A side that faces south shows its front, the rest of a wall its top. Bonfire Village keeps its own houses (skin_village).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,8 +9,10 @@ namespace GameCore
 {
     public static partial class WorldArt
     {
-        const string OverSheet = "skin_over";
+        const string OverSheet = "skin_over+skin_over_things";
         static bool _over;                                                      // the map being drawn wears it (ChooseSkin)
+        /// <summary>Is the map being drawn one of the converted open ones?</summary>
+        public static bool OpenLook => _over;
         static readonly HashSet<string> Timbered = new HashSet<string> { "plank", "driftwood" };
 
         /// <summary>A wall, a window, a cliff, a thicket: something a room or a path ends at, doors included.</summary>
@@ -20,7 +22,7 @@ namespace GameCore
             string l = _look[y * _w + x]; return t.Type == TileType.Solid && l != null && (BuiltWall.Contains(l) || Mass.Contains(l) || l == "window" || l == "metaldoor");
         }
         static bool OverDoor(int x, int y) { if (x < 0 || y < 0 || x >= _w || y >= _h) return false; var t = TileAt(x, y).Type; return t == TileType.Door || t == TileType.DoorOpen; }
-        /// <summary>A door in a wall that runs north and south: seen from above, the wall round it cut low.</summary>
+        /// <summary>A door in a wall that runs north and south: seen from above.</summary>
         static bool OverSideDoor(int x, int y) => OverDoor(x, y) && OverWallish(x, y - 1) && OverWallish(x, y + 1) && !(OverWallish(x - 1, y) && OverWallish(x + 1, y));
         /// <summary>Does this tile of a wall show its front?</summary>
         static bool OverFace(int x, int y) => y + 1 < _h && OverWallish(x, y) && (!OverWallish(x, y + 1) || OverDoor(x, y) && !OverSideDoor(x, y)) && !OverSideDoor(x, y) && !OverSideDoor(x, y + 1);
@@ -48,13 +50,13 @@ namespace GameCore
                 bool Open(int a, int b) => a >= 0 && b >= 0 && a < _w && b < _h && !OverWallish(a, b); int m = (Open(x - 1, y) ? 1 : 0) | (Open(x + 1, y) ? 2 : 0) | (Open(x, y - 1) ? 4 : 0);
                 return Open(x, y + 1) ? Get($"k_rface_{m}_{x % 8}") : Get($"k_rtop_{m}_{(int)(H01(x, y, 92) * 4f)}");
             }
-            if (OverSideDoor(x, y)) return Get(open ? "k_low_open" : Timbered.Contains(HostMaterial(x, y)) || t.Look == null || t.Look == "dx_plank" || t.Look == "front" ? "k_low_wood" : "k_low_steel");
+            if (OverSideDoor(x, y)) return Get(open ? "k_side_open" : Timbered.Contains(HostMaterial(x, y)) || t.Look == null || t.Look == "dx_plank" || t.Look == "front" ? "k_side_wood" : "k_side_steel");
             string mat = door || l == "window" || l == "metaldoor" ? HostMaterial(x, y) : l; int h = OverHeight(mat); string cap = Timbered.Contains(mat) ? "timber" : "cap";
-            if (!OverFace(x, y)) return OverFace(x - 1, y) || OverFace(x + 1, y) ? Get($"k_col{h}_{cap}_{x % 4}") : Get($"k_{cap}_{x % 4}_{y % 4}");
+            if (!OverFace(x, y)) return Get($"k_{cap}{h}_{x % 4}_{y % 4}");      // its top, as high as its front: a roof lies between them
             string kit = OverKit(x, y, mat);
             if (door || l == "metaldoor") { string face = door ? t.Look ?? "door" : "metal", end = open ? "_open" : ""; return Get($"k_{kit}_{face}{end}") ?? Get($"k_{kit}_{(face.EndsWith("_l", StringComparison.Ordinal) ? "door_l" : face.EndsWith("_r", StringComparison.Ordinal) ? "door_r" : "door")}{end}") ?? Get($"k_{kit}_door{end}"); }
             bool room = kit.StartsWith("in", StringComparison.Ordinal); float roll = H01(x, y, 93);
-            int q = l == "window" ? 5 : t.Damage > 0 || Ruined(x, y, l) && roll < .5f ? 3 : !room && h == 40 && x % 2 == 0 && H01(x, y, 44) < .75f ? 6 : roll < .84f ? (int)(H01(x, y, 94) * 3f) : H01(x, y, 94) < .5f ? 3 : 4;
+            int q = l == "window" ? 5 : t.Damage > 0 || Ruined(x, y, l) && roll < .12f ? 3 : !room && h == 40 && x % 2 == 0 && H01(x, y, 44) < .75f ? 6 : roll < .88f ? (int)(H01(x, y, 94) * 3f) : H01(x, y, 94) < .4f ? 3 : 4;
             return Get($"k_{kit}_{q}");
         }
     }

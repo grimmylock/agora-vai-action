@@ -20,7 +20,7 @@ namespace GameCore
         public const string SkinZone = "taken_tunnels";
         /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
-        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_over+skin_clinic+skin_village"), 
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", OverSheet + "+skin_clinic+skin_village"), 
             ("scrapyard", OverSheet), ("scavengers_hub", OverSheet), ("vanguard_barracks", OverSheet), ("quarry_basin", OverSheet), ("abandoned_city", OverSheet), ("testing_ground", OverSheet) };   // several sheets: joined with a +
         static readonly string[] RockStyles = { "smuggler", "cave", "mine", "cavern", "cut" };
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>

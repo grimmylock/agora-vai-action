@@ -9,13 +9,16 @@ def load(j):
             if j not in _c: q = np.load(f'{d}/{j}.npz'); _c[j] = dict(c=q['c'], n=q['n'], at=q['at'])
             return _c[j]
     NEED.add(j); return None
-looks = collections.Counter(); doors = collections.Counter()
+looks = collections.Counter(); doors = collections.Counter(); hosts = set(); BUILT = {'wall', 'plaster', 'stucco', 'slab', 'brick', 'concrete', 'gothic', 'hull', 'metal', 'plank', 'driftwood', 'container'}
 for z in MAPS:
     g = [[t.split(' ') for t in r.split('\t')] for r in open(f'{DUMP}/{z}.txt').read().split('\n')[1:] if r]
     for y, r in enumerate(g):
-        for x, t in enumerate(r): looks[t[1]] += 1; (doors.update([t[1]]) if t[0] == 'Do' else None)
+        for x, t in enumerate(r):
+            looks[t[1]] += 1
+            if t[0] != 'Do': continue
+            doors[t[1]] += 1; near_ = [g[y + b][x + a][1] for d_ in range(1, 5) for a, b in ((-d_, 0), (d_, 0), (0, -d_), (0, d_)) if 0 <= y + b < len(g) and 0 <= x + a < len(r)]; hosts |= {(m, t[1]) for m in near_ if m in BUILT}
 ATLAS = [l.split()[0] for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt') if l.strip()]
-have = {}
+have = {}; META = {q[0]: list(map(int, q[1:7])) for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6}; OLD = np.array(__import__('PIL.Image').Image.open(H_ + '/../../../Assets/Resources/Sprites/world_atlas.bytes').convert('RGBA'))
 def own(job):
     """One of our pieces, on the sheet once."""
     if job in have: return have[job]
@@ -49,6 +52,7 @@ for n in ATLAS:                                                             # tr
             if s_ and y < pv - 20: on = C[y, :, 3] > 127; row = np.roll(C[y], s_, 0); keep = ~np.roll(on, s_) & (C[y, :, 3] < 128); C[y] = np.where(keep[:, None], C[y] * (C[y, :, 3:4] < 128), row); M_[y] = np.roll(M_[y], s_, 0)
         put(sw, C, M_, q[3][0] + pad, pv, tall=q[3][6], trim=False); have[sw] = sw
     also(n, sw, (0, 0))
+print(len([v for v in have.values() if v]), 'pieces'); write('skin_over_things'); sheet.E.clear(); sheet.LIKE.clear()
 # ---- walls: WorldArt.Over.cs
 hs = {**{k: v[0] for k, v in SH.OUT.items()}, 'gothic': 40}
 strips = {**{k: 'outer_' + k for k in SH.OUT}, 'gothic': 'wall_stone', 'in40_house': 'wall_house', 'in40_rooms': 'wall_rooms', 'in28_house': 'in28_house', 'in28_rooms': 'in28_rooms'}
@@ -60,20 +64,21 @@ for kit, job in strips.items():
     top = int(d['at'][1]) * S; order = PICK.get(kit, (0, 1, 2, 3, 4, 5, 7)); cut = lambda a, q: a[:, q * 64:q * 64 + 64]
     for q, src in enumerate(order): put(f'k_{kit}_{q}', cut(d['c'], src), cut(d['n'], src), S // 2 + 8 * S, top - 1, tall=1, trim=False)
     if kit.startswith('container') and kit != 'container': continue
-    for look in sorted(set(doors) | {'door', 'dx_steel_l', 'dx_steel_r', 'metal'}):      # the leaf over a plain piece of this wall
+    mats = {'in40': ('plaster', 'wall', 'concrete'), 'in28': ('brick', 'stucco', 'slab')}.get(kit[:4], (kit,)); made = {}
+    for look in sorted({l for m, l in hosts if m in mats} | {'door', 'dx_steel_l', 'dx_steel_r', 'door_l', 'door_r', 'metal'}):      # the leaf over a plain piece of this wall; doors that look alike share it
         half = look[-2:] if look.endswith(('_l', '_r')) else ''; stem = look[:-2] if half else look; kind = pair.get(stem, 'steel2') if half else single.get(stem, 'plank')
-        if kit.startswith('in') and kind in ('barn2',): kind = 'glass2'
         for end, dr in (('', 'od_' + kind), ('_open', 'od_hole2' if half else 'od_hole')):
+            key = (dr, half); name = f'k_{kit}_{look}{end}'
+            if key in made: also(name, made[key], (0, 0)); continue
             o = load(dr)
             if o is None: continue
             c, n = cut(d['c'], order[0]).copy(), cut(d['n'], order[0]).copy(); a = o['c'].shape[1]; l = a // 2 if half == '_r' else 0; oc, on = o['c'][:, l:l + 64], o['n'][:, l:l + 64]; y0 = top - int(o['at'][1]) * S; v = oc[..., 3] > 127; r = np.s_[y0:y0 + oc.shape[0]]; c[r][v] = oc[v]; n[r][v] = on[v]
             if end: hole = np.all(oc[..., :3] < 34, -1) & v; c[r][hole] = (7, 8, 9, 255)
-            put(f'k_{kit}_{look}{end}', c, n, S // 2 + 8 * S, top - 1, tall=1, trim=False)
+            put(name, c, n, S // 2 + 8 * S, top - 1, tall=1, trim=False); made[key] = name
 d = load('caps'); tm = load('outer_plank')
 for name, c_, n_ in (('cap', d['c'], d['n']), ('timber', np.tile(tm['c'][4:68, :256], (4, 1, 1)), np.tile(tm['n'][4:68, :256], (4, 1, 1)))):
     for a in range(4):
-        for b in range(4): put(f'k_{name}_{a}_{b}', c_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], n_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], S // 2 + 8 * S, 16 * S - 1, trim=False)
-        for h in (28, 40): z = (16 + h) * S; put(f'k_col{h}_{name}_{a}', np.concatenate([c_[:, a * 64:a * 64 + 64]] * 2)[:z], np.concatenate([n_[:, a * 64:a * 64 + 64]] * 2)[:z], S // 2 + 8 * S, z - 1, tall=1, trim=False)
+        for b in range(4): put(f'k_{name}_{a}_{b}', c_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], n_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], S // 2 + 8 * S, 16 * S - 1, trim=False); [also(f'k_{name}{h}_{a}_{b}', f'k_{name}_{a}_{b}', (0, 0), 1, None, (S // 2 + 8 * S, (16 + h) * S - 1)) for h in (28, 40)]
 for what in ('top', 'face'):
     for m_ in range(8):
         d = load(f'rockd_{what}_{m_}')
@@ -85,9 +90,9 @@ for a in ('foliage', 'redfoliage', 'junk'):
         d = load(f'mass_{a}_{v}')
         if d is not None: x0, v1 = d['at']; put(f'k_mass_{a}_{v}', d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, tall=1)
 for k in ('steel', 'wood'):
-    d = load(f'low_{k}_0')
-    if d is not None: x0, v1 = d['at']; put('k_low_' + k, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, trim=False)
-e = np.zeros((4, 4, 4), np.uint8); e[0, 0, 3] = 1; put('k_low_open', e, e, 2, 3, trim=False)
+    d = load(dict(steel='leaf_0', wood='leaf_wood')[k])
+    if d is not None: x0, v1 = d['at']; put('k_side_' + k, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, trim=False)
+e = np.zeros((4, 4, 4), np.uint8); e[0, 0, 3] = 1; put('k_side_open', e, e, 2, 3, trim=False)
 # ---- painted into the ground, a pixel a map px
 def boil(c):
     """A picture four times finer, boiled down: the middle colour of each square, no half-seen rims."""
@@ -103,9 +108,15 @@ MARK = dict(tallgrass='tallgrass', tallgrass_dry='tallgrass', tuft='tallgrass', 
 for n in ATLAS:
     if not n.startswith('d_'): continue
     b = re.sub(r'_\d+$', '', n)[2:]; f = MARK.get(b)
-    if not f: continue
+    if not f:                                                               # lily pads, cracks: today's, in our tones
+        q = META[n]; x_, y_, w_, h_ = q[:4]; c = OLD[y_:y_ + h_, x_:x_ + w_].astype(float); g_ = c[..., :3] @ (.3, .59, .11); c[..., :3] = (g_[..., None] + (c[..., :3] - g_[..., None]) * .6) * .5; flat(n, c.astype(np.uint8)); continue
     fam = N.count(f); k = int(n.rsplit('_', 1)[1]); job = fam[{'tallgrass': (0, 2, 3, 5, 0, 2), 'tallgrass_dry': (1, 4, 1, 4)}.get(b, range(99))[k] % len(fam)]; d = load(job)
-    if d is not None: flat(n, boil(d['c']))
+    if d is None: continue
+    c = d['c'].copy(); soft = W.WET.get(f)
+    if soft: c[..., 3] = np.where(c[..., 3] > 20, 255, 0)
+    c = boil(c)
+    if soft: c[..., 3] = (c[..., 3] * soft).astype(np.uint8)
+    flat(n, c)
 def tile(job): d = load(job); return None if d is None else boil(d['c'])
 for run, a, b in (('rail', 'rail_h', 'rail_v'), ('boardwalk', 'boardwalk_0', 'boardwalk_1')):
     A, B = tile(a), tile(b)
@@ -120,6 +131,6 @@ for m in range(16):                                                         # th
     c = np.zeros((16, 16, 4), np.uint8); q = np.random.default_rng(m); (c.__setitem__((slice(7, 9), slice(1, 11)), (112, 113, 108, 255)) if not m & 5 or m & 10 else c.__setitem__((slice(1, 11), slice(7, 9)), (112, 113, 108, 255))); c[q.random((16, 16)) < .24] = 0; flat(f'f_roadline_{m}', c, False)
     t = tile('trench_0')
     if t is not None: c = np.zeros((16, 16, 4), np.uint8); t = t[-16:, :16]; c[:t.shape[0], :t.shape[1]] = t; c = c if m & 10 or not m & 5 else c.transpose(1, 0, 2); flat(f'f_trench_{m}', c, False)
-t = tile('platform_0'); [flat(f'f_platform_{k}', t[-16:, :16], False) for k in (0, 1)] if t is not None else None
-print(len(have), 'pieces'); write('skin_over')
+t = tile('boardwalk_0'); [flat(f'f_platform_{k}', t[-16:, :16], False) for k in (0, 1)] if t is not None else None
+write('skin_over')
 if NEED: print('NOT DRAWN YET:', len(NEED), ' '.join(sorted(NEED))[:900])

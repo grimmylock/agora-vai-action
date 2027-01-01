@@ -120,11 +120,19 @@ namespace GameCore
             for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) o[(h - 1 - j) * w + i] = px[(H - 1 - (oy + j) / n) * W + (ox + i) / n];
             var all = new List<Standing>(); for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) if (StandingAt(x, y, out var st)) all.Add(st);
             all.Sort((a, b) => a.Sort != b.Sort ? a.Sort.CompareTo(b.Sort) : a.X.CompareTo(b.X));
+            var roofs = new List<RoofView.Building>(); if (!NoRoofs && !_interior) { RoofView.Find(); roofs.AddRange(RoofView.Buildings); roofs.Sort((a, b) => RoofView.SortOf(a).CompareTo(RoofView.SortOf(b))); } int ro = 0; var layer = roofs.Count > 0 ? new Color32[W * H] : null;
+            void Roof(RoofView.Building b)                                     // a roof hides what sorts before it, as in the game
+            {
+                RoofView.PaintInto(layer, b); int l = Math.Max(0, (b.X0 - 4) * Px), r = Math.Min(W, (b.X1 + 5) * Px), t = Math.Max(0, (b.Y0 - 7) * Px), d = Math.Min(H, (b.Y1 + 5) * Px);
+                for (int y = t; y < d; y++) for (int x = l; x < r; x++) { int q = (H - 1 - y) * W + x; var c = layer[q]; if (c.a == 0) continue; layer[q] = default; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int oxp = x * n + i - ox, oyp = y * n + j - oy; if (oxp >= 0 && oyp >= 0 && oxp < w && oyp < h) o[(h - 1 - oyp) * w + oxp] = new Color32(c.r, c.g, c.b, 255); } }
+            }
             foreach (var st in all)
             {
+                while (ro < roofs.Count && RoofView.SortOf(roofs[ro]) < st.Sort) Roof(roofs[ro++]);
                 var s = st.Spr; int k = n / s.S, left = k * (s.S * st.X + s.S / 2 - s.PvX) - ox, top = k * (s.S * (st.Y + 1) - 1 - s.PvY) - oy;
                 for (int j = Math.Max(0, -top); j < s.H * k && top + j < h; j++) for (int i = Math.Max(0, -left); i < s.W * k && left + i < w; i++) { var c = At(s, i / k, j / k); if (c.a != 0) { int q = (h - 1 - top - j) * w + left + i; o[q] = Over(o[q], c); } }
             }
+            while (ro < roofs.Count) Roof(roofs[ro++]);
             return o;
         }
     }

@@ -1019,7 +1019,7 @@ namespace GameCore
                             if (kerb)
                             {
                                 int e = System.Math.Min(System.Math.Min(kN ? py : 99, kS ? Px - 1 - py : 99), System.Math.Min(kW ? pxl : 99, kE ? Px - 1 - pxl : 99));
-                                if (e == 0) c = KerbDark; else if (e == 1) c = KerbLight;
+                                if (e <= 1) { c = e == 0 ? KerbDark : KerbLight; if (_over) c = Mul(c, 0.6f); }
                             }
                             if (g == GroundType.Floor && _outside != null && _outside[ci])   // Batch 97: a roofless floor is overgrown
                             {
@@ -1027,7 +1027,7 @@ namespace GameCore
                                 if (gs != null)
                                 {
                                     float k = Mathf.Clamp01((stainLat2.At(gx * 1.5f, gy * 1.5f) - 0.3f) * 2.6f);
-                                    c = Lerp(c, Procedural(gs, (int)GroundType.Grass, gx, gy), k);
+                                    c = Lerp(c, _over ? Bare((int)GroundType.DarkGrass, gx, gy) : Procedural(gs, (int)GroundType.Grass, gx, gy), k);
                                 }
                             }
                             if (indoor)
