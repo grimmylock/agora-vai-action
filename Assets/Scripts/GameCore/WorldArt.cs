@@ -570,6 +570,7 @@ namespace GameCore
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
             if (PlaceSpr(x, y, false) is Spr pc && PlaceSpr(x, y, true) is Spr po) { closed = pc; open = po; }
             else if (closed != null && open != null && KitSpr(closed, x, y) is Spr kc && KitSpr(open, x, y) is Spr ko) { closed = kc; open = ko; }
+            if (_over && closed != null && closed.Src == null && OverWall(x, y, TileAt(x, y), look, false) is Spr oc && OverWall(x, y, TileAt(x, y), look, true) is Spr oo) { closed = oc; open = oo; }
             if (closed == null || open == null || closed.S != open.S || closed.W != open.W || closed.H != open.H) return null;
             string key = closed.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             int w = closed.W, h = closed.H; var c = new Color32[w * h]; var o = new Color32[w * h];
@@ -718,6 +719,7 @@ namespace GameCore
                 }
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
+            if (_over && wall && (s == null || s.Src == null) && OverWall(x, y, t, l, t.Type == TileType.DoorOpen) is Spr ow) { ow.Like = s; s = ow; }      // the converted open maps (WorldArt.Over.cs)
             if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
             if (l != null && !wall && WallHung.Contains(l)) oy = -13; if (l != null && PairWide.Contains(l)) ox = 8;
             if (_worn != null && l == "ochair_fn" && y > 0 && _look[(y - 1) * _w + x] is string at && (at == "console" || at == "officedesk")) oy = 5;      // drawn up to the desk, not in it: the Blender chair is taller

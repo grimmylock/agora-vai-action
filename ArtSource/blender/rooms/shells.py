@@ -149,7 +149,7 @@ def masses(job):
     if what == 'junk': O.scrap(m, v + 10); m.solid('rust'); [m.box(x, 8, 0, x + 9, 15, g.uniform(8, 15), bev=.5, rot=g.uniform(-.4, .4)) for x in (-12, -2, 5)]
     else:
         A, B = dict(foliage=('needle', 'scrub'), redfoliage=('rustleaf', 'dryleaf'))[what]; m.solid('bark'); [m.rod((x, 9, 0), (x + g.uniform(-3, 3), 9, 18), 1, seg=6) for x in (-5, 4)]
-        for x, y, z, r in ((-7, 10, 9, 9), (6, 11, 10, 10), (0, 7, 7, 8), (-3, 12, 19, 9), (5, 12, 20, 8), (-9, 5, 4, 6), (9, 4, 4, 6)): O.clump(m, A if g.random() < .72 else B, x + g.uniform(-2, 2), y, z + g.uniform(-2, 3), r * g.uniform(.9, 1.15), g.randrange(9999), .85)
+        for x, y, z, r in ((-7, 10, 9, 9), (6, 11, 10, 10), (0, 7, 7, 8), (-3, 12, 19, 9), (5, 12, 20, 8), (-9, 5, 4, 6), (9, 4, 4, 6)): O.tuft(m, A if g.random() < .72 else B, x + g.uniform(-2, 2), y, z + g.uniform(-2, 3), r * g.uniform(1, 1.25), g.randrange(9999))
     ward.keep(job, style.render(m, -22, 26, -8, 44, ground=True, quality=24))
 KITS = dict(stone=(STONE, stone_face), sand=(SAND, sand_face), ship=(SHIP, ship_face), cabin=(CABIN, cabin_face), house=(HOUSE, house_face), school=(SCHOOL, school_face))
 def walls(job):

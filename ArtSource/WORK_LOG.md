@@ -10817,3 +10817,15 @@ Yan: "Build the Depths". The substation, the flooded level and the laboratories 
 - The render tool takes `KEYS=depths_drain1,...` (a dungeon with these locks open).
 - Graphics memory worked out, not measured: 5.9 / 4.0 / 6.8 MB. These maps no longer load `skin_concrete_depths` and `skin_works`.
 - Checks: `DepthsArtChecks`. Not run in Unity. The harness does not draw light.
+
+### Overnight, part 1: every other dungeon converted, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "looks fine, i want you to work overnight and fix all the dungeons you can, if you finished then go onto fixing the overworld. Everything must follow the artstyle you've been using up until now. If changes are needed later i'll ask, for now keep working".
+- 27 more maps: the three labs, both foundries, the reactor, seven concrete bunkers and tunnels, six caves and the sandstone labyrinth, chapel crypt, siege catacombs, cathedral, ferry, and the upper floors of farmhouse, flats and school. Left alone: the Hatch Tunnels (`taken_tunnels`, its own approved Blender version), the morgue, the theatre and the eel's arena as approved.
+- One packer for all of them and for the three Depths maps: `rooms/pack_map.py` (replaces `pack_depths.py`), fed by `dotnet test.dll mapdump <dir>` (new). Pieces: `things.py` (about 160: furniture, machines, church, doors, gates, the reactor), `shells.py` (natural floors, rock that is rugged at its edges, stone, sandstone, ship, house and school walls). A map loads its own sheet only; list in `WorldArt.Room.cs` (`Maps`).
+- **New: side and south walls are cut low**, only a wall that faces south stands up. Before, a south wall hid the last two rows of a room (the battery breaker of the substation stood half behind one). The three Depths maps have it too; the morgue, the theatre and the arena still have the old way.
+- Natural floors fray into each other instead of ending at a tile's edge. Furniture in rows is cut at the tile (Yan's rule of 2026-12-31), checked on every converted map.
+- Gates (irongate, portcullis, sealed slab, rockfall) and levers have a picture for before and after. What the game puts down that nobody thought of falls back to its old picture on these maps, so nothing you can use is ever invisible.
+- These maps no longer load `skin_concrete_*`, `skin_works`; the files are still there. Testing Ground: one "NEW LOOK <map>: Go" line each instead of the old version's two.
+- `style.py` draws pieces of one kind as one object (a tree: 360 s -> 74 s, pictures identical).
+- Checks: `MapArtChecks` walks all 30 maps with the real picture lists (walls, doors shut / open / unlocked, things, gates, rows, water). Full harness passed. Not run in Unity. Graphics memory worked out: 3 to 9 MB a map, the reactor 14.

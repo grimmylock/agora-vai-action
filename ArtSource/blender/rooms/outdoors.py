@@ -8,16 +8,23 @@ P_ = ward.P_; R = random.Random; legs = ward.legs; V = lambda name, f, k: {f'{na
 def clump(m, mat, x, y, z, r, seed, flat=.8):
     g = R(seed); n = 8; P = [(0, 0, -flat)] + [(math.cos(a + o) * c, math.sin(a + o) * c, h) for h, c, o in ((-.45, .85, 0), (.1, 1, .4), (.55, .72, 0)) for a in np.arange(n) * math.tau / n] + [(0, 0, flat)]; V_ = [(x + r * p[0] * g.uniform(.74, 1.24), y + r * p[1] * g.uniform(.74, 1.24) * .9, z + r * flat * p[2] * g.uniform(.8, 1.2)) for p in P]
     F = [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [(1 + k * n + i, 1 + k * n + (i + 1) % n, 1 + (k + 1) * n + (i + 1) % n, 1 + (k + 1) * n + i) for k in range(2) for i in range(n)] + [(1 + 2 * n + i, 1 + 2 * n + (i + 1) % n, 3 * n + 1) for i in range(n)]; m.solid(mat).mesh(V_, F)
-def bough(m, a, b, r0, r1, g, n=4):
+def tuft(m, mat, x, y, z, r, seed, s=9):
+    """A bunch of leaves: ragged layers one over the other, their tips hanging, as the fir's skirts."""
+    g = R(seed)
+    for dz, k, lift in ((-.30, .86, .25), (0, 1, .30), (.34, .78, .30), (.62, .46, .30)):
+        o = g.uniform(0, 6); cx, cy, cz = x + g.uniform(-.12, .12) * r, y + g.uniform(-.1, .1) * r, z + dz * r; V_ = [(cx, cy, cz + lift * r)]
+        for i in range(2 * s): a = o + i * math.pi / s; q = r * k * (g.uniform(.82, 1.2) if i % 2 == 0 else g.uniform(.52, .68)); V_.append((cx + q * math.cos(a), cy + .74 * q * math.sin(a), cz - (.26 if i % 2 == 0 else .04) * r * g.uniform(.6, 1.4)))
+        V_.append((cx, cy, cz)); m.solid(mat).mesh(V_, [(0, 1 + i, 1 + (i + 1) % (2 * s)) for i in range(2 * s)] + [(2 * s + 1, 1 + (i + 1) % (2 * s), 1 + i) for i in range(2 * s)])
+def bough(m, a, b, r0, r1, g, n=4, crook=.06):
     """A crooked limb from a to b, thinner towards its end. Returns its points."""
-    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); P = [a + (b - a) * t + (np.array([g.gauss(0, 1), g.gauss(0, 1), g.gauss(0, .4)]) * L * .06 if 0 < t < 1 else 0) for t in np.linspace(0, 1, n + 1)]; [m.rod(tuple(p), tuple(q), r0 + (r1 - r0) * i / n, seg=7) for i, (p, q) in enumerate(zip(P, P[1:]))]; return P
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); P = [a + (b - a) * t + (np.array([g.gauss(0, 1), g.gauss(0, 1), g.gauss(0, .4)]) * L * crook if 0 < t < 1 else 0) for t in np.linspace(0, 1, n + 1)]; [m.rod(tuple(p), tuple(q), r0 + (r1 - r0) * i / n, seg=7) for i, (p, q) in enumerate(zip(P, P[1:]))]; return P
 def roots_(m, g, r): [m.rod((0, 8, 4), (r * 2.6 * math.cos(a), 8 + r * 2.2 * math.sin(a), 0), r * .5, seg=6) for a in np.arange(5) * 1.257 + g.uniform(0, 1)]
 def leafy(m, v, leaf, bark, h=150):
     """A broad tree: a pale trunk, five or six boughs, clumps of leaf at their ends with air between them."""
-    g = R(v * 7 + 1); m.solid(bark); top = (g.uniform(-4, 4), 8, h * .84); P = bough(m, (0, 8, 0), top, 4, 1.4, g, 6); roots_(m, g, 3.4)
+    g = R(v * 7 + 1); m.solid(bark); top = (g.uniform(-4, 4), 8, h * .84); P = bough(m, (0, 8, 0), top, 3.6, 1.2, g, 6, .014); roots_(m, g, 2.6)
     for k in range(9):
-        t = .34 + .066 * k; i = min(5, int(t * 6)); p = P[i] + (P[i + 1] - P[i]) * (t * 6 - i); a = k * 2.4 + g.uniform(-.4, .4); l = (30 - 1.9 * k) * g.uniform(.8, 1.1); e = (p[0] + l * math.cos(a), 8 + l * .55 * math.sin(a), p[2] + l * .55); m.solid(bark); bough(m, p, e, 1.5, .6, g, 3); [clump(m, leaf, e[0] + g.uniform(-7, 7), e[1] + g.uniform(-5, 5), e[2] + g.uniform(-3, 7), g.uniform(7.5, 12), g.randrange(9999)) for _ in range(3)]
-    [clump(m, leaf, top[0] + g.uniform(-9, 9), 8 + g.uniform(-5, 5), top[2] + g.uniform(-4, 16), g.uniform(8, 12), g.randrange(9999)) for _ in range(5)]
+        t = .34 + .066 * k; i = min(5, int(t * 6)); p = P[i] + (P[i + 1] - P[i]) * (t * 6 - i); a = k * 2.4 + g.uniform(-.4, .4); l = (30 - 1.9 * k) * g.uniform(.8, 1.1); e = (p[0] + l * math.cos(a), 8 + l * .55 * math.sin(a), p[2] + l * .55); m.solid(bark); bough(m, p, e, 1.5, .6, g, 3); [tuft(m, leaf, e[0] + g.uniform(-9, 9) - 3 * math.cos(a), e[1] + g.uniform(-5, 5), e[2] + g.uniform(-5, 8), g.uniform(8, 12.5), g.randrange(9999)) for _ in range(4)]
+    [tuft(m, leaf, top[0] + g.uniform(-10, 10), 8 + g.uniform(-5, 5), top[2] + g.uniform(-8, 15), g.uniform(8, 12), g.randrange(9999)) for _ in range(8)]
 def pine(m, v=0, h=168):
     """A fir: skirts of boughs that hang, one over the other, a little crooked."""
     g = R(v + 5); m.solid('bark').turn((0, 8, 0), [(4, 0), (3.2, 20), (1, h * .9)], seg=10); roots_(m, g, 3.2); n = 11
@@ -26,10 +33,10 @@ def pine(m, v=0, h=168):
         for i in range(2 * s): a = o + i * math.pi / s; q = r * (g.uniform(.9, 1.12) if i % 2 == 0 else g.uniform(.60, .72)); V_.append((q * math.cos(a), 8 + .62 * q * math.sin(a), z - (5 if i % 2 == 0 else 1) * g.uniform(.6, 1.3)))
         V_.append((0, 8, z + 2)); m.solid('needle').mesh(V_, [(0, 1 + i, 1 + (i + 1) % (2 * s)) for i in range(2 * s)] + [(2 * s + 1, 1 + (i + 1) % (2 * s), 1 + i) for i in range(2 * s)])
 def dead(m, v=0, h=100):
-    g = R(v + 3); m.solid('bark'); P = bough(m, (0, 8, 0), (g.uniform(-9, 9), 8, h * .74), 3.6, 1.3, g, 6); roots_(m, g, 3)
+    g = R(v + 3); m.solid('bark'); P = bough(m, (0, 8, 0), (g.uniform(-9, 9), 8, h * .74), 3.2, 1.1, g, 6, .03); roots_(m, g, 2.4)
     for k in range(8):
         i = 2 + k % 4; p = P[i]; a = k * 2.3 + g.uniform(-.5, .5); l = g.uniform(14, 27); e = (p[0] + l * math.cos(a), 8 + .5 * l * math.sin(a), p[2] + l * g.uniform(.5, 1)); Q = bough(m, p, e, 1.3, .5, g, 3); [bough(m, Q[2], (Q[2][0] + l * .5 * math.cos(a + d), 8, Q[2][2] + l * .45), .6, .25, g, 2) for d in (-.9, .8)]
-def bush(m, v=0, mat='scrub'): g = R(v + 11); [clump(m, mat, x + g.uniform(-1, 1), 8 + y, 4 + z, g.uniform(4.4, 6.4), g.randrange(9999), .72) for x, y, z in ((-7, 0, 0), (-2, -3, 0), (4, -2, 0), (8, 1, 0), (-3, 3, 4), (3, 3, 5))]
+def bush(m, v=0, mat='scrub'): g = R(v + 11); [tuft(m, mat, x + g.uniform(-1, 1), 8 + y, 4 + z, g.uniform(5, 7), g.randrange(9999), 8) for x, y, z in ((-3, 4, 5), (3, 4, 6), (-7, 1, 1), (7, 1, 1), (0, -1, 2), (-3, -3, 0), (4, -3, 0))]
 def stalks(m, mat, n, h, seed, spread=8, tip=None, lean=3.5, w=.5):
     g = R(seed)
     for _ in range(n):
@@ -89,7 +96,7 @@ def watchtower(m, v=0):
     m.solid('timber'); c = lambda s, t, z: (s * (15 - 3 * z / 62), 8 + t * (6 - z / 62), z); [m.rod(c(s, t, 0), c(s, t, 62), 1.3, seg=6) for s in (-1, 1) for t in (-1, 1)]; [(m.rod(c(-1, -1, z), c(1, -1, z + 18), .8, seg=5), m.rod(c(1, -1, z), c(-1, -1, z + 18), .8, seg=5), m.rod(c(-1, -1, z + 20), c(1, -1, z + 20), 1, seg=5)) for z in (2, 22, 42)]; m.solid('wood').box(-16, -1, 62, 16, 16, 64); m.solid('wood'); [m.box(-16 + 4 * k, -1.2, 64, -12.4 + 4 * k, -.2, 74, bev=.15) for k in range(8)]; m.box(-16, 15, 64, 16, 16, 82); m.solid('hole', True).box(-14, 14.6, 66, 14, 15, 82); m.solid('timber'); [m.rod((x, y, 64), (x, y, 84), .9, seg=6) for x in (-15, 15) for y in (-.4, 15.4)]; m.solid('rust').mesh([(-19, -4, 83), (19, -4, 83), (19, 18, 83), (-19, 18, 83), (-3, 7, 94), (3, 7, 94)], [(0, 1, 5, 4), (1, 2, 5), (2, 3, 4, 5), (3, 0, 4)])
 def tower_conc(m, v=0): m.solid('conc_wall').box(-18, 0, 0, 18, 24, 60, bev=.6); m.solid('conc_wall').box(-22, -4, 60, 22, 28, 66, bev=.5); m.solid('hole').box(-19, -1, 66, 19, 25, 78); m.solid('conc_wall'); [m.box(x, -3, 66, x + 3, 0, 78) for x in (-21, -8, 5, 18)]; m.solid('conc_wall').box(-23, -5, 78, 23, 29, 83, bev=.5); m.solid('steel_dark').box(-5, -.6, 0, 5, .4, 26, bev=.3)
 def silo(m, v=0): m.solid('zinc').turn((0, 20, 0), [(22, 0), (22, 76), (16, 90), (4, 98), (4, 101), (.1, 101)], seg=26); m.solid('iron'); [m.turn((0, 20, z), [(22.5, 0), (22.5, 1)], seg=26) for z in range(8, 76, 11)]; [m.box(x, -3.4, 0, x + .8, -2.4, 80) for x in (6, 10)]; [m.box(6, -3.2, 3 * k + 2, 10.8, -2.6, 3 * k + 2.6) for k in range(26)]
-def canopy(m, v=0): m.solid('enamel').box(-40, 0, 46, 40, 44, 53, bev=.5); m.solid('buoy', True).box(-40.2, -.3, 47, 40.2, .1, 50); m.solid('steel_dark'); [m.box(x, y, 0, x + 3, y + 3, 46) for x in (-34, 31) for y in (4, 36)]
+def canopy(m, v=0): m.solid('enamel').box(-97, 0, 30, 97, 26, 35, bev=.5); m.solid('buoy', True).box(-97.2, -.3, 31, 97.2, .1, 33.4); m.solid('steel_dark'); [m.box(x, y, 0, x + 3, y + 3, 30) for x in (-84, -30, 27, 81) for y in (3, 20)]
 def sign(m, v=0, a='buoy'): m.solid('iron'); [m.box(x, 8, 0, x + 1.6, 9.6, 40) for x in (-10, 8.4)]; m.solid(a).box(-15, 7, 26, 15, 8.4, 44, bev=.3); m.solid('sheet', True).box(-13, 6.7, 33, 13, 7.1, 41); m.solid('hole', True); [m.box(-11 + 4 * k, 6.5, 35, -9 + 4 * k, 6.8, 39) for k in range(6)]; m.solid('ochre', True).box(-13, 6.7, 28, 4, 7.1, 31)
 def busstop(m, v=0): m.solid('conc_wall').box(-15, 12, 0, 15, 15, 24, bev=.3); m.solid('conc_wall'); [m.box(x, 2, 0, x + 2, 15, 24) for x in (-15, 13)]; m.solid('enamel').box(-16.4, -1, 24, 16.4, 16, 26.6, bev=.5); m.solid('wood'); [m.box(-11, y, 7, 9, y + 2, 8) for y in (7, 9.6)]; m.solid('iron'); [m.box(x, 7, 0, x + 1, 11, 7) for x in (-9, 6)]; m.solid('sheet', True).box(-8, 11.7, 12, 1, 12.1, 20)
 def barrierpole(m, v=0): m.solid('conc_wall').box(-7, 5, 0, -1, 11, 9, bev=.5); m.solid('iron').rod((-4, 8, 8), (-4, 8, 14), 1.2, seg=8); [m.solid('buoy' if k % 2 else 'sheet').rod((-4 + 6 * k, 8, 13 + .6 * k), (2 + 6 * k, 8, 13.6 + .6 * k), .9, seg=8) for k in range(6)]
@@ -128,10 +135,16 @@ def deck_steps(m, v=0): m.solid('steel_dark'); [m.box(-8, 12 - 4 * k, 0, 8, 16 -
 EAST = lambda f: ward.turned(f, -1); WEST = lambda f: ward.turned(f, 1)
 ward.EDGE = ward.EDGE + ('fence', 'boardwalk', 'platform', 'pipeline', 'pipepost', 'trench', 'deck_', 'display', 'hayrow'); ward.FLAT = ward.FLAT + ('puddle', 'tallgrass', 'flowers')
 ward.WET.update(puddle=.5)
+def scaled(f, k):
+    def g(m): m.xf = lambda q: (q[0] * k, 8 + (q[1] - 8) * k, q[2] * k); f(m); m.xf = None
+    return g
+SCALE = dict(tree=.60, redtree=.60, greentree=.60, pine=.58, deadtree=.9, lamp=.58, pole=.54, stall_blue=.6, stall_red=.6, stall_green=.6, stall_ochre=.6, dumpster=.95, tractor=.72, stationsign=.9, truckstopsign=.85, hatch=.72, barrierpole=.62, busstop=.9, forge=.8, scrapthrone=.75, bush=.86, redbush=.86, brush=.85, culvert=.9, antenna=.9)      # the maps were laid out for things this big
 TREES = {**{f'tree_{v}': P_(leafy, v, 'goldleaf', 'bark') for v in range(4)}, **{f'redtree_{v}': P_(leafy, v + 4, 'rustleaf', 'birch') for v in range(4)}, **{f'greentree_{v}': P_(leafy, v + 8, 'leaf', 'bark') for v in range(2)}, **V('pine', pine, 4), **V('deadtree', dead, 4)}
 PROPS = {**TREES, **V('bush', bush, 4), **{f'redbush_{v}': P_(bush, v + 4, 'rustleaf') for v in range(3)}, **V('reeds', reeds, 3), **V('tallgrass', tallgrass, 6), **V('flowers', flowers, 4), **V('brush', brush, 3), 'logs_0': logs, **V('stones', stones, 3), **V('tires', tires, 3), **V('scrap', scrap, 4), **V('haybale', haybale, 2), **V('fence', fence, 2), 'fence_v_0': fence_v, **V('jersey', jersey, 2), **V('lamp', lamp, 2), 'pole_0': pole, 'antenna_0': antenna, 'campfire_0': campfire, **V('dumpster', dumpster, 2), 'van_0': van, 'apc_0': apc, **V('bus', bus, 2), 'sunktruck_0': sunktruck, 'tractor_0': tractor, 'flatcar_0': flatcar, 'rowboat_0': rowboat, **V('boardwalk', boardwalk, 2), 'platform_0': platform, 'pipeline_0': pipeline, 'pipepost_0': P_(pipeline, 1), 'pipes_0': pipes, 'barrel_0': barrel, 'hatch_0': hatch, 'culvert_0': culvert, 'watchtower_0': watchtower, 'tower_conc_0': tower_conc, 'silo_0': silo, 'canopy_0': canopy, 'stationsign_0': sign, 'truckstopsign_0': P_(sign, 0, 'bluepaint'), 'busstop_0': busstop, 'barrierpole_0': barrierpole, 'trench_0': trench, 'fountain_0': fountain, 'storepost_0': storepost,
     'outhouse_0': outhouse, 'doghouse_0': doghouse, 'trough_0': trough, 'fishcrates_0': fishcrates, 'crabpots_0': crabpots, 'dryingrack_0': dryingrack, 'cleantable_0': cleantable, 'forge_0': forge, 'scrapthrone_0': scrapthrone, 'stall_blue_0': stall, 'stall_red_0': P_(stall, 1), 'stall_green_0': P_(stall, 2), 'stall_ochre_0': P_(stall, 3), 'icechest_0': icechest, **V('displaycounter', display, 2), 'checkout_0': checkout, 'fuelpump_0': fuelpump, **V('cooler', cooler, 2), **V('clothesrack', clothesrack, 2), 'mannequin_0': mannequin, 'standmirror_0': standmirror, 'pooltable_0': pooltable, **V('puddle', puddle, 2), 'deck_edge_0': deck_edge, 'deck_steps_0': deck_steps,
     **{f'{n}_{d}_0': w(f) for n, f in (('goodsshelf', ward.goods), ('kcounter', ward.kcounter), ('wardrobe2', T.wardrobe), ('bunkbed', D.bunk), ('sofa', ward.sofa), ('cot', T.cot), ('kfridge', ward.kfridge), ('bed2', T.bed), ('stretcher', ward.stretcher), ('kstove', ward.kstove), ('ksink', T.ksink), ('bathtub2', ward.tub), ('jukebox', T.jukebox)) for d, w in (('e', EAST), ('w', WEST))}}
+PROPS.update({f'{n}_v_0': WEST(f) for n, f in (('sandbags', D.sandbags), ('jersey', jersey), ('logs', logs), ('block', D.block))})
+PROPS = {k: scaled(f, SCALE[k[:k.rindex('_')]]) if k[:k.rindex('_')] in SCALE else f for k, f in PROPS.items()}; TREES = {k: PROPS[k] for k in TREES}
 ward.PROPS.update(PROPS)
 def prop(job): ward.QUALITY = 14 if job in TREES or job in BIG else 40; ward.prop(job)
 BIG = ('silo_0', 'canopy_0', 'watchtower_0', 'tower_conc_0', 'lamp_0', 'lamp_1', 'pole_0', 'bus_0', 'bus_1', 'flatcar_0')
