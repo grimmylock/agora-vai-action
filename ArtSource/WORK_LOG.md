@@ -10885,3 +10885,10 @@ Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`,
 ## 2027-01-01 The held weapon no longer goes see-through behind a wall
 Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.
 
+
+### The Grinder's Gallery: eight burrow mouths, 2027-01-02 (branch claude/blender-maps, not on realtime-proto)
+
+Yan (in the mutants chat): "work on the grinder with the map chat", GRINDER_PLAN.md: "a round burrow mouth it really fits through, packed earth and broken rock, dark inside, loose spill in front". Until now the eight 'H' alcoves were plain niches with nothing in them.
+- `rooms/burrow.py`, two versions for each way a hole opens: rammed earth with slabs broken outwards round a bore 44 map px wide (the worm is to be 2.7 tiles = 43). The two north ones are seen head-on, the four side ones edge-on, of the two south ones you see the back: a ridge of what it threw up.
+- Each is cut into what lies behind the worm and what lies in front of it, placed by the line it stands on, plus loose stones on the floor.
+- Pictures only: floors, walls and the plan as they were, so you can still walk into the alcoves, over the foot of a rim. Stalagmites and boulders not touched (Yan has not picked). Checked with `MapArtChecks` alone, not the full harness; not in Unity.
