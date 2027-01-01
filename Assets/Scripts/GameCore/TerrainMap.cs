@@ -140,7 +140,7 @@ namespace GameCore
         public static bool BlocksSight(int x, int y)
         {
             var t = GetTile(x, y);
-            if (t.Type == TileType.Solid && (t.Look == "window" || t.Look == "deck_edge" || Barrier.IsWall(x, y))) return Smoke.ContainsKey((x, y));   // Batch 32: you can see (and shoot) through windows
+            if (t.Type == TileType.Solid && (t.Look == "window" || t.Look == "deck_edge" || t.Look == "pitwall" || t.Look == "outfall" || Barrier.IsWall(x, y))) return Smoke.ContainsKey((x, y));   // Batch 32: you can see (and shoot) through windows
             return TileRules.BlocksSight(t.Type) || Smoke.ContainsKey((x, y));
         }
 

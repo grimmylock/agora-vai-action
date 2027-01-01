@@ -3656,3 +3656,10 @@ Body Store Crank	Manivela do depósito de corpos
 A geared crank for the south door, its chain slack. You would need fire to stand here that long.	Uma manivela de engrenagem para a porta sul, a corrente frouxa. Só com fogo para aguentar tanto tempo aqui.
 [MORGUE] The chain takes up and the south door begins to lift, one tooth at a time.	[NECROTÉRIO] A corrente estica e a porta sul começa a subir, um dente de cada vez.
 The door is down and its motor is cold. Something beside it must start it.	A porta está abaixada e o motor, frio. Algo ao lado deve ligá-lo.
+The eel bites you	A enguia te morde
+The eel's body throws you aside	O corpo da enguia te joga para o lado
+The coils crush you	Os anéis te esmagam
+You turn its bite aside. It crashes onto the deck.	Você desvia a mordida. Ela desaba no convés.
+It lets go!	Ela solta!
+[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
+Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.

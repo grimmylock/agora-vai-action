@@ -21,6 +21,7 @@ namespace GameCore
         {
             if (dt <= 0f || !dk.Started) return; float high = _h.z; if (high > 1.9f && _highWas <= 1.9f && high - _highWas > 0.2f * dt) { Boil(Entry(), 2.6f, now); BossScene.Sound("eel_splash_big", Mx(_r), My(_r), 0.9f, 1f, 0.12f); } _highWas = high;
             float tip = _tailUp > 0f ? _tip.z : -9f; if (tip > 0.8f && _tipWas <= 0.8f && c != null && c.Kind == "grab") { Boil(_tailRoot, 2.4f, now); BossScene.Sound("eel_splash_big", Mx(_tailRoot), My(_tailRoot), 0.9f, 1.1f, 0.10f); } _tipWas = tip;
+            Bitten(c, now);
             // ---- a blow has landed ----
             if (dk.LastSlamAt > _slamWas + 0.01f)
             {
@@ -29,7 +30,7 @@ namespace GameCore
                 {
                     float ax = Mx(_r), ay = My(_r), dx = x - ax, dy = y - ay, l = Mathf.Sqrt(dx * dx + dy * dy) + 0.01f; dx /= l; dy /= l; if (!swept)
                     {   // the whole length of him: dust, water and hairline cracks along it; only the head of a long fall breaks the floor
-                        bool heavy = Far_(ax, ay, x, y) > 17f; if (kind == 1) LiveElder.Crack(LiveElder.Dig.Crater, x, y + 0.2f, heavy ? 0.85f : 0.5f, now); for (float s = 1.5f; s < l; s += 1.1f) { float px = ax + dx * s, py = ay + dy * s; if (Water(px - EelArena.Origin.x, py - EelArena.Origin.y)) { Wet_.Splash(px, py, 0f, 1.7f, now, 1.2f); continue; } Wet_.Dust(px, py, 1.1f, 4, 2.2f, now); if (Roll(seed, (int)(s * 9f)) < 0.5f) Wet_.Chips(px, py, 3, 2.6f, now); Wet_.Splash(px, py, 0f, 1.1f, now); Damp_(px, py + 0.1f, 1.7f + 0.8f * Roll(seed, (int)(s * 7f)), now); }
+                        bool heavy = Far_(ax, ay, x, y) > 17f; if (kind == 1) LiveElder.Crack(LiveElder.Dig.Crater, x, y + 0.2f, heavy ? 0.85f : 0.5f, now); for (float s = 1.5f; s < l; s += 1.1f) { float px = ax + dx * s, py = ay + dy * s; if (Water(px - EelArena.Origin.x, py - EelArena.Origin.y)) { Wet_.Splash(px, py, 0f, 1.7f, now, 1.2f); continue; } for (int q = -1; q <= 1; q += 2) for (int w = 0; w < 3; w++) { float v = (2.4f + 2.6f * Roll(seed + w, (int)(s * 11f))) * q; Wet_.Add(Splashes.Bit.Dust, px - dy * q * 0.8f, py + dx * q * 0.5f, 0.05f, -dy * v + dx * 0.6f, dx * v * 0.7f + dy * 0.6f, 0.25f, 1.0f + 0.7f * Roll(seed + w, (int)(s * 5f)), 0.8f + 0.4f * Roll(w, seed), now); } if (Roll(seed, (int)(s * 9f)) < 0.7f) Wet_.Chips(px, py, 5, 3.4f, now); Wet_.Splash(px, py, 0f, 1.1f, now); Damp_(px, py + 0.1f, 1.7f + 0.8f * Roll(seed, (int)(s * 7f)), now); }
                         LiveElder.Rip(x - dx * 4f, y - dy * 4f, x + dx * 0.8f, y + dy * 0.8f, 0.8f, 0.2f, now); Wash(ax, ay, dx, dy, now); Wet_.Dust(x, y, 1.7f, 12, 3f, now); Wet_.Chips(x, y, 14, 3.2f, now); BossScene.Sound("eel_splash_big", ax, ay, 1f, 0.9f, 0.1f); if (_steam < now) { float vx = Wx(10.5f), vy = Wy(6.8f), a = (vx - ax) * dx + (vy - ay) * dy, off = Mathf.Abs((vx - ax) * dy - (vy - ay) * dx); if (off < 1.1f && a > 0f && a < l + 1f) _steam = now + 5f; }
                     }
                     BossScene.Sound("eel_slam", x, y, 1f, swept ? 1.2f : 0.95f, swept ? 0.35f : 0.9f); if (kind == 5) { _shock = now; BossScene.Sound("eel_roar", x, y, 1f, 1.25f, 0.3f); }
@@ -92,12 +93,12 @@ namespace GameCore
         sealed class EelView : MonoBehaviour
         {
             readonly GameObject[] _go = new GameObject[Parts.Length + 2]; readonly MeshRenderer[] _r = new MeshRenderer[Parts.Length + 2]; UnityEngine.Material _bodyLit, _bodyFlat, _headLit, _headFlat, _deep;
-            void Show(int i, Part p, UnityEngine.Material m, int order) { bool on = p != null && p.Shows; if (_go[i] == null) { if (!on) return; _go[i] = new GameObject("Eel" + i); _go[i].transform.SetParent(transform, false); _go[i].AddComponent<MeshFilter>().sharedMesh = p.Mesh; _r[i] = _go[i].AddComponent<MeshRenderer>(); } if (_go[i].activeSelf != on) _go[i].SetActive(on); if (!on) return; if (_r[i].sharedMaterial != m) _r[i].sharedMaterial = m; _r[i].sortingOrder = order; }
+            void Show(int i, Part p, UnityEngine.Material m, int order) { bool on = p != null && p.Shows; if (_go[i] == null) { if (!on) return; _go[i] = new GameObject("Eel" + i); _go[i].transform.SetParent(transform, false); _go[i].AddComponent<MeshFilter>().sharedMesh = p.Mesh; _r[i] = _go[i].AddComponent<MeshRenderer>(); if (p == Under) _r[i].sortingLayerName = "Ground"; } if (_go[i].activeSelf != on) _go[i].SetActive(on); if (!on) return; if (_r[i].sharedMaterial != m) _r[i].sharedMaterial = m; _r[i].sortingOrder = order; }
             void LateUpdate()
             {
                 bool on = Owns; if (!on) { for (int i = 0; i < _go.Length; i++) if (_go[i] != null && _go[i].activeSelf) _go[i].SetActive(false); return; } if (_bodyFlat == null) { _bodyLit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, BodySkin); _bodyFlat = LiveElder.Skinned("Sprites/Default", null, BodySkin); _headLit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, HeadSkin); _headFlat = LiveElder.Skinned("Sprites/Default", null, HeadSkin); _deep = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", "Sprites/Default", BodySkin); _deep?.SetColor("_White", Deep); _deep?.SetColor("_Color", Deep); }
                 var body = BodySkin; var head = HeadSkin; if (_bodyFlat.mainTexture != body) { if (_bodyLit != null) _bodyLit.mainTexture = body; _bodyFlat.mainTexture = body; _deep.mainTexture = body; if (_headLit != null) _headLit.mainTexture = head; _headFlat.mainTexture = head; } bool lit = Lighting2D.On; var bm = lit && _bodyLit != null ? _bodyLit : _bodyFlat; var hm = lit && _headLit != null ? _headLit : _headFlat; transform.position = new Vector3(EelArena.Origin.x, -EelArena.Origin.y, 0f);
-                for (int i = 0; i < Parts.Length; i++) Show(i, Parts[i], bm, Parts[i] == null ? 0 : SortOf(Parts[i])); Show(Parts.Length, Skull, hm, SortOf(Skull)); Show(Parts.Length + 1, Under, _deep, 57);
+                for (int i = 0; i < Parts.Length; i++) Show(i, Parts[i], bm, Parts[i] == null ? 0 : SortOf(Parts[i])); Show(Parts.Length, Skull, hm, SortOf(Skull)); Show(Parts.Length + 1, Under, _deep, 108);
             }
         }
         internal static readonly Color Deep = new Color(0.34f, 0.48f, 0.50f, 0.50f);

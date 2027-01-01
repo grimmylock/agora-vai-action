@@ -20,7 +20,7 @@ namespace GameCore
         public const string SkinZone = "taken_tunnels";
         /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
-        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village+skin_plaster"), ("pumping_basement", "skin_concrete_pump"), ("flooded_bunker", "skin_concrete_bunker"), ("maintenance_tunnels", "skin_concrete_tunnel"), ("secret_lab_alpha", "skin_concrete_alpha+skin_works"), ("lattice_foundry", "skin_concrete_foundry+skin_works"), ("reactor_core", "skin_concrete_reactor+skin_works"), ("crusher_pit", "skin_concrete_crusher"), ("smugglers_tunnel", "skin_concrete_smuggler"), ("secret_cave", "skin_concrete_cave"), ("valley_mine", "skin_concrete_mine"), ("deep_caverns", "skin_concrete_cavern"), ("loading_annex", "skin_concrete_cut"), ("sub_station_depths", "skin_concrete_depths+skin_works"), ("sub_station_depths_1", "skin_concrete_depths"), ("sub_station_depths_2", "skin_concrete_depths+skin_works"), ("sub_station_depths_3", "skin_concrete_depths"), ("drydock_tunnels", "skin_concrete_dock"), ("camp_shelter", "skin_concrete_shelter"),
+        static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", "skin_clinic+skin_village+skin_plaster"), ("pumping_basement", "skin_concrete_pump"), ("flooded_bunker", "skin_concrete_bunker"), ("maintenance_tunnels", "skin_concrete_tunnel"), ("secret_lab_alpha", "skin_concrete_alpha+skin_works"), ("lattice_foundry", "skin_concrete_foundry+skin_works"), ("reactor_core", "skin_concrete_reactor+skin_works"), ("crusher_pit", "skin_concrete_crusher"), ("smugglers_tunnel", "skin_concrete_smuggler"), ("secret_cave", "skin_concrete_cave"), ("valley_mine", "skin_concrete_mine"), ("deep_caverns", "skin_concrete_cavern"), ("loading_annex", "skin_concrete_cut"), ("sub_station_depths", "skin_concrete_depths+skin_works"), ("sub_station_depths_1", "skin_concrete_depths"), ("sub_station_depths_2", "skin_concrete_depths+skin_works"), ("drydock_tunnels", "skin_concrete_dock"), ("camp_shelter", "skin_concrete_shelter"),
             ("scrapyard", "skin_plaster"), ("scavengers_hub", "skin_plaster"), ("vanguard_barracks", "skin_plaster"), ("quarry_basin", "skin_plaster"), ("abandoned_city", "skin_plaster"), ("hospital_morgue", "skin_plaster"), ("secret_lab_beta", "skin_plaster"), ("flats_2", "skin_plaster"), ("flats_3", "skin_plaster") };   // several sheets: joined with a +
         static readonly string[] RockStyles = { "smuggler", "cave", "mine", "cavern", "cut" };
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
@@ -134,7 +134,7 @@ namespace GameCore
             yield return null;
             int w = tex.width, h = tex.height; Color32[] px, npx; bool[] solid = null;      // solid: where a room's pictures cover what is behind them, one entry a 4 x 4 pixels, rows from the top
 #if UNITY_5_3_OR_NEWER
-            if (atlas == RoomSheet)                                       // a big sheet nobody reads pixel by pixel: no copies of it in memory, and a quarter of the size on the card
+            if (IsRoomSheet(atlas))                                       // a big sheet nobody reads pixel by pixel: no copies of it in memory, and a quarter of the size on the card
             {
                 var raw = tex.GetRawTextureData<byte>(); int a = tex.format == TextureFormat.ARGB32 ? 0 : 3; solid = new bool[(w / 4) * (h / 4)];
                 for (int j = 0; j < h / 4; j++) for (int i = 0; i < w / 4; i++) solid[j * (w / 4) + i] = raw[((h - 1 - (j * 4 + 2)) * w + i * 4 + 2) * 4 + a] >= 128;
@@ -144,7 +144,7 @@ namespace GameCore
             else
 #endif
             { px = tex.GetPixels32(); npx = nrm.GetPixels32(); if (nrm.width * 2 == w) { var full = new Color32[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) full[j * w + i] = npx[j / 2 * (w / 2) + i / 2]; npx = full; } }      // (a room's normal map is half as fine)
-            if (atlas == RoomSheet && solid == null) { solid = new bool[(w / 4) * (h / 4)]; for (int j = 0; j < h / 4; j++) for (int i = 0; i < w / 4; i++) solid[j * (w / 4) + i] = px[(h - 1 - (j * 4 + 2)) * w + i * 4 + 2].a >= 128; }
+            if (IsRoomSheet(atlas) && solid == null) { solid = new bool[(w / 4) * (h / 4)]; for (int j = 0; j < h / 4; j++) for (int i = 0; i < w / 4; i++) solid[j * (w / 4) + i] = px[(h - 1 - (j * 4 + 2)) * w + i * 4 + 2].a >= 128; }
             tex.Apply(false, true); nrm.Apply(false, true);   // px/npx are the copies we read: drop Unity's own
             yield return null;
             var skin = new Dictionary<string, Spr>();
@@ -170,7 +170,7 @@ namespace GameCore
         /// <summary>Called by Begin: what this map wears. The sprites made so far are dropped when it changes (same names, other pictures).</summary>
         private static void ChooseSkin(string zoneId)
         {
-            string want = _asked = Wanted(zoneId); if (RoomZone(zoneId)) LoadSkin(RoomSheet);      // here, on the main thread: RoomPic is asked from the paint thread too
+            string want = _asked = Wanted(zoneId); if (RoomSheetOf(zoneId) is string room) LoadSkin(room);      // here, on the main thread: RoomPic is asked from the paint thread too
             Dictionary<string, Spr> own = null; var all = want == null ? null : LoadSkin(Furniture);
             if (!string.IsNullOrEmpty(want)) foreach (var a in want.Split('+')) if (LoadSkin(a) is Dictionary<string, Spr> sheet) { own ??= new Dictionary<string, Spr>(); foreach (var kv in sheet) own[kv.Key] = kv.Value; }
             if (want != null && own == null) want = all == null ? null : "";
@@ -179,7 +179,7 @@ namespace GameCore
             var skin = new Dictionary<string, Spr>();
             foreach (var set in new[] { all, own }) if (set != null) foreach (var kv in set) skin[kv.Key] = kv.Value;   // the map's own pictures over the furniture's
             _skin = skin; _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _wear = 0f; if (Places.TryGetValue(_style, out var place)) (_style, _wear) = place; _rock = System.Array.IndexOf(RockStyles, _style) >= 0; _placeFloors = new PlacedFloor[32];
-            var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && !(a == RoomSheet && RoomZone(zoneId)) && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
+            var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && a != RoomSheetOf(zoneId) && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
             foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
             if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
             {

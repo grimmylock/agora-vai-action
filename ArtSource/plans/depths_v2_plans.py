@@ -18,7 +18,8 @@ class G:
         for x, y in pts: s.g[y][x] = ch
     def rows(s): return ["".join(r) for r in s.g]
 def write(name, g):
-    open(os.path.join(HERE, name), "w").write("\n".join(g.rows()) + "\n")
+    p, t = os.path.join(HERE, name), "\n".join(g.rows()) + "\n"
+    if not os.path.exists(p) or open(p).read() != t: open(p, "w").write(t)      # (only when it changed: several renders import this at once)
 
 # ================= level 1: the Cistern (the old catwalk maze, its eel strike marks removed, dressed as a maintenance level)
 old = [l.rstrip("\n") for l in open(os.path.join(HERE, "sub_station_depths_1.txt"))]

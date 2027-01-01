@@ -13,6 +13,8 @@ static partial class Program {
     if (args.Length > 0 && args[0] == "acidfair") { GameServices.Grid = new TacticalGridSystem(); AcidFair(args.Length > 1); return 0; }          // how often the Pallid Elder's patterns hit somebody who only walks
     if (args.Length > 0 && args[0] == "orderlymove") { _moveOnly = true; args[0] = "orderlyfilm"; }
     if (args.Length > 2 && args[0] == "eelfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = EelFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame, worst {r.worst:0.0}; stretched {r.stretch:0.0}; sharpest bend {r.bend:0.00}"); return 0; }
+    if (args.Length > 0 && args[0] == "eelfair") { EelFair(); return 0; }
+    if (args.Length > 0 && args[0] == "eeljit") { EelFight(null, null, false, 0f, 0f, null); Console.WriteLine($"jerk {1000 * _eelJit / Math.Max(1, _eelJitN):0.0}, visible {100f * _eelJerks / Math.Max(1, _eelJitN):0.00}% of {_eelJitN}; cuts {_eelCuts} kinks {_eelKinks}"); return 0; }
     if (args.Length > 0 && args[0] == "orderlyfair") { OrderlyFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlychecks") { OrderlyLiveChecks(); return 0; }
     if (args.Length > 2 && args[0] == "orderlyfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = OrderlyShow(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame; a standing foot strays {r.slip:0.00}; lowest corner {r.low:0.00}"); return 0; }
@@ -3992,6 +3994,36 @@ static partial class Program {
     Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
   }
   /// <summary>The Orderly's Autopsy Theatre (2026-12-31, ArtSource/plans/autopsy_theatre.py): on the finished map every piece stands where the plan has it, in both looks and in every state, clear ground before the vents, the hatcheries keep their places, an old save gets the new room.</summary>
+  // 2026-12-31: the eel's arena drawn as one place (WorldArt.SumpAt): a picture for everything on the level, grating that breaks but never cuts anyone off, a pit wall you see over, lamps that die with their poles
+  static void SumpChecks() {
+    string Z = LabLocks.Depths3; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    var meta = System.IO.File.ReadAllLines("../../Assets/Resources/Sprites/skin_sump_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')).ToDictionary(q => q[0], q => q); int W = TerrainMap.Width, H = TerrainMap.Height; var miss = new List<string>(); int ring = 0;
+    bool Wall(int x, int y) => x < 0 || y < 0 || x >= W || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid && TerrainMap.GetTile(x, y).Look != "pole";
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+      var t = TerrainMap.GetTile(x, y); string at = x + "_" + y; void Need(string n) { if (!meta.ContainsKey(n)) miss.Add(n); }
+      if (t.Type == TileType.Door) Need("d_" + at);
+      else if (Sump.State(x, y) == 0) { ring++; Need($"g_{at}_whole"); Need($"g_{at}_bent"); if (!Sump.Holds(x, y)) Need($"g_{at}_gone"); }
+      else if (Wall(x, y)) { bool seen = false; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (!Wall(x + a, y + b) && x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) seen = true; if (seen && y < H - 1 && x < W - 1 && !(t.Look == "pitwall" || t.Look == "outfall" || y == 10 && x >= 17 && x <= 41)) Need("s_" + at); }
+      else if (t.Look != null && t.Look != "deepwater") { bool part = Wall(x, y + 1); foreach (var (a, b) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) part |= TerrainMap.GetTile(x + a, y + b)?.Look == t.Look && meta.ContainsKey($"s_{x + a}_{y + b}"); if (!part && !meta.ContainsKey("r_" + t.Look + "_0")) Need("s_" + at); }      // (a corner of a big piece, or what the wall in front hides, may show nothing of its own)
+      else if (t.Type == TileType.HardCover || t.Type == TileType.ScatterCover) miss.Add("no look at " + at); }
+    for (int x = 17; x <= 41; x++) { if (!meta.ContainsKey($"s_{x}_14")) miss.Add($"s_{x}_14"); if (!meta.ContainsKey($"s_{x}_10")) miss.Add($"s_{x}_10"); }
+    foreach (var n in new[] { "p_pit_0", "p_pit_7_dry", "p_pit_1", "p_pit_2", "p_pit_3", "p_pit_4", "p_pit_5", "p_pit_6", "r_pole_stump_0" }) if (!meta.ContainsKey(n)) miss.Add(n);
+    Check(miss.Count == 0 && ring == 162, $"Sump: every wall, piece, door, lamp and grating tile has its picture ({ring} of 162 grating; missing {miss.Count}: {string.Join(" ", miss.Take(12))})");
+    Check(meta.Values.Max(q => int.Parse(q[1]) + int.Parse(q[3])) <= 4096 && meta.Values.Max(q => int.Parse(q[2]) + int.Parse(q[4])) <= 4096, "Sump: the sheet stays within 4096 px");
+    var strewn = TerrainMap.Tiles.Cast<TerrainTile>().Where(t => !( t.Look == null || t.Look.StartsWith("pit_") || t.Look.StartsWith("stash_") || new[] { "concrete", "window", "pitwall", "outfall", "deepwater", "pole", "valve", "labswitch", "light", "redlight", "blood" }.Contains(t.Look) || t.Type == TileType.Door)).Select(t => t.Look).Distinct().ToList();
+    Check(strewn.Count == 0, $"Sump: nothing is strewn over the plan ({string.Join(" ", strewn)})");
+    Check(GameServices.Grid.CheckLineOfSight(27, 9, 27, 24), "Sump: from the booth's window you see the deck over the pit wall");
+    WorldArt.Blender = false; WorldArt.Begin(Z); Check(!WorldArt.Ready || WorldArt.StandingAt(27, 27, out var wh) && WorldArt.SolidAt(wh.Spr, wh.Spr.MW / 2, wh.Spr.MH / 2) && !WorldArt.SolidAt(wh.Spr, 0, 0), "Sump: a room's picture knows where it covers what is behind it, without its pixels");
+    // the grating: whole, bent, gone; never mended, and the way in only bends
+    Check(Sump.Break(25, 19, 1) && Sump.State(25, 19) == 1 && TerrainMap.CanEnterTile(25, 19) && Sump.Break(25, 19, 2) && Sump.State(25, 19) == 2 && !TerrainMap.CanEnterTile(25, 19) && !Sump.Break(25, 19, 1), "Sump: grating bends (you can still stand there), then goes (nobody can), and is never mended");
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) Sump.Break(x, y, 2);
+    var seenT = new HashSet<(int, int)> { (16, 13) }; var q0 = new Queue<(int x, int y)>(); q0.Enqueue((16, 13)); while (q0.Count > 0) { var (x, y) = q0.Dequeue(); foreach (var (a, b) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.CanEnterTile(x + a, y + b) && seenT.Add((x + a, y + b))) q0.Enqueue((x + a, y + b)); }
+    Check(seenT.Contains((27, 25)) && !seenT.Contains((15, 27)), "Sump: with everything broken that can break, the way in and out still holds");
+    LightMap.Forget(); float lit = LightMap.At(21, 24); bool fell = Sump.Fell(19, 23); Check(lit > 0f && fell && !Sump.Fell(19, 23) && LightMap.At(21, 24) < lit && TerrainMap.CanEnterTile(19, 23) && TerrainMap.GetTile(19, 23).Look == Sump.Stump, $"Sump: a pole lights its corner; torn out it leaves a stump you can walk over and the corner goes dark ({lit:0.00} -> {LightMap.At(21, 24):0.00})");
+    foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) MacroState.Current.Keys.Add(k); LabLocks.Refresh();
+    Check(TerrainMap.CanEnterTile(25, 19) && TerrainMap.CanEnterTile(10, 25), "Sump: pumped out, the holes and the pit can be walked"); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
+  }
+
   static void TheatreChecks() {
     const string Z = "hospital_morgue"; Arena(out _, out _); Rt.On = true; Rt.Reset(); var m = MacroState.Current; m.PersistedZoneTerrain.Remove(Z); m.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
     var P = TierDungeons.TheatrePieces; int off = P.Count(p => TerrainMap.GetTile(p.x, p.y).Look != p.look || TerrainMap.GetTile(p.x, p.y).Type != p.type); Check(off == 0, $"Theatre: all {P.Length} pieces stand where the plan has them ({off} do not)");
@@ -4604,7 +4636,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks

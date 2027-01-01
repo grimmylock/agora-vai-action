@@ -1,21 +1,10 @@
 """Cuts the theatre's pictures up for the game: python pack_theatre.py <work dir> -> Assets/Resources/Sprites/skin_theatre{,_n}.bytes, _meta.txt and the slices in ../hive/hive.json (its `cover`, what the resin blocks, is the layout and is not touched).
-Names (WorldArt.Room.cs): w_at_<x>_<y> walls, r_door, r_<look>_<variant>, p_hive_<piece>_<state>_<slice> (f flat, r<row of floor>, x flames; the piece "floor" is the floor in quarters).
-Meta: x y w h, the pivot, -1 0 (no sun shadow), then for the hive and floor the map px where the pivot stands (its middle, and the line it is sorted by), tall, 4 (pixels a map pixel)."""
+Names (WorldArt.Room.cs): w_at_<x>_<y> walls, r_door, r_<look>_<variant>, p_hive_<piece>_<state>_<slice> (f flat, r<row of floor>, x flames; the piece "floor" is the floor in quarters). Sheet: sheet.py."""
 import json, math, os, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H_ + '/..', H_, H_ + '/../hive', H_ + '/../../plans']; K = sys.argv[1]; sys.argv = sys.argv[:1]
 import numpy as np; from PIL import Image
-import theatre as T, style, pieces, autopsy_theatre as P
-S = style.PX; LOW = 5; W = 4096; E = []; J = json.load(open(H_ + '/../hive/hive.json')); FLOOR, FLAT = -101, -100      # sort lines: over the ground's own bands, under blood and everything that stands
-def put(name, c, n, pvx, pvy, more=(0, 0), tall=0, trim=True):
-    a = c[..., 3] > 0
-    if not a.any(): return False
-    if trim: ys, xs = np.nonzero(a); t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    else: t, b, l, r = 0, c.shape[0], 0, c.shape[1]
-    E.append((name, c[t:b, l:r].astype(np.uint8), n[t:b, l:r].astype(np.uint8), [pvx - l, pvy - t, -1, 0, *more, tall, S])); return True
-def world(name, c, n, Lx, Ty, foot, tall=0):
-    """A picture that knows its own place: Lx, Ty its left and top in the map's pixels."""
-    xs = np.nonzero((c[..., 3] > 0).any(0))[0]
-    if len(xs) == 0: return False
-    X = int((Lx + (xs.min() + xs.max()) / 2) // S); return put(name, c, n, S * X + S // 2 - Lx, S * (foot + 1) - 1 - Ty, (X, foot), tall)
+import theatre as T, style, boxes, pieces, autopsy_theatre as P
+from sheet import S, put, world, write
+LOW = 5; J = json.load(open(H_ + '/../hive/hive.json')); FLOOR, FLAT = -101, -100      # sort lines: over the ground's own bands, under blood and everything that stands
 def flames(shape, Lx, Ty, ax, ay, sacs, k):
     """Tongues of fire off every sac, frame k of 3, in the paint's squares and steps."""
     h, w = shape[0] // 2, shape[1] // 2; Y, X = np.mgrid[:h, :w].astype(float); F = np.zeros((h, w)); g = np.random.default_rng(7); u_ = S / 2
@@ -50,13 +39,5 @@ for job in T.JOBS:
             for k, pre in enumerate(('', 'sway1_', 'sway2_')): f = flames((h, w), Lx, Ty, ax, ay, sacs, k); world(f'{pre}p_hive_{name}_burning_x', f, np.dstack([np.full((h, w), v) for v in (128, 128, 255, 255)]), Lx, Ty, last * 16 + 14 + south)
             q_['slices'].append('x')
     else: how = str(d['how']); put('r_' + job, c, n, int(-x0 * S) + S // 2, int(v1 * S) + (3 if how == 'hung' else -9), tall=int(v1 - 16 > 14 and how == 'tile'), trim=not job.startswith(('duct', 'pew')))
-J['floor'] = dict(slices=[q[-1] for q in T.QUARTERS], cover={}); G = 2                                 # every picture's rim is drawn on two pixels further, so a smoothed edge never picks up its neighbour on the sheet
-E.sort(key=lambda e: (-e[1].shape[0], e[0])); at = []; x = y = row = 0
-for e in E:
-    h, w = e[1].shape[:2]
-    if x + w + 2 * G > W: x = 0; y += row; row = 0
-    at.append((x + G, y + G)); x += w + 2 * G; row = max(row, h + 2 * G)
-Hs = (y + row + 7) // 8 * 8; assert Hs <= 4096, Hs; col = np.zeros((Hs, W, 4), np.uint8); nrm = np.zeros((Hs, W, 4), np.uint8) + np.array((128, 128, 255, 255), np.uint8)
-for e, (x, y) in zip(E, at): h, w = e[1].shape[:2]; s = np.s_[y - G:y + h + G, x - G:x + w + G]; col[s] = np.pad(e[1], ((G, G), (G, G), (0, 0)), 'edge'); nrm[s] = np.pad(e[2], ((G, G), (G, G), (0, 0)), 'edge')
-R = H_ + '/../../../Assets/Resources/Sprites/skin_theatre'; Image.fromarray(col).save(R + '.bytes', 'PNG', optimize=True); Image.fromarray(nrm).resize((W // 2, Hs // 2), Image.BOX).save(R + '_n.bytes', 'PNG', optimize=True)      # half as fine: light is soft
-open(R + '_meta.txt', 'w').write(''.join(f"{e[0]} {q[0]} {q[1]} {e[1].shape[1]} {e[1].shape[0]} {' '.join(str(int(v)) for v in e[3])}\n" for e, q in zip(E, at))); json.dump(J, open(H_ + '/../hive/hive.json', 'w'), sort_keys=True); print(len(E), 'pictures', W, Hs, '%.0f%% filled' % (100 * sum(e[1].shape[0] * e[1].shape[1] for e in E) / W / Hs))
+for job in boxes.BOXES: d = np.load(f'{K}/{job}.npz'); x0, v1 = d['at']; put(f'r_{job}_0', d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9)      # (drawn by sump.py)
+J['floor'] = dict(slices=[q[-1] for q in T.QUARTERS], cover={}); write('skin_theatre'); json.dump(J, open(H_ + '/../hive/hive.json', 'w'), sort_keys=True)

@@ -564,7 +564,7 @@ namespace GameCore
         public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
         {
             if (_atlas == null || AtlasTexture == null) return null;
-            if (InRoom(x, y)) return TileAt(x, y).Type == TileType.Door || TileAt(x, y).Type == TileType.DoorOpen ? RoomDoorFrames(opening) : null;
+            if (InRoom(x, y)) return TileAt(x, y).Type == TileType.Door || TileAt(x, y).Type == TileType.DoorOpen ? RoomDoorFrames(x, y, opening) : null;
             if (_conc) return ConcDoorFrames(x, y, look, opening);
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");

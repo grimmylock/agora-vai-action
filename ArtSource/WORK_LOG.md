@@ -10708,3 +10708,75 @@ Yan: "Only the fix" (the eel's arena waits on claude/blender-maps and claude/mut
 - The room's floor lies on the "Ground" sorting layer, so lamps and flashlights throw shadows on it.
 - Loot boxes have pictures in the room's sheet (chest, footlocker, duffel, tarp cache, shut and open); any other kind shows its old picture instead of nothing. Opening one no longer asks for a door's frames. (Sources: `ArtSource/blender/rooms/boxes.py`, on claude/blender-maps.)
 - Not run in Unity.
+
+### The Orderly on realtime-proto; the eel: no tremble, no dance (2026-12-31)
+
+Yan: "push orderly to realtime-proto, im still not feeling the eel, it's body is jittery below the water and im not feeling the attacks / What is that ''dance'' it does after every attack before retreating?"
+- realtime-proto 2de34128 = its state + claude/mutants3d up to f5a5d279 (full harness passed on the merge, not run in Unity). The eel's new motion came along, behind its Testing Ground switch.
+- Tremble: his length under the water was a chain of forces; now it lies along the way he swam (`LiveEel.Rope`, `_trail`). Pieces that visibly jerk from frame to frame: 34 % before, 6 % now (blows and dives), new check.
+- The dance was the thrash of Yan's own brief, made as an even wave. Gone: he bounces once, slides on, lies stunned in a loose curve, breathes, two spasms, starts awake, turns and goes. The opening is as long as before (2 s).
+- The slam: 0.11 s frozen beat (0.05), dust along both sides of him. The film now shows the game's zoom (25 tiles wide), camera shake and the frozen beat.
+- His attacks: plan in `plans/BOSS_REWORK_2_PLAN.md`, waits for Yan.
+- The eel's own checks pass; the full harness was not run on this last step.
+
+### The eel's new attacks: strikes, hunt, coil (2026-12-31)
+
+Yan, on the plan for new attacks: "the arena is being redone now, sinchronyze with the other chat and do it together".
+- Rules in `EelDeck.Hunts.cs`, looks in `LiveEel.Hunts.cs`, both behind the live eel's switch.
+- Strikes: up over you at an edge, three bites, 0.78 s apart, each aimed anew and set 0.44 s before it lands; any of them can be parried (F), then he crashes down open. They come between any two of the heavier blows; from the second stretch of the fight on in turn with the tail's grab.
+- Hunt (from the second stretch): his chin comes over the edge, then all 34 tiles of him; he follows somebody in curves for 4.6 s, a little slower than you run. The head bites, the body pushes you aside (light damage), a dive goes over it. Out over another side.
+- Coil (from the third): a ring with one gap, laid in 1.25 s, pulled tight in 3.3 s. Out by the gap, over him with a dive, or 2 % of his health in shots and he lets go. Caught inside: 38 of 100.
+- The slam comes once at a time now and seldom. Pauses are shorter. New blows open each stretch; what he has not shown yet stays to come.
+- While his whole body is on the deck he takes half damage (he lies open for 8 s).
+- Co-op: the host moves him and decides hits; a friend's machine lays the same way from the head's places (`EelDeck.Follow`, no new bytes). Same warnings in 665 of 665 snapshots, the head 0.29 tile off on average.
+- Fairness, somebody who runs 0.3 s after it is set on him and neither dives, parries nor shoots: strikes hit 0 of 404, hunt 9, coil 11 (and his body brushed him in 94 more frames), the older blows as before (3 of 404 or none).
+- Found by the checks and fixed: the strip he comes in along was not marked (100 of the first 182 hits); his body went on in steps of 0.3 tile; his head came up facing backwards when a blow began while he still swam.
+- The test player shot 2200 a second, so whole stretches were skipped; now 500.
+- Not built: the tail as a low whip; the grating that bends and breaks (waits for the maps chat's deck); the outfalls as places to come from.
+- Full harness: ALL CHECKS PASSED (nothing run in Unity). Film: `maps/renders/mutants3d/eel_new_attacks.mp4`, on the old deck.
+
+### Plan for the eel's arena, 2026-12-31 (branch claude/blender-maps; plan and picture only, nothing in the game changed)
+
+Yan (to the mutants chat): "arena should be remade just like the orderlies was, to fit the fight"; here: "Start the eel plan". `ArtSource/plans/depths_v3_3.py` makes the plan from today's level 3 and checks it (PASS); picture `maps/renders/eel_arena_plan_2026-12-31.png`.
+- The floor (21 x 13), poles, ring, pump key, lift, loot and map size stay. The way in moves to the north-west corner (booth, generator room, ledge, walkway 2 wide). North side: 4 tiles of open water, then a pit wall 4 high with two outfalls 3 wide. The middle shrinks to 2 x 1.
+- Grating: whole, bent, gone; 7 tiles at the walkway only bend, or the floor is cut off. Gone = deep water, so the drain closes the holes.
+- To change when it is built: `EelFightSpec.Middle`, `EelDeck.At` (the gantry's gap in the north), `TestingGround.EelFight` (puts you where the wall will be), the pit wall as a see-over look (`TerrainMap.BlocksSight`), the harness check on today's booth door if any.
+- Waiting for Yan's OK; then one corner in the shared style, then the whole of it.
+
+### The eel's arena, one corner in the shared style, 2026-12-31 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Build the corner". `ArtSource/blender/rooms/pit.py` (shapes) with ten-odd new materials at the end of `style.py`; picture `maps/renders/eel_arena_corner_2026-12-31.png`: map tiles 11-26, rows 7-26 of the plan, whole and broken.
+- Pit wall of old brick between concrete piers, tide mark, an outfall three tiles wide with its bars bent outward, booth windows each different; ledge, walkway; grating whole, bent, gone with beams under it; safe floor of worn slabs with a steel angle and a yellow line where the live part begins; the pole as a lightning rod with a lamp and its cable, and its stump.
+- No green anywhere: he is green. Measured as grey against the floor: floor 4, grating 10, wall 10, pole 12, he 9, you 22. So he stands out by colour, much less by brightness; to watch once he is in it for real.
+- He is cut out of the mutants chat's film and laid in; the flashlight is a preview. Not run in Unity; no harness run (no game file changed).
+- Waiting for Yan's OK, then the whole arena.
+
+### The eel's arena built, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the arena". The whole of Sub-Station Depths, level 3 is one converted place: `depths_v3_3.py --write` (plan, `TierDungeons.Sump.cs`), `ArtSource/blender/rooms/sump.py` (pictures), `pack_sump.py` (sheet `skin_sump`, 941 pictures, 4096 x 3784), `boxes.py` (loot boxes, both rooms), `sheet.py` (cutting and packing, shared with the theatre, whose sheet came out byte for byte the same before the boxes went in).
+- What stands still is ONE drawing of the place, cut up by the tile each thing stands on; water, floors, grating, doors, poles, lamps have pictures of their own. The map skips the dressers (`ZoneLayoutRecipes.Finish`): nothing is strewn over it.
+- `Sump.cs` for the fight, on every machine: `Break(x, y, to)` bends or takes a grating tile (seven tiles and the walkway only bend), `State`, `Fell(x, y)` tears out a pole (stump, its corner dark). Gone = deep water; pumped out, the holes can be walked.
+- The pit wall is seen over from the booth (`TerrainMap.BlocksSight`). `EelFightSpec.Middle` is 2 x 1. The dungeon's reward box used to land on the live grating: it is by the boat at the bottom now.
+- **A bug in the theatre as it is on realtime-proto (840811f6), fixed here:** in Unity a room's sheet keeps no pixels, but the code that fades what hides you reads them every frame: an error as soon as somebody stands behind a wall or a hatchery there. `Spr.Solid` (one entry a 4 x 4 pixels) answers instead, in the harness too. Also: the rooms' floors lie on the "Ground" layer now, so lamps throw shadows on them; a stash in a room can no longer be invisible, nor play a door's opening.
+- Graphics memory worked out, not measured: the sheet 18.5 MB compressed; this map no longer loads `skin_concrete_depths`.
+- Not run in Unity. The fight does not use any of this yet: the mutants chat fits it.
+
+### The eel in his new arena (2027-01-01)
+
+Yan: "the arena is being redone now, sinchronyze with the other chat and do it together". The maps chat's arena (ff7ee51d) is merged into claude/mutants3d and the fight fitted to it.
+- He comes from anywhere along the north now (the gantry is gone; `EelDeck.At`), the walkway at the north-west corner excepted. `LiveEel.Shore/Water` follow the new water and the pit's wall.
+- The great slam bends the grating under his neck, a second one there makes it go; the one with his whole length tears it at once (`EelArena.Breaks`, `Sump.Break`). Whoever stood there is put back on the concrete. A friend gets the tiles with the doors' changes (`DoorAnim`).
+- Torn poles leave the arena's stump, their lamps go dark (`Sump.Fell`). In his jaws and in the air he has the new pole. Whoever lost to him finds grating and poles whole again (`Sump.Mend`, called on entering while he lives).
+- The ground that breaks has a skin made from this deck's own floor (`live_ground_sump_skin`, `grounds.py`). Cracks and burns stay on the concrete, off the water and the grating.
+- His dark shape under water is drawn on the layer "Ground", order 108: over the water, under the deck (Unity only, not seen yet).
+- New check: the slam breaks grating, nobody is left on a hole, the deck mends, a friend sees the same tiles.
+- Not built: the two outfalls as places to come from; the low tail whip.
+- Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity). Film on the new deck: `maps/renders/mutants3d/eel_new_deck.mp4`.
+
+### The pole between his teeth (2027-01-01)
+
+Yan: "the eel rips the pylon off and throws it? ... it doesn't really go into it's mouth during it. Besides that i'll need to playtest it, fix that and push it".
+- It was a flat picture laid over his cheek. Now it is a real pole of 17 rings in the head's own mesh (`LiveEel.Pole.cs`), sorted with it: the upper jaw covers it, the lower lies under it.
+- He rolls his head onto its side to take the standing pole crosswise, wrenches it, lifts it across his jaws with his face turned to you, and lets go as he whips round. The same grip in his death.
+- The lamp on the pole breaks off at the bite (the thrown and lying pole has none).
+- View only: the rules, the warnings and what a friend's machine gets are as they were.
