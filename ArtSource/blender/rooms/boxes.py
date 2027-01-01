@@ -15,7 +15,7 @@ def duffel(m, o):
     else: P = [(-3, 5, 7.4), (-2.4, 4.4, 9.4), (0, 4.2, 10), (2.4, 4.4, 9.4), (3, 5, 7.4)]; [m.rod(a, b, .45, seg=6) for a, b in zip(P, P[1:])]
 def cache(m, o):
     m.solid('wood').box(-6, 3, 0, 6, 11, 6.6, bev=.3); g = random.Random(3)
-    f = lambda u, v: (-7.8 + 15.6 * u, 1.2 + 11.6 * v, 8.2 - 7.6 * max(0, 1 - min(u, 1 - u) / .2) ** 1.5 - 7.4 * max(0, 1 - v / .22) ** 1.5 + .7 * math.sin(u * 9 + v * 4))
-    if o: m.solid('hole', True).box(-5.2, 3.8, 6.6, 5.2, 10.2, 6.75); m.solid('sheet').cloth(lambda u, v: (-8.4 + 7 * u, 1 + 11 * v, .6 + 6.6 * max(0, u - .4) + .6 * math.sin(v * 9 + u * 5)), 10, 12); m.solid('ochre').box(-1, 5, 6.7, 2.6, 9, 8, bev=.2)
-    else: m.solid('sheet').cloth(f, 18, 14); m.solid('rubber'); m.rod((0, 1.2, 3), (0, 3.6, 8.9), .4, seg=6); m.rod((0, 3.6, 8.9), (0, 12, 9.2), .4, seg=6)
+    f = lambda u, v: (-7.8 + 15.6 * u, 1.2 + 11.6 * v, 7.6 - 7 * max(0, 1 - min(u, 1 - u) / .13) ** 2 - 6.8 * max(0, 1 - v / .16) ** 2 + .7 * math.sin(u * 9 + v * 4))
+    if o: m.solid('hole', True).box(-5.2, 3.8, 6.6, 5.2, 10.2, 6.75); m.solid('leather').cloth(lambda u, v: (-8.4 + 7 * u, 1 + 11 * v, .6 + 6.6 * max(0, u - .4) + .6 * math.sin(v * 9 + u * 5)), 10, 12); m.solid('ochre').box(-1, 5, 6.7, 2.6, 9, 8, bev=.2)
+    else: m.solid('leather').cloth(f, 18, 14); m.solid('rubber'); m.rod((0, 1.2, 3), (0, 3.6, 8.9), .4, seg=6); m.rod((0, 3.6, 8.9), (0, 12, 9.2), .4, seg=6)
 BOXES = {f'stash_{n}{"_open" * o}': (lambda m, f=f, o=o: f(m, o), (-14, 20, -6, 28)) for n, f in dict(chest=chest, footlocker=footlocker, duffel=duffel, cache=cache).items() for o in (0, 1)}

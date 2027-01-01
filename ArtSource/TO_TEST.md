@@ -392,6 +392,13 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **The hive room** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both looks): burn a hatchery: it lights up, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn, stand in front of it and behind it rightly; the two south heaps fade when somebody is behind them. By flashlight on Low, Medium and High: do the folds catch the light, are roaches and the vents easy to see? Host and friend: the same hatcheries burnt, also for a friend who joins late. Console: no red, `[PERF]` while two burn.
 - **The Orderly's saws (2026-12-31, Testing Ground, live Orderly on):** do leaps and landings feel heavy, can each of the five blows be read and dodged, does F parry the pass and each cut, do tables break under the rail saw, do his saws end in the floor (leap) and not under it.
 - **The Orderly's pin and drip (2026-12-31):** the MASH prompt and its bar show while he holds you (also for a joined friend), the held body lies under him, rounds at the bag on the wall count, F mashed gets you out.
+- [ ] **The whole morgue** (2027-01-01, branch claude/blender-maps, harness and offline renders only; Testing Ground > The Orderly swarm, or the Siege Ward's stair):
+  - [ ] No red in the Console; how long does the map take to load (theatre and morgue sheets together)? `[PERF]` while the swarm runs.
+  - [ ] No thin lines between floor pieces, wall tiles or door halves.
+  - [ ] Doors: single and double ones swap to an empty frame, the steel leaves slide, the shutter of the Records Cage lifts with the lever, the two crank doors of the swarm run open.
+  - [ ] Blood, loot and bodies lie on the floors; you can read enemies on the brown corridor floor; lamps over the corridor doors light it.
+  - [ ] Push a crate, blow up a desk, open lockers and boxes: each shows its new state.
+  - [ ] Other maps: does the furniture still stand sensibly (the choice of desks, terminals, lab fridges may have changed once)?
 - [ ] **The eel's arena** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > BOSS eel):
   - [ ] No red in the Console on loading, on walking behind the south walls of the booth and the side rooms, and behind the pumps (they fade).
   - [ ] You start on the ledge; down the walkway onto the deck; the fight starts as before. Nothing sticks out where you can walk through it, or blocks where nothing stands.

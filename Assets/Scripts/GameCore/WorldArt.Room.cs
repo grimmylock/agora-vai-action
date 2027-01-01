@@ -9,14 +9,17 @@ namespace GameCore
 {
     public static partial class WorldArt
     {
-        /// <summary>The sheet of the converted room a map has, or null. A map is one room at most so far.</summary>
-        static string RoomSheetOf(string zone) => RoomZone(zone) ? "skin_theatre" : zone == LabLocks.Depths3 ? "skin_sump" : null;
-        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_sump";
+        /// <summary>The sheets a converted map wears. (The morgue: the theatre has one of its own, everything else shares the other.)</summary>
+        static readonly string[] MorgueSheets = { "skin_theatre", "skin_ward" }, SumpSheets = { "skin_sump" }, NoSheets = { };
+        static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : NoSheets;
+        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump";
         static readonly (int x0, int y0, int x1, int y1) Room = (153, 5, 185, 33);      // its walls included (ArtSource/plans/autopsy_theatre.py)
         static bool RoomZone(string zone) => zone == OrderlyBoss.MorgueZone;
-        public static bool InRoom(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3;      // and the wall tile under its south-west corner, whose top leans in
+        /// <summary>Is this tile drawn from a converted place's own sheets?</summary>
+        public static bool InRoom(int x, int y) => RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3;
+        static bool InTheatre(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId);      // and the wall tile under its south-west corner, whose top leans in
         /// <summary>A picture of the room's sheet by name, or null.</summary>
-        static Spr RoomPic(string name) => RoomSheetOf(TerrainMap.ZoneId) is string sheet && LoadSkin(sheet) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s) ? s : null;
+        static Spr RoomPic(string name) { var all = RoomSheetsOf(TerrainMap.ZoneId); for (int i = 0; i < all.Length; i++) if (LoadSkin(all[i]) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s)) return s; return null; }
 
         /// <summary>What the game puts down by itself (a stash, a note): its old picture if the room has none, for a thing you can use must never be invisible.</summary>
         static Spr Loose(string l) => l.StartsWith("stash_", StringComparison.Ordinal) || l == "papers" ? Get("p_" + l + "_0") : null;
@@ -25,6 +28,7 @@ namespace GameCore
         static bool RoomAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
             st = default; if (TerrainMap.ZoneId == LabLocks.Depths3) return SumpAt(x, y, t, l, out st);
+            if (!InTheatre(x, y)) return WardAt(x, y, t, l, out st);
             if (x == Room.x0 || x == Room.x1 || y == Room.y0 || y >= Room.y1)
             {
                 var w = t.Type == TileType.DoorOpen ? null : RoomPic(t.Type == TileType.Door ? "r_door" : $"w_at_{x}_{Math.Min(y, Room.y1)}"); if (w == null) return false;
@@ -40,6 +44,31 @@ namespace GameCore
             if (l == "pew_m") l += LookAt(x - 1, y) != "pew_m" ? "_l" : LookAt(x + 1, y) != "pew_m" ? "_r" : H01(x, y, 21) < .4f ? "_m" : H01(x, y, 22) < .5f ? "_n" : "_o";
             var s = RoomPic("r_" + l + "_" + (int)(H01(x, y, 3) * 3f)) ?? RoomPic("r_" + l + "_0") ?? Loose(l); if (s == null) return false;
             st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = x * Px + 8 + (PairWide.Contains(l) ? 8 : 0), Y = y * Px + 13 - (WallHung.Contains(l) ? 13 : 0), SortOff = l.StartsWith("vent_floor", StringComparison.Ordinal) ? -13 : 0 }; return true;
+        }
+
+        static readonly HashSet<string> Lies = new HashSet<string> { "blood", "splat", "bloodtrail", "oil", "papers", "glass", "bones", "grime", "cablerun", "floordrain" };
+        /// <summary>The morgue outside the theatre (ArtSource/blender/rooms/ward.py, pack_ward.py): which picture a tile wears was decided when the sheet was packed, so here it is only looked up. Floors and dirt are carried by the map's two top rows (solid rock).</summary>
+        static bool WardAt(int x, int y, TerrainTile t, string l, out Standing st)
+        {
+            st = default; Spr s; string at = x + "_" + y; if (l == "") l = null;
+            if (y <= 1) s = RoomPic("p_ward_" + (y * _w + x));
+            else if (t.Type == TileType.Solid) s = RoomPic("w_at_" + at);
+            else if (t.Type == TileType.Door) s = RoomPic("d_" + at) ?? RoomPic("n_" + at);
+            else if (t.Type == TileType.DoorOpen) s = RoomPic("o_" + at);
+            else
+            {
+                if (l == null) return false; string of = t.Opened ? l + "_open" : l;
+                s = t.Opened ? null : RoomPic("a_" + l + "_" + at);
+                if (s == null)
+                {
+                    if (l.StartsWith("pew_", StringComparison.Ordinal)) of = "pew_m_" + l.Substring(4);      // the theatre's benches
+                    else if (l.StartsWith("desk_", StringComparison.Ordinal)) of = "desk_tipped";
+                    s = RoomPic("m_" + of + "_0") ?? RoomPic("r_" + of + "_0") ?? RoomPic("m_" + l + "_0") ?? RoomPic("r_" + l + "_0") ?? Loose(l); if (s == null) return false;
+                    st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = x * Px + 8, Y = y * Px + 13, SortOff = Lies.Contains(l) ? -y * Px - 113 : 0 }; return true;
+                }
+            }
+            if (s == null) return false;
+            st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = s.ShDx, Y = s.ShDy }; return true;
         }
 
         const int SumpGround = 16;      // the water, the floors: big pictures that know their own place, carried by the first tiles of the map's top row (solid, nothing of their own there)
@@ -59,7 +88,7 @@ namespace GameCore
         /// <summary>The room's steel doors run back into the wall: the leaf gets shorter from its near end.</summary>
         static Sprite[] RoomDoorFrames(int x, int y, bool opening)
         {
-            var d = RoomPic("r_door") ?? RoomPic($"d_{x}_{y}"); if (d == null) return null; string key = d.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
+            var d = InTheatre(x, y) ? RoomPic("r_door") : RoomPic($"d_{x}_{y}"); if (d == null) return null; string key = d.Name + "|" + opening; if (_doorFrames.TryGetValue(key, out var have)) return have;
             var res = new Sprite[DoorAnim.Frames];
             for (int k = 0; k < res.Length; k++)
             {

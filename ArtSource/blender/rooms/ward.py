@@ -2,20 +2,39 @@
 python ward.py <work dir> [job ...]   -> <job>.npz each (no job: lists them). Map px, 16 a tile; props as in hospital.py: x = 0 the middle of their tile (or pair), y = 0 its south edge."""
 import math, os, random, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H_ + '/..', H_]
 import numpy as np
-import style, hospital as H, boxes; from style import Model
+import style, hospital as H, boxes, pit; from style import Model
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'; WALL, DADO = H.WALL, H.DADO
 def keep(job, r, **k): np.savez_compressed(f'{OUT}/{job}.npz', c=r['c'], n=r['n'], y=r['y'].astype(np.float32), z=r['z'].astype(np.float32), m=r['m'].astype(np.int8), at=np.array(r['at'], float), **k)
 # ---------------------------------------------------------------- floors: patches 12 x 8 tiles
+LONG = dict(floor_lino=3)                                                    # the corridor is three tiles deep: its patch has the trolleys' wheel lines in it
 def floor(job):
-    m = Model(); g = random.Random(3)
+    m = Model(); g = random.Random(3); d = LONG.get(job, 8)
+    def planks(w, l, mats, seed, lie=.06):                                  # boards along x, staggered, the patch's ends meeting
+        q = random.Random(seed); m.solid('gap').box(-16, -d * 16 - 16, -2, 208, 16, -.4)
+        for r in range(-1, int(d * 16 / w) + 1):
+            o = (r * 37) % l
+            for k in range(-2, int(224 / l) + 2): x = k * l + o; m.solid(random.Random((r, k % int(192 / l)).__hash__()).choice(mats), True).box(x + .12, -(r + 1) * w + .12, -1, x + l - .12, -r * w - .12, q.uniform(-lie, lie))
     if job == 'floor_tile':
         for y in range(-1, 9):
-            for x in range(-1, 13): m.xf = lambda v, y=y: (v[0], v[1] - (y + 1) * 16, v[2]); H.floor_tile(m, (x % 12) * 16 + 8 + (x - x % 12) * 16, g.choice(('plain_a', 'plain_b', 'plain_c')) if 0 <= x < 12 and 0 <= y < 8 else 'plain_a', 1)
-    else:                                                                   # lino in rolls a tile and a half wide, laid along the corridor; seams welded, a corner lifting
-        m.solid('gap').box(-16, -144, -2, 208, 16, -.35)
-        for r in range(-1, 7): a = -24 * r; m.solid(('lino', 'lino_b')[r % 2]).box(-16, a - 23.8, -1, 208, a - .1, 0)
-        for x, r in ((40, 0), (150, 1), (88, 3), (176, 4)): m.solid('gap', True).box(x, -24 * r - 23.8, -.1, x + .5, -24 * r - .1, .03)
-    m.xf = None; keep(job, style.render(m, 0, 192, -128, 0, ground=False, quality=12))
+            for x in range(-1, 13): m.xf = lambda v, y=y: (v[0], v[1] - (y + 1) * 16, v[2]); H.floor_tile(m, x * 16 + 8, g.choice(('plain_a', 'plain_b', 'plain_c')) if 0 <= x < 12 and 0 <= y < 8 else 'plain_a', 1)
+    elif job == 'floor_lino':
+        m.solid('gap').box(-16, -64, -2, 208, 16, -.35)
+        for r in range(-1, 3): a = -24 * r; m.solid(('lino', 'lino_b')[r % 2]).box(-16, a - 23.8, -1, 208, a - .1, 0)
+        for x, r in ((40, 0), (150, 1)): m.solid('gap', True).box(x, -24 * r - 23.8, -.1, x + .5, -24 * r - .1, .03)
+    elif job == 'floor_small':
+        m.solid('mortar').box(-16, -144, -2, 208, 16, -.4)
+        for y in range(-2, 34):
+            for x in range(-2, 50): m.solid(random.Random((x % 48) * 99 + y % 32).choice(('tile_a', 'tile_c', 'tile_c', 'tile_b')), True).box(x * 4 + .2, -y * 4 - 3.8, -1, x * 4 + 3.8, -y * 4 - .2, 0)
+    elif job == 'floor_wood': planks(4, 32, ('plank', 'plank', 'plank_b'), 5)
+    elif job == 'floor_conc': planks(32, 48, ('conc', 'conc_b'), 6)
+    elif job == 'floor_plate':
+        planks(32, 32, ('plate',), 7, .02); m.solid('plate', True)
+        for y in range(0, 33):
+            for x in range(0, 48): s_ = 1 if (x + y) % 2 else -1; cx, cy = x * 4 + 2, -y * 4 - 2; m.mesh([(cx - 1.1, cy - .3 * s_ - .22, .1), (cx - 1.1, cy - .3 * s_ + .22, .1), (cx + 1.1, cy + .3 * s_ + .22, .1), (cx + 1.1, cy + .3 * s_ - .22, .1)], [(3, 2, 1, 0)])
+    m.xf = None; r = style.render(m, 0, 192, -16 * d, 0, ground=False, quality=12)
+    if job == 'floor_lino':
+        c = r['c']; h, w = c.shape[0] // 2, c.shape[1] // 2; Y, X = np.mgrid[:h, :w]; p = np.stack([X.ravel() / 2, Y.ravel() / 2, 0. * X.ravel()], 1); L = lambda q, k: style.lumps(p, q, k).reshape(h, w); b, d_ = L(3.2, 7), L(1.1, 3); q = np.minimum(abs(Y / 32 - 1.15), abs(Y / 32 - 2.05)) + .05 * b; k = np.where((q < .13) & (d_ > -.5), .84, 1.); k = k * np.where((abs(Y / 32 - 1.6) < .75) & (b + L(9, 1) > .5), .9, 1.); c[..., :3] = (c[..., :3] * k.repeat(2, 0).repeat(2, 1)[..., None]).astype(np.uint8)
+    keep(job, r)
 # ---------------------------------------------------------------- walls
 HALL = ['hall0', 'hall1', 'hall2', 'hallchip0', 'hallchip1', 'hallpipe', 'hallboard', 'hallcall']
 def hall_face(m, cx, name, v):
@@ -28,14 +47,30 @@ def hall_face(m, cx, name, v):
     m.solid('iron'); m.rod((x0, -1.6, 35.4), (x0 + 16, -1.6, 35.4), 1.1, seg=10); m.solid('rust'); m.rod((x0, -1.3, 32.8), (x0 + 16, -1.3, 32.8), .7, seg=8)
     if name == 'hallpipe': m.solid('iron').rod((x0 + 11, -1.6, 35.4), (x0 + 11, -1.6, 3), .9, seg=8); m.solid('steel_dark'); [m.box(x0 + 9.4, -2, z, x0 + 12.6, .3, z + 1.2) for z in (8, 22)]
     m.solid('cap').box(x0, -.5, WALL - 2, x0 + 16, 16, WALL)
+WORKS = ['works0', 'works1', 'works2', 'workspipe', 'workspatch', 'workssign']; PANEL = ['panel0', 'panel1', 'panel2', 'panelchip', 'panelframe', 'panelhook']
+def works_face(m, cx, name, v):
+    """Boiler house, crematorium, service passage: bare brick, a concrete foot, pipes."""
+    x0 = cx - 8; g = random.Random(name); pit.bricks(m, x0, x0 + 16, 3, WALL - 5, 0, 31 + v * 7, .03); m.solid('conc_wall').box(x0, 1.5, 0, x0 + 16, 15, WALL - 2); m.solid('conc_wall').box(x0, -.8, 0, x0 + 16, 1, 4, bev=.3); m.solid('conc_wall').box(x0, -.5, WALL - 5, x0 + 16, 1, WALL - 2); m.solid('iron'); m.rod((x0, -2, 30), (x0 + 16, -2, 30), 1.4, seg=10)
+    if name == 'workspipe': m.solid('rust').rod((cx, -2, 30), (cx, -2, 4), 1.1, seg=10); m.solid('buoy').turn((cx, -3, 16), [(2.6, 0), (2.6, .8)], seg=12, axis=(0, -1, 0)); m.solid('iron', True).turn((cx, -3.9, 16), [(.9, 0), (.9, .5)], seg=8, axis=(0, -1, 0))
+    if name == 'workspatch': m.solid('plaster').box(x0 + 2, -.3, 9, x0 + 13, .6, 24)
+    if name == 'workssign': m.solid('ochre').box(x0 + 3, -.4, 15, x0 + 13, .5, 23); m.solid('hole', True); [m.box(x0 + 4.4, -.5, 17 + 2 * k, x0 + 11.6 - k, -.4, 17.8 + 2 * k) for k in range(3)]
+    m.solid('cap').box(x0, -.5, WALL - 2, x0 + 16, 16, WALL)
+def panel_face(m, cx, name, v):
+    """Office, chapel, porters' lobby: wood to the shoulder, papered plaster over it."""
+    x0 = cx - 8; g = random.Random(name); m.solid('wood').box(x0, .5, 0, x0 + 16, 15, DADO); m.solid('wood'); [m.box(x0 + 8 * k + .6, -.1, 3.6, x0 + 8 * k + 7.4, .6, DADO - 3, bev=.3) for k in range(2)]; m.solid('wood').box(x0, -.8, 0, x0 + 16, .6, 2.8); m.solid('wood').box(x0, -.7, DADO - 1, x0 + 16, .6, DADO + 1, bev=.2); m.solid('plaster').box(x0, .3, DADO + 1, x0 + 16, 1, WALL - 2)
+    if name == 'panelchip': m.solid('brick').mesh([(cx + 4.4 * g.uniform(.6, 1.1) * math.cos(a), .2, 31 + 3.4 * g.uniform(.6, 1.1) * math.sin(a)) for a in np.linspace(0, math.tau, 10)[:-1]], [tuple(range(9))])
+    if name == 'panelframe': m.solid('brass').box(x0 + 3, -.3, 26, x0 + 13, .4, 35, bev=.2); m.solid('hole', True).box(x0 + 4, -.4, 27, x0 + 12, -.25, 34); m.solid('sheet', True).box(x0 + 5.6, -.5, 28.4, x0 + 10.4, -.38, 32.6)
+    if name == 'panelhook': m.solid('iron'); [m.rod((x0 + k, .2, 27), (x0 + k, -1.6, 27.8), .35, seg=5) for k in (4, 8, 12)]; m.solid('vinyl').cloth(lambda u, w: (x0 + 2.4 + 3.6 * u, -1.4 - 1.2 * math.sin(u * 3.14), 27.6 - 14 * w), 6, 10)
+    m.solid('cap').box(x0, -.5, WALL - 2, x0 + 16, 16, WALL)
+def foot(r):
+    """The dark where the wall meets the floor, in the paint's squares: part of the wall's picture, so it is always there."""
+    c = r['c']; h, w = c.shape[0] // 2, c.shape[1] // 2; Y, X = np.mgrid[:h, :w]; d = (Y - 57 * 2) / 2.; n = style.lumps(np.stack([X.ravel() / 2, Y.ravel() / 2, 0. * X.ravel()], 1), 2.4, 3).reshape(h, w); a = np.where(d + 1.2 * n < 4, 84, np.where(d + 1.6 * n < 7.5, 44, 0)); a = (a * (d >= 0)).repeat(2, 0).repeat(2, 1); q = (c[..., 3] == 0) & (a > 0); c[q] = 0; c[..., 3] = np.where(q, a, c[..., 3]); return r
 def wall_rooms(job):
-    m = Model(); K = H.WALLS
-    for k in range(-1, len(K) + 1): H.wall_face(m, k * 16 + 8, K[min(max(k, 0), len(K) - 1)], k)
-    keep(job, style.render(m, 0, len(K) * 16, -1, 57, ground=False))
+    K = H.WALLS; m = Model(); [H.wall_face(m, k * 16 + 8, K[min(max(k, 0), len(K) - 1)], k) for k in range(-1, len(K) + 1)]; keep(job, foot(style.render(m, 0, len(K) * 16, -10, 57, ground=False)))
 def wall_hall(job):
-    m = Model()
-    for k in range(-1, len(HALL) + 1): hall_face(m, k * 16 + 8, HALL[min(max(k, 0), len(HALL) - 1)], k)
-    keep(job, style.render(m, 0, len(HALL) * 16, -4, 57, ground=False))
+    K, f = dict(wall_hall=(HALL, hall_face), wall_works=(WORKS, works_face), wall_panel=(PANEL, panel_face))[job]; m = Model()
+    for k in range(-1, len(K) + 1): f(m, k * 16 + 8, K[min(max(k, 0), len(K) - 1)], k)
+    keep(job, foot(style.render(m, 0, len(K) * 16, -10, 57, ground=False)))
 def caps(job):
     m = Model(); [H.wall_top(m, x * 16 + 8, y * 16) for x in range(-1, 5) for y in range(-1, 5)]; keep(job, style.render(m, 0, 64, 40, 104, ground=False))
 def door(m, side):
@@ -54,7 +89,7 @@ def drawers(m, v=0):
         m.solid('steel_dark').box(-6, 1.4 - d * 2.4, z + 4, 1.4, 2.4 - d * 1.6, z + 5.4, bev=.3); m.solid('sheet', True).box(3, 2.3, z + 5.4, 6, 2.58, z + 8); m.solid('iron', True); [m.box(6.4, 2.2, z + q, 7.8, 3.6, z + q + 1.4) for q in (1, 7.4)]
 def slab(m):
     """The dissection table, two tiles: a fireclay top with a lip and a channel, on a thick pedestal."""
-    m.solid('porcelain').box(-7, 3.4, 0, 7, 12.6, 9.2, bev=1.2); m.solid('tide' if False else 'rust', True).box(-3, 3.3, .2, 1.4, 3.42, 1); m.solid('iron').rod((8, 8, 0), (8, 8, 9), 1); m.solid('porcelain').box(-15, 2, 9, 15, 14, 12, bev=.9); m.solid('porcelain'); [m.box(*q, bev=.35) for q in ((-15, 1.8, 11.4, 15, 3.2, 13.2), (-15, 12.8, 11.4, 15, 14.2, 13.2), (-15, 1.8, 11.4, -13.6, 14.2, 13.2), (13.6, 1.8, 11.4, 15, 14.2, 13.2))]; m.solid('steel_dark', True); [m.box(-11, y, 12, 10, y + .5, 12.12) for y in (5.4, 10)]; m.solid('hole', True).turn((11.4, 8, 12), [(1.2, 0), (1.2, .1)], seg=12); m.solid('rubber').box(-13, 5.4, 12, -10.4, 10.6, 14.2, bev=.5)
+    m.solid('porcelain').box(-7, 3.4, 0, 7, 12.6, 9.2, bev=1.2); m.solid('rust', True).box(-3, 3.3, .2, 1.4, 3.42, 1); m.solid('iron').rod((8, 8, 0), (8, 8, 9), 1); m.solid('porcelain').box(-15, 2, 9, 15, 14, 12, bev=.9); m.solid('porcelain'); [m.box(*q, bev=.35) for q in ((-15, 1.8, 11.4, 15, 3.2, 13.2), (-15, 12.8, 11.4, 15, 14.2, 13.2), (-15, 1.8, 11.4, -13.6, 14.2, 13.2), (13.6, 1.8, 11.4, 15, 14.2, 13.2))]; m.solid('steel_dark', True); [m.box(-11, y, 12, 10, y + .5, 12.12) for y in (5.4, 10)]; m.solid('hole', True).turn((11.4, 8, 12), [(1.2, 0), (1.2, .1)], seg=12); m.solid('rubber').box(-13, 5.4, 12, -10.4, 10.6, 14.2, bev=.5)
     m.solid('blood', True); g = random.Random(6); [m.slab([(cx + q * math.cos(a) * g.uniform(.7, 1.25), cy + q * .5 * math.sin(a) * g.uniform(.7, 1.25)) for a in np.linspace(0, math.tau, 12)[:-1]], 12, 12.18) for cx, cy, q in ((2, 8, 4.6), (6.4, 7.2, 2.6), (-3.4, 9, 2), (9, 8.6, 1.2), (-6, 7, .9))]; m.box(1, 1.66, 7.4, 2, 1.85, 12.6); m.box(3, 1.66, 9.8, 3.7, 1.85, 12.6); m.solid('steel'); m.rod((12.6, 14, 12), (12.6, 14, 19), .6); m.rod((12.6, 14, 19), (12.6, 10.6, 18), .6)
 def bag(m, v=0):
     """A zipped bag, something heavy in it."""
@@ -72,15 +107,130 @@ def desk(m):
 def bulkhead(m):
     """The corridor's lamp: a caged glass on the wall two tiles north of its mark, high enough to hang over a door."""
     y = 31.6; m.solid('iron').box(-4.4, y - 1, 30.4, 4.4, y, 36.4, bev=.4); m.solid('lit').box(-3.4, y - 2.8, 31.2, 3.4, y - .8, 35.6, bev=.8); m.solid('iron', True); [m.box(x - .25, y - 3.2, 30.8, x + .25, y - .8, 36) for x in (-2.2, 0, 2.2)]; m.box(-3.8, y - 3.2, 33.1, 3.8, y - 2.8, 33.7)
+def turned(f, k):
+    """f drawn a quarter turn round the middle of its tile: k 1 = it faces west, -1 east."""
+    def g(m): m.xf = lambda q: (k * (q[1] - 8), 8 - k * q[0], q[2]); f(m); m.xf = None
+    return g
+def desk_tipped(m): m.solid('steel_dark').box(-7.4, 7, 0, -2.6, 15, 10, bev=.2); m.solid('wood').box(-8, 5.4, 0, 8, 7, 12.6, bev=.25); m.solid('enamel').box(3, -3, 0, 9.4, 3, 6, bev=.6); m.solid('hole', True).box(3.8, -3.3, 1, 8.6, -2.95, 5); m.solid('sheet', True); [m.box(x, y, .02, x + 3, y + 4, .1, rot=r) for x, y, r in ((-7, -2, .4), (-2, .6, 1.1), (-5, 2.4, 2))]
 def drain(m): H.floor_tile(m, 0, 'drain', 1)
-WIDE = (-20, 30, -14, 34)
-PROPS = {**{f'fridge_lab_{v}': (lambda m, v=v: drawers(m, v), (-8, 8, -14, 54), 1) for v in range(3)}, 'labtable_0': (slab, WIDE, 1), 'bodybag_0': (bag, (-16, 22, -6, 20), 1), 'bodybag_1': (lambda m: bag(m, 1), (-16, 22, -6, 20), 1), 'gurney_0': (gurney, (-16, 28, -8, 30), 1), 'basin_s_0': (basin, (-9, 9, -4, 42), 0), 'desk_0': (desk, (-11, 24, -6, 36), 1), 'door_0': (lambda m: door(m, 'hall'), (-8, 8, -4, 57), 0), 'floordrain_0': (drain, (-8, 8, 0, 16), 0), 'ivstand_0': (H.stand, (-10, 26, -8, 40), 1), 'medcabinet_0': (H.cabinet, (-9, 28, -14, 50), 1), 'light_0': (H.pendant, (-8, 8, 38, 64), 0), 'light_hall_0': (bulkhead, (-8, 8, 56, 72), 0), 'stash_footlocker_0': boxes.BOXES['stash_footlocker'] + (1,)}
+def legs(m, x, y0, y1, h, w=1.2, mat='iron'): m.solid(mat); [m.box(s * x - w / 2, y, 0, s * x + w / 2, y + w, h) for s in (-1, 1) for y in (y0, y1)]
+def altar(m): m.solid('conc_wall').box(-11, 4, 0, 11, 14, 2, bev=.3); m.solid('wood').box(-9, 5, 2, 9, 13, 13, bev=.3); m.solid('sheet').cloth(lambda u, w: (-10.4 + 20.8 * u, 13.4 - 9.6 * min(w / .6, 1) , 13.5 - (0 if w < .6 else (w - .6) / .4 * (6 + math.sin(u * 9)))), 20, 14); [(m.solid('brass').turn((x, 9, 13.5), [(1.6, 0), (.5, .8), (.5, 3.4), (1.1, 3.8)], seg=10), m.solid('porcelain').turn((x, 9, 17.3), [(.6, 0), (.6, h)], seg=8)) for x, h in ((-7, 5), (7, 3))]; m.solid('brass'); m.box(-.5, 9, 13.6, .5, 9.8, 25); m.box(-3.2, 9, 20.4, 3.2, 9.8, 21.4)
+def stairs(m):
+    """Up to the ward: seven steps against the north wall, a steel nosing on each."""
+    [(m.solid('conc_wall').box(-9, 1 + 2.1 * k, 0, 9, 16, 2.6 * (k + 1)), m.solid('steel_dark', True).box(-9, .8 + 2.1 * k, 2.6 * (k + 1) - .5, 9, 1.5 + 2.1 * k, 2.6 * (k + 1) + .1)) for k in range(7)]; m.solid('ochre'); [m.rod((x, 1, 14), (x, 15, 32), .7) for x in (-9, 9)]; m.solid('steel_dark'); [m.rod((x, y, 0), (x, y, 14 + (y - 1) * 1.28), .5) for x in (-9, 9) for y in (1, 8, 15)]
+def lift(m): m.solid('steel').box(-13, 12, 0, 13, 15.6, 34, bev=.3); m.solid('steel_dark').box(-11, 11.6, .6, -.3, 12.4, 30); m.solid('steel_dark').box(.3, 11.2, .6, 11, 12.1, 30); m.solid('hole', True).box(-.5, 11.9, .6, .6, 12.2, 30); m.solid('ochre', True); [m.box(a, 11.5, 3, a + 10, 11.62, 4.6) for a in (-10.6, .7)]; m.solid('glass', True); [m.box(a, 11.0, 18, a + 2.6, 11.7, 25) for a in (-7, 4.4)]; m.solid('hole', True).box(-4, 11.8, 31, 4, 12.05, 33.4); m.solid('ember', True).box(-.8, 11.6, 31.6, .8, 11.85, 32.8); m.solid('iron').box(13.6, 12.6, 15, 15.4, 15, 21); m.solid('ember', True).turn((14.5, 12.6, 18), [(.6, 0), (.6, .3)], seg=8, axis=(0, -1, 0))
+def reception(m): m.solid('wood').box(-15, 4, 0, 15, 9, 13, bev=.3); m.solid('wood'); [m.box(-14 + 7.2 * k, 3.5, 2, -8 + 7.2 * k, 4.2, 11, bev=.2) for k in range(4)]; m.solid('wood').box(-16, 2.6, 13, 16, 11, 14.6, bev=.3); m.solid('sheet', True).box(-9, 4, 14.6, -3, 8.6, 15, rot=.1); m.solid('brass').turn((3, 6.4, 14.6), [(1.7, 0), (1.5, .8), (.6, 1.7), (.4, 2.2)], seg=12); m.solid('rubber').box(8, 5, 14.6, 13, 9.4, 16.6, bev=.5)
+def wheelchair(m): m.solid('iron'); [m.turn((s * 5.4, 8, 5.4), [(5.4, -.35), (5.4, .35)], seg=18, axis=(1, 0, 0)) for s in (-1, 1)]; m.solid('hole', True); [m.turn((s * 5.9, 8, 5.4), [(4.5, -.1), (4.5, .1)], seg=18, axis=(s, 0, 0)) for s in (-1, 1)]; m.solid('steel', True); [m.rod((s * 6.05, 8, 5.4), (s * 6.05, 8 + 4.8 * math.cos(a), 5.4 + 4.8 * math.sin(a)), .2, seg=4) for s in (-1, 1) for a in np.arange(8) * .785]; m.solid('cloth_r').box(-4.6, 4, 7.4, 4.6, 12, 9, bev=.5); m.solid('cloth_r').box(-4.6, 11.4, 8.6, 4.6, 12.8, 18.4, bev=.5); m.solid('steel'); [(m.rod((s * 4.8, 12.4, 8), (s * 4.8, 13, 20), .5), m.rod((s * 4.8, 13, 20), (s * 4.8, 15.4, 20.4), .6), m.rod((s * 4.8, 4, 12), (s * 4.8, 12, 12), .6), m.rod((s * 3.4, 4, 7), (s * 3.4, 1, 1.6), .45)) for s in (-1, 1)]; m.solid('steel_dark').box(-4.6, -.2, 1, -.6, 2, 1.7); m.solid('steel_dark').box(.6, -.2, 1, 4.6, 2, 1.7)
+def officedesk(m): legs(m, 12.6, 3.6, 12.6, 10, 1.4, 'wood'); m.solid('wood').box(5, 4, 0, 12.6, 13.4, 10.4, bev=.2); m.solid('iron', True); [m.box(7.4, 3.6, z, 10.4, 4.1, z + .6) for z in (2, 5, 8)]; m.solid('wood').box(-14.4, 2.8, 10.4, 14.4, 14.6, 12, bev=.3); m.solid('band', True).box(-6, 4, 12, 5, 11.6, 12.15); m.solid('sheet', True); m.box(-5, 5, 12.15, -.6, 10.6, 12.5, rot=.15); m.box(.4, 4.6, 12.15, 4, 9.6, 12.4, rot=-.2); m.solid('brass').turn((-11, 11.6, 12), [(1.8, 0), (1.6, .6), (.35, .8), (.35, 6)], seg=12); m.solid('band').turn((-10, 10.4, 17.4), [(2.8, 0), (1.6, 2), (.5, 2.3)], seg=14); m.solid('rubber').box(8, 9.4, 12, 12.6, 13.4, 14, bev=.5)
+def ofile(m, v=0):
+    m.solid('steel_dark').box(-7.4, 4.4, 0, 7.4, 15, 27, bev=.3)
+    for k in range(4):
+        z = 1 + 6.4 * k; o = 4.4 if v and k == 2 else 0; m.solid('steel').box(-6.8, 3.9 - o, z, 6.8, 4.6, z + 5.8, bev=.15); m.solid('iron', True).box(-2, 3.4 - o, z + 2, 2, 4 - o, z + 2.8); m.solid('sheet', True).box(-2.4, 3.8 - o, z + 3.8, 2.4, 3.92 - o, z + 5.1)
+        if o: m.solid('hole', True).box(-6, 4.2 - o, z + 5.7, 6, 4.4, z + 5.9); m.solid('sheet'); [m.box(-5, 4.6 - o + .8 * q, z + 3, 5, 4.9 - o + .8 * q, z + 7 + .5 * (q % 2)) for q in range(4)]
+def oshelf(m, seed=1):
+    g = random.Random(seed); m.solid('wood').box(-7.8, 5.4, 0, 7.8, 15.4, 33, bev=.2); m.solid('hole', True).box(-6.8, 5.2, 1.4, 6.8, 5.5, 31.6)
+    for k in range(4):
+        z = 1.4 + 7.6 * k; m.solid('wood').box(-7, 4.9, z - .6, 7, 6, z + .2); x = -6.6
+        while x < 6: w = g.uniform(.9, 1.9); m.solid(g.choice(('cloth_r', 'band', 'leather', 'ochre', 'sheet', 'vinyl')), True).box(x, 4.9 + g.uniform(0, .5), z + .2, x + w, 6, z + g.uniform(4.6, 6.6)) if g.random() > .16 else None; x += w + .12
+def chair(m): m.solid('iron').turn((0, 8, 0), [(4.4, 0), (4.2, .8), (.8, 1.2), (.8, 6.6)], seg=5); m.solid('leather').box(-4.4, 4.2, 6.6, 4.4, 12, 8.8, bev=.9); m.solid('leather').box(-4.2, 3, 9.6, 4.2, 4.8, 18.6, bev=.8); m.solid('iron').rod((0, 4.4, 7), (0, 4.4, 11), .6)
+def cooler(m): m.solid('enamel').box(-4.6, 6, 0, 4.6, 14.6, 20, bev=.6); m.solid('hole', True).box(-2.8, 5.7, 12, 2.8, 6.1, 16.6); m.solid('steel'); [m.box(x, 4.9, 15, x + 1, 6, 16.4) for x in (-2, 1)]; m.solid('glass').turn((0, 10.4, 20), [(1.6, 0), (3.9, 1.6), (4, 10), (3, 11.4), (.6, 11.8)], seg=16)
+def noticeboard(m): m.solid('wood').box(-7.6, 15, 15, 7.6, 16, 31, bev=.3); m.solid('leather', True).box(-6.8, 14.8, 16, 6.8, 15.05, 30); m.solid('sheet', True); [m.box(x, 14.6, z, x + w, 14.82, z + h) for x, z, w, h in ((-6, 22.6, 4.4, 6), (-.8, 24, 3, 4.6), (3, 21, 3.4, 7), (-5, 17, 5.6, 4), (1.6, 16.8, 2.6, 3))]; m.solid('ochre', True).box(-1, 14.55, 19.6, 1.6, 14.75, 22.6)
+def terminal(m): m.solid('steel_dark').box(-6, 4, 0, 6, 13, 10, bev=.3); m.solid('enamel').box(-4.6, 5.6, 10, 4.6, 13, 18.6, bev=.8); m.solid('glass', True).box(-3.4, 5.3, 11.6, 3.4, 5.7, 17.2); m.solid('enamel').box(-5, 1.6, 9.4, 5, 5, 10.6, bev=.3); m.solid('iron', True); [m.box(-4.4 + 1.5 * a, 2 + .9 * b, 10.6, -3.3 + 1.5 * a, 2.7 + .9 * b, 10.9) for a in range(6) for b in range(3)]
+def plant(m): m.solid('rust').turn((0, 8, 0), [(3.4, 0), (4.6, 6.4), (5, 6.6), (5, 7.6), (4, 7.6)], seg=14); m.solid('rubber', True).turn((0, 8, 7), [(4, 0), (4, .3)], seg=14); g = random.Random(2); m.solid('wood'); [m.rod((0, 8, 7), (7 * math.cos(a) * r, 8 + 5 * math.sin(a) * r, h), .35, seg=5) for a, r, h in ((g.uniform(0, 6.3), g.uniform(.4, 1), g.uniform(13, 24)) for _ in range(11))]; m.solid('leather'); [m.box(x - 1, y - .6, z, x + 1, y + .6, z + .3, rot=g.uniform(0, 3)) for x, y, z in ((g.uniform(-7, 7), g.uniform(2, 13), .1) for _ in range(9))]
+def tub(m): m.solid('porcelain').box(-15, 2, 2, 15, 14, 9, bev=1.8); m.solid('porcelain'); [m.box(*q, bev=.6) for q in ((-15.4, 1.4, 8, 15.4, 3.4, 10.4), (-15.4, 12.6, 8, 15.4, 14.6, 10.4), (-15.4, 1.4, 8, -13.2, 14.6, 10.4), (13.2, 1.4, 8, 15.4, 14.6, 10.4))]; m.solid('water', True).box(-13.2, 3.4, 9, 13.2, 12.6, 9.1); m.solid('blood', True).slab([(-3 + 5 * math.cos(a), 8 + 2.4 * math.sin(a)) for a in np.linspace(0, math.tau, 9)[:-1]], 9.1, 9.16); m.solid('iron'); [m.box(x, y, 0, x + 2, y + 2, 2) for x in (-12, 10) for y in (3, 11)]; m.solid('steel'); [m.rod((12, y, 10), (12, y, 15), .6) for y in (6.6, 9.4)]; m.rod((12, 8, 14.4), (8.6, 8, 13.8), .8)
+def wc(m): m.solid('porcelain').box(-4.6, 11.4, 9, 4.6, 15.4, 19, bev=.8); m.solid('porcelain').turn((0, 7.4, 0), [(2.8, 0), (2.6, 3), (4.2, 7.4), (4.4, 8.8)], seg=16, ry=1.25); m.solid('hole', True).turn((0, 7.2, 8.8), [(2.9, 0), (2.9, .15)], seg=16, ry=1.3); m.solid('wood').box(-4.2, 11, 8.8, 4.2, 11.9, 16.6, bev=.3, rot=.12); m.solid('steel', True).rod((3, 11.2, 17), (4.8, 10.6, 16.6), .35)
+def benchy(m): m.solid('wood'); [m.box(-15.4, y, 7, 15.4, y + 2.4, 8.3, bev=.2) for y in (4.2, 7, 9.8)]; m.solid('iron'); [(m.box(x, 4.6, 0, x + 1.4, 11.6, 7, bev=.2)) for x in (-12.6, 11.2)]; m.solid('sheet').box(3, 4.6, 8.3, 9, 11, 9.8, bev=.5, rot=.2)
+def sofa(m): m.solid('cloth_r').box(-15, 3, 2, 15, 13.6, 7.4, bev=.8); m.solid('cloth_r').box(-15, 10.6, 7, 15, 14.8, 16, bev=1.2); m.solid('cloth_r'); [m.box(x, 2.6, 2, x + 3.4, 13.8, 11.4, bev=1) for x in (-15.6, 12.2)]; [m.box(-11.8 + 11.9 * k, 3, 7.2, -.3 + 11.9 * k, 10.8, 9.4, bev=.9) for k in range(2)]; m.solid('sheet', True).box(4, 4.4, 9.35, 7.6, 8.4, 9.5, rot=.4)
+def armchair(m): m.solid('leather').box(-7, 3, 2, 7, 13.6, 7.4, bev=.8); m.solid('leather').box(-7, 10.6, 7, 7, 14.8, 17, bev=1.2); m.solid('leather'); [m.box(x, 2.6, 2, x + 3, 13.8, 11.4, bev=1) for x in (-7.8, 4.8)]; m.solid('leather').box(-4.6, 3, 7.2, 4.6, 10.8, 9.4, bev=.9); m.solid('sheet', True).slab([(-2, 4.6), (1.6, 4), (2.4, 7), (-.6, 8)], 9.4, 9.9)
+def cards(m): m.solid('iron').turn((0, 8, 0), [(4, 0), (3.6, .8), (.9, 1.2), (.9, 9.4)], seg=12); m.solid('wood').turn((0, 8, 9.4), [(8.4, 0), (8.6, .6), (8.4, 1.4)], seg=18); m.solid('band', True).turn((0, 8, 10.8), [(7.4, 0), (7.4, .1)], seg=18); g = random.Random(1); m.solid('sheet', True); [m.box(x - .8, y - 1.1, 10.9, x + .8, y + 1.1, 11.05, rot=g.uniform(0, 3)) for x, y in ((g.uniform(-5, 5), g.uniform(4, 12)) for _ in range(9))]; m.solid('glass').turn((4.4, 10, 10.9), [(1, 0), (1, 3.2), (.4, 4.2), (.4, 5.4)], seg=10); m.solid('enamel').turn((-5, 10.6, 10.9), [(1, 0), (1.2, 2)], seg=10)
+def kcounter(m): m.solid('enamel').box(-8, 4, 0, 8, 15, 11, bev=.15); m.solid('wood').box(-8, 3, 11, 8, 15.4, 12.4); m.solid('steel', True); [m.box(a, 3.7, .9, a + 7, 4.1, 10.2) for a in (-7.5, .5)]; m.solid('iron', True); [m.box(a, 3.3, 6, a + .7, 3.8, 9) for a in (-1.7, 1)]; m.solid('enamel').turn((-3.4, 9, 12.4), [(2.4, 0), (2.6, 2.6), (1, 3.4)], seg=12); m.solid('steel').box(1.6, 6, 12.4, 6.4, 11, 13, bev=.2)
+def kfridge(m): m.solid('enamel').box(-7, 4, 0, 7, 15, 31, bev=1); m.solid('enamel'); m.box(-6.8, 3, 1.4, 6.8, 4.4, 20, bev=.5); m.box(-6.8, 3, 20.8, 6.8, 4.4, 30.4, bev=.5); m.solid('steel'); m.box(-5.8, 2, 12, -4.8, 3.2, 18.4); m.box(-5.8, 2, 22, -4.8, 3.2, 26); m.solid('sheet', True).box(0, 2.85, 24, 3.6, 3.05, 28)
+def kstove(m): m.solid('enamel').box(-7.6, 4, 0, 7.6, 15, 12, bev=.4); m.solid('hole', True).box(-5.6, 3.7, 2.4, 5.6, 4.1, 8); m.solid('steel').rod((-5.6, 3.2, 9), (5.6, 3.2, 9), .5); m.solid('iron').box(-7.4, 4.4, 12, 7.4, 15, 12.6); m.solid('iron', True); [m.turn((x, y, 12.6), [(2.5, 0), (2.5, .5), (1.4, .5)], seg=12) for x in (-3.7, 3.7) for y in (7, 12)]; m.solid('steel').turn((3.7, 12, 13.1), [(2.6, 0), (2.9, 3.4), (2.6, 3.6)], seg=14)
+def workbench(m): legs(m, 13, 3.4, 12.4, 10.4, 1.8, 'wood'); m.solid('wood').box(-15, 2.4, 10.4, 15, 15, 12.6, bev=.3); m.solid('wood').box(-13, 5, 3, 13, 13.4, 4.2); m.solid('steel_dark').box(-13.6, 1, 11, -8.6, 7, 16, bev=.5); m.solid('steel_dark').rod((-11, .6, 13.6), (-11, -2, 13.6), .5); m.solid('steel', True); [m.box(x, y, 12.6, x + w, y + 1, 13.2, rot=a) for x, y, w, a in ((-4, 6, 7, .3), (2, 9, 5, -.5), (6, 5, 4, 1))]; m.solid('ochre').box(8, 8.6, 12.6, 13.6, 13, 16.4, bev=.3); m.solid('rust').turn((0, 12, 12.6), [(1.8, 0), (1.8, 3.4)], seg=12)
+def jerry(m): [(m.solid('buoy').box(x, y, 0, x + 4, y + 7.4, 11, bev=.7), m.solid('iron').rod((x + 2, y + 1.4, 12.4), (x + 2, y + 5.6, 12.4), .45), m.solid('iron', True).turn((x + 2, y + 6.6, 11), [(.8, 0), (.8, 1)], seg=8)) for x, y in ((-5, 4), (.4, 5.4))]
+def goods(m, seed=3):
+    g = random.Random(seed); m.solid('iron'); [m.box(x, y, 0, x + 1, y + 1, 32) for x in (-7.8, 6.8) for y in (5, 14)]
+    for k in range(4):
+        z = 1.6 + 9 * k; m.solid('steel_dark').box(-7.8, 4.8, z, 7.8, 15, z + .8); x = -7
+        while k < 3 and x < 5: w = g.uniform(2.6, 5); q = g.random(); (m.solid(g.choice(('wood', 'sheet', 'leather'))).box(x, 6, z + .8, x + w, 13.6, z + g.uniform(3.6, 7), bev=.3) if q < .6 else m.solid(g.choice(('glass', 'enamel', 'rust'))).turn((x + w / 2, 9, z + .8), [(w * .4, 0), (w * .4, 4), (w * .2, 5)], seg=10)); x += w + .5
+def boxes_(m, seed=4): g = random.Random(seed); [m.solid(g.choice(('leather', 'wood'))).box(x, y, z, x + w, y + d, z + h, bev=.25, rot=g.uniform(-.1, .1)) for x, y, z, w, d, h in ((-7, 3, 0, 8.4, 9, 8), (1.6, 4, 0, 6, 8, 6.4), (-5.6, 4.4, 8, 7, 7, 6.4), (2, 5, 6.4, 5, 6, 5))]; m.solid('sheet', True).box(-5, 2.8, 3, -1, 3.05, 5.6)
+def barrel(m): m.solid('rust').turn((0, 8, 0), [(5.6, 0), (5.6, 4), (6, 4.5), (5.6, 5), (5.6, 9.6), (6, 10.1), (5.6, 10.6), (5.6, 15), (5, 15.2), (5, 14.5)], seg=16)
+def crate(m, o=0):
+    m.solid('wood').box(-6.8, 2, 0, 6.8, 13.4, 9.4, bev=.3); m.solid('iron', True); [m.box(-7, 1.8, z, 7, 13.6, z + 1) for z in (1.6, 7)]
+    if o: m.solid('hole', True).box(-5.8, 3, 9.4, 5.8, 12.4, 9.5); m.solid('wood').box(-7, 12.6, 9, 7, 13.8, 20, bev=.3)
+def lockers(m, v=0):
+    for k in range(2):
+        x = -7.8 + 7.8 * k; m.solid('steel_dark').box(x, 5, 0, x + 7.6, 15.4, 31, bev=.25); op = v and k == 1
+        m.solid('hole' if op else 'steel', True).box(x + .6, 4.5, 1.2, x + 7, 5.05, 29.8); m.solid('iron', True); [m.box(x + 1.8, 4.2, z, x + 5.8, 4.6, z + .6) for z in (23.6, 25.2, 26.8)] if not op else None; m.box(x + 5.6, 4, 13, x + 6.4, 4.6, 16) if not op else m.solid('steel').mesh([(x + 7, 5, 1.2), (x + 10.6, -.6, 1.2), (x + 10.6, -.6, 29.8), (x + 7, 5, 29.8)], [(0, 1, 2, 3), (3, 2, 1, 0)])
+def boiler(m):
+    """The heating boiler, two tiles: a riveted drum in a brick seat, fire doors, gauges."""
+    m.solid('old_brick').box(-15.4, 4, 0, 15.4, 15.4, 9, bev=.3); m.solid('steel_dark').turn((-15, 10, 18), [(3, 0), (9.6, 1), (10, 2), (10, 28), (9.6, 29), (3, 30)], seg=22, axis=(1, 0, 0)); m.solid('iron'); [m.turn((x, 10, 18), [(10.4, 0), (10.4, 1)], seg=22, axis=(1, 0, 0)) for x in (-10, 0, 9)]; [(m.solid('iron').box(x, 1.4, 1.6, x + 9, 4.4, 8.4, bev=.5), m.solid('steel', True).box(x + 7, .6, 4, x + 8, 1.6, 6.4)) for x in (-12, 3)]; m.solid('porcelain'); [m.turn((x, 1.2, 20), [(1.7, 0), (1.7, .5)], seg=12, axis=(0, -1, 0)) for x in (-5, 5)]; m.solid('rust').rod((0, 11, 27), (0, 11, 42), 2.2, seg=12)
+def pumps(m): m.solid('iron').box(-14, 3.6, 0, 14, 13, 2, bev=.3); [(m.solid('steel_dark').turn((x, 8, 6.4), [(4, 0), (4.6, 1), (4.6, 7), (3, 8)], seg=16, axis=(1, 0, 0)), m.solid('buoy').turn((x + 8.4, 8, 6.4), [(3.6, 0), (3.6, 3)], seg=16, axis=(1, 0, 0)), m.solid('rust').rod((x + 10, 8, 9), (x + 10, 8, 19), 1.1)) for x in (-13, 1)]; m.solid('rust').rod((-3, 8, 19), (11, 8, 19), 1.1)
+def tank(m, mat='steel_dark'): m.solid('conc_wall'); [m.box(x, 4, 0, x + 4, 14, 7, bev=.3) for x in (-12, 8)]; m.solid(mat).turn((-16, 9, 15), [(3, 0), (8.6, 1.6), (9.2, 3.4), (9.2, 28.6), (8.6, 30.4), (3, 32)], seg=22, axis=(1, 0, 0)); m.solid('iron'); [m.turn((x, 9, 15), [(9.5, 0), (9.5, 1)], seg=22, axis=(1, 0, 0)) for x in (-9, 8)]; m.solid('iron').turn((0, 9, 24), [(2.6, 0), (2.6, 1.4)], seg=12); m.solid('porcelain').turn((4, -.2, 17), [(1.7, 0), (1.7, .5)], seg=12, axis=(0, -1, 0)); m.solid('rust').rod((-4, 2, 7), (-4, 2, 0), 1)
+def cremator(m, lit=0):
+    """A cremation furnace: brick front, iron door on a counterweight, a rail for the tray."""
+    m.solid('old_brick').box(-11.4, 5, 0, 11.4, 15.6, 33, bev=.3); pit.bricks(m, -11.4, 11.4, 0, 33, 4.9, 77 + lit, 0); m.solid('iron').box(-7.4, 3, 8, 7.4, 5, 22, bev=.5); m.solid('ember' if lit else 'hole', True).box(-5.4, 2.8, 9.6, 5.4, 3.1, 14); m.solid('steel_dark').box(-6, 2, 13.6, 6, 3.4, 21.4, bev=.3); m.solid('iron'); [m.rod((x, 2.6, 21), (x, 3.4, 31), .35) for x in (-5, 5)]; m.solid('steel_dark'); [m.rod((x, 4, 7.4), (x, -5, 7.4), .6) for x in (-3.4, 3.4)]; [m.rod((x, -4.6, 7.4), (x, -4.6, 0), .6) for x in (-3.4, 3.4)]; m.solid('iron').box(-11.8, 4, 32, 11.8, 16, 34.4, bev=.3); m.solid('steel_dark').box(8.6, 3.4, 12, 11, 5, 18, bev=.2); m.solid('buoy', True).turn((9.8, 3.4, 16), [(.7, 0), (.7, .4)], seg=8, axis=(0, -1, 0))
+def washer(m, o=0): m.solid('enamel').box(-7.6, 4, 0, 7.6, 15, 22, bev=.7); m.solid('steel').turn((0, 4, 10.4), [(5.2, 0), (5, .9)], seg=20, axis=(0, -1, 0)); m.solid('hole' if o else 'glass', True).turn((0, 3.2, 10.4), [(3.7, 0), (3.7, .2)], seg=20, axis=(0, -1, 0)); m.solid('iron', True).box(-7, 3.7, 17.6, 7, 4.05, 20.8); m.solid('ochre', True); [m.turn((x, 3.7, 19.2), [(.8, 0), (.8, .5)], seg=10, axis=(0, -1, 0)) for x in (-4.6, -2, 4.4)]; m.solid('sheet').cloth(lambda u, w: (-3 + 6 * u, 3 - 2.4 * w, 9 - 8 * w + .5 * math.sin(u * 8)), 8, 8) if o else None
+def fan(m): m.solid('steel_dark').box(-7.4, 4, 0, 7.4, 14.6, 20, bev=.4); m.solid('iron').turn((0, 4, 11), [(6, 0), (6, 1)], seg=20, axis=(0, -1, 0)); m.solid('hole', True).turn((0, 3, 11), [(5, 0), (5, .1)], seg=20, axis=(0, -1, 0)); m.solid('steel', True); [m.rod((0, 2.8, 11), (4.8 * math.cos(a), 2.8, 11 + 4.8 * math.sin(a)), .7, seg=5) for a in np.arange(5) * 1.257]; m.solid('steel_dark').box(-4, 7, 20, 4, 14, 40, bev=.3)
+def valve(m): m.solid('iron').turn((0, 9, 0), [(3, 0), (3, 1), (1.5, 1), (1.5, 12)], seg=12); m.solid('rust'); m.rod((-7, 9, 6), (7, 9, 6), 1.5, seg=10); m.solid('steel_dark'); [m.turn((x, 9, 6), [(2.4, 0), (2.4, 1)], seg=12, axis=(1, 0, 0)) for x in (-5, 4)]; T = np.linspace(0, math.tau, 15); m.solid('buoy'); [m.rod((4.6 * math.cos(a), 9 + 3.2 * math.sin(a), 13.4), (4.6 * math.cos(b), 9 + 3.2 * math.sin(b), 13.4), .7, seg=6) for a, b in zip(T, T[1:])]; [m.rod((0, 9, 13.2), (4.4 * math.cos(a), 9 + 3 * math.sin(a), 13.4), .45, seg=5) for a in (.3, 2.4, 4.5)]
+def stretcher(m): m.solid('wood'); [m.rod((x, -4, 1.6), (x, 17, 1.6), .6) for x in (-4.6, 4.6)]; m.solid('sheet').cloth(lambda u, w: (-4.6 + 9.2 * u, -1.6 + 16 * w, 1.7 - 1.1 * math.sin(math.pi * u) + .2 * math.sin(w * 11)), 8, 14); m.solid('blood', True); m.slab([(.6 + 2.2 * math.cos(a), 8 + 3 * math.sin(a)) for a in np.linspace(0, math.tau, 9)[:-1]], 1.3, 1.45); m.solid('iron'); [m.rod((-4.6, y, 1.2), (4.6, y, 1.2), .4) for y in (1, 13)]
+def switch(m, on=0):
+    """A motor starter on a post of its own: it stands in the room, not on a wall."""
+    m.solid('conc_wall').box(-4, 5, 0, 4, 12, 2, bev=.3); m.solid('iron').box(-1.4, 7.4, 2, 1.4, 10, 13); m.solid('steel_dark').box(-5, 6.6, 12, 5, 11, 26, bev=.4); m.solid('ochre', True).box(-4.2, 6.35, 22, 4.2, 6.7, 25); m.solid('hole', True).box(-1, 6.3, 14, 1, 6.7, 21); m.solid('buoy'); m.rod((0, 6.4, 17.6), (0, 3.6, 20.6 if on else 14.4), .8); m.solid('lit' if on else 'ember', True).turn((3.2, 6.4, 17), [(.9, 0), (.9, .5)], seg=8, axis=(0, -1, 0))
+def lever(m, on=0): m.solid('conc_wall').box(-4.6, 5, 0, 4.6, 12, 3, bev=.3); m.solid('iron').box(-2, 6, 3, 2, 11, 8, bev=.4); s_ = -1 if on else 1; m.solid('steel').rod((0, 8.4, 7), (4.6 * s_, 8.4, 17.4), .8); m.solid('buoy').turn((4.6 * s_, 8.4, 17), [(.6, 0), (1.6, .8), (1.6, 2), (.6, 2.8)], seg=10)
+def shutter(m): m.solid('steel_dark').box(-16, 5, 0, 16, 8, 30); m.solid('steel_dark'); [m.box(-16, 4.5, .6 + 3.3 * k, 16, 5.2, 3.2 + 3.3 * k, bev=.2) for k in range(9)]; m.solid('buoy', True).box(-15, 4.3, 1, 15, 4.6, 3); m.solid('iron').box(-16, 3.6, 30, 16, 9, 34, bev=.4); m.solid('plaster').box(-16, .35, 33, 16, 15, WALL - 2); m.solid('cap').box(-16, -.5, WALL - 2, 16, 16, WALL)
+def rollgate(m): m.solid('steel_dark').box(-8, 5, 0, 8, 8, 38); [m.box(-8, 4.5, .6 + 3.3 * k, 8, 5.2, 3.2 + 3.3 * k, bev=.2) for k in range(11)]; m.solid('ochre', True).box(-8, 4.3, 1, 8, 4.65, 3); m.solid('cap').box(-8, -.5, WALL - 2, 8, 16, WALL)
+def raised(m): m.solid('iron').box(-16, 3.6, 29, 16, 9, 34, bev=.4); m.solid('buoy', True).box(-15, 4.3, 27.6, 15, 4.8, 29); m.solid('plaster').box(-16, .35, 33, 16, 15, WALL - 2); m.solid('cap').box(-16, -.5, WALL - 2, 16, 16, WALL)
+def beacon(m): m.solid('iron').turn((0, 8, 0), [(3.4, 0), (3.4, 1.4), (2.4, 2)], seg=12); m.solid('buoy').turn((0, 8, 2), [(2.2, 0), (2.4, 2.6), (1.4, 4.4)], seg=12); m.solid('ember', True).turn((0, 8, 2.4), [(2.5, 0), (2.5, 1.2)], seg=12)
+def toolbox(m, o=0):
+    m.solid('buoy').box(-6, 4, 0, 6, 11, 6, bev=.4); m.solid('steel', True); [m.box(x, 3.7, 3.6, x + 1.4, 4.1, 5.8) for x in (-4, 2.6)]
+    if o: m.solid('hole', True).box(-5.2, 4.8, 6, 5.2, 10.2, 6.1); m.solid('buoy').box(-6, 10.6, 6, 6, 12, 11, bev=.3); m.solid('steel'); m.rod((-4, 6, 6.6), (3, 8.6, 6.8), .5)
+    else: m.solid('buoy').box(-6, 4.4, 6, 6, 10.6, 7.8, bev=.5); m.solid('iron').rod((-3, 7.5, 9.6), (3, 7.5, 9.6), .6); [m.rod((x, 7.5, 7.6), (x, 7.5, 9.6), .4) for x in (-3, 3)]
+def safe(m, o=0):
+    m.solid('steel_dark').box(-7, 4, 0, 7, 15, 16, bev=.6)
+    if o: m.solid('hole', True).box(-5.6, 3.8, 1.6, 5.6, 4.1, 14.4); m.solid('steel').mesh([(5.6, 4, 1.6), (10.6, -4, 1.6), (10.6, -4, 14.4), (5.6, 4, 14.4)], [(0, 1, 2, 3), (3, 2, 1, 0)]); m.solid('sheet').box(-4, 5, 1.8, 2, 8, 4)
+    else: m.solid('steel').box(-5.8, 3.2, 1.4, 5.8, 4.2, 14.6, bev=.3); m.solid('hole', True).box(-4, 3, 9, 0, 3.25, 13); m.solid('lit', True); [m.box(-3.6 + 1.2 * a, 2.9, 9.4 + 1.2 * b, -2.8 + 1.2 * a, 3.05, 10.2 + 1.2 * b) for a in range(3) for b in range(3)]; m.solid('iron').rod((3, 3, 8), (3, 1.8, 8), 1.6, seg=10)
+def steel_doors(m, kind='steel'):
+    """A pair of swing doors in a steel frame, two tiles; badge: a reader with its lamp beside them."""
+    mt = 'steel_dark' if kind == 'steel' else 'band'; m.solid('steel').box(-16, -.8, 0, -14.4, 15, 31); m.solid('steel').box(14.4, -.8, 0, 16, 15, 31); m.solid('steel').box(-16, -.8, 29.6, 16, 15, 31)
+    for s_ in (-1, 1): a, b = sorted((s_ * .2, s_ * 14.2)); m.solid(mt).box(a, 1, .4, b, 2.6, 29.6, bev=.2); m.solid('glass', True).box(*sorted((s_ * 4, s_ * 9))[:1], .8, 16, sorted((s_ * 4, s_ * 9))[1], 1.05, 25); m.solid('steel', True).box(a + .6, .8, 1, b - .6, 1.05, 7); m.solid('steel').box(*sorted((s_ * 1.4, s_ * 2.6))[:1], 0, 10, sorted((s_ * 1.4, s_ * 2.6))[1], .9, 15.6); m.solid('ochre', True).box(a + .6, .84, 8.4, b - .6, 1.02, 10)
+    if kind != 'steel': m.solid('ochre', True).box(-15.8, -1, 29.8, 15.8, -.75, 30.9); m.solid('iron').box(10.6, -.4, 12, 13.6, 1.2, 18, bev=.2); m.solid('ember', True).box(11.4, -.6, 15.6, 12.8, -.35, 16.8)
+    m.solid('plaster').box(-16, .35, 31, 16, 15, WALL - 2); m.solid('cap').box(-16, -.5, WALL - 2, 16, 16, WALL)
+def frame(m, w=8):
+    """The same opening with its doors swung in: the frame, the wall over it, dark behind."""
+    m.solid('steel'); m.box(-w, -.8, 0, -w + 1.6, 15, 31); m.box(w - 1.6, -.8, 0, w, 15, 31); m.box(-w, -.8, 29.6, w, 15, 31); m.solid('plaster').box(-w, .35, 31, w, 15, WALL - 2); m.solid('cap').box(-w, -.5, WALL - 2, w, 16, WALL)
+def leaf(m, mat='steel_dark'): m.solid(mat).box(-2, 0, .4, 2, 16, 34); m.solid('steel_dark').box(-2.5, 0, 33, 2.5, 16, 34.6); m.solid('ochre', True).box(2, 1, 12, 2.3, 15, 14)
+def sidewindow(m): m.solid('conc_wall').box(-8, 0, 0, 8, 16, 15); m.solid('steel_dark').box(-3, 0, 15, 3, 16, 17); m.solid('glass').box(-.8, 0, 17, .8, 16, 34); m.solid('steel_dark').box(-2.4, 0, 34, 2.4, 16, 36)
+# what lies on the floor: flat, no shadow
+def blotch(mat, L_, seed): return lambda m: (m.solid(mat, True), [m.slab([(cx + r * math.cos(a) * q.uniform(.72, 1.25), cy + r * .7 * math.sin(a) * q.uniform(.72, 1.25)) for a in np.linspace(0, math.tau, 14)[:-1]], 0, .05) for q in (random.Random(seed),) for cx, cy, r in L_])
+def papers(m, seed=1): g = random.Random(seed); m.solid('sheet', True); [m.box(x, y, .02, x + 3, y + 4, .1, rot=g.uniform(0, 3)) for x, y in ((g.uniform(-8, 5), g.uniform(0, 11)) for _ in range(7))]
+def glass(m): g = random.Random(2); m.solid('glass', True); [m.mesh([(x + r * math.cos(a), y + r * math.sin(a), .1) for a in (b, b + 1.8, b + 3.9)], [(0, 1, 2)]) for x, y, r, b in ((g.gauss(0, 4), g.gauss(8, 3.4), g.uniform(.4, 1.3), g.uniform(0, 6)) for _ in range(30))]
+def bones(m, seed=6): g = random.Random(seed); m.solid('porcelain'); [(m.rod((x, y, .6), (x + 4.6 * math.cos(a), y + 3.4 * math.sin(a), .6), .5, seg=6), m.turn((x, y, 0), [(.9, 0), (.7, 1.1)], seg=6)) for x, y, a in ((g.uniform(-6, 4), g.uniform(3, 12), g.uniform(0, 6)) for _ in range(3 + seed % 3))]; m.solid('blood', True); m.slab([(4 * math.cos(a), 7 + 2.6 * math.sin(a)) for a in np.linspace(0, math.tau, 9)[:-1]], 0, .04)
+def cablerun(m): m.solid('rubber'); [m.rod((-8, y, .8), (8, y, .8), .7) for y in (7, 9)]; m.solid('iron', True).box(-1, 6, 0, 1, 10, 1.8)
+EDGE = ('fridge_lab', 'door_', 'kcounter', 'dx_', 'badge', 'leaf', 'sidewindow', 'cablerun')      # cut exactly at the tile's sides: the next one goes on from there
+FLAT = ('blood', 'splat', 'oil', 'papers', 'glass', 'bones', 'cablerun', 'bloodtrail', 'grime', 'floordrain', 'drip', 'thaw', 'soot', 'damp')
+def P_(f, *a): return lambda m: f(m, *a)
+PROPS = {**{f'fridge_lab_{v}': P_(drawers, v) for v in range(3)}, 'labtable_0': slab, 'bodybag_0': bag, 'bodybag_1': P_(bag, 1), 'gurney_0': gurney, 'basin_s_0': basin, 'basin_w_0': turned(basin, 1), 'desk_0': desk, 'desk_tipped_0': desk_tipped, 'light_hall_0': bulkhead, 'floordrain_0': drain,
+    'altar_0': altar, 'stairs_0': stairs, 'liftdoors_0': lift, 'shopcounter_0': reception, 'wheelchair_0': wheelchair, 'officedesk_0': officedesk, 'ofile_0': ofile, 'ofile_1': P_(ofile, 1), **{f'oshelf_{v}': P_(oshelf, v + 1) for v in range(2)}, 'ochair_fn_0': chair, 'ocooler_0': cooler, 'noticeboard_0': noticeboard, 'opc_0': terminal, 'oplant_0': plant,
+    'bathtub2_s_0': tub, 'wc_s_0': wc, 'bench_0': benchy, 'sofa_0': sofa, 'armchair_0': armchair, 'cardtable_0': cards, 'kcounter_s_0': kcounter, 'kfridge_s_0': kfridge, 'kstove_s_0': kstove, 'workbench_0': workbench, 'jerrycan_0': jerry, **{f'goodsshelf_{v}': P_(goods, v + 3) for v in range(2)}, **{f'boxstack_{v}': P_(boxes_, v + 4) for v in range(2)},
+    'rustbarrel_0': barrel, 'crate_0': crate, 'crate_open_0': P_(crate, 1), 'lockers_0': lockers, 'lockers_1': P_(lockers, 1), 'machine_boiler': boiler, 'engine_0': pumps, 'tank_0': tank, 'tank_gas': P_(tank, 'rust'), 'machine_cremator': cremator, 'machine_cremator1': P_(cremator, 1), 'machine_washer': washer, 'machine_washer1': P_(washer, 1), 'centrifuge_0': fan, 'valve_0': valve, 'stretcher_s_0': stretcher,
+    'labswitch_0': switch, 'lever_a_0': lever, 'lever_a_on_0': P_(lever, 1), 'portcullis_a_0': shutter, 'portcullis_a_on_0': raised, 'door_hold': rollgate, 'redlight_0': beacon, 'stash_toolbox_0': toolbox, 'stash_toolbox_open_0': P_(toolbox, 1), 'stash_safe_0': safe, 'stash_safe_open_0': P_(safe, 1), **{k + '_0': v[0] for k, v in boxes.BOXES.items()},
+    'door_lab': P_(door, 'hall'), 'door_lab_open': frame, 'door_steel': steel_doors, 'door_steel_open': P_(frame, 16), 'door_badge': P_(steel_doors, 'badge'), 'leaf_0': leaf, 'leaf_band': P_(leaf, 'band'), 'sidewindow_0': sidewindow,
+    'blood_0': blotch('blood', ((0, 8, 5), (4.6, 6, 2.6), (-4.4, 9.6, 1.8), (7.4, 9, .8)), 1), 'blood_1': blotch('blood', ((1, 7, 3.6), (-3.6, 8.4, 2.8), (5.4, 9.8, 1.2)), 2), 'splat_0': blotch('blood', ((0, 8, 2.6), (4.4, 10.6, 1), (-4, 5.4, 1.2), (5, 5, .7), (-5.6, 10, .6), (1.4, 12.4, .7)), 3), 'bloodtrail_0': blotch('blood', tuple((-9 + 2.1 * k, 8 + 1.1 * math.sin(k * .9), (1.5, .9, 1.2)[k % 3]) for k in range(9)), 4), 'oil_0': blotch('rubber', ((0, 8, 5.4), (5, 6.4, 2.4), (-5, 9, 1.6)), 5), 'grime_0': blotch('silt', ((-2, 6, 4), (3.6, 9, 3), (-6, 10, 1.8), (7, 5, 1.2)), 6), 'grime_1': blotch('silt', ((2, 9, 4.4), (-4, 7, 2.2), (6.6, 6, 1)), 7),
+    'papers_0': papers, 'papers_1': P_(papers, 4), 'glass_0': glass, **{f'bones_{v}': P_(bones, v + 6) for v in range(3)}, 'cablerun_0': cablerun, 'drip_0': blotch('water', ((0, 10, 3.2), (3, 8, 1.4), (-2.6, 7, 1)), 8), 'thaw_0': blotch('water', ((-9, 9, 6), (0, 7, 7.4), (9, 10, 5), (14, 7, 2), (-15, 7, 2.4)), 9), 'damp_0': blotch('tide', ((0, 8, 6), (6, 10, 3), (-7, 6, 3)), 10)}
 def prop(job):
-    f, (x0, x1, v0, v1), sh = PROPS[job]; m = Model(); f(m); edge = job.startswith(('fridge', 'door'))
+    """Its own canvas: what it covers, and room for its shadow to the lower right."""
+    f = PROPS[job]; m = Model(); f(m); edge = job.startswith(EDGE); flat = job.startswith(FLAT); hung = job.startswith(('light', 'basin', 'noticeboard')); V = np.concatenate([p[0] for p in m.parts]); lift = V[:, 1] + V[:, 2]; wide = 16 if job.startswith(('door_steel', 'door_badge')) else 8; hung = hung or job.startswith('portcullis')
     if edge:                                                                # one of a row: its neighbours stand beside it while it is drawn
-        own = list(m.parts); q = Model(); drawers(q) if job[0] == 'f' else None; [m.parts.append((V + np.array((16 * s, 0, 0)), *r)) for s in (-1, 1) for V, *r in q.parts]
-    keep(job, style.render(m, x0, x1, v0, v1, ground=bool(sh), wall=16 if job.startswith('medcabinet') else None, quality=48))
-JOBS = {'floor_tile': floor, 'floor_lino': floor, 'wall_rooms': wall_rooms, 'wall_hall': wall_hall, 'caps': caps, **{k: prop for k in PROPS}}
+        own = list(m.parts); q = Model(); drawers(q) if job.startswith('fridge') else kcounter(q) if job.startswith('kc') else cablerun(q) if job.startswith('cable') else None; d = (0, 16, 0) if job.startswith(('leaf', 'sidewindow')) else (16, 0, 0)
+        for s_ in (-1, 1): m.parts += [(V_ + np.array(d) * s_, *r) for V_, *r in (own if d[1] else q.parts)]
+    x0, x1 = (-wide, wide) if edge else (int(V[:, 0].min()) - 4, int(V[:, 0].max()) + 2 + (0 if flat or hung else 8 + int(V[:, 2].max() * .6))); v0, v1 = int(lift.min()) - (1 if flat or hung else 7), int(lift.max()) + 3
+    if job.startswith(('leaf', 'sidewindow')): v0, v1 = -1, 56
+    WET = dict(drip=.34, thaw=.34, damp=.30, oil=.44)      # wet: the floor shows through, only darker
+    r = style.render(m, x0, x1, v0, v1, ground=not (flat or hung or edge and not job.startswith(('fridge', 'kc'))), wall=16 if job.startswith(('ofile', 'oshelf', 'lockers', 'fridge', 'goods', 'kf', 'ks', 'kc', 'machine')) else None, quality=40)
+    if job.split('_')[0] in WET: r['c'][..., :3] = 0; r['c'][..., 3] = (r['c'][..., 3] * WET[job.split('_')[0]]).astype(np.uint8)
+    keep(job, r)
+JOBS = {**{'floor_' + k: floor for k in ('tile', 'lino', 'small', 'wood', 'conc', 'plate')}, 'wall_rooms': wall_rooms, 'wall_hall': wall_hall, 'wall_works': wall_hall, 'wall_panel': wall_hall, 'caps': caps, **{k: prop for k in PROPS}}
 if __name__ == '__main__':
     if len(sys.argv) < 3: print('\n'.join(JOBS))
     for j in sys.argv[2:]: JOBS[j](j); print('done', j, flush=True)

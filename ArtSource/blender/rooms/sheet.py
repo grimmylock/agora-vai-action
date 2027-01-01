@@ -10,6 +10,10 @@ def put(name, c, n, pvx, pvy, more=(0, 0), tall=0, trim=True, s=S):
     if trim: ys, xs = np.nonzero(a); t, b, l, r = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     else: t, b, l, r = 0, c.shape[0], 0, c.shape[1]
     E.append((name, c[t:b, l:r].astype(np.uint8), n[t:b, l:r].astype(np.uint8), [pvx - l, pvy - t, -1, 0, *more, tall, s])); return True
+LIKE = []
+def also(name, of, more, tall=None, rect=None, pv=None):
+    """The same picture again under another name, at its own place `more`: many tiles of a map share one picture. rect: a part of it (x y w h), pv: that part's pivot."""
+    e = next(q for q in reversed(E) if q[0] == of); LIKE.append((name, of, rect or (0, 0, e[1].shape[1], e[1].shape[0]), [*(pv or e[3][:2]), -1, 0, *more, e[3][6] if tall is None else tall, e[3][7]]))
 def world(name, c, n, Lx, Ty, foot, tall=0, s=S):
     """A picture that knows its own place: Lx, Ty its left and top in the map's pixels (s to a map px)."""
     xs = np.nonzero((c[..., 3] > 0).any(0))[0]
@@ -23,5 +27,5 @@ def write(sheet):
         at.append((x + G, y + G)); x += w + 2 * G; row = max(row, h + 2 * G)
     Hs = (y + row + 7) // 8 * 8; assert Hs <= 4096, Hs; col = np.zeros((Hs, W, 4), np.uint8); nrm = np.zeros((Hs, W, 4), np.uint8) + np.array((128, 128, 255, 255), np.uint8)
     for e, (x, y) in zip(E, at): h, w = e[1].shape[:2]; s = np.s_[y - G:y + h + G, x - G:x + w + G]; col[s] = np.pad(e[1], ((G, G), (G, G), (0, 0)), 'edge'); nrm[s] = np.pad(e[2], ((G, G), (G, G), (0, 0)), 'edge')
-    R = H_ + '/../../../Assets/Resources/Sprites/' + sheet; Image.fromarray(col).save(R + '.bytes', 'PNG', optimize=True); Image.fromarray(nrm).resize((W // 2, Hs // 2), Image.BOX).save(R + '_n.bytes', 'PNG', optimize=True)      # half as fine: light is soft
-    open(R + '_meta.txt', 'w').write(''.join(f"{e[0]} {q[0]} {q[1]} {e[1].shape[1]} {e[1].shape[0]} {' '.join(str(int(v)) for v in e[3])}\n" for e, q in zip(E, at))); print(len(E), 'pictures', W, Hs, '%.0f%% filled' % (100 * sum(e[1].shape[0] * e[1].shape[1] for e in E) / W / Hs))
+    place = {e[0]: q for e, q in zip(E, at)}; R = H_ + '/../../../Assets/Resources/Sprites/' + sheet; Image.fromarray(col).save(R + '.bytes', 'PNG', optimize=True); Image.fromarray(nrm).resize((W // 2, Hs // 2), Image.BOX).save(R + '_n.bytes', 'PNG', optimize=True)      # half as fine: light is soft
+    open(R + '_meta.txt', 'w').write(''.join(f"{e[0]} {q[0]} {q[1]} {e[1].shape[1]} {e[1].shape[0]} {' '.join(str(int(v)) for v in e[3])}\n" for e, q in zip(E, at)) + ''.join(f"{n} {o[0] + r[0]} {o[1] + r[1]} {r[2]} {r[3]} {' '.join(str(int(v)) for v in m)}\n" for n, of, r, m in LIKE for o in (place[of],))); print(len(E), 'pictures', W, Hs, '%.0f%% filled' % (100 * sum(e[1].shape[0] * e[1].shape[1] for e in E) / W / Hs))

@@ -10788,3 +10788,13 @@ Yan: "Start the rest of the morgue". 153 x 30 tiles, about 27 rooms. `ArtSource/
 - Changed on purpose: the lab's sample fridges are a bank of body drawers; the lab bench is a fireclay dissection table; the corridor's lamps are caged ones on the wall, where hanging ones would cover the doors; floor drains added as marks on the floor.
 - Grey values: tile floor 24 (as in the theatre), lino 18, corridor wall 15, room wall 26; you stand out by 22, a Pallid Prowler by 35.
 - References: BUILDING_REFERENCES "a hospital morgue". No harness run, not run in Unity. Waiting for Yan's OK, then all rooms, and the morgue goes in only when all of it is done.
+
+### The whole morgue converted, 2027-01-01 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style, in one go with nothing old left; layout, collision, doors and spawns as they were.
+- `ward.py` (about 100 pieces), `pack_ward.py` (sheet `skin_ward`: 158 pictures, 4096 x 1320, for the whole map). Which picture a tile wears is decided in Python from `ArtSource/plans/hospital_morgue_looks.txt` (the finished map, written by the harness's `lookdump`) and stored as names that share pictures; the game only looks them up (`WorldArt.WardAt`). Floors are rectangles cut from six patches of 12 x 8 tiles, dirt lies over them. The theatre keeps its sheet; a converted map can have several now.
+- The next dungeon can reuse the way, and much of the kit.
+- Rooms and their jobs: body drawers in the cold stores, fireclay tables in dissection, lockers in the changing rooms, tiled washroom, panelled office, chapel and porters' lobby, brick in the boiler room, service corridor, laundry and crematorium (furnaces, one still glowing).
+- `Furnish.cs` seeded its choices with `string.GetHashCode()`, which differs from run to run on .NET: the same map came out with other furniture (and in one spot other collision) each time. Now the game's own stable hash, for every map. In Unity today's furniture on other maps may therefore differ from before. The morgue's lockers are no longer turned into lab fridges.
+- Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
+- Checks: `MorgueArtChecks`. Not run in Unity.

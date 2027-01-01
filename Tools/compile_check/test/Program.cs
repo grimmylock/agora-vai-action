@@ -3994,6 +3994,26 @@ static partial class Program {
     Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
   }
   /// <summary>The Orderly's Autopsy Theatre (2026-12-31, ArtSource/plans/autopsy_theatre.py): on the finished map every piece stands where the plan has it, in both looks and in every state, clear ground before the vents, the hatcheries keep their places, an old save gets the new room.</summary>
+  // 2027-01-01: the morgue outside the theatre (WorldArt.WardAt): every tile of it, and whatever it can turn into, has a picture on the converted sheets
+  static void MorgueArtChecks() {
+    string Z = OrderlyBoss.MorgueZone; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    HashSet<string> Names(string sheet) => new HashSet<string>(System.IO.File.ReadLines("../../Assets/Resources/Sprites/" + sheet + "_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')[0])); var ward = Names("skin_ward"); var theatre = Names("skin_theatre"); var miss = new List<string>(); int placed = 0, W = 153, H = TerrainMap.Height;
+    bool Solid(int x, int y) => x < 0 || y < 0 || x >= TerrainMap.Width || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid;
+    bool Any(string l) => ward.Contains("m_" + l + "_0") || theatre.Contains("r_" + l + "_0") || l.StartsWith("pew_") && theatre.Contains("r_pew_m_" + l.Substring(4) + "_0");
+    for (int y = 2; y < H; y++) for (int x = 0; x < W; x++) {
+      var t = TerrainMap.GetTile(x, y); string at = x + "_" + y; void Need(bool ok, string n) { if (!ok) miss.Add(n); }
+      if (t.Type == TileType.Solid) { bool seen = false; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) seen |= !Solid(x + a, y + b); if (seen) Need(ward.Contains("w_at_" + at), "w_at_" + at); }
+      else if (t.Type == TileType.Door) Need(ward.Contains("d_" + at) || ward.Contains("n_" + at) && ward.Contains("o_" + at), "door " + at + " " + t.Look);
+      else if (!string.IsNullOrEmpty(t.Look)) { placed++; Need(ward.Contains("a_" + t.Look + "_" + at) || Any(t.Look), t.Look + " " + at); }
+      else Need(t.Type == TileType.Empty || t.Type == TileType.DoorOpen || t.Type == TileType.Difficult, "no look " + at); }
+    Check(miss.Count == 0 && placed > 150, $"Ward: every wall, door and thing of the morgue has its picture ({placed} things; missing {miss.Count}: {string.Join(", ", miss.Take(12))})");
+    var turns = new[] { "lockers_open", "medcabinet_open", "crate_open", "desk_tipped", "rubble", "stash_toolbox_open", "stash_footlocker_open", "stash_chest_open", "stash_safe_open", "stash_cache_open", "lever_a_on", "portcullis_a_on" }.Where(l => !Any(l)).ToList(); Check(turns.Count == 0, $"Ward: and so has what it can turn into ({string.Join(", ", turns)})");
+    var size = System.IO.File.ReadAllBytes("../../Assets/Resources/Sprites/skin_ward.bytes"); int sw = size[16] << 24 | size[17] << 16 | size[18] << 8 | size[19], sh = size[20] << 24 | size[21] << 16 | size[22] << 8 | size[23]; Check(sw <= 4096 && sh <= 2048 && sw % 8 == 0 && sh % 8 == 0, $"Ward: the whole morgue on one small sheet ({sw} x {sh})");
+    string Looks() { var b = new System.Text.StringBuilder(); foreach (var t in MapLayoutDatabase.All[Z].Looks) b.Append(string.Join(",", t.Select(q => q ?? "-"))); return b.ToString(); } Check(Looks().Contains("lockers,lockers,lockers,lockers,lockers"), "Ward: the changing rooms keep their lockers (no lab fridges among them)");
+    if (WorldArt.Ready) { WorldArt.Blender = false; WorldArt.Begin(Z); Check(WorldArt.StandingAt(13, 6, out var a1) && a1.Spr.Name == "a_lockers_13_6" && WorldArt.StandingAt(0, 0, out var a2) && a2.Sort <= WorldArt.SortBase - 100 && WorldArt.StandingAt(169, 17, out var a3) && a3.Spr.Name.StartsWith("r_lamprig"), "Ward: drawn from its own sheet, floors on the ground, the theatre from the theatre's"); }
+    MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
+  }
+
   // 2026-12-31: the eel's arena drawn as one place (WorldArt.SumpAt): a picture for everything on the level, grating that breaks but never cuts anyone off, a pit wall you see over, lamps that die with their poles
   static void SumpChecks() {
     string Z = LabLocks.Depths3; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
@@ -4636,7 +4656,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks(); MorgueArtChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
