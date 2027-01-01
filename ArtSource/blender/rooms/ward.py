@@ -209,6 +209,7 @@ def bones(m, seed=6): g = random.Random(seed); m.solid('porcelain'); [(m.rod((x,
 def cablerun(m): m.solid('rubber'); [m.rod((-8, y, .8), (8, y, .8), .7) for y in (7, 9)]; m.solid('iron', True).box(-1, 6, 0, 1, 10, 1.8)
 EDGE = ('fridge_lab', 'door_', 'kcounter', 'dx_', 'badge', 'leaf', 'sidewindow', 'cablerun')      # cut exactly at the tile's sides: the next one goes on from there
 FLAT = ('blood', 'splat', 'oil', 'papers', 'glass', 'bones', 'cablerun', 'bloodtrail', 'grime', 'floordrain', 'drip', 'thaw', 'soot', 'damp')
+WIDE = ('door_steel', 'door_badge')      # two tiles in one picture
 WET = dict(drip=.34, thaw=.34, damp=.30, oil=.44)      # wet: the floor shows through, only darker
 def P_(f, *a): return lambda m: f(m, *a)
 PROPS = {**{f'fridge_lab_{v}': P_(drawers, v) for v in range(3)}, 'labtable_0': slab, 'bodybag_0': bag, 'bodybag_1': P_(bag, 1), 'gurney_0': gurney, 'basin_s_0': basin, 'basin_w_0': turned(basin, 1), 'desk_0': desk, 'desk_tipped_0': desk_tipped, 'light_hall_0': bulkhead, 'floordrain_0': drain,
@@ -221,7 +222,7 @@ PROPS = {**{f'fridge_lab_{v}': P_(drawers, v) for v in range(3)}, 'labtable_0': 
     'papers_0': papers, 'papers_1': P_(papers, 4), 'glass_0': glass, **{f'bones_{v}': P_(bones, v + 6) for v in range(3)}, 'cablerun_0': cablerun, 'drip_0': blotch('water', ((0, 10, 3.2), (3, 8, 1.4), (-2.6, 7, 1)), 8), 'thaw_0': blotch('water', ((-9, 9, 6), (0, 7, 7.4), (9, 10, 5), (14, 7, 2), (-15, 7, 2.4)), 9), 'damp_0': blotch('tide', ((0, 8, 6), (6, 10, 3), (-7, 6, 3)), 10)}
 def prop(job):
     """Its own canvas: what it covers, and room for its shadow to the lower right."""
-    f = PROPS[job]; m = Model(); f(m); edge = job.startswith(EDGE); flat = job.startswith(FLAT); hung = job.startswith(('light', 'basin', 'noticeboard')); V = np.concatenate([p[0] for p in m.parts]); lift = V[:, 1] + V[:, 2]; wide = 16 if job.startswith(('door_steel', 'door_badge')) else 8; hung = hung or job.startswith('portcullis')
+    f = PROPS[job]; m = Model(); f(m); edge = job.startswith(EDGE); flat = job.startswith(FLAT); hung = job.startswith(('light', 'basin', 'noticeboard')); V = np.concatenate([p[0] for p in m.parts]); lift = V[:, 1] + V[:, 2]; wide = 16 if job.startswith(WIDE) else 8; hung = hung or job.startswith('portcullis')
     if edge:                                                                # one of a row: its neighbours stand beside it while it is drawn
         own = list(m.parts); q = Model(); drawers(q) if job.startswith('fridge') else kcounter(q) if job.startswith('kc') else cablerun(q) if job.startswith('cable') else None; d = (0, 16, 0) if job.startswith(('leaf', 'sidewindow')) else (16, 0, 0)
         for s_ in (-1, 1): m.parts += [(V_ + np.array(d) * s_, *r) for V_, *r in (own if d[1] else q.parts)]

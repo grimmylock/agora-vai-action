@@ -446,7 +446,7 @@ static void Relight(string look)
                     if (t.Type == TileType.Difficult && t.Look == "deepwater") { t.Look = null; TerrainMap.DirtyTiles.Add((x, y)); }
                 }
             if (Zone == Depths3) TerrainMap.DirtyTiles.Add((0, 0));      // (its water is one picture, carried there: WorldArt.SumpAt)
-            else if (WorldArt.InRoom(0, 0)) for (int x = TerrainMap.Width - 2; x < TerrainMap.Width; x++) TerrainMap.DirtyTiles.Add((x, 0));      // (the Depths above it: pack_depths.py, the last two of the top row)
+            else if (WorldArt.InRoom(0, 0)) for (int x = TerrainMap.Width - 2; x < TerrainMap.Width; x++) TerrainMap.DirtyTiles.Add((x, 0));      // (a map of pack_map.py: the last two of the top row)
         }
 
         /// <summary>Called when a map is built: locks whose key the player already holds start open (a save, a second visit).</summary>

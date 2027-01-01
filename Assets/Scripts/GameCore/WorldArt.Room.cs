@@ -10,20 +10,26 @@ namespace GameCore
     public static partial class WorldArt
     {
         /// <summary>The sheets a converted map wears. (The morgue: the theatre has one of its own, everything else shares the other.)</summary>
-        static readonly string[] MorgueSheets = { "skin_theatre", "skin_ward" }, SumpSheets = { "skin_sump" }, NoSheets = { }; static readonly string[][] DepthsSheets = { new[] { "skin_depths0" }, new[] { "skin_depths1" }, new[] { "skin_depths2" } };
-        static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : DepthsOf(zone) is int k && k >= 0 ? DepthsSheets[k] : NoSheets;
-        static int DepthsOf(string zone) => zone == LabLocks.Depths ? 0 : zone == LabLocks.Depths1 ? 1 : zone == LabLocks.Depths2 ? 2 : -1;      // the three maps over the arena (depths.py, pack_depths.py), drawn the morgue's way
-        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump" || atlas.StartsWith("skin_depths", StringComparison.Ordinal);
+        static readonly string[] MorgueSheets = { "skin_theatre", "skin_ward" }, SumpSheets = { "skin_sump" }, NoSheets = { };
+        static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : zone != null && Maps.TryGetValue(zone, out var own) ? own : NoSheets;
+        /// <summary>Every other converted map, each with a sheet of its own (ArtSource/blender/rooms/pack_map.py), drawn the morgue's way. A map goes in here when all of it is converted.</summary>
+        static readonly Dictionary<string, string[]> Maps = MapSheets(
+            "sub_station_depths", "sub_station_depths_1", "sub_station_depths_2");
+        static Dictionary<string, string[]> MapSheets(params string[] zones) { var d = new Dictionary<string, string[]>(); foreach (var z in zones) d[z] = new[] { "skin_" + z }; return d; }
+        /// <summary>Is this map drawn by pack_map.py's sheet? (The harness walks them all.)</summary>
+        public static IEnumerable<string> ConvertedMaps => Maps.Keys;
+        static bool OnMap => TerrainMap.ZoneId != null && Maps.ContainsKey(TerrainMap.ZoneId);
+        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump" || atlas.StartsWith("skin_", StringComparison.Ordinal) && Maps.ContainsKey(atlas.Substring(5));
         static readonly (int x0, int y0, int x1, int y1) Room = (153, 5, 185, 33);      // its walls included (ArtSource/plans/autopsy_theatre.py)
         static bool RoomZone(string zone) => zone == OrderlyBoss.MorgueZone;
         /// <summary>Is this tile drawn from a converted place's own sheets?</summary>
-        public static bool InRoom(int x, int y) => RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3 || DepthsOf(TerrainMap.ZoneId) >= 0;
+        public static bool InRoom(int x, int y) => RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3 || OnMap;
         static bool InTheatre(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId);      // and the wall tile under its south-west corner, whose top leans in
         /// <summary>A picture of the room's sheet by name, or null.</summary>
         static Spr RoomPic(string name) { var all = RoomSheetsOf(TerrainMap.ZoneId); for (int i = 0; i < all.Length; i++) if (LoadSkin(all[i]) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s)) return s; return null; }
 
-        /// <summary>What the game puts down by itself (a stash, a note): its old picture if the room has none, for a thing you can use must never be invisible.</summary>
-        static Spr Loose(string l) => l.StartsWith("stash_", StringComparison.Ordinal) || l == "papers" ? Get("p_" + l + "_0") : null;
+        /// <summary>What the game puts down by itself (a stash, a note): its old picture if the room has none, for a thing you can use must never be invisible. On the maps of pack_map.py anything at all: a boss may put down what nobody thought of.</summary>
+        static Spr Loose(string l) => OnMap || l.StartsWith("stash_", StringComparison.Ordinal) || l == "papers" ? Get("p_" + l + "_0") : null;
 
         /// <summary>What stands on a tile of the room: a wall, a door, a piece of furniture (r_&lt;look&gt;_&lt;variant&gt;), or one of the hive's or the floor's pictures, which know their own place.</summary>
         static bool RoomAt(int x, int y, TerrainTile t, string l, out Standing st)
@@ -48,7 +54,7 @@ namespace GameCore
         }
 
         static readonly HashSet<string> Lies = new HashSet<string> { "blood", "splat", "bloodtrail", "oil", "papers", "glass", "bones", "grime", "cablerun", "floordrain", "scorch" };
-        /// <summary>The morgue outside the theatre (ArtSource/blender/rooms/ward.py, pack_ward.py) and the Depths over the arena (depths.py, pack_depths.py): which picture a tile wears was decided when the sheet was packed, so here it is only looked up. Floors and dirt are carried by tiles that have no picture of their own (solid rock, deep water).</summary>
+        /// <summary>The morgue outside the theatre (ArtSource/blender/rooms/ward.py, pack_ward.py) and every map of pack_map.py: which picture a tile wears was decided when the sheet was packed, so here it is only looked up. Floors and dirt are carried by tiles that have no picture of their own (solid rock, deep water).</summary>
         static bool WardAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
             st = default; Spr s; string at = x + "_" + y; if (l == "") l = null;
@@ -73,7 +79,7 @@ namespace GameCore
         }
 
         /// <summary>What lies on the ground somewhere on the map and is kept by this tile. The water goes once it is pumped out.</summary>
-        static Spr Carried(int x, int y) { string n = "p_ward_" + (y * _w + x); return y == 0 && DepthsOf(TerrainMap.ZoneId) >= 0 && LabLocks.Drained(TerrainMap.ZoneId) ? RoomPic(n + "_dry") ?? RoomPic(n) : RoomPic(n); }
+        static Spr Carried(int x, int y) { string n = "p_ward_" + (y * _w + x); return y == 0 && OnMap && LabLocks.Drained(TerrainMap.ZoneId) ? RoomPic(n + "_dry") ?? RoomPic(n) : RoomPic(n); }
 
         const int SumpGround = 16;      // the water, the floors: big pictures that know their own place, carried by the first tiles of the map's top row (solid, nothing of their own there)
         /// <summary>The eel's arena: everything that stands still is one drawing of the whole place, cut up by tile (s_x_y); what can change has its own: water that drains, grating (g_x_y_state), doors (d_x_y), looks (r_look).</summary>
