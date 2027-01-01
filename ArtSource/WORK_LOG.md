@@ -10798,3 +10798,6 @@ Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style
 - `Furnish.cs` seeded its choices with `string.GetHashCode()`, which differs from run to run on .NET: the same map came out with other furniture (and in one spot other collision) each time. Now the game's own stable hash, for every map. In Unity today's furniture on other maps may therefore differ from before. The morgue's lockers are no longer turned into lab fridges.
 - Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
 - Checks: `MorgueArtChecks`. Not run in Unity.
+
+## 2027-01-01 The held weapon no longer goes see-through behind a wall
+Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.
