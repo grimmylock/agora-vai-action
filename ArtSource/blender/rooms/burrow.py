@@ -26,6 +26,8 @@ def rocks(d, v):
         return Q
     for k in range(40):
         a = -.45 + (math.pi + .9) * k / 39 + g.uniform(-.06, .06); low = 1 - max(0, math.sin(a)); q = g.uniform(3.2, 6) + 2.6 * low * g.random(); r = R_IN + g.uniform(3.5, 8) + q * .25; lean = g.uniform(-.9, -.1); Q.append(rock(g, (r * math.cos(a), -5 - g.uniform(0, 5) - 5 * low, max(1.5, ZC + r * math.sin(a))), (q * 1.45, q * .85, q * .7), (math.cos(a) + g.uniform(-.3, .3), lean, math.sin(a) + .15), mat()))
+    if d in 'ew':                                                           # seen from the side: rock behind the cut too, so that its back is no straight line
+        for k in range(26): a = -.3 + (math.pi + .6) * k / 25; r = R_IN + g.uniform(0, 7); q = g.uniform(3, 6); Q.append(rock(g, (r * math.cos(a), g.uniform(-2, 4), max(1.5, ZC + r * math.sin(a))), (q * 1.2, q, q * .8), (math.cos(a), g.uniform(.1, .9), math.sin(a)), mat()))
     for k in range(16): s_ = g.choice((-1, 1)); q = g.uniform(2.4, 6.5); Q.append(rock(g, (s_ * (R_IN + g.uniform(-1, 13)), g.uniform(-27, -8), q * .35), (q * 1.2, q, q * .8), (s_, g.uniform(-1, .2), .4), mat()))
     return Q
 def draw(job):

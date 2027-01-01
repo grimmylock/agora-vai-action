@@ -2,7 +2,7 @@
 <dump dir>: the finished maps as the game builds them (`dotnet test.dll mapdump <dir>`): dump again when a plan changes. <work dirs>: where ward.py, depths.py, things.py and shells.py left their pictures. Names as in pack_ward.py (WorldArt.WardAt).
 p_ward_<y * width + x> lies on the ground and is carried by a tile with no picture of its own (rock, deep water); with _dry: what it is once the water has gone. The water's carriers are the last tiles of the map's top row."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS, MAPS = sys.argv[1], sys.argv[2].split(','), sys.argv[3:]; sys.argv = sys.argv[:1]
-import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, growth as GW, burrow as BU, names as N, hospital as H, style, sheet; from sheet import S, put, also, write
+import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, growth as GW, burrow as BU, cavewall as CAVEW, names as N, hospital as H, style, sheet; from sheet import S, put, also, write
 DARK, FLOOR, WATER, EDGE, RUN, FLAT = -105, -104, -103, -102, -101, -100
 NEED = set(); NIL = np.zeros((4, 4, 4), np.uint8); NIL[0, 0, 3] = 1
 def load(j):
@@ -14,9 +14,9 @@ GROUND = dict(Concrete='conc', LabTile='check', KitchenTile='small', Floor='wood
 # what a wall looks like, by what it is made of and the floor at its foot
 CONC = dict(check='desk', tile='rooms', small='rooms', wood='desk'); BY = dict(concrete=(CONC, 'gear'), plaster=(dict(check='rooms', tile='rooms', small='rooms', wood='panel'), 'works'), cliff=({}, 'rock'), sandstone=({}, 'sand'), hull=(dict(wood='cabin', small='rooms'), 'ship'), gothic=({}, 'stone'), wall=({}, 'stone'), window=(None, None), pillar=(None, None))
 COVER = {'crate', 'labtable', 'labbench', 'desk', 'cabinet', 'papers'}      # what the brain tears up and throws (BrainBoss.CoverHp)
-CAVE = dict(ground=dict(Water='cavefloor'), door='plank', leaf='wood', machine=(2, 1)); HOME = dict(by=dict(plaster=({}, 'house'), wall=({}, 'house')), door='plank', leaf='wood')
+CAVE = dict(ground=dict(Water='cavefloor'), door='plank', leaf='wood', machine=(2, 1), shell=True); HOME = dict(by=dict(plaster=({}, 'house'), wall=({}, 'house')), door='plank', leaf='wood')
 CFG = dict(flooded_bunker=dict(flooded=('Floor', 'LabTile')), secret_cave=CAVE, smugglers_tunnel=CAVE, valley_mine=CAVE, deep_caverns={**CAVE, 'ground': dict(Water='gravel')}, loading_annex={**CAVE, 'door': 'metal', 'leaf': 'steel'}, farmhouse_upper=HOME, flats_2=HOME, flats_3=HOME, school_upper=dict(by=dict(wall=({}, 'school')), door='plank', leaf='wood'),
-    chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, secret_lab_alpha=dict(more=COVER), secret_lab_gamma=dict(more=COVER | {'growth', 'growth_burst'}, growth=True), underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
+    chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, secret_lab_alpha=dict(more=COVER), secret_lab_gamma=dict(more=COVER | {'growth', 'growth_burst'}, growth=True), underground_labyrinth=dict(pillar='stone', light='lantern', shell=True), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
 ROWED = {'labtable', 'goodsshelf', 'jars', 'kfridge_s', 'ksink_s', 'kstove_s', 'kcounter_s', 'lockers', 'fridge_lab', 'cabinet', 'bookshelf', 'bottleshelf', 'ofile', 'oshelf', 'labbench', 'microscope', 'shower', 'wardrobe2_s', 'weaponrack', 'snackrack', 'fridge'}
 BARRIER = ('irongate', 'sealslab', 'portcullis_a', 'portcullis_b', 'portcullis_c'); META = {q[0]: [v / (float(q[-1]) if len(q) > 12 and q[-1] in ('2', '4') else 1) for v in map(int, q[1:7])] for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6 and q[1].lstrip('-').isdigit()}
 def OLD(l): x, y, w, h, px, py = META['p_' + l + '_0']; return w / 2 - px, h - py      # how far the old picture's middle stood from its tile's: what the thing covers was laid out for it
@@ -34,7 +34,9 @@ def pack(zone):
         if q in deck: continue
         deck.add(q); edge += [(q[0] + a, q[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)) if gr.get((q[0] + a, q[1] + b)) == 'Grate' and not solid(q[0] + a, q[1] + b) and not deep(q[0] + a, q[1] + b)]
     grate = lambda x, y: (x, y) in deck; decks = bool(deck); wet = lambda x, y: (gr.get((x, y)) == 'Water' or (x, y) in film_) and not solid(x, y) and not deep(x, y)
+    gaps = []; shell = cfg.get('shell'); bare = lambda x, y: solid(x, y) and look(x, y) != 'pillar'      # its walls are one modelled surface (cavewall.py), which strays over the tiles' edges: the floor goes on a tile under it
     def floor(x, y):
+        if shell and bare(x, y): c = collections.Counter(floor(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (x + a, y + b) in gr and not solid(x + a, y + b) and not deep(x + a, y + b) and not grate(x + a, y + b)); return c.most_common(1)[0][0] if c else 'bed'
         if deep(x, y) or grate(x, y): return 'bed'
         if gr[x, y] == 'Water' and 'Water' not in cfg.get('ground', {}):                           # under shallow water the floor of the room goes on
             c = collections.Counter(gr.get((x + a, y + b)) for a in range(-3, 4) for b in range(-3, 4) if not solid(x + a, y + b) and gr.get((x + a, y + b)) != 'Water').most_common(1); return gmap[c[0][0]] if c else 'conc'
@@ -47,18 +49,19 @@ def pack(zone):
         b = size('m_' + of); return carry('m_' + of, int(x * 16 + 8 + dx), layer, None, (b[3][0], b[3][1] + (layer - int(y * 16 + 13)) * S))
     e = np.zeros((4, 4, 4), np.uint8); e[0, 0, 3] = 1; put('m_none', e, e, 2, 3, trim=False); black = lambda c: np.zeros((128, 192, 4), np.uint8) + np.array(c, np.uint8); put('f_dark', black((5, 6, 7, 255)), black((128, 128, 255, 255)), 0, 0, trim=False, s=1)
     # ---- the floors, as the morgue's: rectangles out of a patch of 12 x 8 tiles
-    todo = {q for q in tiles if not solid(*q)} | set(cfg.get('open', ()))
+    todo = {q for q in tiles if not solid(*q) or shell and near(*q)} | set(cfg.get('open', ()))
     for k in sorted({floor(*q) for q in todo}): d = load('floor_' + k); put('f_' + k, d['c'], d['n'], 0, 0, trim=False)
     while todo:
         x, y = min(todo, key=lambda q: (q[1], q[0])); k = floor(x, y); ox, oy = x % 12, y % 8; w = h = 1; same = lambda a, b: (a, b) in todo and floor(a, b) == k
         while ox + w < 12 and same(x + w, y): w += 1
         while oy + h < 8 and all(same(a, y + h) for a in range(x, x + w)): h += 1
         todo -= {(a, b) for a in range(x, x + w) for b in range(y, y + h)}; carry('f_' + k, x * 16 + w * 8, FLOOR, (ox * 64, oy * 64, w * 64, h * 64), (w * 32 + S // 2, S * (FLOOR + 1) - 1 - y * 64))
-    if cave: d = load('floor_rockbase'); put('f_rockbase', d['c'], d['n'], 0, 0, trim=False)
+    mass = cave and not shell                                                # (cavewall.py's rock fades into plain dark)
+    if mass: d = load('floor_rockbase'); put('f_rockbase', d['c'], d['n'], 0, 0, trim=False)
     for v_ in range(0, HT, 8):
         for u_ in range(0, WD, 12):
             if not any(solid(a, b) and not near(a, b) for a in range(u_, min(WD, u_ + 12)) for b in range(v_, min(HT, v_ + 8))): continue      # nothing but floor and walls here
-            q = S if cave else 1; carry('f_rockbase' if cave else 'f_dark', u_ * 16 + 96, DARK, (0, 0, min(192, (WD - u_) * 16) * q, min(128, (HT - v_) * 16) * q), (96 * q + (S // 2 if cave else 0), (DARK + (1 if cave else 0)) * q - (1 if cave else 0) - v_ * 16 * q))
+            q = S if mass else 1; carry('f_rockbase' if mass else 'f_dark', u_ * 16 + 96, DARK, (0, 0, min(192, (WD - u_) * 16) * q, min(128, (HT - v_) * 16) * q), (96 * q + (S // 2 if mass else 0), (DARK + (1 if mass else 0)) * q - (1 if mass else 0) - v_ * 16 * q))
     for k in {floor(*q) for q in tiles if not solid(*q)} & set(NATURAL):      # natural ground does not end in a straight line: it frays over its neighbour
         d = load('floor_' + k); N_ = np.random.default_rng(3)
         for e_ in range(4):
@@ -99,7 +102,8 @@ def pack(zone):
             if solid(x + a, y) and look(x + a, y) in by and look(x + a, y) not in ('window', 'pillar'): return look(x + a, y)
         return OUT[3:]
     def kit(x, y): m_, k_ = by.get(made_of(x, y - 1), (CONC, 'gear')); return m_.get(floor(x, y), k_)
-    used = {kit(x, y + 1) for x, y in tiles if solid(x, y) and y + 1 < HT and not solid(x, y + 1)}; rocky = cave or 'rock' in used
+    used = {kit(x, y + 1) for x, y in tiles if solid(x, y) and y + 1 < HT and not solid(x, y + 1)}; rocky = not shell and (cave or 'rock' in used)
+    if shell: used = set()
     for k in sorted(used - {'rock'}):
         d = load(KITS[k][0])
         for q in range(len(KITS[k][1])): put(f'k_{k}_{q}', d['c'][:, q * 64:q * 64 + 64], d['n'][:, q * 64:q * 64 + 64], S // 2 + 8 * S, 57 * S - 1, tall=1, trim=False)
@@ -116,6 +120,7 @@ def pack(zone):
     for x, y in tiles:
         if not solid(x, y) or not near(x, y): continue
         at = (x * 16 + 8, y * 16 + 15)
+        if shell: also(f'w_at_{x}_{y}', 'm_none', at); continue
         if made_of(x, y) == 'cliff': m_ = (not solid(x - 1, y)) + 2 * (not solid(x + 1, y)) + 4 * (not solid(x, y - 1) and y > 0); also(f'w_at_{x}_{y}', f'k_rface_{m_}_{x % 8}' if face(x, y) else f'k_rtop_{m_}_{rng.randrange(4)}', at); continue
         if not face(x, y): also(f'w_at_{x}_{y}', f'k_col_{x % 4}' if face(x - 1, y) or face(x + 1, y) else f'k_cap_{x % 4}_{y % 4}', at); continue
         k = kit(x, y + 1); _, names, plain = KITS[k]; busy = look(x, y + 1) in TALL or door(x, y + 1) or door(x - 1, y) or door(x + 1, y); others = [q for q in range(plain, len(names)) if q != last.get(k) and not names[q].endswith('win')]
@@ -152,6 +157,20 @@ def pack(zone):
                     mid = X0 + (l_ + r_) // 2 // S; n = carry(name, mid, lay_, None, ((mid - X0) * S - l_ + S // 2, S * (lay_ + 1) - 1 - Y0 * S - t_)); grid = free[np.minimum(np.arange(t_, b_ + 1, 16), h - 1)][:, np.minimum(np.arange(l_, r_ + 1, 16), w - 1)]
                     if grid.max() > .04: creep.append(f"{n} {X0 + l_ // S} {Y0 + t_ // S} {grid.shape[1]} {grid.shape[0]} {''.join(chr(48 + int(q)) for q in np.rint(grid * 60).ravel())} {job}")
         open(H_ + f'/../../../Assets/Resources/Sprites/creep_{zone}.txt', 'w').write('\n'.join(creep) + '\n'); print(len(creep), 'pieces that stir')
+    if shell:                                                                # cut into squares; black that lies over nothing but the dark stays out
+        shown = np.array([[near(x, y) for x in range(WD)] for y in range(HT)])
+        for l in range(-(-HT // CAVEW.CH)):
+            for c_ in range(-(-WD // CAVEW.CW)):
+                try: d = load(f'cw_{zone}_{c_}_{l}')
+                except KeyError: NEED.discard(f'cw_{zone}_{c_}_{l}'); gaps.append(f'{c_}_{l}'); continue
+                c = d['c'].copy(); k_ = c[..., 3] > 250; c[..., :3] = np.where(k_[..., None], np.maximum(c[..., :3], (5, 6, 7)), c[..., :3]); h, w = c.shape[:2]; tl = shown[l * CAVEW.CH:l * CAVEW.CH + h // 64, c_ * CAVEW.CW:c_ * CAVEW.CW + w // 64].repeat(64, 0).repeat(64, 1); on = (c[..., 3] > 8) & (tl | (c[..., :3].max(-1) > 9))
+                for a in range(0, h, 192):
+                    for b in range(0, w, 192):
+                        o = on[a:a + 192, b:b + 192]
+                        if o.sum() < 20: continue
+                        ys, xs = np.nonzero(o.any(1))[0], np.nonzero(o.any(0))[0]; t_, l_, b_, r_ = a + ys[0] // 4 * 4, b + xs[0] // 4 * 4, a + (ys[-1] // 4 + 1) * 4, b + (xs[-1] // 4 + 1) * 4; name = f'k_cw_{c_}_{l}_{a}_{b}'; put(name, c[t_:b_, l_:r_], d['n'][t_:b_, l_:r_], 0, 0, trim=False)
+                        X0, Y0 = c_ * CAVEW.CW * 16 + l_ // S, l * CAVEW.CH * 16 + t_ // S; mid = X0 + (r_ - l_) // 2 // S; carry(name, mid, EDGE, None, ((mid - X0) * S + S // 2, S * (EDGE + 1) - 1 - Y0 * S))
+        if gaps: print('fields with no rock drawn:', ' '.join(gaps))
     for (hx, hy), (d_, v_) in (BU.HOLES.items() if zone == 'underground_labyrinth' else ()):      # the Grinder's burrows: each rim behind the worm and in front of it, by the line they stand on; the loose stones flat
         ox, oy = dict(s=(hx * 16 + 8, hy * 16 - 16), n=(hx * 16 + 8, hy * 16 + 16), e=(hx * 16, hy * 16 + 8), w=(hx * 16 + 16, hy * 16 + 8))[d_]
         for part, line in ((f'spill_{d_}{v_}', FLAT - 1), (f'burrow_{d_}{v_}_back', oy + 1 if d_ == 's' else oy - 20), (f'burrow_{d_}{v_}_front', oy - 2 if d_ == 'n' else oy + 22)):
@@ -259,7 +278,12 @@ def pack(zone):
         if l == 'burntgear': [lay(f'scorch_{k % 2}', x + a, y + 1 + .3 * k) for k, a in enumerate((-1, 0, 1))]
     if missing: print('  NO PICTURE', zone, dict(missing))
     if zone == 'sub_station_depths': [lay('bloodtrail_0', x, 23) for x in range(33, 45) if look(x, 23) == '-']      # he was dragged along here
-    print(zone, n_, 'things', len(rest), 'spare tiles'); write(sheet_name)
+    print(zone, n_, 'things', len(rest), 'spare tiles'); E_, L_ = sheet.E[:], sheet.LIKE[:]; is_ = lambda n: n.startswith('k_cw_'); big = sorted((e for e in E_ if is_(e[0])), key=lambda e: -e[1].shape[0]); parts = [[]]; area = 0
+    for e in big:
+        area += (e[1].shape[0] + 6) * (e[1].shape[1] + 6)
+        if area > 4096 * 4096 * .84: parts.append([]); area = 0
+        parts[-1].append(e)
+    for k, p_ in enumerate([[e for e in E_ if not is_(e[0])]] + (parts if big else [])): names = {e[0] for e in p_}; sheet.E[:] = p_; sheet.LIKE[:] = [q for q in L_ if q[1] in names]; write(sheet_name + ('', '_rock', '_rock2', '_rock3')[k])
 if __name__ == '__main__':
     for z in MAPS:
         try: pack(z)

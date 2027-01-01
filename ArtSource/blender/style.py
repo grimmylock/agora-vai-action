@@ -118,8 +118,8 @@ class Model:
     def cloth(s, f, nu, nv, mat=None): return s.mesh([f(u / nu, v / nv) for v in range(nv + 1) for u in range(nu + 1)], [(v * (nu + 1) + u, v * (nu + 1) + u + 1, (v + 1) * (nu + 1) + u + 1, (v + 1) * (nu + 1) + u) for v in range(nv) for u in range(nu)], mat, True)
 
 # ---------------------------------------------------------------- drawing
-def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s'):
-    """-> dict: c colours (alpha under half = shadow), n normal map, y and z of what each pixel shows, m its material (-1 none), at = (x0, v1). Canvas in map px: x, and y + z, since the game draws height straight up the picture. wall: y of a wall's face that takes shadow too."""
+def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s', plain=False):
+    """-> dict: c colours (alpha under half = shadow), n normal map, y and z of what each pixel shows, m its material (-1 none), at = (x0, v1). Canvas in map px: x, and y + z, since the game draws height straight up the picture. wall: y of a wall's face that takes shadow too. plain: no denoiser (minutes on a big field), more samples and a small blur instead."""
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; r = sc.render; F_ = PX * SS; W, H = round((x1 - x0) * F_), round((v1 - v0) * F_); sun = np.array(SUN) / np.linalg.norm(SUN); things, tmp = [], tempfile.mkdtemp()
     def add(V, F, smooth, attr):
         me = bpy.data.meshes.new('o'); me.from_pydata(np.asarray(V).tolist(), [], F if isinstance(F, list) else F.tolist()); me.polygons.foreach_set('use_smooth', [smooth] * len(me.polygons)); o = bpy.data.objects.new('o', me); sc.collection.objects.link(o)
@@ -142,12 +142,13 @@ def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s'):
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.sensor_fit = 'HORIZONTAL'; cam.ortho_scale = x1 - x0; cam.clip_end = 6000; k = bpy.data.objects.new('c', cam); sc.collection.objects.link(k); sc.camera = k; k.rotation_euler = (math.pi / 4, 0, 0); mid = (v0 + v1) / 2; k.location = ((x0 + x1) / 2, mid / 2 - 1500, mid / 2 + 1500)
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (1, 1, 1, 1); L = bpy.data.lights.new('sun', 'SUN'); L.angle = .08; l = bpy.data.objects.new('sun', L); l.rotation_euler = Vector(sun).to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(l)
     def shot(kind, s=0., sky=0., n=1, hide=False):
-        L.energy = s * math.pi; bg.inputs[1].default_value = sky; cy.samples = n; cy.use_denoising = n > 1; m = mat(kind)
+        L.energy = s * math.pi; bg.inputs[1].default_value = sky; cy.samples = n; cy.use_denoising = n > 1 and not plain; m = mat(kind)
         for o in catch: o.hide_render = hide
         for o in things + catch: o.data.materials.clear(); o.data.materials.append(m)
         r.filepath = f'{tmp}/{tag}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); p = np.array(i.pixels[:], np.float32).reshape(H, W, 4)[::-1].copy(); bpy.data.images.remove(i); return p
     q = shot('what', hide=True); a = q[..., 3] > .5; m = np.where(a, np.rint(q[..., 0] * 64).astype(int) - 1, -1); n = shot('nrm', hide=True)[..., :3] * 2 - 1; pos = (shot('pos', hide=True)[..., :3] - .5) * 2000
     lit = shot('white', s=1, n=quality // 2)[..., 0]; sky = shot('white', sky=1, n=quality)[..., 0]
+    if plain: w_ = np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 2.2), 1e-3); lit = ndimage.gaussian_filter(np.where(a, lit, 0), 1.4) / np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 1.4), 1e-3); sky = ndimage.gaussian_filter(np.where(a, sky, 0), 2.2) / w_
     if catch:
         for o in things: o.hide_render = True
         lit0 = shot('white', s=1, n=8)[..., 0]; sky0 = shot('white', sky=1, n=32)[..., 0]

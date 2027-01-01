@@ -109,8 +109,8 @@ namespace GameCore
         /// <summary>One step of loading what this map wears (the props, then its own atlas); false once there is nothing left to do.</summary>
         public static bool LoadSkinStep(string zone)
         {
-            string want = Wanted(zone); if (want == null) return false;
-            string next = _skins.ContainsKey(Furniture) ? null : Furniture; if (want != "") foreach (var a in want.Split('+')) if (next == null && !_skins.ContainsKey(a)) next = a;
+            string want = Wanted(zone), next = want == null || _skins.ContainsKey(Furniture) ? null : Furniture; if (!string.IsNullOrEmpty(want)) foreach (var a in want.Split('+')) if (next == null && !_skins.ContainsKey(a)) next = a;
+            foreach (var room in RoomSheetsOf(zone)) if (next == null && !_skins.ContainsKey(room)) next = room;      // a converted map's own sheets, whichever look is on
             if (next == null) return false;
             Step(next); return true;
         }
