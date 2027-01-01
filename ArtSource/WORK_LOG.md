@@ -10810,3 +10810,17 @@ Yan (clip): "the top of that shotgun is brown for some reason and the barrel doe
 
 ### 2027-01-01: enemy sight capped at 25
 Yan: "cap" (cap everyone except snipers at 25, his screen shows about 12 tiles to each side). Rifle and machine gun 30 -> 25; SMG 25, pistol/shotgun/melee/mutants 20, sniper 40 unchanged. Gunshot hearing unchanged.
+### The eel: out of the pipes, and the tail's whip (2027-01-01)
+
+Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`, looks `LiveEel.Pipes.cs`, both behind the live eel's switch.
+- Pipes (from the second stretch of the fight): under the water through the north wall, his face in one of the two mouths, water spilling from it, then straight down the deck, up to 15 tiles; back in, and out of the mouth nearer to somebody (one time in four the other). Two lunges, three from the third stretch on, 1.75 s apart, aim set 0.8 s before. Each can be parried; a standing pole in his way stops and shocks him; after the last he lies open.
+- He takes to the pipes when his prey is on the northern half (the view widens to 14 tiles at most, the mouths would be off the screen); from the south he puts it off twice, then comes anyway.
+- Whip (from the second stretch): the tail lies down on the west or east side and sweeps low, 14.5 tiles far, 2.3 radians a second. Dive over it, or stand behind a pole: it goes only from pole to pole. From the third stretch on it comes back once.
+- Strikes, whip and grab now take turns between the heavy blows.
+- Fairness: a runner is hit by 3 of 288 lunges; somebody who dives in time by 0 of 78 whips (without a dive most whips hit: that is the point).
+- Co-op: how often he has struck rides in the free half of the side's byte, no new bytes; same warnings in 910 of 910 snapshots, the tail 0.07 tile off.
+- The film has the game's own zoom now.
+- Film: `maps/renders/mutants3d/eel_pipes_whip.mp4`. Nothing run in Unity.
+- Full harness: ALL CHECKS PASSED.
+## 2027-01-01 The held weapon no longer goes see-through behind a wall
+Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.
