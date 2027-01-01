@@ -10799,6 +10799,9 @@ Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style
 - Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
 - Checks: `MorgueArtChecks`. Not run in Unity.
 
+## 2027-01-01 - Gun barrels: brown on the Karusel-5, flat from above
+Yan (clip): "the top of that shotgun is brown for some reason and the barrel doesn't seem modeled". Cause: a thin barrel's colour was the median of its drawing box, and the Karusel's wooden forend reaches into that box; from above the widened top facet was then one flat colour. `live_hand.py`: colour from the top half of the box, and a plain from-above picture for thin barrels (lit line, metal, darker edges). All gun models with thin barrels rebuilt. topchecks only; not run in Unity. Other half of Yan's message (gun see-through behind walls) is the window thread's.
+
 ### Sub-Station Depths, one stretch to look at, 2027-01-01 (branch claude/blender-maps, NOT in the game)
 
 Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
