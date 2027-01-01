@@ -15,6 +15,9 @@ namespace GameCore
         /// <summary>A picture of the room's sheet by name, or null.</summary>
         static Spr RoomPic(string name) => LoadSkin(RoomSheet) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s) ? s : null;
 
+        /// <summary>What the game puts down by itself (a stash, a note): its old picture if the room has none, for a thing you can use must never be invisible.</summary>
+        static Spr Loose(string l) => l.StartsWith("stash_", StringComparison.Ordinal) || l == "papers" ? Get("p_" + l + "_0") : null;
+
         /// <summary>What stands on a tile of the room: a wall, a door, a piece of furniture (r_&lt;look&gt;_&lt;variant&gt;), or one of the hive's or the floor's pictures, which know their own place.</summary>
         static bool RoomAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
@@ -32,7 +35,7 @@ namespace GameCore
             }
             if (l == "medcabinet" && t.Opened) l = "medcabinet_open";
             if (l == "pew_m") l += LookAt(x - 1, y) != "pew_m" ? "_l" : LookAt(x + 1, y) != "pew_m" ? "_r" : H01(x, y, 21) < .4f ? "_m" : H01(x, y, 22) < .5f ? "_n" : "_o";
-            var s = RoomPic("r_" + l + "_" + (int)(H01(x, y, 3) * 3f)) ?? RoomPic("r_" + l + "_0"); if (s == null) return false;
+            var s = RoomPic("r_" + l + "_" + (int)(H01(x, y, 3) * 3f)) ?? RoomPic("r_" + l + "_0") ?? Loose(l); if (s == null) return false;
             st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = x * Px + 8 + (PairWide.Contains(l) ? 8 : 0), Y = y * Px + 13 - (WallHung.Contains(l) ? 13 : 0), SortOff = l.StartsWith("vent_floor", StringComparison.Ordinal) ? -13 : 0 }; return true;
         }
 

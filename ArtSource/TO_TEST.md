@@ -390,6 +390,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - **The Orderly's saws (2026-12-31, Testing Ground, live Orderly on):** do leaps and landings feel heavy, can each of the five blows be read and dodged, does F parry the pass and each cut, do tables break under the rail saw, do his saws end in the floor (leap) and not under it.
 - **The Orderly's pin and drip (2026-12-31):** the MASH prompt and its bar show while he holds you (also for a joined friend), the held body lies under him, rounds at the bag on the wall count, F mashed gets you out.
 - [ ] **The Autopsy Theatre in the bosses' style** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both map looks):
+  - [ ] First: stand behind a hatchery, a table and the south wall: they fade and the Console stays clean (fixed 2027-01-01). Your flashlight throws shadows across the floor.
   - [ ] Console: no red when the map loads; how long does the load stall? `[PERF]` while two hatcheries burn; graphics memory in the Profiler (worked out: 14.5 MB for the room's sheet).
   - [ ] No thin lines between floor quarters or wall tiles, nothing blurred or blocky, no green or purple tint from the compression.
   - [ ] Blood, dropped loot, casings and floor marks lie ON the new floor, not under it. The hanging lamps never hide you for long.

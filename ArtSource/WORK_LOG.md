@@ -10700,3 +10700,11 @@ Yan: "return to the eel, im still not satisfied with it"; asked what, he chose "
 - Harness: his checks pass (745 of 746 rounds hit, fairness as before, 0 frames cut or broken-backed).
 - The maps chat has the brief for the deck's arena (needs, not looks) and asks Yan about the order. Yan's wish that EVERY map be done like the Theatre, boss arenas aside, was passed on to it in his words.
 - Full harness: ALL CHECKS PASSED (nothing run in Unity).
+
+### Fix for the converted Autopsy Theatre, 2027-01-01
+
+Yan: "Only the fix" (the eel's arena waits on claude/blender-maps and claude/mutants3d).
+- In Unity the room's sheet keeps no pixels, but the code that fades what hides you (`TacticalGridView.Hides` -> `WorldArt.SolidAt`) read them every frame: by the code an index error as soon as anybody stood behind a wall, a hatchery or a table there. Now `Spr.Solid`, one entry a 4 x 4 pixels, answers; the harness uses the same map and checks it.
+- The room's floor lies on the "Ground" sorting layer, so lamps and flashlights throw shadows on it.
+- Loot boxes have pictures in the room's sheet (chest, footlocker, duffel, tarp cache, shut and open); any other kind shows its old picture instead of nothing. Opening one no longer asks for a door's frames. (Sources: `ArtSource/blender/rooms/boxes.py`, on claude/blender-maps.)
+- Not run in Unity.

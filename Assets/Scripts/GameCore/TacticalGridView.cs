@@ -1158,7 +1158,7 @@ namespace GameCore
             }
             if (st.Fades && st.Spr.MH / 16 + 1 > _fadeRows) _fadeRows = st.Spr.MH / 16 + 1;
             sr.sprite = WorldArt.SpriteOf(st.Spr);
-            sr.sortingOrder = st.Sort;
+            bool floor = st.Sort <= WorldArt.SortBase - 100; sr.sortingLayerName = floor ? "Ground" : "Default"; sr.sortingOrder = floor ? st.Sort - WorldArt.SortBase + 110 : st.Sort;      // a converted room's floor lies on the painted ground and takes the lamps' shadows with it
             sr.color = Color.white;
             sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
             _standing[key] = (st, sr);

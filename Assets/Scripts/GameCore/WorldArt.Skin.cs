@@ -132,20 +132,24 @@ namespace GameCore
             yield return null;
             var nrm = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); nrm.LoadImage(npng.bytes); nrm.filterMode = FilterMode.Point; nrm.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
             yield return null;
-            int w = tex.width, h = tex.height; Color32[] px, npx;
+            int w = tex.width, h = tex.height; Color32[] px, npx; bool[] solid = null;      // solid: where a room's pictures cover what is behind them, one entry a 4 x 4 pixels, rows from the top
 #if UNITY_5_3_OR_NEWER
             if (atlas == RoomSheet)                                       // a big sheet nobody reads pixel by pixel: no copies of it in memory, and a quarter of the size on the card
             {
+                var raw = tex.GetRawTextureData<byte>(); int a = tex.format == TextureFormat.ARGB32 ? 0 : 3; solid = new bool[(w / 4) * (h / 4)];
+                for (int j = 0; j < h / 4; j++) for (int i = 0; i < w / 4; i++) solid[j * (w / 4) + i] = raw[((h - 1 - (j * 4 + 2)) * w + i * 4 + 2) * 4 + a] >= 128;
+                yield return null;
                 px = npx = new Color32[0]; tex.filterMode = nrm.filterMode = FilterMode.Bilinear; tex.Compress(true); yield return null; nrm.Compress(true); yield return null;
             }
             else
 #endif
             { px = tex.GetPixels32(); npx = nrm.GetPixels32(); if (nrm.width * 2 == w) { var full = new Color32[w * h]; for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) full[j * w + i] = npx[j / 2 * (w / 2) + i / 2]; npx = full; } }      // (a room's normal map is half as fine)
+            if (atlas == RoomSheet && solid == null) { solid = new bool[(w / 4) * (h / 4)]; for (int j = 0; j < h / 4; j++) for (int i = 0; i < w / 4; i++) solid[j * (w / 4) + i] = px[(h - 1 - (j * 4 + 2)) * w + i * 4 + 2].a >= 128; }
             tex.Apply(false, true); nrm.Apply(false, true);   // px/npx are the copies we read: drop Unity's own
             yield return null;
             var skin = new Dictionary<string, Spr>();
             foreach (var raw in meta.text.Split('\n'))
-                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; s.Tex = tex; s.Nrm = nrm; s.Like = _spr.TryGetValue(s.Name, out var like) ? like : null; skin[s.Name] = s; }
+                if (Parse(raw) is Spr s) { s.Src = px; s.NSrc = npx; s.SrcW = w; s.SrcH = h; s.Solid = solid; s.Tex = tex; s.Nrm = nrm; s.Like = _spr.TryGetValue(s.Name, out var like) ? like : null; skin[s.Name] = s; }
             foreach (var s in skin.Values)   // Taken's rock only
                 if (s.Name.StartsWith("r_rock_"))
                     for (int k = 1; k < s.W / 32; k++) { var p = s.Name.Split('_'); _rockTail.Add($"w_rock_{int.Parse(p[2]) + k}_{p[3]}"); }
