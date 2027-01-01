@@ -144,7 +144,7 @@ namespace GameCore
         internal static bool Stopped(Boss.Fight f, Hazard z, float x, float y)
         {
             float now = Time.time; if (z.Kind == "rush" && _crossTo >= 0) StartRush(f, now); else if (z.Kind == "lane") GrinderBody.Aim(z.Bx, z.By, GrinderBody.SAt(z.Bx, z.By), 36f); if (GrinderBody.Changing) return false;
-            float dx = z.Bx - z.Ax, dy = z.By - z.Ay, l = Mathf.Max(0.1f, Mathf.Sqrt(dx * dx + dy * dy)), arm = GrinderGrind.ArmsLength + 0.8f * Mathf.Max(0f, -dy / l); GrinderBody.StopAt(GrinderBody.SAt(x - dx / l * arm, y - dy / l * arm));          // (coming from below he would hide whoever holds him)
+            float dx = z.Bx - z.Ax, dy = z.By - z.Ay, l = Mathf.Max(0.1f, Mathf.Sqrt(dx * dx + dy * dy)), arm = GrinderGrind.ArmsLength + 1.6f * Mathf.Sqrt(Mathf.Max(0f, -dy / l)); GrinderBody.StopAt(GrinderBody.SAt(x - dx / l * arm, y - dy / l * arm));          // (coming from below he would hide whoever holds him)
             if (z.Kind == "lane") GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), 36f, 0.3f, (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle, 10f);
             for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Owner != f) continue; if (h == z) h.SlackAt = now; else { h.TautAt = now + 9f; h.GoneAt = now; } } return true;
         }

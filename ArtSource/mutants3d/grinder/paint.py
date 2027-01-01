@@ -28,5 +28,5 @@ if head:
     d_ = np.clip(1. + .30 * (xq + .8), .05, 1); th = np.arctan2(zq, yq); lay(tag == 3, pick(rust, (.34 + .10 * np.sin(xq * 7 + n2) + .07 * np.sin(th * 17) + .08 * n3) * d_)); lay((tag == 3) * np.clip((.55 - d_) / .4, 0, 1), pick(deep, .22 * d_ + .03 * n3))
 t_ = tag == 1
 if t_.any(): tip = np.clip((r_.max() - r_) / 1.6, 0, 1); wall = np.clip((r_ - np.where(xq > -1.6, 2.35, np.where(xq > -3.1, 1.85, 1.4))) / .55, 0, 1); dk = np.clip(1.05 + .24 * (xq + .8), .16, 1); lay(t_, pick(bone, (.74 + .08 * n3 + .05 * n4) * dk)); lay(t_ * np.clip(wall + .35 * n3, 0, 1) * .9, pick(rust, (.52 + .10 * n3) * dk))          # teeth: bone, rust-brown where they stand in the gum
-iron = tag == 2; lay(iron, pick(rust, .44 + .16 * n3 + .12 * n4)); lay(iron * np.clip((n4 - .5) / .3, 0, 1) * .5, pick(rust, .78 + 0 * n1)); lay(tag == 4, pick(deep, .24 + .05 * n3))
+iron = tag == 2; lay(iron, pick(rust, .44 + .16 * n3 + .12 * n4)); lay(iron * np.clip((n4 - .5) / .3, 0, 1) * .5, pick(rust, .78 + 0 * n1)); lay(tag == 4, pick(hide_, .30 + .07 * n2 + .05 * n3))
 save(C.clip(0, 255), np.zeros(len(p)), np.zeros((0, 3)))

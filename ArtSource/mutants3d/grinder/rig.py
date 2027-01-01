@@ -20,13 +20,13 @@ if head: lip = np.clip((v[:, 0] + 2.2) / 1.6, 0, 1); A, B, W = np.zeros(len(v), 
 else:
     A = np.zeros(len(v), int); B = A.copy(); W = np.zeros(len(v)); tag = A[:0]; tag = np.zeros(len(f), int); tuck = np.clip((.55 - v[:, 0]) / .8, 0, 1) * .09; v[:, 1:] *= (1 - tuck)[:, None]
 V, F, T, AA, BB, WW = [v], [f], [tag], [A], [B], [W]; n = len(v)
-ends = {}          # both open ends are closed a little way in, so nobody ever looks through him at a joint
+ends = {}          # both open ends are closed with a dome, so at a sharp bend one sees a fold of hide in the gap and never into him
 for t in f:
     for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): ends[(a, b)] = ends.get((a, b), 0) + 1
 for side in (-1, 1):
     E = [(a, b) for a, b in ends if (b, a) not in ends and (v[a, 0] - v[:, 0].mean()) * side > 0 and abs(v[a, 0] - (v[:, 0].min() if side < 0 else v[:, 0].max())) < .35]
     if head and side > 0 or not E: continue
-    ids = sorted({i for e in E for i in e}); at = {i: k for k, i in enumerate(ids)}; q = np.r_[v[ids] * (1, .9, .9) - (side * .12, 0, 0), [(v[ids, 0].mean() - side * .5, 0, 0)]]; c = len(ids); g = [t_ for a, b in E for t_ in ((b, a, n + at[a]), (b, n + at[a], n + at[b]), (n + at[b], n + at[a], n + c))]; V.append(q); F.append(np.array(g)); T.append(np.full(len(g), 4)); AA.append(np.zeros(c + 1, int)); BB.append(np.zeros(c + 1, int)); WW.append(np.zeros(c + 1)); n += c + 1
+    ids = sorted({i for e in E for i in e}); at = {i: k for k, i in enumerate(ids)}; q = np.r_[v[ids] * (1, .9, .9) + (side * .40, 0, 0), [(v[ids, 0].mean() + side * 1.0, 0, 0)]]; c = len(ids); g = [t_ for a, b in E for t_ in ((b, a, n + at[a]), (b, n + at[a], n + at[b]), (n + at[b], n + at[a], n + c))]; V.append(q); F.append(np.array(g)); T.append(np.full(len(g), 4)); AA.append(np.zeros(c + 1, int)); BB.append(np.zeros(c + 1, int)); WW.append(np.zeros(c + 1)); n += c + 1
 def horn(p, d, side, L, r, bone, t, sides=4, bend=.3, rings=3):
     """A tooth or a spike: p its root, d its way, bent towards side."""
     global n; p, d, side = (np.array(q, float) for q in (p, d, side)); d /= np.linalg.norm(d); e1 = np.cross(d, side); e1 /= np.linalg.norm(e1) + 1e-9; e2 = np.cross(e1, d); q = []
