@@ -16,6 +16,7 @@ static partial class Program {
     if (args.Length > 0 && args[0] == "eelfair") { EelFair(); return 0; }
     if (args.Length > 0 && args[0] == "eeljit") { EelFight(null, null, false, 0f, 0f, null); Console.WriteLine($"jerk {1000 * _eelJit / Math.Max(1, _eelJitN):0.0}, visible {100f * _eelJerks / Math.Max(1, _eelJitN):0.00}% of {_eelJitN}; cuts {_eelCuts} kinks {_eelKinks}"); return 0; }
     if (args.Length > 2 && args[0] == "growthfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; var r = GrowthShow(args[1], args[2], args.Length > 3 && args[3] == "night", args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"shown {r.shown}; hits {r.hits}; {r.ms:0.00} ms; through the door {r.open}; left {r.alive}; shots {_gOn}/{_gShots} beside {_gOff}/{_gWide}; NaN {_gNaN}; in it {_gIn}"); return 0; }
+    if (args.Length > 2 && args[0] == "grinderlook") { GrinderLook(args[1], args[2]); return 0; }
     if (args.Length > 0 && args[0] == "growthfair") { GrowthFair(); Console.WriteLine("growths " + fails); return 0; }
     if (args.Length > 0 && args[0] == "gearfair") { GearFair(); Console.WriteLine("gear " + fails); return 0; }
     if (args.Length > 0 && args[0] == "specimenfair") { SpecimenFair(); return 0; }

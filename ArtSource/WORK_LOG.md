@@ -10921,3 +10921,9 @@ Yan, after the beaker film: "Build the 16 pieces".
 - The ring's wind-up is 2.6 s when pieces must come from the tables (was 0.65 s), 0.9 s when they already circle. The film's dodger takes 12 hits over the whole fight with it, 14 without (one run each).
 - The other attacks still shoot the painted shots he rejected: they become equipment in step 3. Off unless Testing Ground > BOSS The Specimen > "Equipment".
 - Checks: `gearfair`. Not run in Unity.
+
+## 2027-01-01, the Grinder as a model, step 1: the grey body (branch `claude/mutants3d`)
+Yan: "leave the brain as is for now, work on the grinder with the map chat" (his plan GRINDER_PLAN.md: show the grey head and body first).
+- Sculpted after his drawing (`ArtSource/mutants3d/grinder/sculpt.py`): a head with a round lip and a funnel with three rings of teeth, two stretches of body of 4 tiles; `rig.py` (teeth, iron spikes, closed ends), `paint.py` (GREY=1 only so far). 2.7 tiles thick (today's ribbon: up to 4), so it fits its 3-tile holes.
+- `LiveGrinder.cs`: lays the pieces along any line in the air and bends them to it (lies, rears, arches, goes under the floor). Nothing in the game draws it yet. About 0.7 ms a piece in the harness, 10 pieces when it lies right across: too much to re-shape every frame, step 2 must keep still pieces.
+- Mouth A of his plan (round, as drawn); he has not chosen yet. Picture: `maps/renders/mutants3d/grinder_grey.png` (`grinderlook`). The full harness was not run for this: no rule or view of the game changed.
