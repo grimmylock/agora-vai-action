@@ -24,7 +24,7 @@ namespace GameCore
         /// <summary>Is this map drawn by pack_map.py's sheet? (The harness walks them all.)</summary>
         public static IEnumerable<string> ConvertedMaps => Maps.Keys;
         static bool OnMap => TerrainMap.ZoneId != null && Maps.ContainsKey(TerrainMap.ZoneId);
-        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump" || atlas.StartsWith("skin_", StringComparison.Ordinal) && Maps.ContainsKey(atlas.Substring(5));
+        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump" || atlas == "skin_over" || atlas == "skin_over_things" || atlas == "skin_over_trees" || atlas.StartsWith("skin_", StringComparison.Ordinal) && Maps.ContainsKey(atlas.Substring(5));
         static readonly (int x0, int y0, int x1, int y1) Room = (153, 5, 185, 33);      // its walls included (ArtSource/plans/autopsy_theatre.py)
         static bool RoomZone(string zone) => zone == OrderlyBoss.MorgueZone;
         /// <summary>Is this tile drawn from a converted place's own sheets?</summary>

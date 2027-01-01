@@ -24,8 +24,8 @@ def own(job):
     if job in have: return have[job]
     d = load(job)
     if d is None: have[job] = None; return None
-    c = d['c'].copy(); h, w = c.shape[:2]                                    # a shadow fades before the picture ends, never along a straight line
-    if not job.startswith(W.EDGE): edge = np.minimum.outer(np.minimum(h - 1 - np.arange(h), 99), np.minimum(np.arange(w), w - 1 - np.arange(w))); soft = c[..., 3] < 200; c[..., 3] = np.where(soft, c[..., 3] * np.clip(edge / 22., 0, 1), c[..., 3]).astype(np.uint8)
+    c = d['c'].copy(); h, w = c.shape[:2]                                    # a shadow fades before the picture ends, never along a straight line; and it is soft, the sun throws its own (WorldArt.Sun.cs)
+    if not job.startswith(W.EDGE): edge = np.minimum.outer(np.minimum(h - 1 - np.arange(h), 99), np.minimum(np.arange(w), w - 1 - np.arange(w))); soft = c[..., 3] < 200; c[..., 3] = np.where(soft, c[..., 3] * np.clip(edge / 22., 0, 1) * .6, c[..., 3]).astype(np.uint8)
     if job.startswith('rubble'): c[..., :3] = (c[..., :3] * .55).astype(np.uint8)      # broken walls out in the weather, not a ward's white tiles
     x0, v1 = d['at']; put('m_' + job, c, d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 9, tall=int(v1 > 22), trim=not job.startswith(W.EDGE)); have[job] = 'm_' + job; return have[job]
 # ---- props
@@ -112,7 +112,7 @@ def like_rim(c):
     r = load('rockd_top_0'); r = r['c'][r['c'][..., 3] > 250][:, :3].astype(float); c = c.astype(float); return np.clip((c - c.mean((0, 1))) * (r.std(0) / c.std((0, 1))) * .8 + r.mean(0), 0, 255)      # the middle of a cliff's top in its rim's tones
 for g, f in GR.items():
     d = load('floor_' + f)
-    if d is not None: c = boil(d['c']); c[..., 3] = 255; c[..., :3] = like_rim(c[..., :3]) if g == 'rocktop' else c[..., :3]; flat(f'g_{g}_pl', c, False); flat(f'g_{g}', c, False)
+    if d is not None: c = boil(d['c']); c[..., 3] = 255; c[..., :3] = like_rim(c[..., :3]) if g == 'rocktop' else np.clip(c[..., :3] * (1. if g in ('floor', 'boards', 'labtile', 'kitchentile', 'grate') else 1.2), 0, 255); flat(f'g_{g}_pl', c, False); flat(f'g_{g}', c, False)
 Y, X = np.mgrid[:128, :192]; p = np.stack([np.cos(X * np.pi / 96).ravel() * 30, np.sin(X * np.pi / 96).ravel() * 30, np.cos(Y * np.pi / 64).ravel() * 20 + 7], 1); L = lambda s, k: style.lumps(p, s, k).reshape(X.shape); rip = style.lumps(np.stack([np.cos(X * np.pi / 96).ravel() * 7, np.sin(X * np.pi / 96).ravel() * 7, Y.ravel() * 1.], 1), 1.6, 4).reshape(X.shape); rk = rip.argsort(None).argsort().reshape(X.shape) / rip.size
 R_ = style.RAMPS[style.NAMES.index('water')] * 255; v = .52 + .04 * L(14, 2) + .14 * (rk > .95) - .12 * (rk < .07); c = np.dstack([R_[np.clip((v * 8).astype(int), 0, 7)], np.full(X.shape, 255.)]).astype(np.uint8); flat('g_water_pl', c, False); flat('g_water', c, False)
 MARK = dict(tallgrass='tallgrass', tallgrass_dry='tallgrass', tuft='tallgrass', flowers='flowers', pebbles='stones', leaves='litter', litter='litter', bones='bones', puddle='puddle', oil='oil', blood='blood', splat='splat', bloodtrail='bloodtrail', grime='grime', scorch='scorch', papers='papers', glass='glass', oldblood='oldblood', oldbones='oldbones', clawmarks='clawmarks')
@@ -133,17 +133,26 @@ def tile(job): d = load(job); return None if d is None else boil(d['c'])
 for run, a, b in (('rail', 'rail_h', 'rail_v'), ('boardwalk', 'boardwalk_0', 'boardwalk_1')):
     A, B = tile(a), tile(b)
     if A is None or B is None: continue
-    A, B = A[-16:, :16], B[-16:, :16]
+    A, B = (A[:16, :16], B[:16, :16]) if run == 'boardwalk' else (A[-16:, :16], B[-16:, :16])      # the planks, not the posts under their front
+    if run == 'boardwalk':                                                  # four boards a tile, each its own tone, a dark gap and two nails; the grain of the timber walls
+        g_ = boil(planks()[0])[..., :3].astype(float)
+        def boards(k):
+            q = np.random.default_rng(k + 5); c = np.zeros((16, 16, 4), np.uint8); c[..., 3] = 255
+            for r in range(4): y, x = q.integers(0, 60), q.integers(0, 48); c[r * 4:r * 4 + 4, :, :3] = np.clip(g_[y:y + 4, x:x + 16] * q.uniform(1.15, 1.6) * .9, 0, 255); c[r * 4 + 3, :, :3] = (22, 17, 12); c[r * 4 + 1, [2, 13], :3] = (34, 28, 22)
+            return c
+        A, B = boards(0), boards(1)
     for m in range(16):
         c = B if run == 'rail' and m & 5 and not m & 10 else A.copy()
         if run == 'rail' and m & 5 and m & 10: c = A.copy(); on = B[..., 3] > 0; c[on] = B[on]
         flat(f'f_{run}_{m}', c, False)
-        if run == 'boardwalk': flat(f'f_boardwalk_{m}_w1', B, False); flat(f'f_boardwalk_{m}_w2', A, False)
+        if run == 'boardwalk': flat(f'f_boardwalk_{m}_w1', B, False); flat(f'f_boardwalk_{m}_w2', boards(4), False)
 for m in range(16):                                                         # the worn white line, the trench
     c = np.zeros((16, 16, 4), np.uint8); q = np.random.default_rng(m); (c.__setitem__((slice(7, 9), slice(1, 11)), (112, 113, 108, 255)) if not m & 5 or m & 10 else c.__setitem__((slice(1, 11), slice(7, 9)), (112, 113, 108, 255))); c[q.random((16, 16)) < .24] = 0; flat(f'f_roadline_{m}', c, False)
     t = tile('trench_0')
     if t is not None: c = np.zeros((16, 16, 4), np.uint8); t = t[-16:, :16]; c[:t.shape[0], :t.shape[1]] = t; c = c if m & 10 or not m & 5 else c.transpose(1, 0, 2); flat(f'f_trench_{m}', c, False)
 c = boil(load('floor_conc')['c'])[:16, :16].copy(); c[..., :3] = c[..., :3] * .8; c[..., 3] = 255; flat('f_door_open_0', c, False); flat('f_door_broken_0', c, False)      # a doorstep
-t = tile('boardwalk_0'); [flat(f'f_platform_{k}', t[-16:, :16], False) for k in (0, 1)] if t is not None else None
-write('skin_over')
+[flat(f'f_platform_{k}', boards(k + 2), False) for k in (0, 1)]
+RD = lambda n: n[:2] in ('g_', 'f_', 'd_') or n.startswith('k_side') or any(n.startswith('k_' + k + '_') and not n[len(k) + 3:].isdigit() for k in strips)      # what the game reads pixel by pixel: grounds it paints, doors it swings
+E_, L_ = sheet.E[:], sheet.LIKE[:]
+for name_, keep in (('skin_over_ground', True), ('skin_over', False)): sheet.E[:] = [q for q in E_ if RD(q[0]) == keep]; sheet.LIKE[:] = [q for q in L_ if RD(q[1]) == keep]; write(name_)
 if NEED: print('NOT DRAWN YET:', len(NEED), ' '.join(sorted(NEED))[:900])

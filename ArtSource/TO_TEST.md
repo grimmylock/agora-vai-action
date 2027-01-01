@@ -396,6 +396,7 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] No red in the Console; `[PERF]` while walking in each tier; how long a tier takes to load.
   - [ ] Night and flashlight: are the darker grounds still readable?
   - [ ] Doors open and shut, side doors too; roofs fade when you walk in; windows; walls that get blown open.
+  - [ ] Shadows by day: our soft one and the sun's together, morning, noon and evening.
   - [ ] Trees sway without jumping; cars, barrels and crates still move when kicked.
   - [ ] Bonfire Village in its new surroundings.
 - [ ] **Every other dungeon, 27 maps** (2027-01-02, branch claude/blender-maps, harness and offline renders only; Testing Ground > NEW LOOK <map> > Go):

@@ -1190,14 +1190,14 @@ namespace GameCore
                     if (x < 0 || y < 0 || x >= _w || y >= _h || !StandingAt(x, y, out var st)) continue;
                     var s = st.Spr; int left = st.Left, top = st.Top;
                     // a 3/4 wall sprite is a face (H - 16 px tall) plus its top surface: the top's rows are depth, not height
-                    int hw = s.Name.StartsWith("w_") ? s.MH - Px : int.MaxValue;
+                    int hw = WallPic(s) ? s.MH - Px : int.MaxValue;
                     for (int sy = 0; sy < s.MH; sy++)
                     {
                         int up = st.Y - (top + sy);
                         if (up < 0) continue;
                         for (int sx = 0; sx < s.MW; sx++)
                         {
-                            if (AtM(s, sx, sy).a < 128) continue;
+                            if (!Covers(s, sx, sy)) continue;
                             if (up <= hw) Mark(left + sx, st.Y, up);
                             else for (int u = 0; u <= hw; u++) Mark(left + sx, st.Y - (up - hw), u);   // the wall's whole height stands on this spot
                         }

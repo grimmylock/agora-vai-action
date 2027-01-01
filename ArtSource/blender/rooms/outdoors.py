@@ -130,7 +130,7 @@ def standmirror(m, v=0): m.solid('wood').box(-5, 8, 2, 5, 9.6, 26, bev=.6); m.so
 def pooltable(m, v=0): legs(m, 12, 2, 13, 9, 2.4, 'wood'); m.solid('wood').box(-16, 0, 9, 16, 16, 13, bev=.5); m.solid('leaf', True).box(-14, 2, 13, 14, 14, 13.1); [m.solid(c).turn((x, y, 13.1), [(.3, 0), (.9, .4), (.9, 1.1), (.3, 1.6)], seg=8) for c, x, y in (('sheet', -8, 8), ('buoy', 4, 7), ('ochre', 6, 9.4), ('bluepaint', 6.4, 5), ('hole', 8, 7.4))]; m.solid('wood').rod((-12, 4, 13.6), (2, 11, 14), .3, seg=6)
 def puddle(m, v=0): ward.blotch('water', ((0, 8, 6), (5, 9, 3.4), (-5, 7, 3)), v + 3)(m)
 def railh(m, v=0): T.rail(m, 1)
-def deck_edge(m, v=0): m.solid('steel_dark').box(-8, 6, 0, 8, 16, 20); m.solid('deckplate').box(-8, 5, 18, 8, 16, 20); m.solid('ochre', True).box(-8, 4.8, 18.4, 8, 5.2, 19.6)
+def deck_edge(m, v=0): m.solid('steel_dark').box(-8, 7, 0, 8, 16, 6); m.solid('ochre', True).box(-8, 6.8, 4.6, 8, 7.05, 5.6); m.solid('iron'); [m.box(x, 7.4, 6, x + 1, 8.4, 17, bev=.1) for x in (-4.5, 3.5)]; m.solid('steel'); [m.rod((-8, 7.9, z), (8, 7.9, z), .55, seg=8) for z in (11.4, 17)]      # the deck's rim and its rail
 def deck_steps(m, v=0): m.solid('steel_dark'); [m.box(-8, 12 - 4 * k, 0, 8, 16 - 4 * k, 9 - 3 * k, bev=.15) for k in range(3)]
 EAST = lambda f: ward.turned(f, -1); WEST = lambda f: ward.turned(f, 1)
 ward.EDGE = ward.EDGE + ('fence', 'boardwalk', 'platform', 'pipeline', 'pipepost', 'trench', 'deck_', 'display', 'hayrow'); ward.FLAT = ward.FLAT + ('puddle', 'tallgrass', 'flowers')

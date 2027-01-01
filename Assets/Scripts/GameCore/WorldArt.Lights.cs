@@ -88,7 +88,7 @@ namespace GameCore
             var m = b.Mask;
             foreach (var st in casters)
             {
-                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = s.Name.StartsWith("w_"), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.MH - Px : int.MaxValue;
+                var s = st.Spr; int left = st.Left, top = st.Top; bool wall = WallPic(s), rock = s.Name.StartsWith("w_rock_"); int hw = wall ? s.MH - Px : int.MaxValue;
                 bool near = System.Math.Abs(st.X - lamp.X) <= lamp.R + 40f && System.Math.Abs(st.Y - lamp.Y) <= lamp.R + 40f;
                 for (int sy = 0; sy < s.MH; sy++)
                 {
@@ -96,7 +96,7 @@ namespace GameCore
                     float h0 = u <= hw ? u : hw, gyp0 = u <= hw ? st.Y : st.Y - (u - hw);
                     for (int sx = 0; sx < s.MW; sx++)
                     {
-                        if (AtM(s, sx, sy).a < 128 && !(rock && (At(s, sx * 2, sy * 2).a >= 128 || At(s, sx * 2, sy * 2 + 1).a >= 128 || At(s, sx * 2 + 1, sy * 2).a >= 128))) continue;   // (2 px a map px: a half-covered pixel is still rock, or the lamp lights it as floor)
+                        if (!Covers(s, sx, sy) && !(rock && (At(s, sx * 2, sy * 2).a >= 128 || At(s, sx * 2, sy * 2 + 1).a >= 128 || At(s, sx * 2 + 1, sy * 2).a >= 128))) continue;   // (2 px a map px: a half-covered pixel is still rock, or the lamp lights it as floor)
                         int gx = left + sx, lx = gx - ox, ly = gy - oy;
                         float h = h0, gyp = gyp0; int uu = u;
                         if (rock)                                                  // the Blender map's curved rock is cut into tile pictures: face or top is read from the curve, not from the tile's foot
