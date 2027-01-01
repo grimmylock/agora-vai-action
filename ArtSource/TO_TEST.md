@@ -392,6 +392,14 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **The hive room** (2026-12-31, branch claude/blender-maps, harness and offline renders only; Testing Ground > the Orderly's theatre, both looks): burn a hatchery: it lights up, flames move, it ends as a black shell and stays one after leaving and coming back. Walk round every mass: you stop where it is drawn, stand in front of it and behind it rightly; the two south heaps fade when somebody is behind them. By flashlight on Low, Medium and High: do the folds catch the light, are roaches and the vents easy to see? Host and friend: the same hatcheries burnt, also for a friend who joins late. Console: no red, `[PERF]` while two burn.
 - **The Orderly's saws (2026-12-31, Testing Ground, live Orderly on):** do leaps and landings feel heavy, can each of the five blows be read and dodged, does F parry the pass and each cut, do tables break under the rail saw, do his saws end in the floor (leap) and not under it.
 - **The Orderly's pin and drip (2026-12-31):** the MASH prompt and its bar show while he holds you (also for a joined friend), the held body lies under him, rounds at the bag on the wall count, F mashed gets you out.
+- [ ] **Sub-Station Depths, the three maps over the eel's arena** (2027-01-01, branch claude/blender-maps, harness and offline renders only):
+  - [ ] No red in the Console; loading time of each map; `[PERF]` while walking.
+  - [ ] No thin lines between floor pieces, grating tiles, pipe and trench pieces.
+  - [ ] Flooded level: clear where you can stand; the black water reads as deadly. Run the pump: the water goes at once everywhere and the mud shows; also after a save and load, and on a friend's screen.
+  - [ ] Hanging lamps light the floor under them without a dark hole (also in the theatre and the arena: a shadow rule changed).
+  - [ ] Badge doors and blast doors: the lamp changes once you hold the badge / the power is on; barred doors open to an empty frame.
+  - [ ] The battery breaker (transformer vault, bottom right) stands half behind the south wall: can you find it?
+  - [ ] Open lockers and boxes, push a crate: each shows its new state.
 - [ ] **The whole morgue** (2027-01-01, branch claude/blender-maps, harness and offline renders only; Testing Ground > The Orderly swarm, or the Siege Ward's stair):
   - [ ] No red in the Console; how long does the map take to load (theatre and morgue sheets together)? `[PERF]` while the swarm runs.
   - [ ] No thin lines between floor pieces, wall tiles or door halves.

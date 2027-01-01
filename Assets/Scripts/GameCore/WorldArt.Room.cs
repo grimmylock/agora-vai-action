@@ -10,13 +10,14 @@ namespace GameCore
     public static partial class WorldArt
     {
         /// <summary>The sheets a converted map wears. (The morgue: the theatre has one of its own, everything else shares the other.)</summary>
-        static readonly string[] MorgueSheets = { "skin_theatre", "skin_ward" }, SumpSheets = { "skin_sump" }, NoSheets = { };
-        static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : NoSheets;
-        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump";
+        static readonly string[] MorgueSheets = { "skin_theatre", "skin_ward" }, SumpSheets = { "skin_sump" }, NoSheets = { }; static readonly string[][] DepthsSheets = { new[] { "skin_depths0" }, new[] { "skin_depths1" }, new[] { "skin_depths2" } };
+        static string[] RoomSheetsOf(string zone) => RoomZone(zone) ? MorgueSheets : zone == LabLocks.Depths3 ? SumpSheets : DepthsOf(zone) is int k && k >= 0 ? DepthsSheets[k] : NoSheets;
+        static int DepthsOf(string zone) => zone == LabLocks.Depths ? 0 : zone == LabLocks.Depths1 ? 1 : zone == LabLocks.Depths2 ? 2 : -1;      // the three maps over the arena (depths.py, pack_depths.py), drawn the morgue's way
+        static bool IsRoomSheet(string atlas) => atlas == "skin_theatre" || atlas == "skin_ward" || atlas == "skin_sump" || atlas.StartsWith("skin_depths", StringComparison.Ordinal);
         static readonly (int x0, int y0, int x1, int y1) Room = (153, 5, 185, 33);      // its walls included (ArtSource/plans/autopsy_theatre.py)
         static bool RoomZone(string zone) => zone == OrderlyBoss.MorgueZone;
         /// <summary>Is this tile drawn from a converted place's own sheets?</summary>
-        public static bool InRoom(int x, int y) => RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3;
+        public static bool InRoom(int x, int y) => RoomZone(TerrainMap.ZoneId) || TerrainMap.ZoneId == LabLocks.Depths3 || DepthsOf(TerrainMap.ZoneId) >= 0;
         static bool InTheatre(int x, int y) => x >= Room.x0 && x <= Room.x1 && y >= Room.y0 && y <= Room.y1 && RoomZone(TerrainMap.ZoneId) || x == Room.x0 && y == Room.y1 + 1 && RoomZone(TerrainMap.ZoneId);      // and the wall tile under its south-west corner, whose top leans in
         /// <summary>A picture of the room's sheet by name, or null.</summary>
         static Spr RoomPic(string name) { var all = RoomSheetsOf(TerrainMap.ZoneId); for (int i = 0; i < all.Length; i++) if (LoadSkin(all[i]) is Dictionary<string, Spr> d && d.TryGetValue(name, out var s)) return s; return null; }
@@ -46,18 +47,18 @@ namespace GameCore
             st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = x * Px + 8 + (PairWide.Contains(l) ? 8 : 0), Y = y * Px + 13 - (WallHung.Contains(l) ? 13 : 0), SortOff = l.StartsWith("vent_floor", StringComparison.Ordinal) ? -13 : 0 }; return true;
         }
 
-        static readonly HashSet<string> Lies = new HashSet<string> { "blood", "splat", "bloodtrail", "oil", "papers", "glass", "bones", "grime", "cablerun", "floordrain" };
-        /// <summary>The morgue outside the theatre (ArtSource/blender/rooms/ward.py, pack_ward.py): which picture a tile wears was decided when the sheet was packed, so here it is only looked up. Floors and dirt are carried by the map's two top rows (solid rock).</summary>
+        static readonly HashSet<string> Lies = new HashSet<string> { "blood", "splat", "bloodtrail", "oil", "papers", "glass", "bones", "grime", "cablerun", "floordrain", "scorch" };
+        /// <summary>The morgue outside the theatre (ArtSource/blender/rooms/ward.py, pack_ward.py) and the Depths over the arena (depths.py, pack_depths.py): which picture a tile wears was decided when the sheet was packed, so here it is only looked up. Floors and dirt are carried by tiles that have no picture of their own (solid rock, deep water).</summary>
         static bool WardAt(int x, int y, TerrainTile t, string l, out Standing st)
         {
             st = default; Spr s; string at = x + "_" + y; if (l == "") l = null;
-            if (y <= 1) s = RoomPic("p_ward_" + (y * _w + x));
-            else if (t.Type == TileType.Solid) s = RoomPic("w_at_" + at);
-            else if (t.Type == TileType.Door) s = RoomPic("d_" + at) ?? RoomPic("n_" + at);
+            if (t.Type == TileType.Solid) s = RoomPic("w_at_" + at) ?? Carried(x, y);
+            else if (t.Type == TileType.Door) s = RoomPic("d_" + at) ?? (l != null && l.EndsWith("_on", StringComparison.Ordinal) ? RoomPic("n_" + at + "_on") : null) ?? RoomPic("n_" + at);
             else if (t.Type == TileType.DoorOpen) s = RoomPic("o_" + at);
             else
             {
-                if (l == null) return false; string of = t.Opened ? l + "_open" : l;
+                if (l == null || l == "deepwater") { s = Carried(x, y); if (s == null) return false; st = new Standing { Spr = s, CellX = x, CellY = y, X = s.ShDx, Y = s.ShDy }; return true; }
+                string of = t.Opened ? l + "_open" : l;
                 s = t.Opened ? null : RoomPic("a_" + l + "_" + at);
                 if (s == null)
                 {
@@ -70,6 +71,9 @@ namespace GameCore
             if (s == null) return false;
             st = new Standing { Spr = s, CellX = x, CellY = y, Fades = s.Tall, X = s.ShDx, Y = s.ShDy }; return true;
         }
+
+        /// <summary>What lies on the ground somewhere on the map and is kept by this tile. The water goes once it is pumped out.</summary>
+        static Spr Carried(int x, int y) { string n = "p_ward_" + (y * _w + x); return y == 0 && DepthsOf(TerrainMap.ZoneId) >= 0 && LabLocks.Drained(TerrainMap.ZoneId) ? RoomPic(n + "_dry") ?? RoomPic(n) : RoomPic(n); }
 
         const int SumpGround = 16;      // the water, the floors: big pictures that know their own place, carried by the first tiles of the map's top row (solid, nothing of their own there)
         /// <summary>The eel's arena: everything that stands still is one drawing of the whole place, cut up by tile (s_x_y); what can change has its own: water that drains, grating (g_x_y_state), doors (d_x_y), looks (r_look).</summary>

@@ -209,6 +209,7 @@ def bones(m, seed=6): g = random.Random(seed); m.solid('porcelain'); [(m.rod((x,
 def cablerun(m): m.solid('rubber'); [m.rod((-8, y, .8), (8, y, .8), .7) for y in (7, 9)]; m.solid('iron', True).box(-1, 6, 0, 1, 10, 1.8)
 EDGE = ('fridge_lab', 'door_', 'kcounter', 'dx_', 'badge', 'leaf', 'sidewindow', 'cablerun')      # cut exactly at the tile's sides: the next one goes on from there
 FLAT = ('blood', 'splat', 'oil', 'papers', 'glass', 'bones', 'cablerun', 'bloodtrail', 'grime', 'floordrain', 'drip', 'thaw', 'soot', 'damp')
+WET = dict(drip=.34, thaw=.34, damp=.30, oil=.44)      # wet: the floor shows through, only darker
 def P_(f, *a): return lambda m: f(m, *a)
 PROPS = {**{f'fridge_lab_{v}': P_(drawers, v) for v in range(3)}, 'labtable_0': slab, 'bodybag_0': bag, 'bodybag_1': P_(bag, 1), 'gurney_0': gurney, 'basin_s_0': basin, 'basin_w_0': turned(basin, 1), 'desk_0': desk, 'desk_tipped_0': desk_tipped, 'light_hall_0': bulkhead, 'floordrain_0': drain,
     'altar_0': altar, 'stairs_0': stairs, 'liftdoors_0': lift, 'shopcounter_0': reception, 'wheelchair_0': wheelchair, 'officedesk_0': officedesk, 'ofile_0': ofile, 'ofile_1': P_(ofile, 1), **{f'oshelf_{v}': P_(oshelf, v + 1) for v in range(2)}, 'ochair_fn_0': chair, 'ocooler_0': cooler, 'noticeboard_0': noticeboard, 'opc_0': terminal, 'oplant_0': plant,
@@ -226,7 +227,6 @@ def prop(job):
         for s_ in (-1, 1): m.parts += [(V_ + np.array(d) * s_, *r) for V_, *r in (own if d[1] else q.parts)]
     x0, x1 = (-wide, wide) if edge else (int(V[:, 0].min()) - 4, int(V[:, 0].max()) + 2 + (0 if flat or hung else 8 + int(V[:, 2].max() * .6))); v0, v1 = int(lift.min()) - (1 if flat or hung else 7), int(lift.max()) + 3
     if job.startswith(('leaf', 'sidewindow')): v0, v1 = -1, 56
-    WET = dict(drip=.34, thaw=.34, damp=.30, oil=.44)      # wet: the floor shows through, only darker
     r = style.render(m, x0, x1, v0, v1, ground=not (flat or hung or edge and not job.startswith(('fridge', 'kc'))), wall=16 if job.startswith(('ofile', 'oshelf', 'lockers', 'fridge', 'goods', 'kf', 'ks', 'kc', 'machine')) else None, quality=40)
     if job.split('_')[0] in WET: r['c'][..., :3] = 0; r['c'][..., 3] = (r['c'][..., 3] * WET[job.split('_')[0]]).astype(np.uint8)
     keep(job, r)

@@ -151,6 +151,7 @@ static class RenderMain {
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
       if (Environment.GetEnvironmentVariable("HIVE") is string hv) foreach (var (nm, hx, hy) in new[] { ("n0", 161, 7), ("n1", 169, 7), ("n2", 177, 7), ("s0", 166, 31), ("s1", 174, 31) }) { var ht = TerrainMap.GetTile(hx, hy); if (ht != null) TerrainMap.SetTileType(hx, hy, ht.Type, "hive_" + nm + "_" + hv); }          // the Autopsy Theatre after (burnt) or during (burning) the hive's fire
+      if (Environment.GetEnvironmentVariable("KEYS") is string held) { foreach (var k in held.Split(',')) MacroState.Current.Keys.Add(k); LabLocks.Refresh(); }          // KEYS=depths_drain1,...: a dungeon with these locks open, its water gone
       if (Environment.GetEnvironmentVariable("SETLOOK") is string sl) foreach (var one in sl.Split(';')) { var q = one.Split(','); int lx = int.Parse(q[0]), ly = int.Parse(q[1]); if (q[2] == "-") TerrainMap.SetTileType(lx, ly, TileType.Empty, null); else TerrainMap.SetTileType(lx, ly, TerrainMap.GetTile(lx, ly).Type, q[2]); }          // SETLOOK=x,y,look;...: a table broken, a vent torn open; "-" takes a thing away (for films in which they change)
       if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);

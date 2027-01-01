@@ -10806,3 +10806,14 @@ Yan (clip): "the top of that shotgun is brown for some reason and the barrel doe
 
 Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
 Measured brightness: floors 20 to 21, hall wall 16, control room wall 24, diagram 21; you and a Prowler stand out at least as much as in the morgue. The picture (`maps/renders/depths_stretch_2027-01-01.png`) is put together by a script from the real map, not drawn by the game; no game code changed, harness not run.
+
+### Sub-Station Depths converted, all three maps over the arena, 2027-01-01 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the Depths". The substation, the flooded level and the laboratories are in the shared style as a whole; layout, collision, doors, locks and spawns as they were. With the eel's arena the whole dungeon is done.
+- `depths.py` (pieces), `pack_depths.py` (one sheet a map: `skin_depths0/1/2`, 4096 x 1144 / 784 / 1336; a map loads only its own). Built from the finished maps (`ArtSource/plans/sub_station_depths*_looks.txt`); what any cellar has comes from the morgue's kit. New: cubicle rows, cable trenches and water pipes that join by neighbour, transformers, battery racks, pumps, tanks, glass vats, lab benches, cold cabinets, jars, showers, bunks, barred / badge / blast doors, decks of grating, the edge over deep water.
+- The water of a map is one picture worked out per map pixel, kept by the last tiles of the top row; pumped out it goes and the mud under it shows (`WorldArt.Carried`, `LabLocks.Drain`). Ground pictures are now kept by any tile without a picture of its own (rock, deep water), not only the two top rows.
+- Badge and blast doors show their lamp changed once unlocked (`n_<x>_<y>_on`).
+- `WorldArt.Lights`: a hanging lamp of a converted room counts as a hanging lamp too (it was taken for something that throws a shadow into its own light). This touches the arena and the theatre as well.
+- The render tool takes `KEYS=depths_drain1,...` (a dungeon with these locks open).
+- Graphics memory worked out, not measured: 5.9 / 4.0 / 6.8 MB. These maps no longer load `skin_concrete_depths` and `skin_works`.
+- Checks: `DepthsArtChecks`. Not run in Unity. The harness does not draw light.

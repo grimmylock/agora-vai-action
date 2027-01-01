@@ -75,7 +75,7 @@ namespace GameCore
             public short[] Up; public int[] Foot; public byte[] Kind;   // sprite pixels: height, foot row, kind (0 ground, 1 wall face, 2 wall top, 3 prop)
         }
 
-        static bool HangingLamp(Spr s) => s.Name.StartsWith("p_light_", System.StringComparison.Ordinal) || s.Name.StartsWith("p_redlight_", System.StringComparison.Ordinal);
+        static bool HangingLamp(Spr s) => s.Name.Length > 7 && (string.CompareOrdinal(s.Name, 2, "light_", 0, 6) == 0 || string.CompareOrdinal(s.Name, 2, "redlight_", 0, 9) == 0);      // p_ (the old art), a_ m_ r_ (a converted room)
         public static LightBake BakeLight(PointLight lamp)
         {
             int R = Mathf.CeilToInt(lamp.R) + 2, mw = 2 * R + 1, ox = Mathf.RoundToInt(lamp.X) - R, oy = Mathf.RoundToInt(lamp.Y) - R;
