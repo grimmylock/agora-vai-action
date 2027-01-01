@@ -1008,7 +1008,7 @@ namespace GameCore
             Survival.Tick(local);                                                  // Survival: the waves
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out
             Boss.TickAll();                                                        // Boss 1: the hit-stop, a looted boss's smoke
-            LiveSpecimen.Solid(); BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
+            LiveSpecimen.Solid(); BrainBoss.Tick(Time.deltaTime); Growths.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
             WeaverBoss.Tick(Time.deltaTime);                                       // Tier 5: the Mind Weaver's threads
             Hazards.Tick(Time.deltaTime);                                          // 2026-12-07: the hazard kit (the Pallid Elder's lines, rings and lanes)
             BossFrame.Tick(Time.deltaTime); BulletKit.Tick(Time.deltaTime);       // 2026-12-15: the boss remake's director and bullets (host and client)
@@ -1044,7 +1044,7 @@ namespace GameCore
                 if (Hound.Is(e)) { using (Perf.Sec("rt.hound")) Hound.Tick(e); continue; }   // 2026-12-18: a hound runs its own frame (and limps off when downed)
                 if (!e.IsAlive()) { NextTurn.Remove(e); continue; }
                 if (Boss.Of(e) is Boss.Fight bf) { Boss.Tick(bf, TargetOf(e, local)); continue; }   // Boss 1: a boss runs his own moves
-                if (BrainBoss.Is(e) || WeaverBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
+                if (BrainBoss.Is(e) || WeaverBoss.Is(e) || BossFrame.Is(e) || EelArena.Is(e) || SpecimenGrown.IsEye(e) || Growths.Is(e) || SingerBoss.IsLamp(e) || GrinderBody.IsProxy(e) || MotherHollow.Charging(e)) continue;   // (the grown Specimen's eye: SpecimenGrown.TickEye moves it)                  // Boss 2/3: their own Tick runs them
                 bool fighting = e.IsAggroed && EncounterState.IsActive(e) || Companion.Is(e) && (EncounterState.InCombat || Squad.FocusOf(local) != null || Squad.ModeOf(local) == Squad.Attack);   // 2026-12-18: a pinged foe or 'attack on sight' sends your partner in outside a fight too
                 if (!fighting) { NextTurn.Remove(e); if (!e.IsAggroed && !Companion.Is(e) && !TestingGround.IsDummy(e)) { using (Perf.Sec("rt.foe")) NpcFights.Real(e, grid); } continue; }   // squads fighting each other (NpcFights.Real) run here every frame
                 p = Companion.Is(e) ? local : AttentionOf(e, local);             // co-op: half the enemies fight the player nearest them, the rest are shared among the others (AttentionOf)

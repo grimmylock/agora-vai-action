@@ -117,7 +117,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve() - GauntMarks(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve() - GauntMarks() - Growths.NetReserve(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -134,7 +134,7 @@ namespace GameCore
             WriteBosses(w, send);
             WriteBrain(w);
             WriteWeaver(w);
-            WriteProps(w);
+            WriteProps(w); Growths.Write(w);
             WriteHazards(w);
             WriteBullets(w);
             WriteSwarm(w);
@@ -153,7 +153,7 @@ namespace GameCore
         }
         /// <summary>The pose slot of an enemy record: the Gaunt's scream / point, the Ferryman's phase (Lurker), the Choir's song (2026-12-16); (0, 0) = none.</summary>
         const byte GaveUp = 200;      // a human's slot: he has surrendered
-        static (byte code, byte t20) Pose(Mutant e) => e is HumanEnemy he ? (he.Morale == "Surrendered" ? GaveUp : (byte)0, (byte)0) : Hound.Is(e) ? Hound.NetPose(e) : Gaunt.Is(e) ? Gaunt.NetPose(e) : Lurker.Is(e) ? Lurker.NetPose(e) : ChoirSong.NetPose(e);
+        static (byte code, byte t20) Pose(Mutant e) => e is HumanEnemy he ? (he.Morale == "Surrendered" ? GaveUp : (byte)0, (byte)0) : Hound.Is(e) ? Hound.NetPose(e) : Gaunt.Is(e) ? Gaunt.NetPose(e) : Lurker.Is(e) ? Lurker.NetPose(e) : Growths.Is(e) ? Growths.NetPose(e) : ChoirSong.NetPose(e);
         // ------------------------------------------------------------------ 2026-11-21: the duel bosses (Boss.cs) among the enemies just sent: which boss, the clip it plays (a creature boss's drawing, BossArt) and how far into it, its state.
         // So a client draws Mother Hollow as Mother Hollow (not a plain body) and its boss bar works. The fight itself stays the host's.
         // ------------------------------------------------------------------ 2026-12-07: the story's barks (a line over a head) and the host's locked camera (Story.CamLock: the Gaunt's scene, the Annex, any later scene that is not a Cine one) with the spotlight on a unit.
@@ -577,7 +577,7 @@ namespace GameCore
         // ------------------------------------------------------------------ the client
         public class Entry { public int Id, A, B, Fr, X, Y, Hp, Alert, Atk, AtkT, D1, D2, GPose, GT; public bool Human, Alive, Aggro, Spotted, Calling, Cloaked; public float Ox, Oy; }
         public class FxIn { public int Seq, Kind, Weapon, Rounds, FromX, FromY, ToX, ToY, Overkill; public byte ActorT, TargetT; public ulong Actor, Target; public int Flags; public float EndX, EndY, Seconds; public string Px; }
-        public class WorldIn { public (bool on, OrderlyRoach.Leg leg) Roach; public List<ThrownIn> Thrown; public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
+        public class WorldIn { public Growths.In Knot; public (bool on, OrderlyRoach.Leg leg) Roach; public List<ThrownIn> Thrown; public SwarmIn Swarm; public List<DoorAnim.In> Doors; public byte T5, PrB; public short PrX, PrY; public ushort Keys; public Cine.NetIn Cine; public SceneIn Scene; public List<TalkBox.PageIn> Talk; public List<ExecIn> Execs; public List<BossIn> Bosses; public BrainIn Brain; public WeaverIn Weaver; public List<HazardIn> Hazards; public BulletsIn Bullets; public PropsIn Props; public EelIn Eel; public bool Slow; public float Stop; public List<(int seq, string text)> Logs = new List<(int, string)>(); public List<(int seq, byte t, ulong who, int kind, string text)> Nums = new List<(int, byte, ulong, int, string)>(); public List<FxIn> Fx = new List<FxIn>(); public List<Entry> Enemies = new List<Entry>(); }
         public static WorldIn Read(BinaryReader r)
         {
             var o = new WorldIn { Slow = r.ReadBoolean(), Stop = r.ReadSingle() };
@@ -599,7 +599,7 @@ namespace GameCore
             o.Bosses = ReadBosses(r);
             o.Brain = ReadBrain(r);
             o.Weaver = ReadWeaver(r);
-            o.Props = ReadProps(r);
+            o.Props = ReadProps(r); o.Knot = Growths.Read(r);
             o.Hazards = ReadHazards(r);
             o.Bullets = ReadBullets(r);
             o.Swarm = ReadSwarm(r);
@@ -704,7 +704,7 @@ namespace GameCore
                     else { if (e.A >= _mut.Count) continue; var (tier, key) = _mut[e.A]; m = tier == "special" ? (key == "specimen" ? new Mutant(SpecimenGrown.Name, e.X, e.Y, SpecimenGrown.BrainDef) : key == "pallid_elder" ? new Mutant(MotherHollow.Name, e.X, e.Y, MotherHollow.Def) : key == "orderly" ? new Mutant(OrderlyFrame.Name, e.X, e.Y, OrderlyFrame.Def) : new Mutant(Gaunt.ElderName, e.X, e.Y, Gaunt.ElderDef)) : tier == "hound" ? new Mutant(Hound.DefOf(key).Name, e.X, e.Y, Hound.DefOf(key)) : tier == "ward" ? new Mutant(MutantDatabase.Wards[key].Name, e.X, e.Y, MutantDatabase.Wards[key]) : new Mutant(key, e.X, e.Y, MutantDatabase.Get(tier, key)); }
                     Mirror[e.Id] = m; EncounterState.Enemies.Add(m);
                 }
-                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 20000 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m is HumanEnemy hs && (e.GPose == GaveUp) != (hs.Morale == "Surrendered")) { hs.Morale = e.GPose == GaveUp ? "Surrendered" : "Steady"; if (e.GPose == GaveUp) hs.EquippedWeapon = null; } if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); Hound.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
+                m.X = e.X; m.Y = e.Y; Rt.SetOffset(m, e.Ox, e.Oy); m.Hp = e.Alive ? System.Math.Max(1, !(m is HumanEnemy) && m.Db != null && m.Db.Hp > 20000 ? (int)(e.Hp * (long)m.Db.Hp / 65535) : e.Hp) : 0; m.IsAggroed = e.Aggro; if (m is HumanEnemy hs && (e.GPose == GaveUp) != (hs.Morale == "Surrendered")) { hs.Morale = e.GPose == GaveUp ? "Surrendered" : "Steady"; if (e.GPose == GaveUp) hs.EquippedWeapon = null; } if (m.ActiveCamouflage) m.IsCloaked = e.Cloaked; MutantAttack.Mirror(m, e.Atk, e.AtkT * 0.02f, e.D1, e.D2, Time.time); Gaunt.Mirror(m, e.GPose, e.GT * 0.05f); Lurker.Mirror(m, e.GPose, e.GT * 0.05f); if (Growths.Is(m)) Growths.Mirror(m, e.GPose, e.GT * 0.05f); ChoirSong.Mirror(m, e.GPose, e.GT * 0.05f); Hound.Mirror(m, e.GPose, e.GT * 0.05f); m.Alert = e.Alert / 100f; m.SpottedAt = e.Spotted ? Time.time - 0.2f : -99f;
                 if (e.Calling && m is HumanEnemy hcall) { EncounterState.Caller = hcall; if (EncounterState.CallAt < 0f) EncounterState.CallAt = Time.time; } else if (EncounterState.Caller == m) { EncounterState.Caller = null; EncounterState.CallAt = -1f; }
             }
             foreach (var id in Mirror.Keys.Where(k => !seen.Contains(k)).ToList()) { EncounterState.Enemies.Remove(Mirror[id]); Mirror.Remove(id); }
@@ -712,7 +712,7 @@ namespace GameCore
             GameCore.Cine.Mirror(o.Cine); ApplyScene(o.Scene); TalkBox.Apply(o.Talk);
             ApplyBosses(o.Bosses);
             ApplyBrain(o.Brain);
-            ApplyRoach(o.Roach); ApplyWeaver(o.Weaver); ApplyProps(o.Props); LabLocks.ApplyMask(o.Keys); ApplyThrown(o.Thrown); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
+            ApplyRoach(o.Roach); ApplyWeaver(o.Weaver); ApplyProps(o.Props); Growths.Apply(o.Knot); LabLocks.ApplyMask(o.Keys); ApplyThrown(o.Thrown); DoorAnim.Apply(o.Doors); Tier5Story.ApplyNet(o.T5); Preacher.ApplyNet(o.PrB, o.PrX, o.PrY); ApplyHazards(o.Hazards); ApplySwarm(o.Swarm); ApplySwarm(o.Swarm); ApplyBullets(o.Bullets); ApplyEel(o.Eel);
             { var kinds = Execution.NetKinds(); foreach (var x in o.Execs ?? new List<ExecIn>()) if (x.Kind < kinds.Count && Resolve(x.ActorT, x.Actor) is Player xp && Resolve(x.VictimT, x.Victim) is HumanEnemy xv) Execution.NetMirror(xp, xv, kinds[x.Kind], x.Age, x.Fx, x.Fy); Execution.NetTick(); }   // 2026-12-03: executions the host is playing
             foreach (var (seq, text) in o.Logs) if (seq > _seenLog) { _seenLog = seq; GameLog.Write(text); }
             foreach (var n in o.Nums)

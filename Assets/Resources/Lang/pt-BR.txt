@@ -3664,3 +3664,13 @@ It lets go!	Ela solta!
 [TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
 Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.
 The tail knocks your legs away	A cauda te dá uma rasteira
+The nerveling bites	O nervinho morde
+A nerveling lands on your face	Um nervinho pula na sua cara
+It has you by the head. Mash the parry key!	Ele agarrou sua cabeça. Aperte a tecla de aparar sem parar!
+A root lashes you	Uma raiz te açoita
+The knot tears open down the middle. Behind it, the Signal Room's door.	O nó se rasga ao meio. Atrás dele, a porta da Sala de Sinais.
+Nerveling	Nervinho
+Nerve Knot	Nó de Nervos
+The corridor	O corredor
+One here	Um aqui
+Four here	Quatro aqui

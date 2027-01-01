@@ -131,7 +131,7 @@ namespace GameCore
                 _tailEdge = Img(_root.transform, "TailBar", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(BossW * 0.5f, 10f), Edge);
                 _tailFill = Img(_tailEdge.transform, "Fill", new Vector2(0f, 1f), new Vector2(2f, -2f), new Vector2(BossW * 0.5f - 4f, 6f), C("d0642a"));
             }
-            bool tailOn = false, grip = OrderlyRoach.HoldsNow(Player.Current, out float free);           // the Orderly has you under him (OrderlySaws.cs)
+            bool tailOn = false, grip = OrderlyRoach.HoldsNow(Player.Current, out float free) || Growths.HoldsNow(Player.Current, out free);           // the Orderly has you under him (OrderlySaws.cs)
             _tailEdge.gameObject.SetActive(tailOn && !grip);
             // the jaw-hold's struggle: its own prompt and bar low on the screen (it used to share the boss name's slots and its text overlapped the name)
             if (_mashText == null)

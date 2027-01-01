@@ -42,7 +42,7 @@ namespace GameCore
 
         /// <summary>A wild mutant: not a person, a partner, a dummy or a piece of a boss fight (those run their own waking).</summary>
         static bool Loose(Mutant m) => !(m is HumanEnemy) && !Companion.Is(m) && !TestingGround.IsDummy(m) && !Boss.Is(m) && !BossFrame.Is(m) && !BrainBoss.Is(m)
-            && !WeaverBoss.Is(m) && !EelArena.Is(m) && m != ChoirBoss.Current && !SingerBoss.IsLamp(m) && !GrinderBody.IsProxy(m) && !SpecimenGrown.IsEye(m);
+            && !WeaverBoss.Is(m) && !EelArena.Is(m) && m != ChoirBoss.Current && !SingerBoss.IsLamp(m) && !GrinderBody.IsProxy(m) && !SpecimenGrown.IsEye(m) && !Growths.Is(m);
 
         public const int SmellRange = 25;
 

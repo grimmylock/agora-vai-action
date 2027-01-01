@@ -896,7 +896,7 @@ namespace GameCore
 
         void DrawOrbs()
         {
-            LiveSpecimen.Update_(); var f = BrainBoss.Current; bool live = f != null && LiveSpecimen.Owns;          // 2027-01-01: the live Specimen draws his own (LiveSpecimen.Fx.cs); only the torn-up furniture stays here
+            LiveSpecimen.Update_(); LiveGrowths.Update_(); var f = BrainBoss.Current; bool live = f != null && LiveSpecimen.Owns;          // 2027-01-01: the live Specimen draws his own (LiveSpecimen.Fx.cs); only the torn-up furniture stays here
             // Yan, 2026-11-08: the attack effects are hand-drawn, animated and come in four variations, one per wound phase (ArtSource/bosses/make_brain_fx.py): violet, violet and flesh-pink, magenta and vein red, blood-hot
             int ph = Mathf.Clamp(f?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
             var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f));

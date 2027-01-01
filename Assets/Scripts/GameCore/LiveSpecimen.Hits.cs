@@ -8,6 +8,9 @@ namespace GameCore
     {
         public readonly float[] X, Y; readonly float[] _off, _along; public int N; public int[] F; public float At = -9f;
         public PicHits(int n) { X = new float[n]; Y = new float[n]; _off = new float[n]; _along = new float[n]; }
+        const float Unit = 32f, Sin = 0.5f, Cos = 0.8660254f;
+        /// <summary>The body as it was drawn at that time, turned by yaw, its origin at (x, y); worked out once a picture, and only if somebody asks.</summary>
+        public void Lay(float at, LiveRig g, LiveGaunt.P[] v, float x, float y, float yaw) { if (At == at) return; At = at; F = g.Of.F; N = g.Of.V.Length; float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); for (int i = 0; i < N; i++) { ref var q = ref v[i]; X[i] = x + (q.x * c - q.y * s) / Unit; Y[i] = y - ((q.x * s + q.y * c) * Sin + q.z * Cos) / Unit; } }
         /// <summary>How far a place in the picture is from it (0: on it).</summary>
         public float Clear(float ax, float ay)
         {
@@ -35,9 +38,8 @@ namespace GameCore
         static PicHits Of(ICombatant u, out float cy)
         {
             if (BrainBoss.Is(u)) { float x = BrainBoss.Current.HomeX + 0.5f, y = BrainBoss.Current.HomeY + 0.5f; cy = y + 0.6f; if (Tank_.At != _frameAt) { Tank_.At = _frameAt; Tank_.N = 12; Tank_.F ??= new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11 }; for (int i = 0; i < 3; i++) { float a = Boxes[i * 4] / 16f, b = Boxes[i * 4 + 1] / 16f, lo = Boxes[i * 4 + 2] / 16f, hi = Boxes[i * 4 + 3] / 16f; int k = i * 4; Tank_.X[k] = Tank_.X[k + 1] = x + a; Tank_.X[k + 2] = Tank_.X[k + 3] = x + b; Tank_.Y[k] = Tank_.Y[k + 3] = y - lo; Tank_.Y[k + 1] = Tank_.Y[k + 2] = y - hi; } } return Tank_; }
-            if (_b != null && _b.Of == u) { cy = _b.Y; Lay(Skin_, _grown, Vs, _b.X, _b.Y - _b.High, _b.Yaw); return Skin_; } cy = _e.Y; Lay(Eye_, _ball, Ev, _e.X, _e.Y - _e.High, _e.Yaw); return Eye_;
+            if (_b != null && _b.Of == u) { cy = _b.Y; Skin_.Lay(_frameAt, _grown, Vs, _b.X, _b.Y - _b.High, _b.Yaw); return Skin_; } cy = _e.Y; Eye_.Lay(_frameAt, _ball, Ev, _e.X, _e.Y - _e.High, _e.Yaw); return Eye_;
         }
-        static void Lay(PicHits h, LiveRig g, LiveGaunt.P[] v, float x, float y, float yaw) { if (h.At == _frameAt) return; h.At = _frameAt; h.F = g.Of.F; h.N = g.Of.V.Length; float c = Mathf.Cos(yaw), s = Mathf.Sin(yaw); for (int i = 0; i < h.N; i++) { ref var q = ref v[i]; h.X[i] = x + (q.x * c - q.y * s) / Unit; h.Y[i] = y - ((q.x * s + q.y * c) * Sin + q.z * Cos) / Unit; } }
         internal static bool Aimed(ICombatant u, float ax, float ay, out float fx, out float fy, out float high) { var h = Of(u, out float cy); fx = ax; fy = Mathf.Max(cy, ay - Ballistics.FeetBelow + 0.05f); high = fy + Ballistics.FeetBelow - ay; return h.Clear(ax, ay) < 0.07f; }
         internal static bool Struck(ICombatant u, float x0, float y0, float dx, float dy, float range, float h, float behind, float pad, out float at, out float side, out string part) { side = 0f; part = "Body"; return Of(u, out _).Struck(x0, y0, dx, dy, range, h, behind, pad, out at, null, out _); }
         /// <summary>The nearest place a blade can reach: the foot of the tank; under him, where he hangs (his cords are in reach).</summary>

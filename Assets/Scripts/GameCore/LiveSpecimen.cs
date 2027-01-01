@@ -235,16 +235,19 @@ namespace GameCore
         internal static (float x, float y, float high, string kind, float part, bool dead) StateOf() => _b == null ? default : (_b.X, _b.Y, _b.High, _b.Winds ? _b.Kind : Time.time - _b.LooseAt < 0.3f ? "!" + _b.Kind : null, _b.Now.Part, _b.Dead);
         static View _one;
         /// <summary>Every frame (CombatFxView).</summary>
-        public static void Update_() { using (Perf.Sec("live specimen")) Frame(Time.time); if (Owns) Lights(Time.time); if (Pieces.Count > 0 && _one == null) { _one = new GameObject("LiveSpecimen").AddComponent<View>(); } if (Pieces.Count > 0) BossScene.Need(); }
-        sealed class View : MonoBehaviour
+        public static void Update_() { using (Perf.Sec("live specimen")) Frame(Time.time); if (Owns) Lights(Time.time); if (Pieces.Count > 0 && _one == null) { _one = new GameObject("LiveSpecimen").AddComponent<View>(); _one.L = Pieces; _one.Fresh = Fresh; } if (Pieces.Count > 0) BossScene.Need(); }
+        static bool Fresh() => Time.time - _frameAt < 0.2f;
+        /// <summary>Shows a list of pieces: his, or the growths' (LiveGrowths).</summary>
+        internal sealed class View : MonoBehaviour
         {
+            public List<Piece> L; public System.Func<bool> Fresh;
             sealed class Part { public GameObject Go; public MeshFilter F; public MeshRenderer R; public UnityEngine.Material Lit, Flat; public Texture2D Skin; public Color Tint = Color.white; } readonly List<Part> _parts = new List<Part>();
             void LateUpdate()
             {
-                int n = Time.time - _frameAt < 0.2f ? Pieces.Count : 0; while (_parts.Count < n) { var p = new Part { Go = new GameObject("Part") }; p.Go.transform.SetParent(transform, false); p.F = p.Go.AddComponent<MeshFilter>(); p.R = p.Go.AddComponent<MeshRenderer>(); p.Lit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, null); p.Flat = LiveElder.Skinned("Sprites/Default", null, null); _parts.Add(p); }
+                int n = L != null && Fresh() ? L.Count : 0; while (_parts.Count < n) { var p = new Part { Go = new GameObject("Part") }; p.Go.transform.SetParent(transform, false); p.F = p.Go.AddComponent<MeshFilter>(); p.R = p.Go.AddComponent<MeshRenderer>(); p.Lit = LiveElder.Skinned("Universal Render Pipeline/2D/Mesh2D-Lit-Default", null, null); p.Flat = LiveElder.Skinned("Sprites/Default", null, null); _parts.Add(p); }
                 for (int i = 0; i < _parts.Count; i++)
                 {
-                    var p = _parts[i]; if (p.Go.activeSelf != i < n) p.Go.SetActive(i < n); if (i >= n) continue; var q = Pieces[i]; if (p.Skin != q.Skin) { p.Skin = q.Skin; if (p.Lit != null) p.Lit.mainTexture = q.Skin; if (p.Flat != null) p.Flat.mainTexture = q.Skin; } if (p.F.sharedMesh != q.Mesh) p.F.sharedMesh = q.Mesh; var use = q.Lit && Lighting2D.On && p.Lit != null ? p.Lit : p.Flat; if (p.R.sharedMaterial != use) p.R.sharedMaterial = use;
+                    var p = _parts[i]; if (p.Go.activeSelf != i < n) p.Go.SetActive(i < n); if (i >= n) continue; var q = L[i]; if (p.Skin != q.Skin) { p.Skin = q.Skin; if (p.Lit != null) p.Lit.mainTexture = q.Skin; if (p.Flat != null) p.Flat.mainTexture = q.Skin; } if (p.F.sharedMesh != q.Mesh) p.F.sharedMesh = q.Mesh; var use = q.Lit && Lighting2D.On && p.Lit != null ? p.Lit : p.Flat; if (p.R.sharedMaterial != use) p.R.sharedMaterial = use;
                     if (p.Tint != q.Tint) { p.Tint = q.Tint; p.Lit?.SetColor("_White", q.Tint); p.Flat?.SetColor("_Color", q.Tint); } p.R.sortingOrder = q.Order != 0 ? q.Order : TacticalGridView.SortAt(-q.Row) + q.Nudge; p.Go.transform.localPosition = new Vector3(q.X, q.Y, 0f);
                 }
             }

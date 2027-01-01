@@ -314,6 +314,15 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] The Coil Hall. The Mind Weaver hangs in the middle of the hall: dashed = coming, bright = hurts, a melee swing cuts a loop. Main menu > Testing Ground to come back.");
         }
 
+        /// <summary>2027-01-01: the corridor before Lab Gamma's Signal Room, whole again: the nervelings in the growth and the knot over the door (Growths.cs).</summary>
+        public static void GrowthCorridor(Player p)
+        {
+            MacroState.Current.StoryFlags.RemoveAll(f => f.StartsWith("growth:")); EnterArena(Growths.Zone, SpecimenGrown.Lair, 10, null, () => GrowthCorridor(Player.Current)); Growths.OnEnterZone(Growths.Zone);
+            foreach (var q in Player.All) { var (x, y) = TerrainMap.FindNearestEnterable(58, 27); q.X = x; q.Y = y; Rt.SetOffset(q, 0f, 0f); } ArenaLog("Secret Lab Gamma, the corridor before the Signal Room: some of what grows here is awake. The door is at the far end of it.");
+        }
+        /// <summary>Nervelings on the range, awake, in front of you.</summary>
+        public static void Nervelings(Player p, int n) { for (int i = 0; i < n; i++) { var (x, y) = TerrainMap.FindNearestEnterable(p.X + 5, p.Y + (i - n / 2) * 2); Growths.Add(x, y, true); } }
+
         public static void BrainFight(Player p)
         {
             MacroState.Current.StoryFlags.Remove("f:" + BrainBoss.Escaped);

@@ -306,7 +306,7 @@ namespace GameCore
             MotherHollow.OnEnterZone(zone?.Id);
             SingerBoss.OnEnterZone(zone?.Id);
             FerrymanBoss.OnEnterZone(zone?.Id);
-            SpecimenGrown.OnEnterZone(zone?.Id);
+            SpecimenGrown.OnEnterZone(zone?.Id); Growths.OnEnterZone(zone?.Id);          // what has grown out of it: the knot in its door, the nervelings
             ExcavatorBoss.OnEnterZone(zone?.Id);
             OrderlyBoss.OnEnterZone(zone?.Id);
             WeaverBoss.OnEnterZone(zone?.Id);   // Tier 5: the Mind Weaver in the Coil Hall
