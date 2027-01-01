@@ -25,7 +25,7 @@ def liquid(H, R, clear=.0, base=.42, soft=1.2, glint=1.):
 def ball(x, y, cx, cy, r, sq=1.): d = ((x - cx) ** 2 + ((y - cy) / sq) ** 2) / r ** 2; return np.sqrt(np.clip(1 - d, 0, 1)) * r
 def union(hs, k=1.6): return np.log(sum(np.exp(np.minimum(h, 60) / k) for h in hs) - len(hs) + 1) * k
 rng = np.random.default_rng(7)
-for name, R in (('acid', ACID), ('water', WATER), ('blood', BLOOD)):
+def set_(name, R):
     # a glob in flight: head to the right, a tail that breaks into drops (eight, no two alike)
     for i in range(8 if name == 'acid' else 5):
         x, y = grid(64, 40); ph = i / 8 * math.tau; hs = [ball(x, y, 46, 20 + .8 * math.sin(ph), 11.5), ball(x, y, 37, 20 + 2.2 * math.sin(ph + 1), 9), ball(x, y, 28 - 1.5 * math.cos(ph), 20 + 3 * math.sin(ph + 2.2), 6.2), ball(x, y, 19 - 2 * math.sin(ph), 19.5 + 4.2 * math.sin(ph + 3.3), 3.9), ball(x, y, 10 + 3 * math.cos(ph), 20 + 6 * math.sin(ph + 4.1), 2.3), ball(x, y, 50, 11 + 2 * math.cos(ph), 4.0)]
@@ -49,6 +49,7 @@ for name, R in (('acid', ACID), ('water', WATER), ('blood', BLOOD)):
     # the skin of a pool: 128 round, its edge uneven, darker islands and light rims round the bubbles' places
     for i in range(3):
         x, y = grid(128, 128); u, v = x - 64, y - 64; an = np.arctan2(v, u); d = np.hypot(u, v); e = 56 + 2.2 * np.sin(an * 3 + i * 2) + 1.3 * np.sin(an * 7 + i) + 1.0 * np.sin(an * 13 + 3 * i) + 2.4 * noise(x, y, 11, 50 + i); q = noise(x, y, 17, 20 + i) + .55 * noise(x, y, 8, 30 + i) + .3 * noise(x, y, 4, 40 + i); H = 3.2 * np.clip((e - d) / 5, 0, 1) ** .5 + .9 * q; c, a = liquid(H, R, 0, .47, .6, .7); vein = np.clip(1 - np.abs(q) / .16, 0, 1); c = c + (R[5] - c) * (vein * .34)[..., None]; c = c * (1 - .30 * np.clip(q - .5, 0, 1))[..., None]; edge = np.clip(1 - np.abs(e - d - 2.2) / 2.4, 0, 1); c = c + (R[6] - c) * (.45 * edge)[..., None]; place(f'{name}_pool{i}', small(c, np.clip((e - d) / 1.2, 0, 1) * (.93 if name == 'acid' else .55)))
+for name, R in (('acid', ACID), ('water', WATER), ('blood', BLOOD)): set_(name, R)
 # soft round light, soft dust, a plain spot
 x, y = grid(64, 64); d = np.hypot(x - 32, y - 32) / 32; place('glow', small(np.full(x.shape + (3,), 255.), np.clip(1 - d, 0, 1) ** 2.2)); an = np.arctan2(y - 32, x - 32); r = d * (1 + .10 * np.sin(an * 3 + 1) + .07 * np.sin(an * 5)); place('puff', small(np.full(x.shape + (3,), 255.), np.clip(1 - r, 0, 1) ** 1.25))
 x, y = grid(12, 12); place('white', small(np.full(x.shape + (3,), 255.), np.ones_like(x)))
@@ -74,5 +75,16 @@ for i in range(4):
     place(f'slash{i}', small(c, a))
 # the lightning rod of the eel's deck, lying (foot left): the map's own picture (pole.png), for when he tears it out
 place('rod', np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pole.png')).convert('RGBA')).astype(float))
+# ---- the Specimen (2027-01-01): thought made liquid, violet, lit from inside; for the rematch his flesh
+PSY = hx('150726 2c0f52 4b1c8a 7434c8 a262f4 cf9cff f4e6ff'); CORD = hx('1c0a0a 3c1614 5e2822 804035 a05c4b bc7e69 dcab94'); set_('psy', PSY)
+def rim_(d, r, w): return np.clip(1 - np.abs(d - r) / w, 0, 1)
+for i in range(8):          # a ball of it, turning: bands that swim, a white heart
+    x, y = grid(44, 44); ph = i / 8 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); sw = .5 + .5 * np.sin(an * 3 + d * .42 - ph * 3 + .8 * noise(x, y, 9, 200)); t = .30 + .30 * sw * np.clip(d / 9, 0, 1) + .75 * np.clip(1 - d / 8.5, 0, 1) ** 1.2 + .22 * rim_(d, 13.2, 2.2); c = ramp(PSY, t); a = np.clip((15.2 + .9 * np.sin(an * 5 + ph) - d) / 1.4, 0, 1); halo = .34 * np.clip(1 - (d - 14) / 7.5, 0, 1) ** 2 * (d > 13); c = np.where((a > halo)[..., None], c, PSY[3]); place(f'orb{i}', small(c, np.maximum(a, halo)))
+for i in range(4):          # a hole in the air: nothing in the middle, light dragged round it
+    x, y = grid(44, 44); ph = i / 4 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); arm = .5 + .5 * np.sin(an * 2 - d * .55 + ph); t = .18 + .8 * rim_(d, 11.5, 3.4) * (.45 + .55 * arm); c = ramp(PSY, t); c = c * np.clip((d - 7.5) / 3.5, .04, 1)[..., None]; a = np.maximum(np.clip((13.5 - d) / 1.5, 0, 1), np.clip(1 - (d - 12) / 9, 0, 1) * arm ** 2 * .8); place(f'void{i}', small(c, a))
+x, y = grid(128, 32); d = np.abs(y - 16 + 1.1 * noise(x, y * 0 + 4, 16, 210, 128)); t = 1.05 * np.clip(1 - d / 6.5, 0, 1) ** .8 + .25 * np.clip(noise(x, y, 8, 211, 128), 0, 1); a = np.clip(1.15 - d / (9 + 2.5 * noise(x, y * 0 + 8, 16, 212, 128)), 0, 1) ** 1.3; place('beam', small(ramp(PSY, .28 + .8 * t), a))
+for i in range(4):          # a sac of his flesh with something pale in it, fuller each time, the last one tearing
+    x, y = grid(52, 52); r = (15, 17, 19.5, 22)[i]; u, v = x - 26, y - 27; d = np.hypot(u, v * 1.06); H = ball(x, y, 26, 27, r) * .8 + .9 * noise(x, y, 7, 220); c, a = liquid(H, CORD, 0, .42, 1.4, .22); q = noise(x, y, 8, 221) + .4 * noise(x, y, 4, 222); vein = np.clip(1 - np.abs(q) / .13, 0, 1); c = c + (np.array((70, 8, 20.)) - c) * (vein * .75)[..., None]; core = np.clip(1 - np.hypot(u + 2, v + 1) / (5 + 2.2 * i), 0, 1); c = c + (np.array((236, 196, 150.)) - c) * (core * (.35 + .18 * i))[..., None]; place(f'sac{i}', small(c, a * np.clip((r + .6 - d) / 1.2, 0, 1)))
+x, y = grid(128, 24); w = 9.6 + .5 * noise(x, y * 0 + 2, 16, 230, 128); d = (y - 12) / w; H = np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 9 + .9 * np.sin((x / 128 * 8 + d * .35) * math.tau) * (np.abs(d) < .95) + .5 * noise(x, y, 8, 231, 128); c, a = liquid(H, CORD, 0, .38, 1.5, .18); ves = np.clip(1 - np.abs(d - .30 * np.sin(x / 128 * math.tau * 2) - .1) / .10, 0, 1); c = c + (np.array((62, 24, 52.)) - c) * (ves * .7)[..., None]; place('nerve', small(c, a))          # a cord of nerve, goes round lengthwise
 if __name__ == '__main__':
     im = Image.fromarray(A.round().astype(np.uint8), 'RGBA'); im.save(RES + 'live_boss_fx.bytes', 'PNG'); open(RES + 'live_boss_fx_places.txt', 'w').write('\n'.join(' '.join(map(str, p)) for p in PLACES)); print(len(PLACES), 'pictures, used down to', pen[1] + pen[2], os.path.getsize(RES + 'live_boss_fx.bytes')); b = Image.new('RGBA', im.size, (58, 56, 54, 255)); b.alpha_composite(im); b.crop((0, 0, N, pen[1] + pen[2])).save('/tmp/claude-0/s/302844259653/scratchpad/fx_sheet.png') if os.path.isdir('/tmp/claude-0/s/302844259653/scratchpad') else None
