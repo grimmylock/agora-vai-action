@@ -2,7 +2,7 @@
 <dump dir>: the finished maps as the game builds them (`dotnet test.dll mapdump <dir>`): dump again when a plan changes. <work dirs>: where ward.py, depths.py, things.py and shells.py left their pictures. Names as in pack_ward.py (WorldArt.WardAt).
 p_ward_<y * width + x> lies on the ground and is carried by a tile with no picture of its own (rock, deep water); with _dry: what it is once the water has gone. The water's carriers are the last tiles of the map's top row."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS, MAPS = sys.argv[1], sys.argv[2].split(','), sys.argv[3:]; sys.argv = sys.argv[:1]
-import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, hospital as H, style, sheet; from sheet import S, put, also, write
+import numpy as np; from scipy import ndimage; import ward as W, depths as D, things as T, shells as SH, outdoors as O, growth as GW, names as N, hospital as H, style, sheet; from sheet import S, put, also, write
 DARK, FLOOR, WATER, EDGE, RUN, FLAT = -105, -104, -103, -102, -101, -100
 NEED = set(); NIL = np.zeros((4, 4, 4), np.uint8); NIL[0, 0, 3] = 1
 def load(j):
@@ -13,9 +13,10 @@ ALIAS = dict(fridge_lab='coldcase', centrifuge='centri', labtable='tablelab', fo
 GROUND = dict(Concrete='conc', LabTile='check', KitchenTile='small', Floor='wood', Grate='steel', Water='conc', Gravel='gravel', Mud='mud', Dirt='dirt', CaveFloor='cavefloor', SandCave='sandfloor'); NATURAL = ('gravel', 'mud', 'dirt', 'cavefloor', 'sandfloor')
 # what a wall looks like, by what it is made of and the floor at its foot
 CONC = dict(check='desk', tile='rooms', small='rooms', wood='desk'); BY = dict(concrete=(CONC, 'gear'), plaster=(dict(check='rooms', tile='rooms', small='rooms', wood='panel'), 'works'), cliff=({}, 'rock'), sandstone=({}, 'sand'), hull=(dict(wood='cabin', small='rooms'), 'ship'), gothic=({}, 'stone'), wall=({}, 'stone'), window=(None, None), pillar=(None, None))
+COVER = {'crate', 'labtable', 'labbench', 'desk', 'cabinet', 'papers'}      # what the brain tears up and throws (BrainBoss.CoverHp)
 CAVE = dict(ground=dict(Water='cavefloor'), door='plank', leaf='wood', machine=(2, 1)); HOME = dict(by=dict(plaster=({}, 'house'), wall=({}, 'house')), door='plank', leaf='wood')
 CFG = dict(flooded_bunker=dict(flooded=('Floor', 'LabTile')), secret_cave=CAVE, smugglers_tunnel=CAVE, valley_mine=CAVE, deep_caverns={**CAVE, 'ground': dict(Water='gravel')}, loading_annex={**CAVE, 'door': 'metal', 'leaf': 'steel'}, farmhouse_upper=HOME, flats_2=HOME, flats_3=HOME, school_upper=dict(by=dict(wall=({}, 'school')), door='plank', leaf='wood'),
-    chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
+    chapel_crypt=dict(alias=dict(labtable='tomb'), door='gothic', leaf='wood', pillar='stone', light='lantern'), siege_catacombs=dict(alias=dict(labtable='tomb'), door='arched', leaf='wood', pillar='stone', light='lantern', ground=dict(Floor='conc')), abandoned_cathedral=dict(door='gothic', leaf='wood', pillar='stone', light='lantern', ground=dict(LabTile='flag', CaveFloor='flag')), stranded_ferry=dict(ground=dict(LabTile='steel', Water='steel'), door='steel'), hospital_wing={}, secret_lab_alpha=dict(more=COVER), secret_lab_gamma=dict(more=COVER | {'growth', 'growth_burst'}, growth=True), underground_labyrinth=dict(pillar='stone', light='lantern'), secret_lab_beta=dict(ground=dict(LabTile='tile'), later=True))
 ROWED = {'labtable', 'goodsshelf', 'jars', 'kfridge_s', 'ksink_s', 'kstove_s', 'kcounter_s', 'lockers', 'fridge_lab', 'cabinet', 'bookshelf', 'bottleshelf', 'ofile', 'oshelf', 'labbench', 'microscope', 'shower', 'wardrobe2_s', 'weaponrack', 'snackrack', 'fridge'}
 BARRIER = ('irongate', 'sealslab', 'portcullis_a', 'portcullis_b', 'portcullis_c'); META = {q[0]: [v / (float(q[-1]) if len(q) > 12 and q[-1] in ('2', '4') else 1) for v in map(int, q[1:7])] for q in (l.split() for l in open(H_ + '/../../../Assets/Resources/Sprites/world_atlas_meta.txt')) if len(q) > 6 and q[1].lstrip('-').isdigit()}
 def OLD(l): x, y, w, h, px, py = META['p_' + l + '_0']; return w / 2 - px, h - py      # how far the old picture's middle stood from its tile's: what the thing covers was laid out for it
@@ -120,7 +121,7 @@ def pack(zone):
         k = kit(x, y + 1); _, names, plain = KITS[k]; busy = look(x, y + 1) in TALL or door(x, y + 1) or door(x - 1, y) or door(x + 1, y); others = [q for q in range(plain, len(names)) if q != last.get(k) and not names[q].endswith('win')]
         q = names.index(k + 'win') if look(x, y) == 'window' and k + 'win' in names else rng.randrange(plain) if busy or rng.random() < .84 else rng.choice(others); last[k] = q if q >= plain else last.get(k); also(f'w_at_{x}_{y}', f'k_{k}_{q}', at)
     # ---- pictures of their own, only what this map shows or can turn into
-    wants = {'stash_' + k for k in ('toolbox', 'footlocker', 'duffel', 'chest', 'cache', 'safe', 'pda')} | {AL.get(t[3:], t[3:]) for t in g.values()} | {'rock' + a for a in ('', 'fall') if 'rock' + a in {t[3:] for t in g.values()}} | {'grime', 'oil', 'drip', 'thaw', 'damp', 'blood', 'bloodtrail', 'papers', 'rubble', 'desk_tipped', 'crate_open', 'scorch', 'desk', 'crate', 'rustbarrel'}; has = []; seen = {t[3:] for t in g.values()}
+    wants = set(cfg.get('more', ())) | {'stash_' + k for k in ('toolbox', 'footlocker', 'duffel', 'chest', 'cache', 'safe', 'pda')} | {AL.get(t[3:], t[3:]) for t in g.values()} | {'rock' + a for a in ('', 'fall') if 'rock' + a in {t[3:] for t in g.values()}} | {'grime', 'oil', 'drip', 'thaw', 'damp', 'blood', 'bloodtrail', 'papers', 'rubble', 'desk_tipped', 'crate_open', 'scorch', 'desk', 'crate', 'rustbarrel'}; has = []; seen = {t[3:] for t in g.values()}
     for a, b in (('bench', ('bench1',)), ('workbench', ('workbench1',)), ('console', ('opc',)), ('console', ('console',)), ('switchgear', ('burntgear',)), ('liftshaft', ('liftdoors',)), ('lever_b', ('lever_b_on',)), ('lever_c', ('lever_c_on',)), ('lever_a', ('lever_a_on',)), ('engine', ('engine',)), ('lockers', ('lockers',)), ('medcabinet', ('medcabinet_open',))): wants |= set(b) if a in seen else set()
     if 'machine' in seen: wants -= {'machine'}
     def single(job):
@@ -132,6 +133,13 @@ def pack(zone):
         base = re.sub(r'(_open)?(_\d+|_on)?$', '', job) if job.startswith('stash_') else re.sub(r'(_\d+|_on)$', '', job)
         if base not in wants or job in D.RUNS: continue
         single(job)
+    for n in {f'p_{j}' for j in has} | {n for n in META if n.startswith('p_')}:      # the same pictures under their plain names: what is kicked, thrown or torn up has no tile of its own
+        b = re.sub(r'_\d+$', '', n); k = int(n[len(b) + 1:] or 0); own = [j for j in has if re.sub(r'_\d+$', '', j) == AL.get(b[2:], b[2:])] or [j for j in N.family(b) if j in has]
+        if n[2:] in has: own, k = [n[2:]], 0
+        if own: e = size('m_' + own[k % len(own)]); also(n, e[0], e[3][4:6], e[3][6])
+    if cfg.get('growth'):                                                    # the grown Specimen's overgrowth: over the floor, and up the foot of the north wall
+        d = load('growthroom'); c = d['c'].copy(); c[..., :3] = c[..., :3] * .74; x0, v1 = (int(q) for q in d['at']); h, w = c.shape[:2]; put('k_growthroom', c, d['n'], 0, 0, trim=False); X0, Y0 = int(GW.MID) + x0, GW.ROOM[1] * 16
+        for a, b, Y, lay_ in ((v1 * S, h, Y0, EDGE), (0, v1 * S, Y0 - v1, Y0)): carry('k_growthroom', X0 + w // S // 2, lay_, (0, a, w, b - a), (w // 2 + S // 2, S * (lay_ + 1) - 1 - Y * S))
     count = collections.Counter(re.sub(r'_\d+$', '', j) for j in has if re.search(r'_\d+$', j)); rows = {}
     for job, l, n in (('gearrow', 'switchgear', 9), ('batrow', 'battery', 4)):
         if l in wants:

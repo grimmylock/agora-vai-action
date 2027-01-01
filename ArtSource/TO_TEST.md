@@ -404,6 +404,8 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] The low side and south walls: do you still read a room as a room? Do shadows and the darkness behind walls fit them?
   - [ ] Nothing in the old look left standing (an old sprite means a thing without a new picture: a screenshot is enough).
   - [ ] Bosses in their arenas: Crusher Pit (Grinder), Cathedral, Ferry, Chapel Crypt, Beta (the Cracked Wall breaks open), Alpha (the vat): what they throw, break and leave behind.
+  - [ ] Kick a crate, tip a table, let the brain in Lab Alpha throw his cover: all in the new look.
+  - [ ] Lab Gamma's Signal Room: are the Specimen's shots easy to read over the overgrowth?
   - [ ] Gates, levers, keypads, steam doors, rockfalls: before and after.
 - [ ] **Sub-Station Depths, the three maps over the eel's arena** (2027-01-01, branch claude/blender-maps, harness and offline renders only):
   - [ ] No red in the Console; loading time of each map; `[PERF]` while walking.

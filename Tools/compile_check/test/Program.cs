@@ -4046,6 +4046,8 @@ static partial class Program {
     foreach (var Z in WorldArt.ConvertedMaps) {
       string file = "skin_" + Z; MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = false; WorldArt.Begin(Z);
       var n = new HashSet<string>(System.IO.File.ReadLines(R + file + "_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')[0])); var miss = new List<string>(); int things = 0, W = TerrainMap.Width, H = TerrainMap.Height; bool Solid(int x, int y) => x < 0 || y < 0 || x >= W || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid;
+      var cover = new List<string> { "crate", "papers" }; if (Z == "secret_lab_alpha" || Z == "secret_lab_gamma") cover.AddRange(new[] { "labtable", "labbench", "desk", "cabinet" }); if (Z == "secret_lab_gamma") cover.AddRange(new[] { "growth", "growth_burst" });
+      foreach (var l in cover) Check(n.Contains($"p_{l}_0"), $"Map art: {Z} has a converted {l} that can be kicked, thrown or torn up (p_{l}_0)");
       for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         var t = TerrainMap.GetTile(x, y); string at = x + "_" + y; void Need(bool ok, string what) { if (!ok) miss.Add(what); }
         if (t.Type == TileType.Solid) { bool seen = t.Look == "pillar"; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) seen |= !Solid(x + a, y + b) || x + a >= 0 && y + b >= 0 && x + a < W && y + b < H && TerrainMap.GetTile(x + a, y + b).Look == "pillar"; if (seen) Need(n.Contains("w_at_" + at) && !n.Contains("p_ward_" + (y * W + x)), "w_at_" + at); }

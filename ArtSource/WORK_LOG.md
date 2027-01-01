@@ -10840,3 +10840,9 @@ Yan: "looks fine, i want you to work overnight and fix all the dungeons you can,
 - Memory, worked out from the sheets' sizes, not measured: 54 MB on the card for an open map's four sheets, compressed (140 without). Walls, things and trees are on the card only, like a room's sheet; `skin_over_ground` (grounds, marks, doors) keeps its pixels because the game paints and swings with them. Lamps ask the coverage map instead (`WorldArt.Over.cs` `Covers`).
 - Our pictures carry a soft shadow of their own, weaker than in the dungeons, because the sun throws one too. That one still has the outline of today's sprite (`WorldArt.Sun.cs`).
 - Checks: `OpenMapArtChecks` walks all six maps and fails on anything that still shows an old picture, and on a ground or door that sits on a sheet without pixels. `PlasterSetChecks` no longer asks for a number of plaster houses: only the village's clinic side still wears that set. Full harness passed. Not run in Unity.
+
+### Lab Gamma's Signal Room gets its overgrowth back, 2027-01-02 (branch claude/blender-maps)
+
+- The conversion had dropped the painted growth of the Specimen's rematch room (found by the mutants chat). It is modelled now, in clay like the hive, dried, in the colours of his brain: a nest of coils at each of the four places he hangs over (`SpecimenGrown.AnchorAt`), cords between them and out to the walls, roots up the north wall. `rooms/growth.py`, materials `dried`, `sinew`, `paledry` in `style.py`. Flat: it blocks nothing.
+- Also on that sheet: `p_growth_0..3`, a knot a tile wide, and `p_growth_burst_0`. NOT placed: cover there would change the room's layout, which is Yan's decision.
+- Every dungeon sheet now also carries its things under their plain names (`p_<look>_0`): what is kicked, thrown or torn up has no tile of its own and was still shown in the old look. Checked for each map in `MapArtChecks`.
