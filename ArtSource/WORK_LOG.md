@@ -10807,3 +10807,6 @@ Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style
 
 ## 2027-01-01 - Gun barrels: brown on the Karusel-5, flat from above
 Yan (clip): "the top of that shotgun is brown for some reason and the barrel doesn't seem modeled". Cause: a thin barrel's colour was the median of its drawing box, and the Karusel's wooden forend reaches into that box; from above the widened top facet was then one flat colour. `live_hand.py`: colour from the top half of the box, and a plain from-above picture for thin barrels (lit line, metal, darker edges). All gun models with thin barrels rebuilt. topchecks only; not run in Unity. Other half of Yan's message (gun see-through behind walls) is the window thread's.
+
+### 2027-01-01: enemy sight capped at 25
+Yan: "cap" (cap everyone except snipers at 25, his screen shows about 12 tiles to each side). Rifle and machine gun 30 -> 25; SMG 25, pistol/shotgun/melee/mutants 20, sniper 40 unchanged. Gunshot hearing unchanged.

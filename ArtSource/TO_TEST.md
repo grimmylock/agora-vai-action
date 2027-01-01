@@ -386,7 +386,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.
 - [ ] **Sight and hearing on the weapons' scale, sneaking** (2026-12-31, harness only, branch claude/project-thread-sxtwqy):
   - [ ] Crouch up behind a raider and a mutant: nothing notices until you act, even touching. Walking up behind is still heard at 3 tiles.
-  - [ ] Daylight: rifle raiders spot you from about 30 tiles, pistol raiders and mutants from 20. Does anything spot you from off screen in a way that feels unfair?
+  - [ ] Daylight: rifle, MG and SMG raiders spot you from about 25 tiles, pistol raiders and mutants from 20, snipers from 40. Does anything spot you from off screen in a way that feels unfair?
   - [ ] One shot in a Tier 1 map: how many squads and mutants come? Too many?
   - [ ] **[2P]** A friend crouching behind a guard does not stop it seeing you walk up in front.
 - **Live Orderly, movement (2026-12-31):** Testing Ground > BOSS The Orderly > Him: NEW, live. Is he too fast to follow? On the side walls and the north wall: does he lie on the wall, is anything drawn over him that should not be? Half in a vent: is he cut off cleanly at the wall?

@@ -12756,7 +12756,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       p.Sneaking = true; float behind = Contact.IdleSight(g, p); g.Facing = (0, -1); float front = Contact.IdleSight(g, p);
       p.Sneaking = false; g.Facing = (0, 1); float walking = Contact.IdleSight(g, p); p.Sneaking = was;
       var rifle = new HumanEnemy("R", 0, 0, "Raiders", "Rookie", WeaponDatabase.Categories.Values.SelectMany(d => d.Values).First(w => CombatRules.Category(w) == "assault"), null);
-      Check(behind == 0f && front >= 2f && walking > 0f && walking <= Contact.RearSight && g.VisionRange == 20 && rifle.VisionRange == 30,
+      Check(behind == 0f && front >= 2f && walking > 0f && walking <= Contact.RearSight && g.VisionRange == 20 && rifle.VisionRange == 25,
         $"stealth: sneaking behind is unseen ({behind}), in front {front:0.0}, walking behind {walking:0.0}; sight bare {g.VisionRange}, rifle {rifle.VisionRange}"); }
     // co-op: a friend 2 tiles behind a guard (no quarrel with it) does not hide you walking in front of it
     { int cx = p.X, cy = p.Y; var cp = p; bool sneakKeep = p.Sneaking; EncounterState.Enemies.Clear(); EncounterState.InCombat = false; var q = Player.Join();

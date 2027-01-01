@@ -9,8 +9,8 @@ namespace GameCore
     {
         public string FactionName;
         public override string Faction => FactionName;
-        /// <summary>The full-damage reach of the gun in hand, 20 at least (melee, shotgun) and 40 at most (a sniper's 50 is past what a screen shows).</summary>
-        protected override int DefaultVision => UnityEngine.Mathf.Clamp((int)Gunplay.ClassRange(EquippedWeapon), 20, 40);
+        /// <summary>The full-damage reach of the gun in hand, 20 at least (melee, shotgun), capped at 25 (Yan, 2027-01-01: a screen shows 12 tiles to each side); snipers 40.</summary>
+        protected override int DefaultVision => UnityEngine.Mathf.Clamp((int)Gunplay.ClassRange(EquippedWeapon), 20, CombatRules.Category(EquippedWeapon?.Db) == "sniper" ? 40 : 25);
         public string Rank;
         public RankDef RankData;
         public int D20Mod;
