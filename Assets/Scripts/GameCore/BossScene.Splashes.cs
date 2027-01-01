@@ -7,8 +7,8 @@ namespace GameCore
     {
         internal enum Bit : byte { Crown, Drop, Dust, Steam, Chip, Ring, Foam }
         struct Spark { public Bit Kind; public float X, Y, High, Vx, Vy, Vz, Born, Long, Size; public int Seed; public bool Down; }
-        readonly Spark[] _s = new Spark[260]; int _at; readonly string _of; readonly bool _acid; BossScene.Pic[] _crown, _pool, _drop, _stone, _ripple, _foam; BossScene.Pic _puff;
-        public Splashes(string of) { _of = of; _acid = of == "acid"; }
+        readonly Spark[] _s = new Spark[260]; int _at; readonly string _of, _chips; readonly bool _acid; BossScene.Pic[] _crown, _pool, _drop, _stone, _ripple, _foam; BossScene.Pic _puff;
+        public Splashes(string of, string chips = "stone") { _of = of; _chips = chips; _acid = of == "acid"; }
         public void Clear() { for (int i = 0; i < _s.Length; i++) _s[i].Long = 0f; }
         static float Roll(int seed, int k) => LiveElder.Roll(seed, k);
         public void Add(Bit kind, float x, float y, float high, float vx, float vy, float vz, float size, float last, float now) { _at = (_at + 1) % _s.Length; _s[_at] = new Spark { Kind = kind, X = x, Y = y, High = high, Vx = vx, Vy = vy, Vz = vz, Born = now, Long = last, Size = size, Seed = _at * 37 + (int)(now * 60f) % 997 }; }
@@ -16,7 +16,7 @@ namespace GameCore
         public void Dust(float x, float y, float size, int n, float out_, float now) { n = (n * 5 + 8) / 9; int s = (int)(x * 53f + y * 91f + now * 17f); for (int i = 0; i < n; i++) { float a = (i + Roll(s, i)) / n * 6.2832f, v = out_ * (0.6f + 0.8f * Roll(s, i + 9)); Add(Bit.Dust, x + Mathf.Cos(a) * size * 0.3f, y + Mathf.Sin(a) * size * 0.3f, 0.05f, Mathf.Cos(a) * v, Mathf.Sin(a) * v * 0.8f, 0.15f, size * (0.8f + 0.5f * Roll(s, i + 30)), 0.7f + 0.4f * Roll(s, i + 50), now); } }
         public void Chips(float x, float y, int n, float v, float now) { n = (n * 5 + 8) / 9; int s = (int)(x * 31f + y * 57f + now * 11f); for (int i = 0; i < n; i++) { float a = Roll(s, i) * 6.2832f, q = v * (0.5f + Roll(s, i + 9)); Add(Bit.Chip, x, y, 0.1f, Mathf.Cos(a) * q, Mathf.Sin(a) * q, 2.2f + 2.4f * Roll(s, i + 30), 0.10f + 0.16f * Roll(s, i + 50), 2.6f, now); } }
         /// <summary>A chip's height after a seconds: up, down, one small hop, still. go: for how long it has travelled.</summary>
-        static float Fly(in Spark s, float a, out float go) { float t1 = s.Vz / 4.5f, t2 = t1 * 0.45f; if (a < t1) { go = a; return s.High + s.Vz * a - 4.5f * a * a; } a -= t1; if (a < t2) { go = t1 + a * 0.5f; return 4.5f * a * (t2 - a); } go = t1 + t2 * 0.5f; return 0f; }
+        static float Fly(in Spark s, float a, out float go) { float t1 = (s.Vz + Mathf.Sqrt(s.Vz * s.Vz + 18f * s.High)) / 9f, t2 = t1 * 0.45f; if (a < t1) { go = a; return s.High + s.Vz * a - 4.5f * a * a; } a -= t1; if (a < t2) { go = t1 + a * 0.5f; return 4.5f * a * (t2 - a); } go = t1 + t2 * 0.5f; return 0f; }
         public void Draw(float now)
         {
             Pictures(); var F = BossScene.Floor; var A = BossScene.Air; for (int i = 0; i < _s.Length; i++)

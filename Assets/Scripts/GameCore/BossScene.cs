@@ -5,17 +5,17 @@ using UnityEngine;
 
 namespace GameCore
 {
-    /// <summary>A layer: a mesh made of quads in tiles (x right, y up: the map's rows are negative), each corner with its own colour. No garbage once it has grown.</summary>
+    /// <summary>A layer: a mesh made of quads in tiles (x right, y up: the map's rows are negative), each corner with its own colour. Flat: lit, so it needs to say which way it faces. No garbage once it has grown.</summary>
     internal sealed class Quads
     {
-        const int Most = 6000; public readonly Vector3[] V = new Vector3[Most]; public readonly Vector2[] U = new Vector2[Most]; public readonly Color32[] C = new Color32[Most]; public readonly int[] T = new int[Most / 4 * 6]; public int N; public UnityEngine.Mesh Mesh;
+        const int Most = 6000; public readonly Vector3[] V = new Vector3[Most]; public readonly Vector2[] U = new Vector2[Most]; public readonly Color32[] C = new Color32[Most]; public readonly int[] T = new int[Most / 4 * 6]; public int N; public bool Flat; static readonly Vector3[] Toward = new Vector3[Most]; public UnityEngine.Mesh Mesh;
         public Quads() { for (int i = 0; i < Most / 4; i++) { T[i * 6] = i * 4; T[i * 6 + 1] = i * 4 + 1; T[i * 6 + 2] = i * 4 + 2; T[i * 6 + 3] = i * 4; T[i * 6 + 4] = i * 4 + 2; T[i * 6 + 5] = i * 4 + 3; } }
         /// <summary>Four corners, clockwise from the lower left as the picture lies: (u0, v0), (u0, v1), (u1, v1), (u1, v0).</summary>
         public void Put(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, float u0, float v0, float u1, float v1, Color32 c0, Color32 c1)
         {
             if (N + 4 > Most) return; V[N] = new Vector3(ax, ay, 0f); V[N + 1] = new Vector3(bx, by, 0f); V[N + 2] = new Vector3(cx, cy, 0f); V[N + 3] = new Vector3(dx, dy, 0f); U[N] = new Vector2(u0, v0); U[N + 1] = new Vector2(u0, v1); U[N + 2] = new Vector2(u1, v1); U[N + 3] = new Vector2(u1, v0); C[N] = C[N + 1] = c0; C[N + 2] = C[N + 3] = c1; N += 4;
         }
-        public void Hand() { if (Mesh == null) { Mesh = new UnityEngine.Mesh(); Mesh.MarkDynamic(); } Mesh.Clear(); if (N == 0) return; Mesh.SetVertices(V, 0, N); Mesh.SetUVs(0, U, 0, N); Mesh.SetColors(C, 0, N); Mesh.SetTriangles(T, 0, N / 4 * 6, 0, false); Mesh.bounds = new Bounds(Vector3.zero, new Vector3(9999f, 9999f, 1f)); }
+        public void Hand() { if (Mesh == null) { Mesh = new UnityEngine.Mesh(); Mesh.MarkDynamic(); } Mesh.Clear(); if (N == 0) return; Mesh.SetVertices(V, 0, N); Mesh.SetUVs(0, U, 0, N); Mesh.SetColors(C, 0, N); if (Flat) { if (Toward[0].z == 0f) for (int i = 0; i < Most; i++) Toward[i] = new Vector3(0f, 0f, -1f); Mesh.SetNormals(Toward, 0, N); } Mesh.SetTriangles(T, 0, N / 4 * 6, 0, false); Mesh.bounds = new Bounds(Vector3.zero, new Vector3(9999f, 9999f, 1f)); }
     }
 
     internal static partial class BossScene

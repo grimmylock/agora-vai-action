@@ -8,7 +8,7 @@ namespace GameCore
     {
         readonly float[] Reach = new float[Rays]; float _waveOf = -9f; const int Rays = 96; BossScene.Pic[] _bubble; BossScene.Pic _jet, _crest, _glow, _white;
         /// <summary>Its pictures, looked up once.</summary>
-        public void Pictures() { if (_crown != null && _crown[0].W > 0f) return; _crown = BossScene.Row(_of + "_crown", 6); _pool = BossScene.Row(_of + "_pool", 3); _drop = BossScene.Row(_of + "_drop", 3); _bubble = BossScene.Row(_of + "_bubble", 3); _stone = BossScene.Row("stone", 5); _ripple = BossScene.Row("ripple", 3); _foam = BossScene.Row("foam", 3); _puff = BossScene.Of("puff"); _jet = BossScene.Of(_of + "_jet"); _crest = BossScene.Of(_of + "_crest"); _glow = BossScene.Of("glow"); _white = BossScene.Of("white"); }
+        public void Pictures() { if (_crown != null && _crown[0].W > 0f) return; _crown = BossScene.Row(_of + "_crown", 6); _pool = BossScene.Row(_of + "_pool", 3); _drop = BossScene.Row(_of + "_drop", 3); _bubble = BossScene.Row(_of + "_bubble", 3); _stone = BossScene.Row(_chips, 5); _ripple = BossScene.Row("ripple", 3); _foam = BossScene.Row("foam", 3); _puff = BossScene.Of("puff"); _jet = BossScene.Of(_of + "_jet"); _crest = BossScene.Of(_of + "_crest"); _glow = BossScene.Of("glow"); _white = BossScene.Of("white"); }
         /// <summary>One bead of a mark: a drop of acid that hops on the floor, faint first, clear in the last half second.</summary>
         public void Bead(Quads F, float x, float y, int k, int seed, float u, float clear, float now, bool stone = false)
         {
@@ -39,7 +39,7 @@ namespace GameCore
         public void Crest(Quads F, float x, float y, float r, float start, float now)
         {
             if (_waveOf != start) { _waveOf = start; for (int i = 0; i < Rays; i++) { float a = i * 6.2832f / Rays, l = 0.5f; while (l < BulletKit.PulseReach && !(TerrainMap.GetTile(Mathf.FloorToInt(x + Mathf.Cos(a) * l), Mathf.FloorToInt(y + Mathf.Sin(a) * l)) is var t && (t == null || t.Type == TileType.Solid))) l += 0.25f; Reach[i] = l; } }
-            float fade = Mathf.Clamp01((BulletKit.PulseReach - r) / 2.5f), hi = 0.24f + 0.10f * Mathf.Sin(now * 9f); float Al(int i) { float a = i * 6.2832f / Rays; if (r > Reach[i]) return 0f; return fade * (BulletKit.Sheltered(x, y, x + Mathf.Cos(a) * r, y + Mathf.Sin(a) * r) ? 0.10f : 1f); }
+            float fade = Mathf.Clamp01((BulletKit.PulseReach - r) / 2.5f), hi = 0.24f + 0.10f * Mathf.Sin(now * 9f); float Al(int i) { float a = i * 6.2832f / Rays; if (r > Reach[i]) return 0f; return fade * (BulletKit.Shelter && BulletKit.Sheltered(x, y, x + Mathf.Cos(a) * r, y + Mathf.Sin(a) * r) ? 0.10f : 1f); }
             float a0 = Al(0); for (int i = 0; i < Rays; i++)
             {
                 int j = (i + 1) % Rays; float a1 = Al(j); if (a0 > 0f || a1 > 0f) { float p = i * 6.2832f / Rays, q = (i + 1) * 6.2832f / Rays, c0 = Mathf.Cos(p), s0 = -Mathf.Sin(p), c1 = Mathf.Cos(q), s1 = -Mathf.Sin(q), rr = r - 0.42f, w = 0.62f, u = Mathf.Repeat(i * 0.5f, 1f); BossScene.Band(F, _crest, x + c0 * rr, -y + s0 * rr + hi * 0.5f, c0 * w, s0 * w + hi * 0.4f, x + c1 * rr, -y + s1 * rr + hi * 0.5f, c1 * w, s1 * w + hi * 0.4f, u, u + 0.5f, BossScene.See(a0), BossScene.See(a1)); if (Roll(i, (int)(now * 25f)) < 0.10f * a0) Add(Bit.Drop, x + c0 * r, y - s0 * r, 0.3f, c0 * 2.5f, -s0 * 2.5f, 1.8f, 0.12f, 0.8f, now); }

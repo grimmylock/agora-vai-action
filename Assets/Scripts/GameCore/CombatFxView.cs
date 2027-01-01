@@ -461,23 +461,23 @@ namespace GameCore
                     break;
                 case "release":                                 // Boss 2: the eyes snap open - a flash at the brain
                     if (e.Actor == MotherHollow.Shown?.Unit) break;      // (his mouth and the spit's own sound say it: DrawElder)
-                    Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.22f, 0f, new Color(0.85f, 0.6f, 1f), 3.5f);
+                    if (!LiveSpecimen.Owns) Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.22f, 0f, new Color(0.85f, 0.6f, 1f), 3.5f);
                     Sfx.Play("psi", from, 0.8f, 0.05f, 1.2f);
                     break;
                 case "pulse":                                   // Boss 2: the wave of force at a crack
                     if (e.Actor == MotherHollow.Shown?.Unit) { Sfx.Play("hz_burst", from, 1f, 0.02f, 0.7f); Shake(0.35f); break; }      // (its ring is drawn acid green: DrawElder)
-                    Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.4f, 0f, new Color(0.85f, 0.6f, 1f), 6f);
+                    if (!LiveSpecimen.Owns) Puff("fx_hit_spark", from + new Vector3(0f, 1.3f, 0f), 0.4f, 0f, new Color(0.85f, 0.6f, 1f), 6f);
                     Sfx.Play("psi", from, 1f, 0.02f, 0.35f); Shake(0.35f);
                     break;
                 case "psihit":                                  // Boss 2: one of its attacks lands on someone
                     if (e.Target != null) Wound(e, to, 0f, 0f, true);
                     break;
                 case "void":                                    // Boss 2: the void pull opens over the vat
-                    PxFx("void_pull", from + new Vector3(0f, 0.6f, 0f), 0f, 0f, PxFull);
+                    if (!LiveSpecimen.Owns) PxFx("void_pull", from + new Vector3(0f, 0.6f, 0f), 0f, 0f, PxFull);
                     Sfx.Play("psi", from, 1f, 0.05f, 0.6f);
                     break;
                 case "escape":                                  // Boss 2: the full-size void swallows it
-                    PxFx("void_escape", from + new Vector3(0f, 0.6f, 0f), 0f, 0f, PxFull);
+                    if (!LiveSpecimen.Owns) PxFx("void_escape", from + new Vector3(0f, 0.6f, 0f), 0f, 0f, PxFull);
                     Sfx.Play("psi", from, 1f, 0.05f, 0.4f); Shake(0.3f);
                     break;
                 case "zap":                                     // RT fx 3: a Livewire anomaly discharges into someone
@@ -659,7 +659,7 @@ namespace GameCore
         void SpecimenCord()
         {
             var sf = SpecimenGrown.Shown; int nc = 0;
-            if (sf != null && SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
+            if (sf != null && !LiveSpecimen.Owns && SpecimenGrown.Eye != null && (SpecimenGrown.EyeAlive || Time.time - SpecimenGrown.EyeDiedAt < 2f))
             {
                 var (ax, ay) = SpecimenGrown.BrainCord(sf); var (ex, ey) = SpecimenGrown.EyeAt(); bool slack = !SpecimenGrown.EyeAlive;
                 float len = Mathf.Sqrt((ex - ax) * (ex - ax) + (ey - ay) * (ey - ay)); int n = Mathf.Max(6, Mathf.CeilToInt(len * 6f));
@@ -836,7 +836,7 @@ namespace GameCore
                 {
                     ref var b = ref BulletKit.Pool[i]; float t = now - b.Born; if (b.Dead || !BulletKit.Pos(b, t, out var x, out var y)) continue;
                     if (t >= 0f && t < 0.06f) HazardSfx.Launch(b.Look, b.Kind, x, y, now);   // 2026-12-23: the bullet-hell bosses' shots were silent
-                    if (b.Look == BulletKit.Blood && LiveOrderly.OwnBlood) continue;
+                    if (b.Look == BulletKit.Blood && LiveOrderly.OwnBlood || b.Look == SpecimenGrown.Flesh && LiveSpecimen.Owns) continue;
                     if (b.Look == MotherHollow.Acid && (LivePallidElder.OwnAcid || b.Kind == BulletKit.Drop || b.Kind == BulletKit.Puddle && b.Acc < 0f && t >= -b.Speed / b.Acc)) continue;      // (his marks and pools are all DrawElder's)
                     var sr = Pooled(_kit, n++, "Bullet", 9); if (sr == null) continue; bool held = t <= b.Hold; bool ac = b.Look == MotherHollow.Acid, bl = b.Look == BulletKit.Blood; var BloodTint = new Color(0.78f, 0.06f, 0.1f);   // (blood: the Orderly's stand-in look: red slashes and pools drawn from the acid/white sprites, until it has art)
                     if (b.Kind == BulletKit.Puddle)                                                  // the Elder's lob: an arcing blob and a ring where it will land; then a puddle that bubbles and thins out
@@ -884,7 +884,7 @@ namespace GameCore
                     sr.sprite = ac ? AcidSprite() : orbF?[(b.Aimed || b.Kind == BulletKit.Orb && b.Hold > 0f ? 4 : 0) + (anim + i) % 4]; sr.color = fl ? new Color(FleshTint.r, FleshTint.g, FleshTint.b, held ? 0.75f : 1f) : new Color(1f, 1f, 1f, held ? 0.75f : 1f);   // the ones that hang and are thrown wear the void skin
                     sr.transform.position = W(x, y, 0.35f); sr.transform.rotation = Quaternion.identity; sr.transform.localScale = Vector3.one * Mathf.Min(b.Radius / 0.3f, Mathf.Min(1f, 0.4f + t * 3f));
                 }
-                for (int i = 0; i < BulletKit.Waves.Count && !MotherHollow.Active; i++)         // the cover pulse: a ring rolling out and fading (the Elder draws his own, acid green and fine: DrawElder)
+                for (int i = 0; i < BulletKit.Waves.Count && !MotherHollow.Active && !(SpecimenGrown.Active && LiveSpecimen.Owns); i++)         // the cover pulse: a ring rolling out and fading (the Elder draws his own, acid green and fine: DrawElder)
                 {
                     var w = BulletKit.Waves[i]; float r = Mathf.Min(BulletKit.PulseReach, (now - w.Start) * BulletKit.PulseSpeed); var sr = Pooled(_kit, n++, "Wave", 8); if (sr == null) continue;
                     sr.sprite = ringF != null ? ringF[(int)(now * 10f) % 4] : White(); sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1.2f - r / BulletKit.PulseReach));
@@ -896,7 +896,7 @@ namespace GameCore
 
         void DrawOrbs()
         {
-            var f = BrainBoss.Current;
+            LiveSpecimen.Update_(); var f = BrainBoss.Current; bool live = f != null && LiveSpecimen.Owns;          // 2027-01-01: the live Specimen draws his own (LiveSpecimen.Fx.cs); only the torn-up furniture stays here
             // Yan, 2026-11-08: the attack effects are hand-drawn, animated and come in four variations, one per wound phase (ArtSource/bosses/make_brain_fx.py): violet, violet and flesh-pink, magenta and vein red, blood-hot
             int ph = Mathf.Clamp(f?.Phase ?? 0, 0, 3); string pn = "_p" + ph;
             var orbF = Strip("Sprites/Fx/boss_brain_orbs" + pn, 8, 20f, new Vector2(0.5f, 0.5f));
@@ -904,6 +904,7 @@ namespace GameCore
             int n = 0, anim = (int)(Time.time * 12f) % 4;
             foreach (var o in BrainBoss.Orbs)
             {
+                if (live) break;
                 if (o.Kind == "shard")                           // 2026-12-02: a splinter of the burst cover, drawn in code (a small spinning chip in the material's colour)
                 {
                     var sh = Pooled(_orbs, n++, "Shard", 9); if (sh == null) continue;
@@ -945,6 +946,7 @@ namespace GameCore
             var beamF = Strip("Sprites/Fx/boss_brain_beam" + pn, 4, 32f, new Vector2(0.5f, 0.5f)); var capF = Strip("Sprites/Fx/boss_brain_beamcap" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
             foreach (var b in BrainBoss.Beams)
             {
+                if (live) break;
                 float flick = 0.85f + 0.15f * Mathf.Sin(Time.time * 60f);
                 Line(b.Angle, b.Length, 0.5f, new Color(0.75f, 0.42f, 1f, 0.18f * flick));                                      // a faint wide bloom under the drawn beam
                 if (beamF != null)
@@ -968,12 +970,14 @@ namespace GameCore
             }
             foreach (var c in BrainBoss.Cones)
             {
+                if (live) break;
                 for (int j = 0; j <= 8; j++) { float e = (j / 8f * 2f - 1f) * BrainBoss.ScanHalf; Line(c.Angle + e, c.Length, 0.9f, new Color(0.85f, 0.7f, 1f, 0.07f)); }
                 Line(c.Angle - BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f)); Line(c.Angle + BrainBoss.ScanHalf, c.Length, 0.07f, new Color(0.95f, 0.85f, 1f, 0.7f));
             }
-            foreach (var m in f.Moves) if (m.Kind == "scan" && Time.time < m.WindUntil) Line(m.A, 14f, 0.05f, new Color(0.9f, 0.7f, 1f, 0.45f + 0.35f * Mathf.Sin(Time.time * 18f)));
+            foreach (var m in f.Moves) if (!live && m.Kind == "scan" && Time.time < m.WindUntil) Line(m.A, 14f, 0.05f, new Color(0.9f, 0.7f, 1f, 0.45f + 0.35f * Mathf.Sin(Time.time * 18f)));
             foreach (var bu in BrainBoss.Bursts)
             {
+                if (live) break;
                 float R = BrainBoss.BurstR;
                 if (bu.FiredAt < 0f)
                 {
@@ -987,14 +991,14 @@ namespace GameCore
                     for (int j = 0; j < 8; j++) Seg(bu.X, bu.Y, j * 22.5f, R * 2f, 0.6f, new Color(1f, 0.95f, 1f, 0.8f * Mathf.Clamp01(a)));
                 }
             }
-            if (f.Doing == "laser" && BrainBoss.Winding(f) && Player.Current != null)
+            if (!live && f.Doing == "laser" && BrainBoss.Winding(f) && Player.Current != null)
             {
                 var (px, py) = Ballistics.Pos(Player.Current);
                 Line(Mathf.Atan2(py - cy, px - cx) * Mathf.Rad2Deg + 90f, 14f, 0.04f, new Color(0.9f, 0.6f, 1f, 0.5f + 0.5f * Mathf.Sin(Time.time * 20f)));
             }
             HideFrom(_beams, nb);
             // the pulse's wave front, fading as it spreads
-            if (BrainBoss.Pulse != null)
+            if (BrainBoss.Pulse != null && !live)
             {
                 var ringF = Strip("Sprites/Fx/boss_brain_ring" + pn, 4, 32f, new Vector2(0.5f, 0.5f));
                 if (_wave == null) _wave = NewSprite("Wave", ringF?[0], Color.white, _root, 8);
@@ -1017,7 +1021,7 @@ namespace GameCore
             }
             HideFrom(_throws, nt);
             // the glow gathering at the brain while it concentrates
-            bool wind = BrainBoss.Winding(f);
+            bool wind = !live && BrainBoss.Winding(f);
             if (wind)
             {
                 var glowF = Strip("Sprites/Fx/boss_brain_glow" + pn, 4, 20f, new Vector2(0.5f, 0.5f));

@@ -15,8 +15,11 @@ static partial class Program {
     if (args.Length > 2 && args[0] == "eelfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = EelFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame, worst {r.worst:0.0}; stretched {r.stretch:0.0}; sharpest bend {r.bend:0.00}"); return 0; }
     if (args.Length > 0 && args[0] == "eelfair") { EelFair(); return 0; }
     if (args.Length > 0 && args[0] == "eeljit") { EelFight(null, null, false, 0f, 0f, null); Console.WriteLine($"jerk {1000 * _eelJit / Math.Max(1, _eelJitN):0.0}, visible {100f * _eelJerks / Math.Max(1, _eelJitN):0.00}% of {_eelJitN}; cuts {_eelCuts} kinks {_eelKinks}"); return 0; }
+    if (args.Length > 0 && args[0] == "specimenfair") { SpecimenFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlyfair") { OrderlyFair(); return 0; }
     if (args.Length > 0 && args[0] == "orderlychecks") { OrderlyLiveChecks(); return 0; }
+    if (args.Length > 1 && args[0] == "covers") { TerrainMap.BuildTerrainForZone(args[1]); Console.WriteLine(string.Join(";", Enumerable.Range(0, TerrainMap.Width * TerrainMap.Height).Where(i => Covers(TerrainMap.GetTile(i % TerrainMap.Width, i / TerrainMap.Width))).Select(i => $"{i % TerrainMap.Width},{i / TerrainMap.Width},-"))); return 0; }          // for the films' pictures (SETLOOK)
+    if (args.Length > 2 && (args[0] == "vatfilm" || args[0] == "grownfilm")) { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; var r = SpecimenShow(args[1], args[2], args[0] == "grownfilm", args.Length > 3 && args[3] == "night", args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"shown {r.shown}; hits {r.hits}; {r.ms:0.00} ms a picture"); return 0; }
     if (args.Length > 2 && args[0] == "orderlyfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = OrderlyShow(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame; a standing foot strays {r.slip:0.00}; lowest corner {r.low:0.00}"); return 0; }
     if (args.Length > 2 && args[0] == "pallidfilm") { var st = args.Length > 5 && args[5].Contains(',') ? args[5].Split(',').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : null; bool ni = args.Length > 3 && args[3] == "night"; var r = PallidFight(args[1], args[2], ni, args.Length > 4 ? float.Parse(args[4]) : 0f, args.Length > 5 && st == null ? float.Parse(args[5]) : 999f, st); Console.WriteLine($"{r.shown}; {r.hits} hits; {r.ms:0.00} ms a frame; a standing foot strays {r.slip:0.00}; lowest corner {r.low:0.00}"); return 0; }
     if (args.Length > 1 && args[0] == "only") {   // dev: run just the named check methods (dotnet /tmp/test.dll only GrinderChecks Tier1SpreadChecks)
@@ -423,7 +426,7 @@ static partial class Program {
     NetLocksChecks();
     SoloDeathChecks();
     FireModeChecks();
-    NetBrainChecks();
+    NetBrainChecks();  SpecimenFair();
     BulletKitChecks(); BulletDensityProbe(); SpecimenFrameChecks();
     TakenChecks();
     TakenDescentSaveChecks();
@@ -11146,7 +11149,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(f != null && f.Unit != null, "Co-op brain: the host's lab has the vat");
       f.Started = true; f.Phase = 2; f.Unit.Hp = BrainBoss.MaxHp / 2 - 5; f.Moves.Add(new BrainBoss.Move { Kind = "ring", WindUntil = UnityEngine.Time.time + 0.8f });
       BrainBoss.Orbs.Add(new BrainBoss.Orb { X = 30.5f, Y = 12f, Dx = 0.6f, Dy = -0.8f, Kind = "void", Age = 0.3f }); BrainBoss.Orbs.Add(new BrainBoss.Orb { X = 31.5f, Y = 12f, Dx = 1f, Dy = 0f, Kind = "bolt", Age = 0.1f });
-      BrainBoss.Beams.Add(new BrainBoss.Beam { Angle = 135f, Length = 9f, Until = UnityEngine.Time.time + 1f }); BrainBoss.Pulse = new BrainBoss.Wave { R = 6f };
+      BrainBoss.Beams.Add(new BrainBoss.Beam { Angle = 135f, Length = 9f, Until = UnityEngine.Time.time + 1f }); BrainBoss.Pulse = new BrainBoss.Wave { R = 6f }; f.ScanAt = UnityEngine.Time.time - 1.5f; f.PullUntil = UnityEngine.Time.time + 2f; BrainBoss.Cones.Add(new BrainBoss.Cone { Angle = 70f, Length = 11f, Until = UnityEngine.Time.time + 1f }); BrainBoss.Bursts.Add(new BrainBoss.Burst { X = 35f, Y = 15f, At = UnityEngine.Time.time + 0.6f }); LiveSpecimen.On = true;
       BrainBoss.Throws.Add(new BrainBoss.Thrown { Look = "crate", X = 33f, Y = 14f, Flying = true, Born = UnityEngine.Time.time - 0.4f });
       var snap = Net.EncodeSnapshot(); var d = Net.DecodeSnapshot(snap);
       Check(snap.Length <= NetWorld.Packet && d.World.Brain != null && d.World.Brain.Has && d.World.Brain.Phase == 2 && d.World.Brain.Orbs.Count == 2 && d.World.Brain.Beams.Count == 1 && d.World.Brain.Throws.Count == 1, $"Co-op brain: a snapshot carries the vat, its orbs, beam, pulse and thrown cover in one packet ({snap.Length} bytes)");
@@ -11154,7 +11157,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(cf != null && EncounterState.Enemies.Contains(cf.Unit) && cf.Started && cf.Phase == 2 && cf.Unit.Hp == BrainBoss.MaxHp / 2 - 5 && BrainBoss.Winding(cf) && BrainBoss.ArtRow == 4 + 2, $"Co-op brain: a client's vat is in the fight, at phase 2, winding up with its eyes shut (row {BrainBoss.ArtRow})");
       Check(BrainBoss.Orbs.Count == 2 && BrainBoss.Orbs.Any(o => o.Kind == "void" && Math.Abs(o.X - 30.5f) < 0.01f && Math.Abs(o.Dx - 0.6f) < 0.02f) && BrainBoss.Orbs.Any(o => o.Kind == "bolt") && BrainBoss.Beams.Count == 1 && Math.Abs(BrainBoss.Beams[0].Angle - 135f) < 0.01f
         && BrainBoss.Pulse != null && Math.Abs(BrainBoss.Pulse.R - 6f) < 0.01f && BrainBoss.Throws.Count == 1 && BrainBoss.Throws[0].Look == "crate" && BrainBoss.Throws[0].Flying, "Co-op brain: the client draws the same orbs, the beam, the wave and the flying cover");
-    } finally { Net.Reset(); Net.Link = null; Rt.On = false; BrainBoss.Reset(); }
+      Check(d.Specimen && LiveSpecimen.On && BrainBoss.Scanning(cf) && Math.Abs(cf.PullUntil - UnityEngine.Time.time - 2f) < 0.05f && BrainBoss.Cones.Count == 1 && Math.Abs(BrainBoss.Cones[0].Angle - 70f) < 0.01f && BrainBoss.Bursts.Count == 1 && Math.Abs(BrainBoss.Bursts[0].At - UnityEngine.Time.time - 0.6f) < 0.05f, "Co-op brain: a friend sees the live Specimen too, the giant eye's cone, the spot it marked and the pull");
+    } finally { LiveSpecimen.On = false; Net.Reset(); Net.Link = null; Rt.On = false; BrainBoss.Reset(); }
   }
 
   // Co-op for the eel's introduction (the cutscene): the snapshot carries the eel and the cutscene, a client shows it and stands still, a joined friend can start it

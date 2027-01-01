@@ -17,8 +17,8 @@ def spider(c, seed, arms, long):
     for k in range(arms):
         t = (k + .6 * r.random()) / arms * math.tau; p = np.array(c, float); q = [p.copy()]; n = int(long * (.5 + .6 * r.random()) / 1.3)
         for i in range(n):
-            t += r.normal() * .28; p = p + np.array((math.cos(t), math.sin(t))) * 1.3; q.append(p.copy())
-            if r.random() < .16: u = t + r.choice((-1, 1)) * .8; f = [p.copy()]; [f.append(f[-1] + np.array((math.cos(u + r.normal() * .2), math.sin(u + r.normal() * .2))) * 1.1) for _ in range(r.integers(2, 6))]; L.append((f, .6))
+            t += r.normal() * .13; p = p + np.array((math.cos(t), math.sin(t))) * 1.3; q.append(p.copy())
+            if r.random() < .10: u = t + r.choice((-1, 1)) * .8; f = [p.copy()]; [f.append(f[-1] + np.array((math.cos(u + r.normal() * .2), math.sin(u + r.normal() * .2))) * 1.1) for _ in range(r.integers(2, 6))]; L.append((f, .6))
         L.append((q, 1.)); A.append(q)
     for i in (1, 2, 4):
         for a_, b in zip(A, A[1:] + A[:1]):
@@ -26,8 +26,8 @@ def spider(c, seed, arms, long):
     return L
 def draw(lines, rgb, a):
     im = Image.new('L', (x.shape[1], x.shape[0])); sh = Image.new('L', im.size); d, e = ImageDraw.Draw(im), ImageDraw.Draw(sh); to = lambda p: ((p[0] - X0) * S * Q, (V0 + H - (p[1] - RY * math.sqrt(max(0, R * R - p[0] ** 2)))) * S * Q)
-    for q, k in lines: P = [to(p) for p in q]; d.line(P, fill=int(255 * k), width=max(1, round(1.5 * Q * k))); e.line([(u + Q, w + 1.5 * Q) for u, w in P], fill=int(170 * k), width=round(1.6 * Q))
-    m, s = np.asarray(im) / 255., np.asarray(sh) / 255.; c = rgb * (1 - s[..., None] * .7); c = c * (1 - m[..., None]) + np.array((214, 236, 228)) * m[..., None]; return c, np.maximum(np.maximum(a, .5 * s), .85 * m)
+    for q, k in lines: P = [to(p) for p in q]; d.line(P, fill=int(255 * k), width=max(1, round(1.0 * Q * k))); e.line([(u + Q, w + 1.5 * Q) for u, w in P], fill=int(170 * k), width=round(1.6 * Q))
+    m, s = np.asarray(im) / 255., np.asarray(sh) / 255.; c = rgb * (1 - s[..., None] * .7); c = c * (1 - m[..., None]) + np.array((214, 236, 228)) * m[..., None]; return c, np.maximum(np.maximum(a, .4 * s), .62 * m)
 one, two, three = spider((-7.5, 49), 3, 9, 17), spider((8, 36), 9, 8, 15), spider((-2, 27), 12, 9, 13); G = [(rgb, a * inside)]
 for L in (one, one + two): c, al = draw(L, rgb, a); G.append((c, al * inside))
 c, al = draw(one + two + three, rgb, a); t = np.arctan2(z - 41, (x - .5) * 1.9); far = np.hypot((x - .5) * 1.9, z - 41); tooth = 22 + 3.4 * np.abs(((t * 4.3 + .9 * np.sin(t * 3)) % 2) - 1) * 2.4 + 1.6 * np.sin(t * 7 + 1); hole = far < tooth; rim = (far < tooth + .8) & ~hole; c[rim] = (196, 224, 214); al = np.where(rim, .8, al) * ~hole * inside; G.append((c, al))

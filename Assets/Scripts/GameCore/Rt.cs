@@ -1008,7 +1008,7 @@ namespace GameCore
             Survival.Tick(local);                                                  // Survival: the waves
             Melee.Tick(Time.deltaTime);                                            // RT 7a: thrown weapons fly, stuck blades come out
             Boss.TickAll();                                                        // Boss 1: the hit-stop, a looted boss's smoke
-            BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
+            LiveSpecimen.Solid(); BrainBoss.Tick(Time.deltaTime);                                        // Boss 2: the vat's orbs, props and pull
             WeaverBoss.Tick(Time.deltaTime);                                       // Tier 5: the Mind Weaver's threads
             Hazards.Tick(Time.deltaTime);                                          // 2026-12-07: the hazard kit (the Pallid Elder's lines, rings and lanes)
             BossFrame.Tick(Time.deltaTime); BulletKit.Tick(Time.deltaTime);       // 2026-12-15: the boss remake's director and bullets (host and client)

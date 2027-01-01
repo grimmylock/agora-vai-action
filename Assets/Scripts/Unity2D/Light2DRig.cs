@@ -46,7 +46,7 @@ namespace GameCore
             using (Perf.Sec("Light2DRig.Beacons")) { Beacons(p); WorkLights(p); FxPoints(); }
             if (!TacticalGridView.Loading) using (Perf.Sec("Light2DRig.Casters")) { Casters(p, 3f); UnitCasters(p); }
             Report();
-            Normals((WorldArt.Skinned || LiveMutants.On || LiveGaunt.On || LiveMaw.On || LiveProwler.Any || LiveElder.On || LivePallidElder.On || LiveEel.On || LiveOrderly.On) && !WorldArt.ProbeNoNormalLights);
+            Normals((WorldArt.Skinned || LiveMutants.On || LiveGaunt.On || LiveMaw.On || LiveProwler.Any || LiveElder.On || LivePallidElder.On || LiveEel.On || LiveOrderly.On || LiveSpecimen.On) && !WorldArt.ProbeNoNormalLights);
             if (Time.unscaledTime >= _scanAt) { _scanAt = Time.unscaledTime + 3f; using (Perf.Sec("Light2DRig.Lit scan")) Lit(); }
         }
 

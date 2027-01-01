@@ -3,13 +3,17 @@ python3 pieces.py      writes Assets/Resources/Models/live_boss_fx.bytes (a pict
 import os, math
 import numpy as np
 from PIL import Image
-RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/'); N = 1024; S = 3; A = np.zeros((N, N, 4)); PLACES = []; pen = [0, 0, 0]
+RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../Assets/Resources/Models/'); N = 1024; S = 3; A = np.zeros((N, N, 4)); PLACES = []
 hx = lambda s: np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in s.split()], float)
 ACID = hx('16290a 2c5410 4a8716 6fb320 98d838 c4f268 ecffb4'); WATER = hx('0a1213 12201f 1e3331 32504b 557670 8daaa1 cfdfd8'); BLOOD = hx('120304 2a0608 4a0b0e 701316 98201f c04038 ee8a72'); STONE = hx('1b1917 2d2a26 45403a 5f5950 7a7367 958d7f b0a897'); LIGHT = np.array((-.45, .70, .55)); LIGHT /= np.linalg.norm(LIGHT)
-def place(name, im, pad=2):
-    h, w = im.shape[:2]
-    if pen[0] + w + pad > N: pen[0] = 0; pen[1] += pen[2] + pad; pen[2] = 0
-    x, y = pen[0], pen[1]; assert y + h <= N, name; A[y:y + h, x:x + w] = im; PLACES.append((name, x, N - y - h, w, h)); pen[0] += w + pad; pen[2] = max(pen[2], h)
+def place(name, im): PLACES.append([name, im])
+def pack(pad=2):          # the tall ones first, row by row
+    pen = [0, 0, 0]
+    for q in sorted(PLACES, key=lambda q: -q[1].shape[0]):
+        h, w = q[1].shape[:2]
+        if pen[0] + w + pad > N: pen[0] = 0; pen[1] += pen[2] + pad; pen[2] = 0
+        x, y = pen[0], pen[1]; assert y + h <= N, q[0]; A[y:y + h, x:x + w] = q[1]; q[1:] = [x, N - y - h, w, h]; pen[0] += w + pad; pen[2] = max(pen[2], h)
+    return pen[1] + pen[2]
 def grid(w, h): yy, xx = np.mgrid[0:h * S, 0:w * S]; return (xx + .5) / S, (yy + .5) / S
 def small(c, a):
     h, w = a.shape; q = lambda m: m.reshape(h // S, S, w // S, S, -1).mean((1, 3)); al = q(a); return np.concatenate([q(c * a[..., None]) / np.maximum(al, 1e-6), al * 255], -1).clip(0, 255)
@@ -76,15 +80,22 @@ for i in range(4):
 # the lightning rod of the eel's deck, lying (foot left): the map's own picture (pole.png), for when he tears it out
 place('rod', np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pole.png')).convert('RGBA')).astype(float))
 # ---- the Specimen (2027-01-01): thought made liquid, violet, lit from inside; for the rematch his flesh
-PSY = hx('150726 2c0f52 4b1c8a 7434c8 a262f4 cf9cff f4e6ff'); CORD = hx('1c0a0a 3c1614 5e2822 804035 a05c4b bc7e69 dcab94'); set_('psy', PSY)
+PSY = PSY_ = hx('150726 2c0f52 4b1c8a 7434c8 a262f4 cf9cff f4e6ff'); CORD = hx('1c0a0a 3c1614 5e2822 804035 a05c4b bc7e69 dcab94'); set_('psy', PSY)
 def rim_(d, r, w): return np.clip(1 - np.abs(d - r) / w, 0, 1)
-for i in range(8):          # a ball of it, turning: bands that swim, a white heart
-    x, y = grid(44, 44); ph = i / 8 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); sw = .5 + .5 * np.sin(an * 3 + d * .42 - ph * 3 + .8 * noise(x, y, 9, 200)); t = .30 + .30 * sw * np.clip(d / 9, 0, 1) + .75 * np.clip(1 - d / 8.5, 0, 1) ** 1.2 + .22 * rim_(d, 13.2, 2.2); c = ramp(PSY, t); a = np.clip((15.2 + .9 * np.sin(an * 5 + ph) - d) / 1.4, 0, 1); halo = .34 * np.clip(1 - (d - 14) / 7.5, 0, 1) ** 2 * (d > 13); c = np.where((a > halo)[..., None], c, PSY[3]); place(f'orb{i}', small(c, np.maximum(a, halo)))
+HOT = hx('1c0304 4a0610 8c1018 c8281e f2602e ffb060 fff0d0')
+set_('hot', HOT)
+for pre, PSY in (('', PSY), ('h', HOT)):
+  for i in range(8):          # a ball of it, turning: bands that swim, a white heart
+    x, y = grid(44, 44); ph = i / 8 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); sw = .5 + .5 * np.sin(an * 3 + d * .42 - ph * 3 + .8 * noise(x, y, 9, 200)); t = .30 + .30 * sw * np.clip(d / 9, 0, 1) + .75 * np.clip(1 - d / 8.5, 0, 1) ** 1.2 + .22 * rim_(d, 13.2, 2.2); c = ramp(PSY, t); a = np.clip((15.2 + .9 * np.sin(an * 5 + ph) - d) / 1.4, 0, 1); halo = .34 * np.clip(1 - (d - 14) / 7.5, 0, 1) ** 2 * (d > 13); c = np.where((a > halo)[..., None], c, PSY[3]); place(f'{pre}orb{i}', small(c, np.maximum(a, halo)))
+  x, y = grid(128, 32); d = np.abs(y - 16 + 1.1 * noise(x, y * 0 + 4, 16, 210, 128)); t = 1.05 * np.clip(1 - d / 6.5, 0, 1) ** .8 + .25 * np.clip(noise(x, y, 8, 211, 128), 0, 1); a = np.clip(1.15 - d / (9 + 2.5 * noise(x, y * 0 + 8, 16, 212, 128)), 0, 1) ** 1.3; place(f'{pre}beam', small(ramp(PSY, .28 + .8 * t), a))
 for i in range(4):          # a hole in the air: nothing in the middle, light dragged round it
-    x, y = grid(44, 44); ph = i / 4 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); arm = .5 + .5 * np.sin(an * 2 - d * .55 + ph); t = .18 + .8 * rim_(d, 11.5, 3.4) * (.45 + .55 * arm); c = ramp(PSY, t); c = c * np.clip((d - 7.5) / 3.5, .04, 1)[..., None]; a = np.maximum(np.clip((13.5 - d) / 1.5, 0, 1), np.clip(1 - (d - 12) / 9, 0, 1) * arm ** 2 * .8); place(f'void{i}', small(c, a))
-x, y = grid(128, 32); d = np.abs(y - 16 + 1.1 * noise(x, y * 0 + 4, 16, 210, 128)); t = 1.05 * np.clip(1 - d / 6.5, 0, 1) ** .8 + .25 * np.clip(noise(x, y, 8, 211, 128), 0, 1); a = np.clip(1.15 - d / (9 + 2.5 * noise(x, y * 0 + 8, 16, 212, 128)), 0, 1) ** 1.3; place('beam', small(ramp(PSY, .28 + .8 * t), a))
+    x, y = grid(44, 44); ph = i / 4 * math.tau; u, v = x - 22, y - 22; d = np.hypot(u, v); an = np.arctan2(v, u); arm = .5 + .5 * np.sin(an * 2 - d * .55 + ph); t = .18 + .8 * rim_(d, 11.5, 3.4) * (.45 + .55 * arm); c = ramp(PSY_, t); c = c * np.clip((d - 7.5) / 3.5, .04, 1)[..., None]; a = np.maximum(np.clip((13.5 - d) / 1.5, 0, 1), np.clip(1 - (d - 12) / 9, 0, 1) * arm ** 2 * .8); place(f'void{i}', small(c, a))
 for i in range(4):          # a sac of his flesh with something pale in it, fuller each time, the last one tearing
     x, y = grid(52, 52); r = (15, 17, 19.5, 22)[i]; u, v = x - 26, y - 27; d = np.hypot(u, v * 1.06); H = ball(x, y, 26, 27, r) * .8 + .9 * noise(x, y, 7, 220); c, a = liquid(H, CORD, 0, .42, 1.4, .22); q = noise(x, y, 8, 221) + .4 * noise(x, y, 4, 222); vein = np.clip(1 - np.abs(q) / .13, 0, 1); c = c + (np.array((70, 8, 20.)) - c) * (vein * .75)[..., None]; core = np.clip(1 - np.hypot(u + 2, v + 1) / (5 + 2.2 * i), 0, 1); c = c + (np.array((236, 196, 150.)) - c) * (core * (.35 + .18 * i))[..., None]; place(f'sac{i}', small(c, a * np.clip((r + .6 - d) / 1.2, 0, 1)))
-x, y = grid(128, 24); w = 9.6 + .5 * noise(x, y * 0 + 2, 16, 230, 128); d = (y - 12) / w; H = np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 9 + .9 * np.sin((x / 128 * 8 + d * .35) * math.tau) * (np.abs(d) < .95) + .5 * noise(x, y, 8, 231, 128); c, a = liquid(H, CORD, 0, .38, 1.5, .18); ves = np.clip(1 - np.abs(d - .30 * np.sin(x / 128 * math.tau * 2) - .1) / .10, 0, 1); c = c + (np.array((62, 24, 52.)) - c) * (ves * .7)[..., None]; place('nerve', small(c, a))          # a cord of nerve, goes round lengthwise
+x, y = grid(128, 24); w = 9.6 + .5 * noise(x, y * 0 + 2, 16, 230, 128); d = (y - 12) / w; H = np.sqrt(np.clip(1 - d ** 2, 0, 1)) * 9 + .42 * np.sin((x / 128 * 5 + d * .55 + .25 * noise(x, y, 16, 233, 128)) * math.tau) * (np.abs(d) < .95) + .8 * noise(x, y, 16, 232, 128) + .5 * noise(x, y, 8, 231, 128); c, a = liquid(H, CORD, 0, .38, 1.5, .18); ves = np.clip(1 - np.abs(d - .30 * np.sin(x / 128 * math.tau * 2) - .1) / .10, 0, 1); c = c + (np.array((62, 24, 52.)) - c) * (ves * .7)[..., None]; place('nerve', small(c, a))          # a cord of nerve, goes round lengthwise
+x, y = grid(144, 144); u, v = x - 72, y - 72; d = np.hypot(u, v); an = np.arctan2(v, u); rag = 46 + 4 * np.sin(an * 3 + 1) + 2.6 * np.sin(an * 7) + 5 * noise(x, y, 13, 240); arm = .5 + .5 * np.sin(an * 3 - d * .22 + 1.2 * noise(x, y, 18, 241)); edge = np.clip(1 - np.abs(d - rag) / 7, 0, 1) ** 1.5; out_ = np.clip(1 - (d - rag) / 22, 0, 1) * arm ** 2 * (d > rag); c = ramp(PSY_, .16 + .84 * edge + .35 * out_) * np.clip((d - rag + 15) / 15, .03, 1)[..., None]; place('rift', small(c, np.maximum(np.clip((rag + 1 - d) / 2, 0, 1), out_ * .8)))          # a tear in the air: black inside, light dragged round its ragged edge
+for i in range(5):          # splinters of thick glass
+    x, y = grid(40, 40); r2 = np.random.default_rng(60 + i); t = np.sort(r2.random(3) * .5 + np.arange(3) * .95 + .1) * 2; P_ = [(20 + math.cos(q) * r_, 20 + math.sin(q) * r_) for q, r_ in zip(t, (17, 11, 14))]; e_ = np.min([((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(P_, P_[1:] + P_[:1])], 0); inn = np.clip(e_, 0, 1); rim = np.clip(1 - e_ / 1.6, 0, 1); streak = np.clip(1 - np.abs((x + y * .6) % 15 - 6) / 2, 0, 1); c = np.array((120, 160, 148.)) + np.array((110, 86, 88.)) * np.clip(rim + .5 * streak, 0, 1)[..., None]; place(f'shard{i}', small(c, inn * (.42 + .5 * np.clip(rim + .4 * streak, 0, 1))))
 if __name__ == '__main__':
-    im = Image.fromarray(A.round().astype(np.uint8), 'RGBA'); im.save(RES + 'live_boss_fx.bytes', 'PNG'); open(RES + 'live_boss_fx_places.txt', 'w').write('\n'.join(' '.join(map(str, p)) for p in PLACES)); print(len(PLACES), 'pictures, used down to', pen[1] + pen[2], os.path.getsize(RES + 'live_boss_fx.bytes')); b = Image.new('RGBA', im.size, (58, 56, 54, 255)); b.alpha_composite(im); b.crop((0, 0, N, pen[1] + pen[2])).save('/tmp/claude-0/s/302844259653/scratchpad/fx_sheet.png') if os.path.isdir('/tmp/claude-0/s/302844259653/scratchpad') else None
+    used = pack()
+    im = Image.fromarray(A.round().astype(np.uint8), 'RGBA'); im.save(RES + 'live_boss_fx.bytes', 'PNG'); open(RES + 'live_boss_fx_places.txt', 'w').write('\n'.join(' '.join(map(str, p)) for p in PLACES)); print(len(PLACES), 'pictures, used down to', used, os.path.getsize(RES + 'live_boss_fx.bytes')); b = Image.new('RGBA', im.size, (58, 56, 54, 255)); b.alpha_composite(im); b.crop((0, 0, N, used)).save('/tmp/claude-0/s/302844259653/scratchpad/fx_sheet.png') if os.path.isdir('/tmp/claude-0/s/302844259653/scratchpad') else None

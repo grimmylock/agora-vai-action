@@ -329,6 +329,7 @@ namespace GameCore
                     continue;
                 }
                 if (h.Tint == "bone" && (LiveElder.OwnGround || LivePallidElder.OwnAcid || LiveEel.Owns || LiveOrderly.OwnBlood) || h.Tint == "ember" && LiveEel.Owns) continue;          // 2026-12-31: with the live Elder the ground itself warns and breaks (LiveElder.Ground.cs), at the same places and moments
+                if (h.Kind == "beam" && SpecimenGrown.Active && LiveSpecimen.Owns) continue;
                 if (h.Kind == "rake") { DrawRake(h, st, u, fade); continue; }
                 if (h.Tint == "bone") Bone(h, st, u, fade);
                 // style B for every tint (Yan, 2026-12-10 brief): the eel's faint values, no edge lines; the timing still reads from the fill growing and the danger step
