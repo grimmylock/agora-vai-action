@@ -26,15 +26,15 @@ namespace GameCore
 
         public static void Start(float x, float y, int target, int seed, int epoch, bool run = false)
         {
-            On = true; Run = run; _hx = _hy = 0f; var hl = run ? TerrainMap.Landmarks?.Find(m => m.Name == OrderlyBoss.Lair) : null; if (hl != null) { _hx = hl.X; _hy = hl.Y; }
+            On = true; Run = run; Holding = -1; _hx = _hy = 0f; var hl = run ? TerrainMap.Landmarks?.Find(m => m.Name == OrderlyBoss.Lair) : null; if (hl != null) { _hx = hl.X; _hy = hl.Y; }
             OX = x; OY = y; Target = Mathf.Clamp(target, 1, Max); Seed = seed; Epoch = epoch; _s = (uint)seed * 2654435761u + 1u; Alive = Burned = Bites = 0; _fill = 0f; _bite.Clear(); Flames.Clear(); NetFlames.Clear();
             for (int i = 0; i < Max; i++) Live[i] = false;
             for (int i = 0; i < Target / 2; i++) Spawn();                                    // half is there at once, the rest streams in
         }
         public static void StartHost(float x, float y, int target, bool run = false) => Start(x, y, target, (int)(Time.time * 1000f) & 0x7FFFFFFF, (Epoch + 1) & 255, run);
-        public static void Stop() { Run = false; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); _scorch.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
+        public static void Stop() { Run = false; Holding = -1; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); _scorch.Clear(); On = false; Alive = 0; for (int i = 0; i < Max; i++) Live[i] = false; Flames.Clear(); NetFlames.Clear(); Fuel.Clear(); _cone.Clear(); }
         /// <summary>The hive door shut (2026-12-18): the bugs are gone but the swarm stays ON (Target 0) so the torch, its fuel and its cones keep working and keep riding the snapshot; Hive.End stops it for good.</summary>
-        public static void Quiet() { Run = false; Target = 0; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); for (int i = 0; i < Max; i++) Live[i] = false; Alive = 0; }
+        public static void Quiet() { Run = false; Holding = -1; Target = 0; for (int k = 0; k < Real.Count; k++) EncounterState.Enemies.Remove(Real[k]); Real.Clear(); for (int i = 0; i < Max; i++) Live[i] = false; Alive = 0; }
         public static void Reset() { _pv.Clear(); Hive.Reset(); Stop(); Epoch = 0; _empty = false; _stage = 0; _torch = false; }
 
         // Run mode speed (Yan, 2026-12-17): the swarm closes at ~120% of the target's own speed (walk, sprint, whatever he does, at least walking pace) until it is 4 tiles from him, then it only creeps in.
@@ -69,7 +69,7 @@ namespace GameCore
             {
                 var pl = Player.All[_ring++ % n]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl);
                 float a = Rnd() * 6.2832f, r = 9f + Rnd() * 6f, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
-                if (_hx > 0f) { float hx = _hx - px, hy = _hy - py, hl = Mathf.Sqrt(hx * hx + hy * hy) + 0.0001f; if ((ca * hx + sa * hy) / hl > 0.3f && Rnd() < 0.6f) { ca = -ca; sa = -sa; } }   // facing the hive: flip it behind most of the time
+                if (_hx > 0f && Holding < 0) { float hx = _hx - px, hy = _hy - py, hl = Mathf.Sqrt(hx * hx + hy * hy) + 0.0001f; if ((ca * hx + sa * hy) / hl > 0.3f && Rnd() < 0.6f) { ca = -ca; sa = -sa; } }   // facing the hive: flip it behind most of the time
                 float x = px + ca * r, y = py + sa * r; if (!Free(x, y)) continue; bool clear = true;
                 for (int k = 1; k < 6 && clear; k++) clear = Free(px + (x - px) * k / 6f, py + (y - py) * k / 6f);
                 if (!clear) continue;
@@ -83,6 +83,19 @@ namespace GameCore
         // hive door is shut (DoorAnim carries it to the clients), the swarm stays behind it, and the finale starts.
         // shortcut: the shut door wears the dead power door's art, and OrderlyFrame is still the finale until the hive is built.
         static int _stage; static bool _torch;
+        // 2026-12-31 (Yan: "flamethrower sequences"): two rooms on the run where the way on is a slow door. Its crank (LabLocks) starts it; while it winds the swarm does not hang back, it comes all the way in, from every side.
+        public static readonly (string crank, float secs, int x, int y, int w, int h)[] Holds = { ("crank1", 20f, 121, 24, 1, 3), ("crank2", 25f, 113, 29, 3, 1) };
+        public const string HoldDoor = "door_hive_hold"; public static int Holding = -1; public static float HoldLeft;
+        static void Doors(int k, TileType type, string look) { var h = Holds[k]; for (int x = h.x; x < h.x + h.w; x++) for (int y = h.y; y < h.y + h.h; y++) TerrainMap.SetTileType(x, y, type, look); }
+        static void HoldTick(float dt)
+        {
+            for (int k = 0; k < Holds.Length && Holding < 0; k++)
+                if (LabLocks.HasKind(Holds[k].crank) && TerrainMap.GetTile(Holds[k].x, Holds[k].y).Look == HoldDoor) { Holding = k; HoldLeft = Holds[k].secs; }
+            if (Holding < 0) return;
+            for (int p = 0; p < Player.All.Count; p++) FillReserve(Player.All[p], Time.time, dt);
+            if ((HoldLeft -= dt) > 0f) return;
+            Doors(Holding, TileType.DoorOpen, "door_power_on"); Holding = -1; Sfx.Play("explosion", null, 0.4f, 0.05f, 0.25f); GameLog.Event("The door slams up into its frame. Go.");
+        }
         public static void RunTick(float dt)
         {
             if (Net.Client || TerrainMap.ZoneId != OrderlyBoss.MorgueZone || Story.Has(OrderlyBoss.Done) || OrderlyFrame.Active || Player.All.Count == 0) return;
@@ -93,10 +106,11 @@ namespace GameCore
             }
             if (_stage == 0)
             {
-                for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 107 && p.X <= 152 && p.Y >= 13 && p.Y <= 19) { StartHost(p.X, p.Y, RunTarget, true); _stage = 1; GameLog.Event("The power door's lamp turns amber, and the whole dark behind you starts to move."); return; } }
+                for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (p.IsAlive() && p.X >= 107 && p.X <= 152 && p.Y >= 13 && p.Y <= 19) { for (int h = 0; h < Holds.Length; h++) if (TerrainMap.GetTile(Holds[h].x, Holds[h].y).Look != "door_power_on") Doors(h, TileType.Door, HoldDoor); StartHost(p.X, p.Y, RunTarget, true); _stage = 1; GameLog.Event("The power door's lamp turns amber, and the whole dark behind you starts to move."); return; } }
                 return;
             }
             if (_stage != 1) return;
+            HoldTick(dt);
             int alive = 0, inside = 0; for (int k = 0; k < Player.All.Count; k++) { var p = Player.All[k]; if (!p.IsAlive()) continue; alive++; if (p.X >= 155) inside++; }
             if (alive == 0 || inside < alive) return;
             _stage = 2; for (int y = 30; y <= 32; y++) TerrainMap.SetTileType(153, y, TileType.Door, "door_hive_shut");   // (a closed door: DoorAnim swings it shut on every screen)
@@ -121,7 +135,7 @@ namespace GameCore
             {
                 if (!Live[i] || Fire[i] > 0f) continue; float bd = 1e9f; for (int p = 0; p < Player.All.Count; p++) { var pl = Player.All[p]; if (!pl.IsAlive()) continue; var (px, py) = Ballistics.Pos(pl); float d = (px - X[i]) * (px - X[i]) + (py - Y[i]) * (py - Y[i]); if (d < bd) bd = d; }
                 if (bd < 49f || bd > 256f) continue; int bx = Mathf.FloorToInt(X[i]), by = Mathf.FloorToInt(Y[i]); if (!TerrainMap.CanEnterTile(bx, by)) continue;
-                var m = new Mutant(def.Name, bx, by, def) { IsAggroed = true }; EncounterState.Enemies.Add(m); Real.Add(m); Live[i] = false; Alive--; Broke++; _nextBreak = now + BreakEvery; return;
+                var m = new Mutant(def.Name, bx, by, def) { IsAggroed = true }; EncounterState.Enemies.Add(m); Real.Add(m); Live[i] = false; Alive--; Broke++; _nextBreak = now + (Holding < 0 ? BreakEvery : BreakEvery * 0.5f); return;
             }
         }
         // The flame burns the real ones too (host): in the cone and in range, SCORCH damage every ScorchEvery s, as a blast does it (Explosions.Blast): HP, the kill picture, the kill credit.
@@ -175,7 +189,7 @@ namespace GameCore
                 float dx = tx - bx, dy = ty - by, len = Mathf.Sqrt(dx * dx + dy * dy) + 0.0001f; dx /= len; dy /= len;
                 float w = Mathf.Sin(Ph[i] * 0.37f + i) * 0.5f; if (Run && bd > RunCloseSq) w += Mathf.Sin(i * 2.3f) * 0.45f; float ax = dx - dy * w, ay = dy + dx * w;   // (Run: each bug has its own approach angle, so the swarm fans across the whole corridor instead of queueing in one line) if (!any) { ax = ay = 0f; }       // a crawling wobble toward you
                 float sp = Speed * (0.8f + 0.4f * Mathf.Sin(i * 1.7f));
-                if (Run) sp = (bd > RunCloseSq ? RunChase * tsp : RunCreep) * (0.92f + 0.16f * Mathf.Sin(i * 1.7f));   // Yan: ~120% of the player's own speed until it is 4 tiles away, then a slow creep (the torch keeps it off)
+                if (Run && Holding < 0) sp = (bd > RunCloseSq ? RunChase * tsp : RunCreep) * (0.92f + 0.16f * Mathf.Sin(i * 1.7f));   // Yan: ~120% of the player's own speed until it is 4 tiles away, then a slow creep (the torch keeps it off)
                 for (int f = 0; f < fl.Count; f++)
                 {
                     var c = fl[f]; float fx = bx - c.X, fy = by - c.Y, fd = Mathf.Sqrt(fx * fx + fy * fy) + 0.0001f; if (fd > FlameRange + 1.5f) continue;

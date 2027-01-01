@@ -21,7 +21,7 @@ namespace GameCore
         public const int SortBase = 100;      // ground stuff below this; standing things = SortBase + foot pixel row
         public const int SortTop = 32000;     // smoke, tracers, muzzle flashes: over everything
 
-        public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
+        public sealed class Spr { public string Name; public bool[] Solid; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
             public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; internal Spr Like; internal Texture2D Tex, Nrm; }   // Like: of a Blender picture, the atlas sprite it stands in for (its sun shadow is cut from the atlas)
               // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
@@ -81,6 +81,8 @@ namespace GameCore
         }
 
         public static Spr Get(string name) { Load(); if (name == null) return null; if (_worn != null && _skin.TryGetValue(name, out var k)) return k; return _spr.TryGetValue(name, out var s) ? s : null; }
+        /// <summary>The two other pictures of something that moves in place (a tree in the wind, a flame), or null.</summary>
+        public static Spr Sway(int k, Spr s) => Get("sway" + k + "_" + s.Name) ?? (s.Name.StartsWith("p_hive_", StringComparison.Ordinal) ? RoomPic("sway" + k + "_" + s.Name) : null);
 
         /// <summary>variant k of "p_tree" style families (k wraps), or the exact name.</summary>
         private static Spr Pick(string family, float roll)
@@ -110,6 +112,7 @@ namespace GameCore
         // sprite px, y counted from the sprite's top
         private static Color32 At(Spr s, int x, int y)
         {
+            if (s.Src != null && s.Src.Length == 0) return default;      // a room's sheet in Unity: its pixels are on the card only (s.Solid says where it covers)
             var c = s.Src == null ? _atlas[(_ah - 1 - (s.Y + y)) * _aw + s.X + x] : s.Src[(s.SrcH - 1 - (s.Y + y)) * s.SrcW + s.X + x];
             if (!NormalsPass || c.a == 0) return c;
             if (s.NSrc == null) return new Color32(128, 128, 255, c.a);
@@ -120,7 +123,8 @@ namespace GameCore
 
         /// <summary>Is the sprite drawn at (x, y), in map pixels from its top-left? (Sprites built at run time, "o:", count as filled.)</summary>
         public static bool SolidAt(Spr s, int x, int y)
-            => x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
+            => s.Solid != null ? x >= 0 && y >= 0 && x < s.MW && y < s.MH && s.Solid[(s.Y + y * s.S + s.S / 2) / 4 * (s.SrcW / 4) + (s.X + x * s.S + s.S / 2) / 4]
+               : x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
 
         private static readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         /// <summary>Unity sprite for an atlas entry, pivot at its ground contact point (cached).</summary>
@@ -516,6 +520,8 @@ namespace GameCore
             return hi < 0 ? (0f, 0f) : ((lo - s.PvX) / (float)s.S, (hi + 1 - s.PvX) / (float)s.S);
         }
         internal static bool InRow(int x, int y) => _look[y * _w + x] is string l && Rowed.Contains(l);
+        /// <summary>The Autopsy Theatre's pieces (maps/theatre_fit.py): hung on the wall to the north, standing on the wall's foot line, so whoever walks along it is in front; and those as wide as their tile and the next.</summary>
+        static readonly HashSet<string> WallHung = new HashSet<string> { "duct_n", "duct_nw", "duct_ne", "duct_n_burst", "vent_n", "vent_n_open" }, PairWide = new HashSet<string> { "vent_n", "vent_n_open", "steeltable", "steeltable_tipped", "steeltable_bent" };
         static bool RowMate(int x, int y) => x >= 0 && x < _w && _look[y * _w + x] is string l && (Rowed.Contains(l) || l == "lockers" || l == "fridge_lab" || l == "cabinet");
         private static readonly Dictionary<(Spr, int), Spr> _joined = new Dictionary<(Spr, int), Spr>();
         static Spr Joined(Spr s, bool west, bool east)
@@ -550,7 +556,7 @@ namespace GameCore
         /// <summary>Which face a door wears: an ordinary one, a blast door, or Boss 2's lab locks (blue badge readers, hazard-striped power doors,
         /// each lit green once unlocked - LabLocks).</summary>
         static string DoorFace(string look) => look != null && look.StartsWith("dx_") ? "x_" + look.Substring(3) : look == "blast" ? "blastdoor" : look == "metaldoor" ? "metaldoor" : look == "door_badge" ? "badgedoor" : look == "door_badge_on" ? "badgedoor_on"
-            : look == "door_power" || look == "door_hive_shut" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
+            : look == "door_power" || look == "door_hive_shut" || look == "door_hive_hold" ? "powerdoor" : look == "door_power_on" ? "powerdoor_on"
             : look == "door_keypad" ? "keypaddoor" : look == "door_keypad_on" ? "keypaddoor_on" : look == "door_steam" ? "steamdoor" : look == "door_steam_on" ? "steamdoor_on" : "door";
 
         static readonly Dictionary<string, Sprite[]> _doorFrames = new Dictionary<string, Sprite[]>();
@@ -558,6 +564,7 @@ namespace GameCore
         public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
         {
             if (_atlas == null || AtlasTexture == null) return null;
+            if (InRoom(x, y)) return TileAt(x, y).Type == TileType.Door || TileAt(x, y).Type == TileType.DoorOpen ? RoomDoorFrames(x, y, opening) : null;
             if (_conc) return ConcDoorFrames(x, y, look, opening);
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
@@ -637,6 +644,7 @@ namespace GameCore
                 if (t.Type == TileType.Solid && _look[y * _w + x] == "cliff") return false;
             }
             string l = _look[y * _w + x];
+            if (InRoom(x, y)) return RoomAt(x, y, t, l, out st);
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;
             if (_conc && t.Type == TileType.Solid && l == WallLook && !ConcDrawn(x, y)) return false;
@@ -711,6 +719,7 @@ namespace GameCore
             }
             if (s != null && wall && PlaceSpr(x, y, t.Type == TileType.DoorOpen) is Spr own) { own.Like = s; s = own; }   // the Blender version's own picture of this place
             if (s != null && wall && s.Src == null && KitSpr(s, x, y) is Spr kit) { kit.Like = s; s = kit; }
+            if (l != null && !wall && WallHung.Contains(l)) oy = -13; if (l != null && PairWide.Contains(l)) ox = 8;
             if (_worn != null && l == "ochair_fn" && y > 0 && _look[(y - 1) * _w + x] is string at && (at == "console" || at == "officedesk")) oy = 5;      // drawn up to the desk, not in it: the Blender chair is taller
             if (s != null && !wall && PlaceProp(s, x, y) is Spr mine) { mine.Like = s.Like ?? s; s = mine; }
             if (s != null && !wall && l != null && Rowed.Contains(l)) s = Joined(s, RowMate(x - 1, y), RowMate(x + 1, y));
@@ -723,7 +732,7 @@ namespace GameCore
                 Spr = s, CellX = x, CellY = y, Fades = wall || s.Tall,
                 X = x * Px + 8 + ox,
                 Y = wall ? y * Px + Px - 1 : y * Px + 13 + oy,
-                SortOff = l == "deck_steps" || l == "deck_face" || l == "deck_rail" ? -13 : 0,   // the Barrier's steps, skirt and rail are flat: you walk over them, never behind them
+                SortOff = l == "deck_steps" || l == "deck_face" || l == "deck_rail" || l == "vent_floor" || l == "vent_floor_open" ? -13 : 0,   // the Barrier's steps, skirt and rail are flat: you walk over them, never behind them
             };
             return true;
         }

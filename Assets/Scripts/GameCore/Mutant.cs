@@ -90,7 +90,10 @@ namespace GameCore
         // Batch 127c (Yan: "a detection system for enemies based on line of sight... yellow when they detect something and red
         // when they confirm"): 0-1, how close this unit is to spotting you (Contact.Notice); SpottedAt = Time.time it did.
         public float Alert, SpottedAt = -99f;
-        public int VisionRange = 12;   // Batch 65: was 8; your own daylight sight went 13 -> 20
+        /// <summary>How far it sees you by day. 2026-12-31 (Yan: the tile counts were from the turn-based game, "update based on the updated weapon ranges"): 20, a pistol's full-damage reach; people by their gun (HumanEnemy). Was 12 for everyone.</summary>
+        public int VisionRange { get => _vision ?? DefaultVision; set => _vision = value; }
+        private int? _vision;
+        protected virtual int DefaultVision => 20;
         public (int x, int y)? PatrolTarget;
         public (int x, int y)? Heard;             // a noise it is walking over to check: it leaves its squad's ring until it gets there; not saved
         public int HeardUntil;                   // game minute it stops trying (a mate in the doorway is waited out, a spot it cannot reach is not forever)

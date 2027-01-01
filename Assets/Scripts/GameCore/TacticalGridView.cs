@@ -140,7 +140,7 @@ namespace GameCore
             s.transform.localPosition = new Vector3(lean * 6f / TerrainArt.Px, (-7f - (sun ? ky * 4f : 0f)) / TerrainArt.Px - MotherHollow.LiftOf(u) / Mathf.Max(0.01f, marker.transform.localScale.y), 0f);
             float bw = 1f;      // 2026-12-17 (Yan: the Orderly's shadow "is just a normal shadow"): a boss's shadow is as wide as its drawing's body, not a man's 12 px blob
             if (u != null && marker.sprite != null && (BossFrame.Is(u) || BossArt.Drawn(u))) bw = Mathf.Clamp(marker.sprite.bounds.size.x * 0.5f * TerrainArt.Px / 12f, 1f, 14f);
-            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
+            if ((LiveGaunt.ShadowWidth(u) is float gw && gw > 0f ? gw : LiveMaw.ShadowWidth(u) is float mw && mw > 0f ? mw : LiveProwler.ShadowWidth(u) is float vw && vw > 0f ? vw : LiveElder.ShadowWidth(u) is float ew && ew > 0f ? ew : LivePallidElder.ShadowWidth(u) is float pw && pw > 0f ? pw : LiveOrderly.ShadowWidth(u) is float ow && ow > 0f ? ow : LiveMutants.ShadowWidth(u)) is float lw && lw > 0f) { bw = lw; float ms = Mathf.Max(0.01f, marker.transform.localScale.y); s.transform.localPosition = new Vector3(s.transform.localPosition.x, (LiveGaunt.Lift(u) - LiveMutants.Ground) / ms - (sun ? ky * 4f / TerrainArt.Px : 0f), 0f); }   // under its feet
             s.transform.localScale = new Vector3((1f + Mathf.Abs(lean) * 0.9f) * bw, bw > 1f ? bw * 0.7f : 1f, 1f);
         }
         private readonly Dictionary<SpriteRenderer, float> _fadeNow = new Dictionary<SpriteRenderer, float>();   // sprite -> how opaque it should be
@@ -589,7 +589,7 @@ namespace GameCore
             {
                 int x = kv.Key % TerrainMap.Width, y = kv.Key / TerrainMap.Width;
                 if (Mathf.Abs(x - c.x) > 40f || Mathf.Abs(y + c.y) > 30f || !_standing.TryGetValue(kv.Key, out var e) || e.sr == null) continue;
-                var f = kv.Value[(int)(Time.time / 0.55f + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
+                var f = kv.Value[(int)(Time.time / (e.st.Spr.Name[0] == 'p' && e.st.Spr.Name.StartsWith("p_hive_", System.StringComparison.Ordinal) ? 0.12f : 0.55f) + x * 0.31f + y * 0.17f + (x * 7 + y * 13) % 5 * 0.2f) & 3];
                 if (e.sr.sprite != f) e.sr.sprite = f;
             }
         }
@@ -1005,7 +1005,7 @@ namespace GameCore
             }
             bool down = _motion.Ragdolled(u);
             UnitShadow(marker, !down, u);
-            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive());          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
+            LiveGaunt.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveMaw.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveProwler.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LiveElder.Show(u, marker, TileWorldSize, up && !u.IsAlive()); LivePallidElder.Show(u, marker, TileWorldSize); LiveOrderly.Show(u, marker, TileWorldSize);          // the Gaunt that is posed, not played (it hides the picture while it stands in for it)
             if (down) { _motion.SyncStains(u, marker, false); marker.color = new Color(0f, 0f, 0f, 0f); return false; }
             int wf = up ? _motion.WalkFrame(u) : -1;
             if (wf >= 0 && UnitSprites.Walk(u, wf, away) is Sprite ws) marker.sprite = ws;
@@ -1158,14 +1158,14 @@ namespace GameCore
             }
             if (st.Fades && st.Spr.MH / 16 + 1 > _fadeRows) _fadeRows = st.Spr.MH / 16 + 1;
             sr.sprite = WorldArt.SpriteOf(st.Spr);
-            sr.sortingOrder = st.Sort;
+            bool floor = st.Sort <= WorldArt.SortBase - 100; sr.sortingLayerName = floor ? "Ground" : "Default"; sr.sortingOrder = floor ? st.Sort - WorldArt.SortBase + 110 : st.Sort;      // a converted room's floor lies on the painted ground and takes the lamps' shadows with it
             sr.color = Color.white;
             sr.transform.position = new Vector3((st.X + 0.5f) / TerrainArt.Px, -(st.Y + 1f) / TerrainArt.Px, 0f);
             _standing[key] = (st, sr);
             if (TerrainMap.GetTile(x, y).Look == "campfire" && BonfireFrames() != null) _fires.Add(key); else _fires.Remove(key);
             if (WorldArt.GrownStrip(st.Spr) != null) _grown.Add(key); else _grown.Remove(key);
-            var w1 = WorldArt.Get("sway1_" + st.Spr.Name);
-            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Get("sway2_" + st.Spr.Name)) }; else _sway.Remove(key);
+            var w1 = WorldArt.Sway(1, st.Spr);
+            if (w1 != null) _sway[key] = new[] { sr.sprite, WorldArt.SpriteOf(w1), sr.sprite, WorldArt.SpriteOf(WorldArt.Sway(2, st.Spr)) }; else _sway.Remove(key);
         }
 
         /// <summary>Walls, trees and other tall things in front of a unit go see-through while they hide it.</summary>
@@ -1277,9 +1277,41 @@ namespace GameCore
             float at = on ? Mathf.MoveTowards(x.color.a, covered ? 0.55f : 0f, Time.deltaTime * 2.5f) : 0f;
             x.enabled = at > 0f;
             x.color = new Color(m.color.r, m.color.g, m.color.b, at);
+            XHands(m, x, at);
             if (at <= 0f) return;
             x.sprite = m.sprite; x.flipX = m.flipX;
             x.transform.position = m.transform.position; x.transform.rotation = m.transform.rotation; x.transform.localScale = m.transform.localScale;
+        }
+
+        // 2027-01-01 (Yan: behind a wall "the weapon goes see-through as well"): the ghost above was the body alone and was drawn over the gun; his hands and weapon go over it again
+        private readonly Dictionary<Renderer, Renderer> _xheld = new Dictionary<Renderer, Renderer>();
+        private void XHands(SpriteRenderer m, SpriteRenderer x, float at)
+        {
+            if (!_held.TryGetValue(m, out var h)) return;
+            var hands = h.InHands;
+            for (int i = 0; i < hands.Length; i++) XCopy(m, x, hands[i], at);
+            if (h.Live != null) XCopy(m, x, h.Live, at);
+        }
+
+        private void XCopy(SpriteRenderer m, SpriteRenderer x, Renderer src, float at)
+        {
+            bool on = at > 0f && src.enabled && src.gameObject.activeSelf;
+            var s = src as SpriteRenderer;
+            if (!_xheld.TryGetValue(src, out var g) || g == null)
+            {
+                if (!on) return;
+                var go = new GameObject("XRayHeld"); go.transform.SetParent(x.transform, false);      // the ghost stands where he does, so a copy sits as its original does on him
+                if (s != null) { g = go.AddComponent<SpriteRenderer>(); g.sharedMaterial = _unlit; }
+                else { go.AddComponent<MeshFilter>(); g = go.AddComponent<MeshRenderer>(); g.sharedMaterial = new UnityEngine.Material(Shader.Find("Sprites/Default")); }      // the live model's own material cannot fade
+                _xheld[src] = g;
+            }
+            g.enabled = on;
+            if (!on) return;
+            g.sortingOrder = x.sortingOrder + (src.sortingOrder - m.sortingOrder);
+            g.transform.localPosition = src.transform.localPosition; g.transform.localRotation = src.transform.localRotation; g.transform.localScale = src.transform.localScale;
+            if (s != null) { var gs = (SpriteRenderer)g; gs.sprite = s.sprite; gs.flipX = s.flipX; gs.flipY = s.flipY; gs.color = new Color(s.color.r, s.color.g, s.color.b, s.color.a * at); return; }
+            g.GetComponent<MeshFilter>().sharedMesh = src.GetComponent<MeshFilter>().sharedMesh;
+            g.sharedMaterial.mainTexture = src.sharedMaterial.mainTexture; g.sharedMaterial.color = new Color(1f, 1f, 1f, at);
         }
 
         // 2026-12-31 (Yan: behind a wall "it fully reveals the full extent of the behind instead of only where the player is"): the rest of the wall or fence along that row

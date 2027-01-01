@@ -54,10 +54,12 @@ namespace GameCore
             return true;
         }
 
+        /// <summary>How far squads pick fights with each other by day. Kept at the old 12 when player-facing sight went up (2026-12-31): at gun reach the squads on a map stood feuding instead of living in it (POI check: 1 building used at night, not 2+).</summary>
+        public const int FeudRange = 12;
         /// <summary>The nearest hostile squad member this unit can see (either side's hostility counts).</summary>
         public static Mutant Foe(Mutant u, IGridService grid) =>
             EncounterState.Enemies
-                .Where(o => o != u && o.IsAlive() && CombatantUtil.Distance(u, o) <= u.VisionRange * Atmosphere.SightFactor() && Hostile(u, o) && !Out(o) && InSquad(o)   // cheap tests first (InSquad scans every squad)
+                .Where(o => o != u && o.IsAlive() && CombatantUtil.Distance(u, o) <= FeudRange * Atmosphere.SightFactor() && Hostile(u, o) && !Out(o) && InSquad(o)   // cheap tests first (InSquad scans every squad)
                     && grid.CheckLineOfSight(u.X, u.Y, o.X, o.Y))
                 .OrderBy(o => CombatantUtil.Distance(u, o))
                 .FirstOrDefault();

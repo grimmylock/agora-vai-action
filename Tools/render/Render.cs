@@ -150,12 +150,15 @@ static class RenderMain {
       var sw = System.Diagnostics.Stopwatch.StartNew();
       MacroState.Current.CurrentZoneId = id;
       TerrainMap.BuildTerrainForZone(id);
+      if (Environment.GetEnvironmentVariable("HIVE") is string hv) foreach (var (nm, hx, hy) in new[] { ("n0", 161, 7), ("n1", 169, 7), ("n2", 177, 7), ("s0", 166, 31), ("s1", 174, 31) }) { var ht = TerrainMap.GetTile(hx, hy); if (ht != null) TerrainMap.SetTileType(hx, hy, ht.Type, "hive_" + nm + "_" + hv); }          // the Autopsy Theatre after (burnt) or during (burning) the hive's fire
+      if (Environment.GetEnvironmentVariable("SETLOOK") is string sl) foreach (var one in sl.Split(';')) { var q = one.Split(','); int lx = int.Parse(q[0]), ly = int.Parse(q[1]); if (q[2] == "-") TerrainMap.SetTileType(lx, ly, TileType.Empty, null); else TerrainMap.SetTileType(lx, ly, TerrainMap.GetTile(lx, ly).Type, q[2]); }          // SETLOOK=x,y,look;...: a table broken, a vent torn open; "-" takes a thing away (for films in which they change)
       if (Environment.GetEnvironmentVariable("LAMPS") == "1") { Console.WriteLine("LAMPS " + string.Join(";", Beacon.LampSpots.Select(q => q.x + "," + q.y)) + " BEACONS " + string.Join(";", Beacon.Spots.Select(q => q.x + "," + q.y))); }
       if (Environment.GetEnvironmentVariable("MAP_QA") == "1") MapQa.Run(id, art);
       var regAt = Environment.GetEnvironmentVariable("REGIONAT"); if (!string.IsNullOrEmpty(regAt)) foreach (var pt in regAt.Split(';')) { var xy = pt.Split(','); Console.WriteLine($"region {id} {pt} {TerrainMap.RegionAt(int.Parse(xy[0]), int.Parse(xy[1]))}"); }   // 2026-11-21: which region a tile is in (quest checks)   // 2026-11-21: the structural quality check (MapQa below)
       if (Environment.GetEnvironmentVariable("STASHES") == "1")   // Batch 124: where the stashes are
         foreach (var o in TerrainMap.InteractiveObjects) Console.WriteLine($"stash {o.X},{o.Y} {TerrainMap.GetTile(o.X, o.Y).Look} {o.Name}");
       var annexLines = new System.Collections.Generic.List<string>();
+      if (Environment.GetEnvironmentVariable("NOROCKS") is string nr) { var q = nr.Split(',').Select(int.Parse).ToArray(); for (int yy = q[1] - q[2]; yy <= q[1] + q[2]; yy++) for (int xx = q[0] - q[2]; xx <= q[0] + q[2]; xx++) { var tl = TerrainMap.GetTile(xx, yy); if (tl != null && (tl.Look == "rock" || tl.Look == "crate" || tl.Look == "rubble" || tl.Look == "pole" || tl.Look == "labtable" || tl.Look == "cabinet" || tl.Look == "valve")) TerrainMap.SetTileType(xx, yy, TileType.Empty, null); } }          // x,y,r: the floor without its boulders and boxes, for films that draw those themselves
       if (Environment.GetEnvironmentVariable("ANNEX") == "1" && id == "loading_annex") {   // 2026-11-19: what the Annex holds (papers, bags, mutants) as markers: O x y kind name / M x y name
         EncounterState.Enemies.Clear(); Tier3Annex.PlaceForRender();
         foreach (var o in TerrainMap.InteractiveObjects) annexLines.Add($"O\t{o.X}\t{o.Y}\t{(o.Lock == "doc" ? "doc" : "bag")}\t{o.Name}\t{TerrainMap.GetTile(o.X, o.Y).Look}");
@@ -164,6 +167,9 @@ static class RenderMain {
       if (Environment.GetEnvironmentVariable("OPENDOORS") == "1")   // 2026-12-05: every closed door opened the way the game opens one (TacticalGridSystem.TryMoveUnit), to check the walls beside open doors
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
       Vision.Reset();
+      if (Environment.GetEnvironmentVariable("RENDER_X4") is string x4) {   // RENDER_X4=x0,y0,x1,y1: that part of the map at 64 px a tile (WorldArt.Room's pictures at their own size) -> x4_<zone>.raw, nothing else
+        WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1"; WorldArt.NormalsPass = Environment.GetEnvironmentVariable("NORMALS") == "1"; var q4 = Array.ConvertAll(x4.Split(','), int.Parse); int w4 = (q4[2] - q4[0]) * 64, h4 = (q4[3] - q4[1]) * 64; var p4 = WorldArt.ComposePreviewAt(id, 4, q4[0], q4[1], q4[2], q4[3]);
+        var b4 = new byte[12 + p4.Length * 4]; System.Text.Encoding.ASCII.GetBytes("RAW1").CopyTo(b4, 0); BitConverter.GetBytes(w4).CopyTo(b4, 4); BitConverter.GetBytes(h4).CopyTo(b4, 8); for (int i = 0; i < p4.Length; i++) { b4[12 + i * 4] = p4[i].r; b4[13 + i * 4] = p4[i].g; b4[14 + i * 4] = p4[i].b; b4[15 + i * 4] = 255; } System.IO.File.WriteAllBytes(art + "/x4_" + id + ".raw", b4); continue; }
       if (Environment.GetEnvironmentVariable("PREVIEW_PLAYER") is string pp) { var xy = Array.ConvertAll(pp.Split(','), int.Parse); Vision.Update(new Player { X = xy[0], Y = xy[1] }, 1); }   // roofs cut away as this player would see them
       int xs = Environment.GetEnvironmentVariable("RENDER_X2") == "1" && WorldArt.Ready ? 2 : 1;   // RENDER_X2=1: 32 px per tile, double-density sprites at full resolution
       WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1";

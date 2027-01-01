@@ -84,10 +84,15 @@ class Model:
                 bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
             bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); tris = []
             thin = s.raw[name][0] == 'tube' and s.raw[name][1]['r'] < 4.5 if name in s.raw else False      # the drawing wrapped round a thin barrel reads as dashes from above: plain shade there
-            if thin and tex:      # its colour from the drawing inside its own box (the traced region can pick up a neighbour's)
-                a = s.raw[name][1]; px = A[max(0, int(a['v']-a['r'])):int(a['v']+a['r']), int(a['x0']):int(a['x1'])].reshape(-1, 4)
-                px = px[(px[:, 3] > 110) & (px[:, :3] @ np.array([.3, .59, .11]) > 30)][:, :3]
-                if len(px): col = np.median(px, 0).astype(float)
+            if thin and tex:      # its colours from the top half of its own box: the wood slung under a barrel reaches into the lower half (the Karusel-5 came out brown)
+                a = s.raw[name][1]; px = A[max(0, int(a['v']-a['r'])):int(a['v']), int(a['x0']):int(a['x1'])].reshape(-1, 4)
+                px = px[(px[:, 3] > 110) & (px[:, :3] @ np.array([.3, .59, .11]) > 30)][:, :3].astype(float)
+                if len(px): px = px[np.argsort(px @ [.3, .59, .11])]; col = px[int(len(px)*.35)]; ridge = px[int(len(px)*.7)]
+                else: ridge = None
+            else: ridge = None
+            if thin and tex and ridge is not None:      # its own picture from above, plain along its length (no dashes): a lit line, the metal, a darker edge, so it reads round
+                rows = [col*.6, col*.8, ridge, ridge, col, col*.75, col*.6]
+                bands[name] = (np.tile(np.clip(np.array(rows, float), 0, 255).astype(np.uint8)[:, None], (1, W, 1)), -.7, .7)      # the top facet, which widening stretches into the whole barrel
             if tex and not thin and not s.ink and any(f.normal.z > .45 and abs(f.normal.y) <= s.skin for f in bm.faces): bands[name] = band(g, name, bm, col, feats)
             for f in bm.faces:
                 n = f.normal
