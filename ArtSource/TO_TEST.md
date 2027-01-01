@@ -384,7 +384,7 @@ Host and client must be on the same build (the snapshot format changed several t
   - [ ] Fire near a raider squad that has not seen you: all of them walk over to look, not just the leader.
   - [ ] Kill something with two or more mutants around: they come for the body if together they are tougher than whoever stands near it.
 - [ ] **Live Elder Gaunt draw order, 2026-12-31** (branch `claude/gaunt-marks-order`; LIVE ELDER GAUNT on, Medium and High lighting, host and friend): the broken ground lies under him, the bone spikes, rocks, players and props; newer breaks still lie over older ones; scars stay under the breaks.
-- [ ] **Sight and hearing on the weapons' scale, sneaking** (2026-12-31, harness only, branch claude/project-thread-sxtwqy):
+- [ ] **Sight and hearing on the weapons' scale, sneaking** (2026-12-31, automatic Unity check passed on 2027-01-01, in realtime-proto):
   - [ ] Crouch up behind a raider and a mutant: nothing notices until you act, even touching. Walking up behind is still heard at 3 tiles.
   - [ ] Daylight: rifle, MG and SMG raiders spot you from about 25 tiles, pistol raiders and mutants from 20, snipers from 40. Does anything spot you from off screen in a way that feels unfair?
   - [ ] One shot in a Tier 1 map: how many squads and mutants come? Too many?
