@@ -58,7 +58,7 @@ namespace GameCore
                 case "spiral": return new Act { Sq = -1.5f, Yaw = -0.75f, Shake = 0.2f };
                 case "laser": case "split": return new Act { Sq = 0.6f, Part = 0.20f, Pitch = 0.08f, Shake = 0.7f };
                 case "close": return new Act { Sq = -1.6f, Pitch = 0.34f, Up = -0.1f, Shake = 0.8f };
-                case "pull": return new Act { Sq = 2.2f, Part = 0.10f, Pitch = -0.28f, Shake = 0.4f };
+                case "pull": case "return": return new Act { Sq = 2.2f, Part = 0.10f, Pitch = -0.28f, Shake = 0.4f };
                 case "spores": return new Act { Sq = 2.6f, Up = 0.12f, Shake = 0.35f };
                 case "rain": return new Act { Sq = -0.6f, Pitch = -0.55f, Up = 0.1f, Shake = 0.3f };
                 case "orbit": return new Act { Sq = -0.8f, Roll = -0.42f, Shake = 0.15f };
@@ -81,7 +81,7 @@ namespace GameCore
                 case "laser": return new Act { Sq = 1.2f, Part = 0.52f, Shake = 0.5f };
                 case "split": return new Act { Sq = 1.4f, Part = 0.40f };
                 case "close": return new Act { Sq = 1.2f, Pitch = -0.16f, Up = 0.1f };
-                case "pull": return new Act { Sq = 1.4f, Part = 0.26f, Pitch = -0.2f, Shake = 0.5f };
+                case "pull": case "return": return new Act { Sq = 1.4f, Part = 0.26f, Pitch = -0.2f, Shake = 0.5f };
                 case "spores": return new Act { Sq = -1.8f, Up = 0.2f };
                 case "rain": return new Act { Sq = 1.4f, Pitch = 0.1f, Up = 0.15f };
                 case "orbit": return new Act { Sq = 1f, Roll = 0.25f };
@@ -229,7 +229,7 @@ namespace GameCore
         public static float ShadowWidth(ICombatant u) => !Drawn(u) ? 0f : BrainBoss.Is(u) ? 0.02f : u == SpecimenGrown.Eye ? 1.3f : 2.5f;
 
         /// <summary>For the films: which picture a piece wears.</summary>
-        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _shotSheet) return "shots"; if (t == _ball.Of.Skin) return "specimen_eye"; if (_beaker != null && t == _beaker.Of.Skin) return "gear_beaker"; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
+        internal static string SkinName(Texture2D t) { if (t == BossScene.Sheet) return "boss_fx"; if (t == _tankSheet) return "vat"; if (t == _shotSheet) return "shots"; if (t == _ball.Of.Skin) return "specimen_eye"; for (int i = 0; i < 3 && _gear[i] != null; i++) for (int k = 0; k < 3; k++) if (t == _gear[i].Of.Looks[k]) return GearNames[i] + k; for (int i = 0; i < _small.Of.Looks.Length; i++) { if (t == _small.Of.Looks[i]) return "specimen" + i; if (t == _grown.Of.Looks[i]) return "specimen_grown" + i; } return null; }
         /// <summary>For the checks: how far the widest of his waking eyes is open, and how long he has been winding up.</summary>
         internal static float Opened() { float m = 0f; for (int i = 0; _b != null && i < Eyes; i++) m = Mathf.Max(m, _b.Open[i]); return m; } internal static float WoundFor() => _b == null || !_b.Winds ? 0f : Time.time - _b.WindAt;
         internal static (float x, float y, float high, string kind, float part, bool dead) StateOf() => _b == null ? default : (_b.X, _b.Y, _b.High, _b.Winds ? _b.Kind : Time.time - _b.LooseAt < 0.3f ? "!" + _b.Kind : null, _b.Now.Part, _b.Dead);

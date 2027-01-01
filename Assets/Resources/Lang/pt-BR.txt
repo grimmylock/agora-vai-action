@@ -3674,3 +3674,9 @@ Nerve Knot	Nó de Nervos
 The corridor	O corredor
 One here	Um aqui
 Four here	Quatro aqui
+A beaker smashes into you	Um béquer se quebra em você
+A flask smashes into you	Um frasco se quebra em você
+A steel canister slams into you	Um cilindro de aço te acerta
+Flying glass cuts you	Cacos de vidro te cortam
+What lies on the floor starts to shake.	O que está no chão começa a tremer.
+Equipment	Equipamento

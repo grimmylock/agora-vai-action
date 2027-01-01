@@ -10913,3 +10913,11 @@ Yan: "can these grows be animated starting from the middle point of the dungeon?
 - `Creep.cs`: every piece of the growth from the middle of the lab on is a mesh bent thirty times a second instead of a still picture: cords wander, thin ends most, the heart of a nest hardly; nothing at a wall, a door or a room's edge; more and more towards the Signal Room; livelier within three tiles of a player. A slow beat of light runs through it to the Signal Room. How far each point may go is worked out when the map is packed (`growth.py` `stirs`, `pack_map.py` -> `Resources/Sprites/creep_secret_lab_gamma.txt`).
 - A picture only: no rule, no collision, no net data (each machine's own clock). One lever: `Creep.On`.
 - Cost in the harness: under 1 ms for 60 pieces, no garbage (`CreepChecks`). The drawing itself is Unity's Mesh2D-Lit material, as the live bosses use: never run in Unity.
+
+## 2027-01-01, the thrown equipment, step 2 (branch `claude/mutants3d`)
+Yan, after the beaker film: "Build the 16 pieces".
+- 6 beakers, 5 flasks, 5 steel canisters (`specimen/gear.py`, exact shapes; liquids amber, green, blue) stand two on each of the eight lab tables round the vat (shelves are step 3).
+- `BrainGear.cs`: ring = shake 0.6 s, lift, travel to the vat high and slowly (harmless), circle it on even places, burst outward low and fast; from phase 2 in two halves. Glass breaks with a stain of its colour, steel bounces. When half of them lie on the floor the next attack is the return ("return", no pull on you); the old pull now recalls them instead of its void orbs. A returning piece goes over cover too high to hurt. Nothing starts to return within 2 tiles of a player.
+- The ring's wind-up is 2.6 s when pieces must come from the tables (was 0.65 s), 0.9 s when they already circle. The film's dodger takes 12 hits over the whole fight with it, 14 without (one run each).
+- The other attacks still shoot the painted shots he rejected: they become equipment in step 3. Off unless Testing Ground > BOSS The Specimen > "Equipment".
+- Checks: `gearfair`. Not run in Unity.

@@ -194,9 +194,9 @@ namespace GameCore
             // the next volley: one move, two at once from the second crack (Yan: "make it so he can use 2 attacks at the same time after 50%")
             for (int i = 0; i < (f.Phase >= 2 ? 2 : 1); i++)
             {
-                var k = Pick(f);
+                bool gear = BrainGear.On && BrainGear.All.Count > 0; if (gear && f.Moves.Count == 0 && BrainGear.Busy()) return; var k = gear && i == 0 && BrainGear.Litter(players) ? "return" : Pick(f);          // 2027-01-01: the floor is full of thrown equipment: it comes back first
                 if (k == null) break;
-                float w = now + (k == "laser" || k == "pull" ? 1.0f : k == "scan" ? ScanOpen : k == "rip" || k == "shatter" ? 0.8f : k == "spiral" || k == "close" || k == "orbit" ? 0.85f : 0.65f);
+                float w = now + (gear && k == "ring" ? BrainGear.Call(System.Math.Min(BrainGear.Count, (10 + 2 * f.Phase) * (f.Phase >= 2 ? 2 : 1)), players) : k == "return" ? 0.7f : k == "laser" || k == "pull" ? 1.0f : k == "scan" ? ScanOpen : k == "rip" || k == "shatter" ? 0.8f : k == "spiral" || k == "close" || k == "orbit" ? 0.85f : 0.65f);
                 var mv = new Move { Kind = k, WindUntil = w, DoneAt = w };
                 if (k == "scan") { f.ScanAt = now; mv.A = Mathf.Atan2(target.Y - f.Unit.Y, target.X - f.Unit.X) * Mathf.Rad2Deg - 65f; mv.Dir = 1; }   // the eye opens, the cone will start off to one side of you and sweep across
                 f.Moves.Add(mv);
@@ -217,7 +217,7 @@ namespace GameCore
         }
 
         /// <summary>Two moves at once must differ, and the laser never runs with the pull (no escape from both).</summary>
-        static bool Heavy(string k) => k == "laser" || k == "pull" || k == "scan";
+        static bool Heavy(string k) => k == "return" || k == "laser" || k == "pull" || k == "scan";
         static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k))) && !(Heavy(k) && (Beams.Count > 0 || Cones.Count > 0));
 
         static void Refill(Fight f)
@@ -239,7 +239,9 @@ namespace GameCore
             if (mv.Count == 0) CombatFx.Push("release", f.Unit, target, null).Now = true;   // the eyes snap open
             switch (mv.Kind)
             {
+                case "return": BrainGear.Recall(); GameLog.Event("What lies on the floor starts to shake."); Done(f, mv, now); f.Next = System.Math.Max(f.Next, now + 2.6f); break;
                 case "ring":
+                    if (BrainGear.On && BrainGear.All.Count > 0) { bool two = f.Phase >= 2 && mv.Count == 0; BrainGear.Burst(cx, cy + 1f, OrbSpeed + 0.3f * f.Phase, two); if (f.Phase >= 2 && ++mv.Count < 2) { mv.DoneAt = now + 0.5f; return; } Done(f, mv, now); break; }          // 2027-01-01: the lab's equipment
                     Ring(cx, cy, 10 + 2 * f.Phase, Random.value * 360f, OrbSpeed + 0.3f * f.Phase, "ring");
                     if (f.Phase >= 2 && ++mv.Count < 2) { mv.DoneAt = now + 0.5f; return; }   // a second ring, offset, when angry
                     Done(f, mv, now);
@@ -289,7 +291,7 @@ namespace GameCore
                     Done(f, mv, now);
                     break;
                 case "pull":
-                    f.PullUntil = now + PullFor; f.NextOrb = now + 0.4f; Done(f, mv, now);
+                    f.PullUntil = now + PullFor; f.NextOrb = now + 0.4f; if (BrainGear.On) BrainGear.Recall(); Done(f, mv, now);
                     CombatFx.Push("void", f.Unit, null, null).Now = true;
                     GameLog.Event("The air bends toward the vat.");
                     break;
@@ -431,7 +433,7 @@ namespace GameCore
                 if (d < 1.6f && !Rt.Untouchable(p)) { Hurt(p, CrushDamage, "The vat's glass slams into you"); Rt.MoveBy(p, -dx / d * 2.5f, -dy / d * 2.5f); continue; }
                 Rt.MoveBy(p, dx / d * PullSpeed * dt, dy / d * PullSpeed * dt);
             }
-            if (now >= f.NextOrb) { Ring(cx, cy, 8, Random.value * 360f, OrbSpeed * 0.8f, "void"); f.NextOrb = now + 0.8f; }
+            if (now >= f.NextOrb && !(BrainGear.On && BrainGear.All.Count > 0)) { Ring(cx, cy, 8, Random.value * 360f, OrbSpeed * 0.8f, "void"); f.NextOrb = now + 0.8f; }
             if (now + dt >= f.PullUntil) f.Next = System.Math.Max(f.Next, now + Gap(f));
         }
 
