@@ -10885,3 +10885,9 @@ Yan sent a plan (`BRAIN_BOSS_PLAN.md`, his own chat) and then: "Fix brain and sh
 - Co-op: which attack an orb belongs to rides in the byte that already said its kind.
 - Film: `maps/renders/mutants3d/specimen_vat_before_after.mp4`. Nothing run in Unity. The rematch and the Pallid Elder keep their old effects until Yan has seen this.
 - Yan: "the second lab with the second brainfight should have signs of it's presence from the start with little corrupted areas and increasing while you progress": given to the maps chat (Secret Lab Gamma).
+### Lab Gamma: he is there from the door on, 2027-01-02 (branch claude/blender-maps)
+
+Yan (in the mutants chat): "the second lab with the second brainfight should have signs of it's presence from the start with little corrupted areas and increasing while you progress".
+- Same dried flesh as the Signal Room's nests, in the order the locks let the player in (`rooms/growth.py`: `ARMS`, `HALLS`, how far gone each place is): one thread out of a crack in the Atrium; thin cords and a patch in the North Arm; the Security Office; then the Middle Arm with its labs, one cord at its west end and three at the power door, bigger patches, more roots on the walls; the South Arm to its east end; behind the power door two nests, roots on the whole wall and over the Archive's door frame; then the Signal Room as it was.
+- The cords join up from corridor to corridor and run to the Signal Room's door; rooms branch off them through their doors.
+- Flat or on the wall, under everything that stands or lies there; no tile changed, nothing blocks. From the map's own sheet, so host and friend see the same. Only what it covers is on the sheet (16 MB for the whole map, worked out).
