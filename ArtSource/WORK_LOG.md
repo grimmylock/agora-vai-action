@@ -10798,3 +10798,6 @@ Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style
 - `Furnish.cs` seeded its choices with `string.GetHashCode()`, which differs from run to run on .NET: the same map came out with other furniture (and in one spot other collision) each time. Now the game's own stable hash, for every map. In Unity today's furniture on other maps may therefore differ from before. The morgue's lockers are no longer turned into lab fridges.
 - Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
 - Checks: `MorgueArtChecks`. Not run in Unity.
+
+## 2027-01-01 - Gun barrels: brown on the Karusel-5, flat from above
+Yan (clip): "the top of that shotgun is brown for some reason and the barrel doesn't seem modeled". Cause: a thin barrel's colour was the median of its drawing box, and the Karusel's wooden forend reaches into that box; from above the widened top facet was then one flat colour. `live_hand.py`: colour from the top half of the box, and a plain from-above picture for thin barrels (lit line, metal, darker edges). All gun models with thin barrels rebuilt. topchecks only; not run in Unity. Other half of Yan's message (gun see-through behind walls) is the window thread's.
