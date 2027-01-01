@@ -41,7 +41,7 @@ tree = BVHTree.FromPolygons(v.tolist(), f.tolist())
 for k in range(7 if head else 8):          # iron: bars and spikes it has run itself through, at every angle
     x, a = rs.uniform(-8.8, -1.8) if head else rs.uniform(.8, LONG - .6), rs.uniform(-.5, 3.6) if k % 4 else rs.uniform(0, 6.3); c, s = math.cos(a), math.sin(a); h = tree.ray_cast(Vector((x, 6 * c, 6 * s)), Vector((0, -c, -s)))[0]
     if h is None: continue
-    lean = rs.uniform(-.7, .7); horn(np.array(h) - np.array((0, c, s)) * .25, (lean, c, s), (rs.uniform(-.5, .5), -s * .3, c * .3), rs.uniform(1.2, 2.3), rs.uniform(.20, .32), 5, 2, sides=4, bend=rs.uniform(-.15, .25), rings=2)
+    lean = rs.uniform(-.7, .7); horn(np.array(h) - np.array((0, c, s)) * .25, (lean, c, s), (rs.uniform(-.5, .5), -s * .3, c * .3), rs.uniform(1.4, 2.5), rs.uniform(.27, .40), 5, 2, sides=4, bend=rs.uniform(-.15, .25), rings=2)
 V, F, T = np.concatenate(V), np.concatenate(F), np.concatenate(T); print(WHAT, len(V), 'corners', len(F), 'triangles')
 if not head: V[:, 0] = -V[:, 0]; V[:, 1] = -V[:, 1]          # the clay ran forward from its tucked end; in the game x runs back from there
-np.savez(OUT, v=V * K, f=F, part=np.array(['b'] * len(V)), tagt=T, a=np.concatenate(AA), b=np.concatenate(BB), w=np.concatenate(WW), J=np.zeros((6, 3)), eyes3=np.zeros((1, 4)), way=np.array([[1., 0, 0]]), K=K, hi=os.path.abspath(f'{D}/{WHAT}_hi.npz'), flip=int(not head))
+np.savez(OUT, v=V * K, f=F, part=np.array(['b'] * len(V)), tagt=T, a=np.concatenate(AA), b=np.concatenate(BB), w=np.concatenate(WW), J=np.zeros((6, 3)), eyes3=np.zeros((1, 4)), way=np.array([[1., 0, 0]]), K=K, hi=os.path.abspath(f'{D}/{WHAT}_hi.npz'), flip=int(not head), knobs=z['knobs'] * ((1, 1, 1) if head else (-1, -1, 1)))

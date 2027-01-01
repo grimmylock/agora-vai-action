@@ -42,7 +42,8 @@ def main(s):
         for w, st in ((.62, 1.), (.48, 1.), (.34, 1.)): s.stroke('Draw', P, w, st, frm=f, minus=True, taper=(.5, 1))
         for q in (1, -1): s.stroke('Inflate/Deflate', [on(x + t * L * 1.05, a + tw * t + q * .22) for t in np.linspace(-1, 1, 5)], .26, .7, frm=f)
         u = r.uniform(-.5, .5); s.stroke('Draw', [on(x + u * L, a - .26, .97), on(x + u * L + .1, a, .95), on(x + u * L + .25, a + .26, .97)], .14, 1., frm=f)
-    for k in range(5): x, a = r.uniform(x0 + .8, -2.2 if head else x1 - 1), r.uniform(0, 6.3); s.dab('Inflate/Deflate', on(x, a), .42, .9, out(a), n=6); s.stroke('Draw', [on(x + .46 * math.cos(t), a + .15 * math.sin(t)) for t in np.linspace(0, 6.3, 9)], .10, .6, frm=out(a), minus=True)          # the knobs
+    knobs = []
+    for k in range(5): x, a = r.uniform(x0 + .8, -2.2 if head else x1 - 1), r.uniform(0, 6.3); knobs.append(on(x, a, 1.04)); s.dab('Inflate/Deflate', on(x, a), .42, .9, out(a), n=6); s.stroke('Draw', [on(x + .46 * math.cos(t), a + .15 * math.sin(t)) for t in np.linspace(0, 6.3, 9)], .10, .6, frm=out(a), minus=True)          # the knobs
     for x in np.arange(x0 + 1.2, (-2.5 if head else x1 - 1), 1.7):          # the horns along its back, crooked
         a = math.pi / 2 + r.normal(0, .35); x += r.uniform(-.3, .3); b = V(on(x, a, .97)); s.pull([b, b + V(out(a)) * .55 + V((-.15, 0, 0)), b + V(out(a)) * 1.05 + V((-.55, .1, 0))], .46, (.1, -math.sin(a), math.cos(a)), taper=(1, .6, .2))
     if head:
@@ -50,7 +51,7 @@ def main(s):
             for j in range(4): a0 = j * math.tau / 4; s.stroke('Draw', [(-1.5 - (2.7 - q) * 2.6, q * math.cos(a), q * math.sin(a)) for a in np.linspace(a0, a0 + math.tau / 4 + .1, 8)], w, .8, frm=(1, 0, 0), minus=True)
         for k in range(22): a = k / 22 * math.tau + r.uniform(-.06, .06); s.stroke('Draw', [(.15, q * math.cos(a), q * math.sin(a)) for q in (2.6, 3.1, 3.65)], .13, .8, frm=(1, .25 * math.cos(a), .25 * math.sin(a)), minus=True)          # the lip is creased all round
         for j in range(8): a0 = j * math.tau / 8; s.stroke('Draw', [(-1.15, 3.62 * math.cos(a), 3.62 * math.sin(a)) for a in np.linspace(a0, a0 + .9, 6)], .30, 1., frm=(-.5, math.cos(a0 + .45), math.sin(a0 + .45)), minus=True)          # and stands off the neck
-    smooth(s, .22); s.end(); me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); me.calc_loop_triangles(); f = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', f); np.savez(f'{OUT}/{WHAT}_hi.npz', v=v.reshape(-1, 3), f=f.reshape(-1, 3)); print(WHAT, len(v) // 3, 'corners', s.count, 'strokes')
+    smooth(s, .22); s.end(); me = o.data; v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); me.calc_loop_triangles(); f = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', f); np.savez(f'{OUT}/{WHAT}_hi.npz', knobs=np.array(knobs), v=v.reshape(-1, 3), f=f.reshape(-1, 3)); print(WHAT, len(v) // 3, 'corners', s.count, 'strokes')
     c = (-4.5, 0, 0) if head else (4.8, 0, 0)
     for k, d in (('a', (1, .8, .5)), ('b', (.15, 1, .35))): s.shot(f'{OUT}/{WHAT}_{k}.png', d, c, 17)
 go(main)

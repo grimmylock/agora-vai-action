@@ -197,7 +197,12 @@ namespace GameCore
             if (local) { Current = this; All.Clear(); }
             All.Add(this);
         }
-        public static Player Join() => new Player(false);
+        public static Player Join()
+        {
+            var p = new Player(false);
+            foreach (var f in GameConstants.StartHostile) p.Reputation[f] = -3 * RepPoint;   // 2026-12-31: as a new game's character; without it raiders took a friend for neutral
+            return p;
+        }
 
         /// <summary>Ported from calculateCarryWeight().</summary>
         public float CalculateCarryWeight()

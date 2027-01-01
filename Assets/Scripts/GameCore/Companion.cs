@@ -91,7 +91,7 @@ namespace GameCore
             ICombatant foe = Squad.FocusOf(p);                                       // a pinged enemy comes first, whatever the order
             if (foe == null && mode != Squad.Ignore && (EncounterState.InCombat || onSight))
                 foe = EncounterState.Enemies.Where(o => o != c && o.IsAlive() && !Is(o) && (o.IsAggroed || onSight && !EnemyAI.FriendlyToPlayer(o, p) && FactionDatabase.AreHostile(o.Faction, c.Faction)) && !(o is HumanEnemy h && EnemyAI.IsOut(h))
-                        && CombatantUtil.Distance(c, o) <= c.VisionRange * 2 && grid.CheckLineOfSight(c.X, c.Y, o.X, o.Y))
+                        && CombatantUtil.Distance(c, o) <= NpcFights.FeudRange * 2 && grid.CheckLineOfSight(c.X, c.Y, o.X, o.Y))
                     .OrderBy(o => CombatantUtil.Distance(c, o)).FirstOrDefault();
             if (foe == null)
             {

@@ -10559,6 +10559,12 @@ Yan: "the ground effects on the new gaunt fight show over else, including his at
 - Fix: `LiveElder.BreakDepth` puts them behind the sprite plane (z 0.25 to 0.5). One view-side change, nothing to sync.
 - Not run in Unity (Yan was playing); the cause is read from Unity's shader source, the harness cannot draw depth.
 
+### 2026-12-31: sight and hearing on the weapons' scale, sneaking from behind
+Yan: "the tile count and vision range are outdated from when it was a turn-based game, we need to update based on the updated weapon ranges. Also enemies detect me sneaking behind them automatically when i get close". Sneaking: `Contact.Notice` spots at once inside 3 tiles and `IdleSight` gave 3 tiles behind the back even to a crouched player: now 0 behind the 120-degree cone when sneaking. Sight by day: 12 for everyone -> the full-damage reach of the gun in hand, 20 to 40 (`HumanEnemy.DefaultVision`), mutants 20. Gunshot heard 20 -> 30 (suppressed 6 -> 10, blast 30 -> 45), mutants now hear it at half that (his yes to reacting to gunfire), pack wake 8 -> 15, smell 25 -> 30. The morgue Orderly's hearing kept. Co-op: an idle enemy looks at the nearest player it could see, not just the nearest. Not changed: break-contact distance 15, the player's "!" sense 14. Harness ALL CHECKS PASSED. Not run in Unity.
+
+Follow-up, same day: hunters in a fight see twice their sight, capped at 50 (yours); squads pick fights with each other at the old 12 (`NpcFights.FeudRange`: at gun reach the POI check saw them stop sheltering at night); a partner engages within 24 as before; the Tier 1 toll gang now gives up past 40 tiles / 70 minutes (was 22 / 25, inside its new sight). The perf world-upkeep check got its own random seed (its cost swung with earlier checks, on realtime-proto too). Harness ALL CHECKS PASSED.
+
+Co-op, same day (found by the Unity check): a guard watched only the nearest player in sight, even one it had no quarrel with, so a friend at its back hid the host in front. `TurnLoop.Watched` now picks among players it can actually see and is hostile to (`CanSee`); a friend's 'seen back' uses their own reach, not the host's screen. `Player.Join` now starts hostile to Raiders and Obelisk like any new character (it was Neutral). Two-player harness check added; ALL CHECKS PASSED. Not re-run in Unity (Yan asked to stop the checks for now).
 ### The Orderly's Autopsy Theatre, plan, 2026-12-31 (nothing in the game yet)
 
 Yan: "Start the theatre" (with the mutants chat, which makes the fight: "have the orderly use ventilation tunnels to move around").
@@ -10831,6 +10837,7 @@ Branch `claude/mutants3d`, switch `LiveSpecimen.On` (off by default; Testing Gro
 - Films: `maps/renders/mutants3d/specimen_vat.mp4`, `specimen_rematch.mp4`. **Nothing run in Unity.**
 - Both rooms are in the new map style since the merge of `claude/blender-maps` 8747fefa (the Signal Room with a nest at each of his four places); full harness after it: ALL CHECKS PASSED.
 - Open: cover in the rematch (pictures `growth` are on the sheet, 6 hit points in `BrainBoss.CoverHp`, NOT placed: it changes the layout, Yan decides); no broken floor in either lab.
+
 ### Sub-Station Depths, one stretch to look at, 2027-01-01 (branch claude/blender-maps, NOT in the game)
 
 Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
@@ -10927,3 +10934,20 @@ Yan: "leave the brain as is for now, work on the grinder with the map chat" (his
 - Sculpted after his drawing (`ArtSource/mutants3d/grinder/sculpt.py`): a head with a round lip and a funnel with three rings of teeth, two stretches of body of 4 tiles; `rig.py` (teeth, iron spikes, closed ends), `paint.py` (GREY=1 only so far). 2.7 tiles thick (today's ribbon: up to 4), so it fits its 3-tile holes.
 - `LiveGrinder.cs`: lays the pieces along any line in the air and bends them to it (lies, rears, arches, goes under the floor). Nothing in the game draws it yet. About 0.7 ms a piece in the harness, 10 pieces when it lies right across: too much to re-shape every frame, step 2 must keep still pieces.
 - Mouth A of his plan (round, as drawn); he has not chosen yet. Picture: `maps/renders/mutants3d/grinder_grey.png` (`grinderlook`). The full harness was not run for this: no rule or view of the game changed.
+### 2027-01-01: enemy sight capped at 25
+Yan: "cap" (cap everyone except snipers at 25, his screen shows about 12 tiles to each side). Rifle and machine gun 30 -> 25; SMG 25, pistol/shotgun/melee/mutants 20, sniper 40 unchanged. Gunshot hearing unchanged.
+### The eel: out of the pipes, and the tail's whip (2027-01-01)
+
+Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`, looks `LiveEel.Pipes.cs`, both behind the live eel's switch.
+- Pipes (from the second stretch of the fight): under the water through the north wall, his face in one of the two mouths, water spilling from it, then straight down the deck, up to 15 tiles; back in, and out of the mouth nearer to somebody (one time in four the other). Two lunges, three from the third stretch on, 1.75 s apart, aim set 0.8 s before. Each can be parried; a standing pole in his way stops and shocks him; after the last he lies open.
+- He takes to the pipes when his prey is on the northern half (the view widens to 14 tiles at most, the mouths would be off the screen); from the south he puts it off twice, then comes anyway.
+- Whip (from the second stretch): the tail lies down on the west or east side and sweeps low, 14.5 tiles far, 2.3 radians a second. Dive over it, or stand behind a pole: it goes only from pole to pole. From the third stretch on it comes back once.
+- Strikes, whip and grab now take turns between the heavy blows.
+- Fairness: a runner is hit by 3 of 288 lunges; somebody who dives in time by 0 of 78 whips (without a dive most whips hit: that is the point).
+- Co-op: how often he has struck rides in the free half of the side's byte, no new bytes; same warnings in 910 of 910 snapshots, the tail 0.07 tile off.
+- The film has the game's own zoom now.
+- Film: `maps/renders/mutants3d/eel_pipes_whip.mp4`. Nothing run in Unity.
+- Full harness: ALL CHECKS PASSED.
+## 2027-01-01 The held weapon no longer goes see-through behind a wall
+Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.
+

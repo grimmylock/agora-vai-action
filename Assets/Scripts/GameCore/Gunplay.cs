@@ -229,6 +229,9 @@ namespace GameCore
         /// bursts, just not worse than a pistol.</summary>
         public const float PlayerMaxBloom = 6f;
 
+        /// <summary>EffectiveRange without building a Handling (sight checks run per enemy per tick); 0 with no gun.</summary>
+        public static float ClassRange(Weapon w) => w?.Db != null && !CombatRules.IsMelee(w) && Table.TryGetValue(CombatRules.Category(w.Db), out var t) ? t[7] * 0.5f : 0f;
+
         public static Handling For(Weapon w)
         {
             string cat = CombatRules.Category(w?.Db);
