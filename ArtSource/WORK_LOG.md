@@ -10798,3 +10798,8 @@ Yan: "Build the morgue". All 27 rooms and both corridors are in the shared style
 - `Furnish.cs` seeded its choices with `string.GetHashCode()`, which differs from run to run on .NET: the same map came out with other furniture (and in one spot other collision) each time. Now the game's own stable hash, for every map. In Unity today's furniture on other maps may therefore differ from before. The morgue's lockers are no longer turned into lab fridges.
 - Graphics memory worked out, not measured: 6.4 MB for this sheet, 14.5 for the theatre's; the morgue no longer loads `skin_plaster` (10.1).
 - Checks: `MorgueArtChecks`. Not run in Unity.
+
+### Sub-Station Depths, one stretch to look at, 2027-01-01 (branch claude/blender-maps, NOT in the game)
+
+Yan: "Start the next dungeon". I picked Sub-Station Depths (its three maps above the eel's arena: they lead straight into it, and its building is there already). One stretch first, as with the morgue: the switchgear hall and the control room of the first map, same places as today. Kit `ArtSource/blender/rooms/depths.py` (cubicle rows cut from one picture with nine different ones, cable trenches by neighbour, wall diagram, desks, badge door), four materials in `style.py`. Floors, caps, lockers, desk, chairs, files and the footlocker are the morgue's pieces.
+Measured brightness: floors 20 to 21, hall wall 16, control room wall 24, diagram 21; you and a Prowler stand out at least as much as in the morgue. The picture (`maps/renders/depths_stretch_2027-01-01.png`) is put together by a script from the real map, not drawn by the game; no game code changed, harness not run.

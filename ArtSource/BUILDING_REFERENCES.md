@@ -99,3 +99,11 @@ From two searches, read as search summaries (health building guides, photo colle
 - What we add from the game: trolleys wear the corridor's walls and floor, so a bump rail and a worn track.
 Not found: old wall and floor finishes in words; those follow the Autopsy Theatre (glazed tiles, painted line, plaster).
 Sources: https://services.dha.gov.ae/tahpi-app/HealthFacilityGuidelines/Guidelines/FileContent/Preview/DHAHFG/DHA_part_b_mortuary_unit , https://www.mymortuarycooler.com/blogs/mortuary-equipment-planning-guides/hospital-morgue-design-guide , https://weburbanist.com/2012/06/04/morbid-abandonments-14-deserted-morgues-mortuaries/
+
+## Place: an old indoor substation (2027-01-01, Sub-Station Depths levels 1 to 3 above the arena; kit `ArtSource/blender/rooms/depths.py`)
+From two searches, read as search summaries; neither found a description of an old switchgear hall, its cable trenches, a wall diagram or a water gauge. Those come from general knowledge and from what the map already had.
+- An indoor substation is split into rooms by job: control room, metering and protection, the main bars. Old halls with open, air-insulated gear are much bigger than new ones.
+- Parts for old gear are no longer made; people had them copied from retired pieces. So: cubicles that differ, one robbed, one burnt.
+- An underground reservoir is brick with a cement lining and has a narrow walkway round its edge, steep stairs only for the crew.
+What we take: cubicles in rows with copper bars on porcelain over them, plates over cable trenches that lead to every row, the station drawn on the control room's wall with the desks facing it, the arena's brick and concrete.
+Sources: https://www.slideshare.net/slideshow/substation-topicdocx/263751157 , https://library.e.abb.com/public/4a1cc745c9cb8dbbc1257427002d7723/34-38%201M813_ENG72dpi.pdf , https://www.tdworld.com/substations/article/21127752/super-substation-design-and-build , https://www.smithsonianmag.com/smart-news/houston-opens-its-huge-underground-cathedral-visitors-180959204/ , https://apps.environment.nsw.gov.au/dpcheritageapp/ViewHeritageItemDetails.aspx?ID=5062281
