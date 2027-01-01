@@ -10814,3 +10814,5 @@ Yan: "build the pipe mouth attacks and the tail whip". Rules `EelDeck.Pipes.cs`,
 - The film has the game's own zoom now.
 - Film: `maps/renders/mutants3d/eel_pipes_whip.mp4`. Nothing run in Unity.
 - Full harness: ALL CHECKS PASSED.
+## 2027-01-01 The held weapon no longer goes see-through behind a wall
+Yan: "when the player is behind a wall the weapon goes see-through as well (or is placed behind the character?)". Both, in effect: the see-through body drawn over a wall (2026-12-25) was the body picture alone, sorted above the weapon. It now draws the hands, weapon (live 3D mesh too), attachments and use-item over it again, in their own order (`TacticalGridView.XHands`). View only, so nothing for co-op to sync. Not seen in Unity yet.

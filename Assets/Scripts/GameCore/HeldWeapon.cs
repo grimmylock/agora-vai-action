@@ -1208,6 +1208,9 @@ namespace GameCore
             return Sel.transform.TransformPoint(new Vector3(lx, ly, 0f));
         }
         public Sprite GunSprite => _duel != null && !_duel.Suit ? WeaponArt.For("melee", DuelPose.Weapons[_duel.Who]).sprite : _gun.sprite;      // (what falls from a dead man's hands: the plain picture, not a boss's turned one; the ordinary new moves hold the plain one, and any melee weapon)
+        SpriteRenderer[] _inHands;      // what TacticalGridView draws again when a wall covers him (the strike's ghosts are left out)
+        public SpriteRenderer[] InHands => _inHands ??= new[] { _gun, _gun2, _support, _grip, _mag, _magHd, _barrels, _part2, _optic, _under, _item, _shell };
+        public MeshRenderer Live => _live;
         public SpriteRenderer GunRenderer => _gun;      // 2026-11-23: the Verger's afterimage copies the held scythe too
 
         public void Recoil(WeaponFeel f, float scale)
