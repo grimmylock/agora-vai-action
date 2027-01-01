@@ -60,7 +60,7 @@ Each: co-op, checks, fairness measured with a simulated player, today's fights k
 
 **Yan, 2026-12-31:** the eel's arena "doesn't look great, when the orderly is done work with the other chat to remake this one too". For it: grating that can be bent or broken as real pieces, water, room for him to come up on all four sides (2.8 tiles of open water at the edge), the four poles.
 
-## The eel's attacks, second plan (2026-12-31; Yan: "do it together" with the arena. Strikes, hunt, coil and the rhythm are built; 4's broken grating and 5's low whip are not)
+## The eel's attacks, second plan (2026-12-31; Yan: "do it together" with the arena. Strikes, hunt, coil and the rhythm are built; 4's broken grating too, on the new deck; 5's low whip is not)
 Yan: "im not feeling the attacks". What is wrong: nearly every one is the same event: wait two seconds, a line on the floor, step aside.
 1. **Strikes** (new, his bread and butter): he rears up at the edge right over you and bites three times fast, each aimed anew, 0.6 s apart. Any of them can be parried; the last one missed leaves him stretched out: opening.
 2. **Hunt** (new, from 75 %): he comes onto the deck with his whole length and hunts you in curves for about 5 s, biting ahead; his body is a moving wall that hurts to touch and can be dived over. He leaves on the other side.

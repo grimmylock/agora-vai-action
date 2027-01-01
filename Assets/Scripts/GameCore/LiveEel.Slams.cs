@@ -115,7 +115,7 @@ namespace GameCore
         static void Winds(EelDeck.Tell c, float now) { if (_wind <= 0f || c == null || c.Kind != "grab") return; const int n = 20; var on = At(c.X, c.Y, 0f); float a0 = Mathf.Atan2(-_tailInto.y, -_tailInto.x); for (int i = 0; i < n; i++) { float u = i / (float)(n - 1), a = a0 + u * 8.4f, r = 0.62f + 0.10f * (1f - u); var q = on + V(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0.30f + 0.85f * u + 0.05f * Mathf.Sin(now * 21f)); int k = K - n + i; Sp[k] = Mix(Sp[k], q, _wind * Mathf.Clamp01(u * 4f)); } }
 
         // ---- the poles: from the moment his jaws lock on one it is his (EelArena.Fell took it off the map) ----
-        static BossScene.Pic _rod; const float RodLong = 4.05f, RodWide = 0.88f;
+        static BossScene.Pic _rod; const float RodLong = 4.19f, RodWide = 1.03f;
         /// <summary>The rod between two places in the picture (tiles, y up), foot first.</summary>
         static void Rod(Quads q, float ax, float ay, float bx, float by) { float dx = bx - ax, dy = by - ay, l = Mathf.Sqrt(dx * dx + dy * dy) + 1e-4f, nx = -dy / l * RodWide * 0.5f, ny = dx / l * RodWide * 0.5f; var w = BossScene.Tint(0.86f, 0.88f, 0.88f, 1f); BossScene.Band(q, _rod, ax, ay, nx, ny, bx, by, nx, ny, 0f, 1f, w, w); }
         static void DrawPoles(EelDeck dk, EelDeck.Tell c, float ck, float now)

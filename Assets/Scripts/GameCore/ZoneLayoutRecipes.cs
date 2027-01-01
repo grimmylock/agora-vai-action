@@ -40,6 +40,7 @@ namespace GameCore
         static MapLayout Finish(string id, MapLayout raw)
         {
             // tier maps and dungeons are authored at their final size (TierMaps.cs): no upscale pass
+            if (id == LabLocks.Depths3) return raw;   // 2026-12-31: a place planned and drawn as a whole (WorldArt.Room): nothing is strewn over it
             var src = raw.FullSize ? raw : MapUpscaler.Upscale(raw, id, IsInterior(id) ? MapUpscaler.InteriorScale : MapUpscaler.Scale);
             return DoorStyles.Apply(Furnish.Apply(Grit.Apply(CoverWrap.Wrap(MapDresser.Dress(BuildingCarver.Carve(src, id), id), id), id, IsInterior(id)), id), id);   // door variety by place; Batch 72: cover that wraps; 92: grit
         }

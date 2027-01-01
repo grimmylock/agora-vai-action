@@ -83,3 +83,11 @@ Two text searches, no picture opened; the izba details (carved window heads, cro
 - What people patch with is what they have: a tin sheet, planks, a door. One patch here and there, not on every stretch.
 - A roof hangs over its walls. A door in a side wall is then out of sight, so it gets a lean-to, a step and a lamp.
 Sources: https://en.wikipedia.org/wiki/Palisade , https://en.wikipedia.org/wiki/Stockade , https://www.nps.gov/parkhistory/online_books/fova/hsr/hsr1-1a.htm , https://www.designingbuildings.co.uk/wiki/Log_construction , https://riksantikvaren.no/content/uploads/2024/06/Infoark_logbuildings.pdf
+
+## Place: a flooded pump hall (2026-12-31, the eel's arena, Depths level 3; plan `ArtSource/plans/depths_v3_3.py`)
+From two searches (engineering guides for pumping stations; read as search summaries, not page by page; nothing found on old Soviet halls):
+- A wet pit is one open basin: water comes in through big pipes in a wall, the pumps stand drowned in it, people stay above on platforms and stairs.
+- Railings and grating belong on every platform and stair that crews use; grating where a floor gets wet, plate elsewhere.
+- A trash rack stands before the pumps; dirt settles on the bottom. A gantry crane over the pit lifts pumps out.
+What we take: outfall pipes in a high wall straight over the water, a row of drowned pumps, a fallen crane, a rack at the drain, a control booth looking down into the pit, one walkway in, at a corner.
+Sources: https://www.txdot.gov/manuals/des/hyd/chapter-11--pump-stations/section-2--pump-station-components/overview-of-components.html , https://www.epa.gov/sites/production/files/2016-01/documents/pump-station-drawings.pdf , https://portal.ct.gov/-/media/dot/documents/ddrainage/123pdf.pdf

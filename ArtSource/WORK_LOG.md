@@ -10528,6 +10528,29 @@ Yan: "Use village style". Then, testing: "i started a new game to test and it's 
 - **The Reactor had tin roofs over its rooms** (the map counts as open air): none now, like every dungeon (`RoofView.FindSteps`).
 - **A new game and a load start in the Blender look** (`WorldArt.Wish`; until now both switched it off, `GameBootstrap.StartNewGame`, `SaveSystem.Load`). Pause menu > MAP ART: NEW / OLD, remembered on the machine. In co-op the host's look counts. The new 3D mutants stay a Testing Ground choice.
 
+## 2026-12-31 - Roof cut along sight lines (not tile by tile)
+Yan: "can the interior reveal through windows system be adjust to not be tile by tile like that? it looks bad". The picture of the cut is now sampled 4x4 per tile along straight sight lines from your tile
+(Vision.SeesPoint; swaying 0.45 tile plus the old lean), and blended between samples, so it opens as a wedge from the window. What the rules see (Vision, Open cells, rain mask) is unchanged and still per tile.
+View only, each machine draws its own: nothing to sync in co-op. Render harness: PREVIEW_PLAYER now works in Tools/render, and a half-faded roof blends. Harness passed; NOT run in Unity.
+
+Same day, Yan: "make it so it's a see-through opacity thing, not a full reveal ... also make it so when a player is behind a wall it fully reveals the full extent of the 'behind'" and "see through roof only when looking
+from outside, when inside it's fully gone as is right now". The cut now leaves the roof 30 % opaque (and rain stays on it); a wall covering you or a friend fades its whole east-west run (same look, or any building wall; enemies still
+open only their spot). "That ceiling looks terrible": three other coverings for the bunkhouse rendered for him (village.py, new 'calm' slates, plus the existing 'board' and 'tin'); nothing in the game's sheet changed yet.
+
+Yan picked 'A - big slates' on the card: village.py's two shingle roofs (bunkhouse, cabin_w) are now 'slate'/'slate2', the shake branch is gone, skin_village repacked with the two new pictures.
+
+The first Unity run of the see-through roof was slower (average frame 5 -> 7 ms, p99 9 -> 19). Cheaper now, pictures identical: roofs re-traced only when line of sight changes (Vision.Moves, not on every aim turn), corner samples first,
+flat cells skip the blending, the fade redraws 20 times a second, no new array per call. Not yet re-measured in Unity.
+
+PC repeat: walk p99 12 -> 21 ms, RoofView.Tick worst 10-16 ms (was 2-4). Now the roofs are traced and redrawn a few a frame (1.5 ms share), buildings with nothing seen or cut are skipped. A faded wall or fence stays at 35 % (the whole row had all but vanished; coordinator's call, easy to change: TacticalGridView.WallSeen). Harness only.
+### Early raiders overgeared, 2026-12-31
+
+Yan: "The first raiders i fought when leaving the village already had tier 2 stuff and several suits of armor each as if they looted someone, armor from other factions as well."
+
+- **Not looting** (his save, day 2: one body with Obelisk Patrol, Hazard Rubber Suit and its own coat). Every A-life human got random pocket loot at creation, whole suits and spare guns included (`HumanLootSystem.RollSpawnStash`), rolled at the rank's top tier (Rookie = 2) instead of the zone's.
+- **Now:** spawn pockets hold no weapon or armor and roll at the zone's tier. Stripping a real fight (`SquadManager.Scavenge`) still adds gear, at most one spare gun and one spare suit a man.
+- **Raider Rookies and Experienced in Tier 1** carry and wear Tier 1 only (`EncounterGeneration.PickFactionLoadout`). This makes them weaker: asked for by Yan's report, not a difficulty tweak.
+- Saves already started keep the gear their squads have. Co-op: all rolled on the host, nothing new to sync. Harness green; not run in Unity.
 ### 2026-12-31: enemies react to combat
 Yan: "enemies do not react to combat?" (clip: a Blind Maw and a Swarm stay "unaware" while their neighbours are shot). Three causes. A shot mutant woke only itself (`Gunplay`, humans already woke their squad): now `Noise.WakePack` wakes loose mutants within 8 tiles, gunshots only. `Noise.Smell` still divided pack health by 8 after mutant health came back down (9bj), so against a full-health player no pack ever came: divisor removed. A squad follower that heard a shot was sent back to the ring round its leader on the next tick: `Mutant.Heard` keeps it going (gives up after 120 game minutes). Host-side only, nothing new to sync in co-op. Harness ALL CHECKS PASSED. Not run in Unity. Not done: mutants still ignore gunfire itself (Yan's older rule), asked him.
 ## RT: Elder Gaunt broken ground drew over everything (2026-12-31, branch `claude/gaunt-marks-order`)
@@ -10697,3 +10720,41 @@ Yan, on the plan for new attacks: "the arena is being redone now, sinchronyze wi
 - The test player shot 2200 a second, so whole stretches were skipped; now 500.
 - Not built: the tail as a low whip; the grating that bends and breaks (waits for the maps chat's deck); the outfalls as places to come from.
 - Full harness: ALL CHECKS PASSED (nothing run in Unity). Film: `maps/renders/mutants3d/eel_new_attacks.mp4`, on the old deck.
+
+### Plan for the eel's arena, 2026-12-31 (branch claude/blender-maps; plan and picture only, nothing in the game changed)
+
+Yan (to the mutants chat): "arena should be remade just like the orderlies was, to fit the fight"; here: "Start the eel plan". `ArtSource/plans/depths_v3_3.py` makes the plan from today's level 3 and checks it (PASS); picture `maps/renders/eel_arena_plan_2026-12-31.png`.
+- The floor (21 x 13), poles, ring, pump key, lift, loot and map size stay. The way in moves to the north-west corner (booth, generator room, ledge, walkway 2 wide). North side: 4 tiles of open water, then a pit wall 4 high with two outfalls 3 wide. The middle shrinks to 2 x 1.
+- Grating: whole, bent, gone; 7 tiles at the walkway only bend, or the floor is cut off. Gone = deep water, so the drain closes the holes.
+- To change when it is built: `EelFightSpec.Middle`, `EelDeck.At` (the gantry's gap in the north), `TestingGround.EelFight` (puts you where the wall will be), the pit wall as a see-over look (`TerrainMap.BlocksSight`), the harness check on today's booth door if any.
+- Waiting for Yan's OK; then one corner in the shared style, then the whole of it.
+
+### The eel's arena, one corner in the shared style, 2026-12-31 (branch claude/blender-maps; pictures only, nothing in the game)
+
+Yan: "Build the corner". `ArtSource/blender/rooms/pit.py` (shapes) with ten-odd new materials at the end of `style.py`; picture `maps/renders/eel_arena_corner_2026-12-31.png`: map tiles 11-26, rows 7-26 of the plan, whole and broken.
+- Pit wall of old brick between concrete piers, tide mark, an outfall three tiles wide with its bars bent outward, booth windows each different; ledge, walkway; grating whole, bent, gone with beams under it; safe floor of worn slabs with a steel angle and a yellow line where the live part begins; the pole as a lightning rod with a lamp and its cable, and its stump.
+- No green anywhere: he is green. Measured as grey against the floor: floor 4, grating 10, wall 10, pole 12, he 9, you 22. So he stands out by colour, much less by brightness; to watch once he is in it for real.
+- He is cut out of the mutants chat's film and laid in; the flashlight is a preview. Not run in Unity; no harness run (no game file changed).
+- Waiting for Yan's OK, then the whole arena.
+
+### The eel's arena built, 2026-12-31 (branch claude/blender-maps, not on realtime-proto)
+
+Yan: "Build the arena". The whole of Sub-Station Depths, level 3 is one converted place: `depths_v3_3.py --write` (plan, `TierDungeons.Sump.cs`), `ArtSource/blender/rooms/sump.py` (pictures), `pack_sump.py` (sheet `skin_sump`, 941 pictures, 4096 x 3784), `boxes.py` (loot boxes, both rooms), `sheet.py` (cutting and packing, shared with the theatre, whose sheet came out byte for byte the same before the boxes went in).
+- What stands still is ONE drawing of the place, cut up by the tile each thing stands on; water, floors, grating, doors, poles, lamps have pictures of their own. The map skips the dressers (`ZoneLayoutRecipes.Finish`): nothing is strewn over it.
+- `Sump.cs` for the fight, on every machine: `Break(x, y, to)` bends or takes a grating tile (seven tiles and the walkway only bend), `State`, `Fell(x, y)` tears out a pole (stump, its corner dark). Gone = deep water; pumped out, the holes can be walked.
+- The pit wall is seen over from the booth (`TerrainMap.BlocksSight`). `EelFightSpec.Middle` is 2 x 1. The dungeon's reward box used to land on the live grating: it is by the boat at the bottom now.
+- **A bug in the theatre as it is on realtime-proto (840811f6), fixed here:** in Unity a room's sheet keeps no pixels, but the code that fades what hides you reads them every frame: an error as soon as somebody stands behind a wall or a hatchery there. `Spr.Solid` (one entry a 4 x 4 pixels) answers instead, in the harness too. Also: the rooms' floors lie on the "Ground" layer now, so lamps throw shadows on them; a stash in a room can no longer be invisible, nor play a door's opening.
+- Graphics memory worked out, not measured: the sheet 18.5 MB compressed; this map no longer loads `skin_concrete_depths`.
+- Not run in Unity. The fight does not use any of this yet: the mutants chat fits it.
+
+### The eel in his new arena (2027-01-01)
+
+Yan: "the arena is being redone now, sinchronyze with the other chat and do it together". The maps chat's arena (ff7ee51d) is merged into claude/mutants3d and the fight fitted to it.
+- He comes from anywhere along the north now (the gantry is gone; `EelDeck.At`), the walkway at the north-west corner excepted. `LiveEel.Shore/Water` follow the new water and the pit's wall.
+- The great slam bends the grating under his neck, a second one there makes it go; the one with his whole length tears it at once (`EelArena.Breaks`, `Sump.Break`). Whoever stood there is put back on the concrete. A friend gets the tiles with the doors' changes (`DoorAnim`).
+- Torn poles leave the arena's stump, their lamps go dark (`Sump.Fell`). In his jaws and in the air he has the new pole. Whoever lost to him finds grating and poles whole again (`Sump.Mend`, called on entering while he lives).
+- The ground that breaks has a skin made from this deck's own floor (`live_ground_sump_skin`, `grounds.py`). Cracks and burns stay on the concrete, off the water and the grating.
+- His dark shape under water is drawn on the layer "Ground", order 108: over the water, under the deck (Unity only, not seen yet).
+- New check: the slam breaks grating, nobody is left on a hole, the deck mends, a friend sees the same tiles.
+- Not built: the two outfalls as places to come from; the low tail whip.
+- Full harness on the merged state: ALL CHECKS PASSED (nothing run in Unity). Film on the new deck: `maps/renders/mutants3d/eel_new_deck.mp4`.

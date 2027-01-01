@@ -73,8 +73,8 @@ namespace GameCore
             else if (k != "sweep") c.Centre = k == "whole" ? Math.Max(4.6f, Math.Min(8.4f, t.Y)) : At(near, t.Y);          // (the whole length of him: between the poles)
             (c.X, c.Y) = Gate(c.Side, c.Centre); _plan = c;
         }
-        /// <summary>A place along a side that is open water (the gantry stands in the middle of the north).</summary>
-        static float At(int side, float v) { if (side < 2) return Math.Max(1.5f, Math.Min(EelFightSpec.CoreH - 1.5f, v)); v = Math.Max(1f, Math.Min(EelFightSpec.CoreW - 1f, v)); return side == 2 && v > 5.8f && v < 15.2f ? v < 10.5f ? 5.8f : 15.2f : v; }
+        /// <summary>A place along a side, clear of the corners (and, in the north, of the walkway at the west corner).</summary>
+        static float At(int side, float v) => side < 2 ? Math.Max(1.5f, Math.Min(EelFightSpec.CoreH - 1.5f, v)) : Math.Max(side == 2 ? 2f : 1f, Math.Min(EelFightSpec.CoreW - 1f, v));
         /// <summary>From where to where the neck can sweep: between the poles that stand, starting at the end farther from the player. False: too narrow, or he is behind a pole.</summary>
         public bool Arc(int side, float rx, float ry, DeckPlayer t, Tell c)
         {
@@ -105,7 +105,7 @@ namespace GameCore
                 case "bite": BiteTick(dt, ps, now); if (Cur == null) NextAttack = now + EelFightSpec.Expose + Rest; return;
                 case "fall": case "whole":
                     if (now < c.Hit - AimLock) { var t = Prey(ps, c.Who); if (t != null) (c.X, c.Y, c.Pole) = Lands(t.X, t.Y, c.Kind == "whole"); }          // he turns with his prey until just before he comes down
-                    if (c.Done == c.Hits - 1 && now >= c.Hit - 0.6f && c.Kind == "fall") Slap(ps, c.Hit + 1.0f, now); if (now < c.Hit) return; Blow(ps, c.X, c.Y, now, "head", "crush", BodyDmg); Down(c, c.X, c.Y, c.Pole >= 0 ? 5 : 1, now); if (c.Pole >= 0) { Cur = null; return; }
+                    if (c.Done == c.Hits - 1 && now >= c.Hit - 0.6f && c.Kind == "fall") Slap(ps, c.Hit + 1.0f, now); if (now < c.Hit) return; Blow(ps, c.X, c.Y, now, "head", "crush", BodyDmg); Down(c, c.X, c.Y, c.Pole >= 0 ? 5 : 1, now); Events.Add(new Ev("breaks") { X = HomeX, Y = HomeYNow, X2 = c.X, Y2 = c.Y, Dur = c.Kind == "whole" ? 1f : 0f }); if (c.Pole >= 0) { Cur = null; return; }
                     if (++c.Done < c.Hits) { c.Start = now; c.Hit = now + Warns("again"); bitten.Clear(); var t = Prey(ps, -1); if (t != null) c.Who = t.Id; Events.Add(new Ev("tell:fall") { X = c.X, Y = c.Y }); return; }
                     Cur = null; return;
                 case "sweep":

@@ -50,9 +50,9 @@ namespace GameCore
             }
             _foot = Sp[q]; return q;
         }
-        /// <summary>How far a place is from the deck's edge and the gantry, out over the water (tiles; 0: over them).</summary>
-        static float Shore(float x, float y) { float dx = Mathf.Max(-2f - x, x - EelFightSpec.CoreW - 2f), dy = Mathf.Max(-2f - y, y - EelFightSpec.CoreH - 2.6f), d = dx > 0f && dy > 0f ? Mathf.Sqrt(dx * dx + dy * dy) : Mathf.Max(dx, dy); if (y < 0f) d = Mathf.Min(d, Mathf.Max(8.6f - x, x - 12.4f)); return Mathf.Max(0f, d); }
-        static bool Water(float x, float y) { if (x > -2.2f && y > -2.2f && x < EelFightSpec.CoreW + 2.2f && y < EelFightSpec.CoreH + 2.6f) return false; if (y < -8.6f || y > 21f || x < -13f || x > 34f) return false; return !(x > 8.6f && x < 12.4f && y < 0f); }
+        /// <summary>How far a place is from the deck's edge and the walkway (x -2 to 0, north of it), out over the water (tiles; 0: over them).</summary>
+        static float Shore(float x, float y) { float dx = Mathf.Max(-2f - x, x - EelFightSpec.CoreW - 2f), dy = Mathf.Max(-2f - y, y - EelFightSpec.CoreH - 2.6f), d = dx > 0f && dy > 0f ? Mathf.Sqrt(dx * dx + dy * dy) : Mathf.Max(dx, dy); if (y < 0f) d = Mathf.Min(d, Mathf.Max(-2f - x, x)); return Mathf.Max(0f, d); }
+        static bool Water(float x, float y) { if (x > -2.2f && y > -2.2f && x < EelFightSpec.CoreW + 2.2f && y < EelFightSpec.CoreH + 2.6f) return false; if (y < (x > 0f && x < 25f ? -6f : -8f) || y > 20f || x < -15f || x > 35f) return false; return !(x > -2.2f && x < 0.2f && y < 0f); }          // (in the north the pit's wall stands in the water at y -6, ArtSource/plans/depths_v3_3.txt)
 
         static void Tick(EelDeck dk, float now)
         {

@@ -21,7 +21,7 @@ namespace GameCore
         public const int SortBase = 100;      // ground stuff below this; standing things = SortBase + foot pixel row
         public const int SortTop = 32000;     // smoke, tracers, muzzle flashes: over everything
 
-        public sealed class Spr { public string Name; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
+        public sealed class Spr { public string Name; public bool[] Solid; public int X, Y, W, H, PvX, PvY, ShW, ShH, ShDx, ShDy; public bool Tall;
             /// <summary>Double-density art: S = 2 means each sprite pixel is half a map pixel (W, H, PvX, PvY are in sprite pixels; ShW.. stay in map pixels). MW/MH = size in map pixels.</summary>
             public int S = 1; public int MW => W / S; public int MH => H / S; internal FloorMat Mat; internal Color32[] Src, NSrc; internal int SrcW, SrcH; internal Spr Like; internal Texture2D Tex, Nrm; }   // Like: of a Blender picture, the atlas sprite it stands in for (its sun shadow is cut from the atlas)
               // Mat: its continuous-floor recipe (WorldArt.Floors.cs), set by PrimeFloors
@@ -112,6 +112,7 @@ namespace GameCore
         // sprite px, y counted from the sprite's top
         private static Color32 At(Spr s, int x, int y)
         {
+            if (s.Src != null && s.Src.Length == 0) return default;      // a room's sheet in Unity: its pixels are on the card only (s.Solid says where it covers)
             var c = s.Src == null ? _atlas[(_ah - 1 - (s.Y + y)) * _aw + s.X + x] : s.Src[(s.SrcH - 1 - (s.Y + y)) * s.SrcW + s.X + x];
             if (!NormalsPass || c.a == 0) return c;
             if (s.NSrc == null) return new Color32(128, 128, 255, c.a);
@@ -122,7 +123,8 @@ namespace GameCore
 
         /// <summary>Is the sprite drawn at (x, y), in map pixels from its top-left? (Sprites built at run time, "o:", count as filled.)</summary>
         public static bool SolidAt(Spr s, int x, int y)
-            => x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
+            => s.Solid != null ? x >= 0 && y >= 0 && x < s.MW && y < s.MH && s.Solid[(s.Y + y * s.S + s.S / 2) / 4 * (s.SrcW / 4) + (s.X + x * s.S + s.S / 2) / 4]
+               : x >= 0 && y >= 0 && x < s.MW && y < s.MH && (s.Name.StartsWith("o:", StringComparison.Ordinal) || AtM(s, x, y).a >= 128);
 
         private static readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
         /// <summary>Unity sprite for an atlas entry, pivot at its ground contact point (cached).</summary>
@@ -562,7 +564,7 @@ namespace GameCore
         public static Sprite[] DoorFrames(int x, int y, string look, bool opening)
         {
             if (_atlas == null || AtlasTexture == null) return null;
-            if (InRoom(x, y)) return RoomDoorFrames(opening);
+            if (InRoom(x, y)) return TileAt(x, y).Type == TileType.Door || TileAt(x, y).Type == TileType.DoorOpen ? RoomDoorFrames(x, y, opening) : null;
             if (_conc) return ConcDoorFrames(x, y, look, opening);
             string pre = $"w_{HostMaterial(x, y)}_{WallKey(x, y)}_", face = DoorFace(look);
             var closed = Get(pre + face) ?? (face.StartsWith("x_") ? Get(pre + "door") : null) ?? Get(pre + "metaldoor"); var open = Get(pre + "dooropen");
@@ -1409,7 +1411,7 @@ namespace GameCore
             foreach (var b in RoofView.Buildings)
             {
                 if (b.Id == inside || NoRoofs) continue;              // the player's own roof is off (NoRoofs: a harness floor-plan view)
-                if (Vision.PlayerX != int.MinValue) RoofView.Cut(b);   // a harness view from a player: cutaways as in game
+                if (Vision.PlayerX != int.MinValue && RoofView.Cut(b)) RoofView.Animate(b, 1f);   // a harness view from a player: cutaways as in game, already faded
                 roofs.Add(b);
             }
             roofs.Sort((a, b) => RoofView.SortOf(a).CompareTo(RoofView.SortOf(b)));

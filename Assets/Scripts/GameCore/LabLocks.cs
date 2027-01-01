@@ -330,7 +330,7 @@ namespace GameCore
         static bool IsBarrier(string look) => look != null && !look.StartsWith("door_") && !look.StartsWith("dx_");
 
         /// <summary>The key a lock's look asks for, or null for an ordinary door (and for one already unlocked, "_on").</summary>
-        public static string KeyOf(string look) => look == null ? null : look == "deepwater" ? Key(WaterKind(Zone)) : LockKinds.TryGetValue(look, out var kind) ? Key(kind) : null;
+        public static string KeyOf(string look) => look == null ? null : look == "deepwater" || look == Sump.Gone ? Key(WaterKind(Zone)) : LockKinds.TryGetValue(look, out var kind) ? Key(kind) : null;
 
         /// <summary>A lock nobody can pass yet: it has a lock and the player doesn't hold the key.</summary>
         public static bool Locked(TerrainTile t)
@@ -439,6 +439,7 @@ static void Relight(string look)
                     var t = TerrainMap.GetTile(x, y);
                     if (t.Type == TileType.Difficult && t.Look == "deepwater") { t.Look = null; TerrainMap.DirtyTiles.Add((x, y)); }
                 }
+            if (Zone == Depths3) TerrainMap.DirtyTiles.Add((0, 0));      // (its water is one picture, carried there: WorldArt.SumpAt)
         }
 
         /// <summary>Called when a map is built: locks whose key the player already holds start open (a save, a second visit).</summary>

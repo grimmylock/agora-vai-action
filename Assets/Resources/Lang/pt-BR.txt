@@ -3653,3 +3653,5 @@ The eel's body throws you aside	O corpo da enguia te joga para o lado
 The coils crush you	Os anéis te esmagam
 You turn its bite aside. It crashes onto the deck.	Você desvia a mordida. Ela desaba no convés.
 It lets go!	Ela solta!
+[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
+Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.

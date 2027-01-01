@@ -378,9 +378,9 @@ namespace GameCore
             MacroState.Current.CurrentZoneId = LabLocks.Depths3;
             ZoneTravel.EnterZone(LabLocks.Depths3);
             EncounterState.Enemies.RemoveAll(e => !EelArena.Is(e)); EncounterState.InCombat = false;
-            if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x + 10, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the gantry, north of the deck
+            if (EelArena.Origin.x > 0) { var (x, y) = TerrainMap.FindNearestEnterable(EelArena.Origin.x - 2, EelArena.Origin.y - 8); p.X = x; p.Y = y; Rt.SetOffset(p, 0f, 0f); }      // the ledge at the walkway, north-west of the deck
             if (EelArena.Unit != null && hpFraction < 1f) EelArena.SetHp(System.Math.Max(2, (int)(EelArena.MaxHp * hpFraction)));
-            GameLog.Write("[TESTING GROUND] The Sump: four deep pools. Step onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
+            GameLog.Write("[TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.");
         }
 
         /// <summary>Yan: "when i die in the testing ground i have to leave to the menu, add a respawn button in the death screen only for

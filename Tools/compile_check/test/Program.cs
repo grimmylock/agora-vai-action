@@ -1115,10 +1115,18 @@ static partial class Program {
       Check(RoofView.Buildings.Count >= 6 && roofed > 2000, $"roofs found ({RoofView.Buildings.Count} buildings, {roofed} cells)");
       { var rb = RoofView.Buildings.First(b => b.Base != null && b.Px != null); int ci = Enumerable.Range(0, rb.Cell.Length).First(j => rb.Cell[j]); int rcx = rb.X0 + ci % rb.W, rcy = rb.Y0 + ci / rb.W, P = TerrainArt.Px;
         int k0 = (rb.TH - 1 - ((rcy - rb.Y0 + 1) * P)) * rb.TW + (rcx - rb.X0 + 1) * P; byte a0 = rb.Base[k0].a;
-        rb.Open[ci] = true; RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
+        System.Array.Fill(rb.Want, true); RoofView.Animate(rb, 0.1f); byte aMid = rb.Px[k0].a; bool mid = a0 == 0 || (aMid > 0 && aMid < a0);
         for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f); bool gone = rb.Px[k0].a == 0 && !rb.Moving;
-        rb.Open[ci] = false; for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
+        System.Array.Fill(rb.Want, false); for (int n = 0; n < 10; n++) RoofView.Animate(rb, 0.1f);
         Check(mid && gone && rb.Px[k0].a == a0, "Roof cut fades per cell: partly see-through after 0.1 s, gone after 1 s, back to the roof when it closes (" + a0 + "/" + aMid + ")"); }
+      // 2026-12-31: the roof's cut is drawn by sight lines to points; a floor tile the rules call seen must (nearly always) show its middle, or whoever stands there is under the roof
+      { int seen = 0, shown = 0;
+        for (int py = 8; py < TerrainMap.Height - 8; py += 5) for (int px = 8; px < TerrainMap.Width - 8; px += 5) {
+          if (RoofView.Roofed(px, py) || TerrainMap.BlocksSight(px, py)) continue;
+          Vision.Reset(); Vision.Update(new Player { X = px, Y = py }, 1);
+          for (int y = py - 6; y <= py + 6; y++) for (int x = px - 6; x <= px + 6; x++) if (RoofView.Roofed(x, y) && !TerrainMap.BlocksSight(x, y) && Vision.InSight(x, y)) { seen++; if (Vision.SeesPoint(x + 0.5f, y + 0.5f)) shown++; }
+        }
+        Vision.Reset(); Check(seen > 50 && shown > seen * 0.9f, $"roof cut: sight lines show the middle of the tiles the rules call seen ({shown}/{seen})"); }
       Check(streetRoofed == 0, $"no roof over the street ({streetRoofed})");
       Console.WriteLine($"  (open-air floor cells in the city: {floorOpen})");
       // every door of a roofed building leads outside on one side
@@ -1798,7 +1806,7 @@ static partial class Program {
       var dog = new Mutant("Blind Maw", u.X + 1, u.Y, MutantDatabase.Get("tier1", "BlindMaw")) { IsAggroed = true }; EncounterState.Enemies.Add(dog); Rt.SetOffset(dog, 0f, 0f); p.X = u.X - 6; Rt.SetOffset(p, 0f, 0f); MutantAttack.Reset();
       int hp0 = u.Hp; bool took = Companion.TakesFire(dog, p, GameServices.Grid);
       bool marked = Companion.FoeOf(dog) == u && u.Hp == hp0; bool bitOnScreen = false; int pHp = p.Hp;
-      Run(3f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return false; });
+      Run(12f, () => { if (MutantAttack.Playing(dog)) bitOnScreen = true; return bitOnScreen && u.Hp < hp0; });   // a bite can miss: give it more than one
       Check(MutantAttack.Has(dog) && took && marked && bitOnScreen && u.Hp < hp0, $"hound: a mutant that picks it fights it every frame with its bite clip (took {took}, marked {marked}, clip {bitOnScreen}, hound {hp0} -> {u.Hp}, you {pHp} -> {p.Hp})");
       Companion.ResetFights(); MutantAttack.Reset(); var prey = new Mutant("Blind Maw", dog.X, dog.Y + 1, MutantDatabase.Get("tier1", "BlindMaw")); prey.MaxHp = prey.Hp = 50000; EncounterState.Enemies.Add(prey);   // the same in a squad fight (RtAi.TickMutantSquadFight)
       int ph = prey.Hp; bool startNoHit = true, seen = false;
@@ -3986,6 +3994,36 @@ static partial class Program {
     Check(dead.Count == 0, $"{Z}: no dead ends, every room has two ways out ({string.Join(", ", dead)})");
   }
   /// <summary>The Orderly's Autopsy Theatre (2026-12-31, ArtSource/plans/autopsy_theatre.py): on the finished map every piece stands where the plan has it, in both looks and in every state, clear ground before the vents, the hatcheries keep their places, an old save gets the new room.</summary>
+  // 2026-12-31: the eel's arena drawn as one place (WorldArt.SumpAt): a picture for everything on the level, grating that breaks but never cuts anyone off, a pit wall you see over, lamps that die with their poles
+  static void SumpChecks() {
+    string Z = LabLocks.Depths3; Arena(out _, out _); Rt.On = true; Rt.Reset(); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear();
+    var meta = System.IO.File.ReadAllLines("../../Assets/Resources/Sprites/skin_sump_meta.txt").Where(l => l.Length > 0).Select(l => l.Split(' ')).ToDictionary(q => q[0], q => q); int W = TerrainMap.Width, H = TerrainMap.Height; var miss = new List<string>(); int ring = 0;
+    bool Wall(int x, int y) => x < 0 || y < 0 || x >= W || y >= H || TerrainMap.GetTile(x, y).Type == TileType.Solid && TerrainMap.GetTile(x, y).Look != "pole";
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+      var t = TerrainMap.GetTile(x, y); string at = x + "_" + y; void Need(string n) { if (!meta.ContainsKey(n)) miss.Add(n); }
+      if (t.Type == TileType.Door) Need("d_" + at);
+      else if (Sump.State(x, y) == 0) { ring++; Need($"g_{at}_whole"); Need($"g_{at}_bent"); if (!Sump.Holds(x, y)) Need($"g_{at}_gone"); }
+      else if (Wall(x, y)) { bool seen = false; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (!Wall(x + a, y + b) && x + a >= 0 && y + b >= 0 && x + a < W && y + b < H) seen = true; if (seen && y < H - 1 && x < W - 1 && !(t.Look == "pitwall" || t.Look == "outfall" || y == 10 && x >= 17 && x <= 41)) Need("s_" + at); }
+      else if (t.Look != null && t.Look != "deepwater") { bool part = Wall(x, y + 1); foreach (var (a, b) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) part |= TerrainMap.GetTile(x + a, y + b)?.Look == t.Look && meta.ContainsKey($"s_{x + a}_{y + b}"); if (!part && !meta.ContainsKey("r_" + t.Look + "_0")) Need("s_" + at); }      // (a corner of a big piece, or what the wall in front hides, may show nothing of its own)
+      else if (t.Type == TileType.HardCover || t.Type == TileType.ScatterCover) miss.Add("no look at " + at); }
+    for (int x = 17; x <= 41; x++) { if (!meta.ContainsKey($"s_{x}_14")) miss.Add($"s_{x}_14"); if (!meta.ContainsKey($"s_{x}_10")) miss.Add($"s_{x}_10"); }
+    foreach (var n in new[] { "p_pit_0", "p_pit_7_dry", "p_pit_1", "p_pit_2", "p_pit_3", "p_pit_4", "p_pit_5", "p_pit_6", "r_pole_stump_0" }) if (!meta.ContainsKey(n)) miss.Add(n);
+    Check(miss.Count == 0 && ring == 162, $"Sump: every wall, piece, door, lamp and grating tile has its picture ({ring} of 162 grating; missing {miss.Count}: {string.Join(" ", miss.Take(12))})");
+    Check(meta.Values.Max(q => int.Parse(q[1]) + int.Parse(q[3])) <= 4096 && meta.Values.Max(q => int.Parse(q[2]) + int.Parse(q[4])) <= 4096, "Sump: the sheet stays within 4096 px");
+    var strewn = TerrainMap.Tiles.Cast<TerrainTile>().Where(t => !( t.Look == null || t.Look.StartsWith("pit_") || t.Look.StartsWith("stash_") || new[] { "concrete", "window", "pitwall", "outfall", "deepwater", "pole", "valve", "labswitch", "light", "redlight", "blood" }.Contains(t.Look) || t.Type == TileType.Door)).Select(t => t.Look).Distinct().ToList();
+    Check(strewn.Count == 0, $"Sump: nothing is strewn over the plan ({string.Join(" ", strewn)})");
+    Check(GameServices.Grid.CheckLineOfSight(27, 9, 27, 24), "Sump: from the booth's window you see the deck over the pit wall");
+    WorldArt.Blender = false; WorldArt.Begin(Z); Check(!WorldArt.Ready || WorldArt.StandingAt(27, 27, out var wh) && WorldArt.SolidAt(wh.Spr, wh.Spr.MW / 2, wh.Spr.MH / 2) && !WorldArt.SolidAt(wh.Spr, 0, 0), "Sump: a room's picture knows where it covers what is behind it, without its pixels");
+    // the grating: whole, bent, gone; never mended, and the way in only bends
+    Check(Sump.Break(25, 19, 1) && Sump.State(25, 19) == 1 && TerrainMap.CanEnterTile(25, 19) && Sump.Break(25, 19, 2) && Sump.State(25, 19) == 2 && !TerrainMap.CanEnterTile(25, 19) && !Sump.Break(25, 19, 1), "Sump: grating bends (you can still stand there), then goes (nobody can), and is never mended");
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) Sump.Break(x, y, 2);
+    var seenT = new HashSet<(int, int)> { (16, 13) }; var q0 = new Queue<(int x, int y)>(); q0.Enqueue((16, 13)); while (q0.Count > 0) { var (x, y) = q0.Dequeue(); foreach (var (a, b) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) if (TerrainMap.CanEnterTile(x + a, y + b) && seenT.Add((x + a, y + b))) q0.Enqueue((x + a, y + b)); }
+    Check(seenT.Contains((27, 25)) && !seenT.Contains((15, 27)), "Sump: with everything broken that can break, the way in and out still holds");
+    LightMap.Forget(); float lit = LightMap.At(21, 24); bool fell = Sump.Fell(19, 23); Check(lit > 0f && fell && !Sump.Fell(19, 23) && LightMap.At(21, 24) < lit && TerrainMap.CanEnterTile(19, 23) && TerrainMap.GetTile(19, 23).Look == Sump.Stump, $"Sump: a pole lights its corner; torn out it leaves a stump you can walk over and the corner goes dark ({lit:0.00} -> {LightMap.At(21, 24):0.00})");
+    foreach (var k in new[] { "depths_drain1", "depths_drain2", "depths_drain3" }) MacroState.Current.Keys.Add(k); LabLocks.Refresh();
+    Check(TerrainMap.CanEnterTile(25, 19) && TerrainMap.CanEnterTile(10, 25), "Sump: pumped out, the holes and the pit can be walked"); MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); Rt.On = false;
+  }
+
   static void TheatreChecks() {
     const string Z = "hospital_morgue"; Arena(out _, out _); Rt.On = true; Rt.Reset(); var m = MacroState.Current; m.PersistedZoneTerrain.Remove(Z); m.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z);
     var P = TierDungeons.TheatrePieces; int off = P.Count(p => TerrainMap.GetTile(p.x, p.y).Look != p.look || TerrainMap.GetTile(p.x, p.y).Type != p.type); Check(off == 0, $"Theatre: all {P.Length} pieces stand where the plan has them ({off} do not)");
@@ -4597,7 +4635,7 @@ static partial class Program {
     DressedRoomChecks("crusher_pit");
     DressedRoomChecks("deep_caverns"); { var t = TerrainMap.GetTile(25, 40); Check(TerrainMap.Width == 90 && TerrainMap.Height == 64 && t.Ground == GroundType.Water && TerrainMap.CanEnterTile(25, 40), "deep_caverns: 90 x 64, the lake is wadeable Water ground (no lock on the palm)"); }
     ChainChecks("underground_labyrinth", "The Fork", ExcavatorBoss.Lair, "quarry_basin", "maze_lever1", "maze_lever2", "maze_lever3");
-    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks();
+    SiegeChecks(); DressedRoomChecks("siege_catacombs"); WorksChecks(); TheatreChecks(); SumpChecks();
     ChainChecks("lattice_foundry_lower", "Service Stair", "Cell Synthesizer", "lattice_foundry", "foundry_staff", "foundry_coolant", "foundry_fuse", "foundry_power");
     DressedRoomChecks("lattice_foundry_lower");
     ChainChecks("secret_lab_gamma", "Entry Lift", "Signal Room", "antenna_grid", "gamma_staff", "gamma_fuse", "gamma_power");   // the code (the Archive notebook) lies behind the power door: GammaChecks
@@ -13278,6 +13316,8 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         EncounterState.Enemies.Clear(); MacroState.Current.OfflineSquads.Clear(); Banter.Reset(); Banter.Now = -1f;
       }
       // Batch 73: Tier 1 Raider gangs are at most 3
+      for (int i = 0; i < 200; i++) { var (gw, ga) = EncounterGeneration.PickFactionLoadout("Raiders", i % 2 == 0 ? "Rookie" : "Experienced", 1, i % 5 == 0); Check(gw.Tier == 1 && HumanLootSystem.FindArmorCategoryKey(ga).category == "tier1", $"a Tier 1 Raider has {gw.Name} / {ga.Name}"); }
+      for (int i = 0; i < 100; i++) { var rh = new HumanEnemy("x", 0, 0, "Raiders", "Legend", null, null); HumanLootSystem.RollSpawnStash(rh, 3); Check(!rh.Inventory.Items.Any(it => it.Type == "weapon" || it.Type == "armor"), "nobody spawns with spare gear"); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); HumanLootSystem.TakeSpoils(rh, 1, 0); Check(rh.Inventory.Items.Count(it => it.Type == "armor") <= 1 && rh.Inventory.Items.Count(it => it.Type == "weapon") <= 1, "looting adds one spare of each at most"); }
       for (int i = 0; i < 5; i++) { var sq = SquadManager.CreateOfflineSquad("perimeter", "Raiders", 6); Check(sq == null || sq.Members.Count <= SquadManager.MaxStarterGang, "Tier 1 gang of " + sq?.Members.Count); if (sq != null) MacroState.Current.OfflineSquads.Remove(sq); }
       // Batch 80: two weapon slots - Y swaps; a pistol or blade is free, anything else 1 AP; a sniper pairs only with small ones
       { p = Arena(out px, out py); EncounterState.InCombat = true;

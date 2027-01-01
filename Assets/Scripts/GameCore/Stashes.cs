@@ -153,6 +153,7 @@ namespace GameCore
                 foreach (var nb in TerrainMap.GetAdjacentCoords(c.x, c.y))
                     if (!dist.ContainsKey(nb) && TerrainMap.CanEnterTile(nb.x, nb.y)) { dist[nb] = dist[c] + 1; q.Enqueue(nb); }
             }
+            if (TerrainMap.ZoneId == LabLocks.Depths3) { Put(36, 45, "stash_footlocker", "Stash", Rich(tier + 1), "Washed up against the last crew's boat."); return; }      // the eel's arena: at the bottom, once the pit is drained; never on the deck he fights on
             var far = dist.Where(kv => Bare(kv.Key.Item1, kv.Key.Item2)).OrderByDescending(kv => kv.Value).Take(6).ToList();
             if (far.Count == 0) return;
             var (x, y) = far[Rnd.Range(0, far.Count)].Key;
