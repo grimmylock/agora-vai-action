@@ -984,7 +984,7 @@ namespace GameCore
                             if (_slab != null && _slab[ci]) { float n = H01(gx >> 1, gy >> 1, 41); px[row + gx] = Lerp(SlabA, SlabB, n * 0.6f); continue; }
                             Color32 c;
                             var g = own;
-                            if (core) c = coreStyle == RockTop && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
+                            if (core) c = _over && coreStyle != RockTop && coreStyle != SandTop ? Mul(Bare((int)(coreStyle == ScrapTop ? GroundType.Dirt : GroundType.DarkGrass), gx, gy), 0.7f) : (_over || coreStyle == RockTop) && rockTex != null ? TexFloor(rockTex, gx, gy) : Procedural(coreStyle, 20, gx, gy);   // (the cliff / cave rock mass: a Pixel Lab texture when there is one)
                             else
                             {
                                 if (!uni) g = GroundPx(gx, gy);
@@ -1008,7 +1008,7 @@ namespace GameCore
                                 if (g == GroundType.Water && cy > 0 && _ground[ci - _w] == GroundType.Grate) c = UnderDeck(c, gx, py);   // a catwalk's frame and legs
                                 else if (deep && g == GroundType.Water && cy > 0 && _ground[ci - _w] != GroundType.Water && py < 6)   // a raised platform's face over it
                                     c = py == 0 ? PlatTop : py == 5 ? PlatFoot : Lerp(PlatFace, Black, 0.04f * py);
-                                if (g == GroundType.Grate) c = _conc ? c : DeckEdge(Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
+                                if (g == GroundType.Grate) c = _conc ? c : DeckEdge(_over ? c : Rusty(c, rustLat.At(gx, gy), mossLat.At(gx, gy), H01(gx, gy, 47)), cx, cy, pxl, py);
                             }
                             if (!GroundKinds.Indoor(g))
                             {

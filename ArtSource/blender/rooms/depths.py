@@ -93,8 +93,8 @@ def door_badge(m, on=0):
     """One leaf of steel, a warning stripe, the card reader with its lamp beside it."""
     m.solid('steel'); [m.box(*q) for q in ((-8, -.8, 0, -6.4, 15, 32), (6.4, -.8, 0, 8, 15, 32), (-8, -.8, 30.4, 8, 15, 32))]; m.solid('steel_dark').box(-6.4, .8, .4, 6.4, 3, 30.4, bev=.2); m.solid('ochre', True); [m.mesh([(-6 + 3.2 * k, .7, 8), (-4.4 + 3.2 * k, .7, 8), (-2.8 + 3.2 * k, .7, 11), (-4.4 + 3.2 * k, .7, 11)], [(0, 1, 2, 3)]) for k in range(3)]; m.solid('glass', True).box(-3, .5, 20, 3, .85, 26); m.solid('enamel').box(3.4, -.2, 14, 6, .9, 18.6, bev=.2); m.solid('lit' if on else 'ember', True).box(4, -.45, 16.6, 5.4, -.15, 17.8)
     m.solid('conc_wall').box(-8, -.6, 32, 8, 15, WALL - 2); m.solid('cap').box(-8, -.5, WALL - 2, 8, 16, WALL)
-def sandbags(m):
-    g = random.Random(3)
+def sandbags(m, v=0):
+    g = random.Random(3 + v)
     for z, xs in ((0, (-7.8, .1)), (3.1, (-4, 3.6)), (6.2, (-3.8,))):
         for x in xs: a = g.uniform(-.5, .5); w = min(7.5, 7.9 - x); m.solid('canvas').box(x, 3.4 + a, z, x + w, 11 + a, z + 3.3, bev=1.3, rot=g.uniform(-.05, .05)); m.solid('leather', True).box(x + .9, 3.1 + a, z + .9, x + 1.5, 3.9 + a, z + 2.6)
 def lamp(m, red=0): m.solid('iron').rod((0, 8, 46), (0, 8, 60), .4); m.solid('buoy' if red else 'enamel').turn((0, 8, 42), [(5.2, 0), (4.8, .8), (2.2, 3.2), (1, 4.4)], seg=16); m.solid('ember' if red else 'lit', True).turn((0, 8, 40.6), [(1.2, 0), (1.9, .9), (1.4, 1.8)], seg=10)

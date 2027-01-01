@@ -53,6 +53,8 @@ for n in ATLAS:                                                             # tr
         put(sw, C, M_, q[3][0] + pad, pv, tall=q[3][6], trim=False); have[sw] = sw
     also(n, sw, (0, 0))
 print(len([v for v in have.values() if v]), 'pieces'); write('skin_over_things'); sheet.E.clear(); sheet.LIKE.clear()
+def planks():
+    d = load('floor_wood'); c = d['c'][:256, :256].copy(); c[..., :3] = np.clip(c[..., :3] * 1.25, 0, 255); c[..., 3] = 255; return c, d['n'][:256, :256]      # the top of a timber wall: boards laid along it
 # ---- walls: WorldArt.Over.cs
 hs = {**{k: v[0] for k, v in SH.OUT.items()}, 'gothic': 40}
 strips = {**{k: 'outer_' + k for k in SH.OUT}, 'gothic': 'wall_stone', 'in40_house': 'wall_house', 'in40_rooms': 'wall_rooms', 'in28_house': 'in28_house', 'in28_rooms': 'in28_rooms'}
@@ -61,6 +63,7 @@ pair = dict(dx_steel='steel2', dx_gate='bars2', dx_glassd='glass2', dx_gothic='g
 for kit, job in strips.items():
     d = load(job)
     if d is None: continue
+    if kit in ('plank', 'driftwood'): pc, pn = planks(); k = d['c'].shape[1] // 256; d = dict(d, c=d['c'].copy(), n=d['n'].copy()); on = d['c'][:64, :, 3] > 0; d['c'][:64][on] = np.tile(pc[:64], (1, k, 1))[on]; d['n'][:64][on] = np.tile(pn[:64], (1, k, 1))[on]
     top = int(d['at'][1]) * S; order = PICK.get(kit, (0, 1, 2, 3, 4, 5, 7)); cut = lambda a, q: a[:, q * 64:q * 64 + 64]
     for q, src in enumerate(order): put(f'k_{kit}_{q}', cut(d['c'], src), cut(d['n'], src), S // 2 + 8 * S, top - 1, tall=1, trim=False)
     if kit.startswith('container') and kit != 'container': continue
@@ -76,7 +79,7 @@ for kit, job in strips.items():
             if end: hole = np.all(oc[..., :3] < 34, -1) & v; c[r][hole] = (7, 8, 9, 255)
             put(name, c, n, S // 2 + 8 * S, top - 1, tall=1, trim=False); made[key] = name
 d = load('caps'); tm = load('outer_plank')
-for name, c_, n_ in (('cap', d['c'], d['n']), ('timber', np.tile(tm['c'][4:68, :256], (4, 1, 1)), np.tile(tm['n'][4:68, :256], (4, 1, 1)))):
+for name, c_, n_ in (('cap', d['c'], d['n']), ('timber', *planks())):
     for a in range(4):
         for b in range(4): put(f'k_{name}_{a}_{b}', c_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], n_[b * 64:b * 64 + 64, a * 64:a * 64 + 64], S // 2 + 8 * S, 16 * S - 1, trim=False); [also(f'k_{name}{h}_{a}_{b}', f'k_{name}_{a}_{b}', (0, 0), 1, None, (S // 2 + 8 * S, (16 + h) * S - 1)) for h in (28, 40)]
 for what in ('top', 'face'):
@@ -88,7 +91,7 @@ for what in ('top', 'face'):
 for a in ('foliage', 'redfoliage', 'junk'):
     for v in range(6):
         d = load(f'mass_{a}_{v}')
-        if d is not None: x0, v1 = d['at']; put(f'k_mass_{a}_{v}', d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, tall=1)
+        if d is not None: x0, v1 = d['at']; c = d['c'].copy(); c[..., :3] = c[..., :3] * (.68 if a == 'junk' else .9); put(f'k_mass_{a}_{v}', c, d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, tall=1)
 for k in ('steel', 'wood'):
     d = load(dict(steel='leaf_0', wood='leaf_wood')[k])
     if d is not None: x0, v1 = d['at']; put('k_side_' + k, d['c'], d['n'], int(-x0 * S) + S // 2, int(v1 * S) - 1, trim=False)
@@ -116,6 +119,7 @@ for n in ATLAS:
     if soft: c[..., 3] = np.where(c[..., 3] > 20, 255, 0)
     c = boil(c)
     if soft: c[..., 3] = (c[..., 3] * soft).astype(np.uint8)
+    if b in ('pebbles', 'litter', 'leaves') and k != 1: c = boil(np.repeat(np.repeat(c, 2, 0), 2, 1))[:, ::1 if k else -1]      # half as big, one of them turned: three groups, not one three times
     flat(n, c)
 def tile(job): d = load(job); return None if d is None else boil(d['c'])
 for run, a, b in (('rail', 'rail_h', 'rail_v'), ('boardwalk', 'boardwalk_0', 'boardwalk_1')):
@@ -131,6 +135,7 @@ for m in range(16):                                                         # th
     c = np.zeros((16, 16, 4), np.uint8); q = np.random.default_rng(m); (c.__setitem__((slice(7, 9), slice(1, 11)), (112, 113, 108, 255)) if not m & 5 or m & 10 else c.__setitem__((slice(1, 11), slice(7, 9)), (112, 113, 108, 255))); c[q.random((16, 16)) < .24] = 0; flat(f'f_roadline_{m}', c, False)
     t = tile('trench_0')
     if t is not None: c = np.zeros((16, 16, 4), np.uint8); t = t[-16:, :16]; c[:t.shape[0], :t.shape[1]] = t; c = c if m & 10 or not m & 5 else c.transpose(1, 0, 2); flat(f'f_trench_{m}', c, False)
+c = boil(load('floor_conc')['c'])[:16, :16].copy(); c[..., :3] = c[..., :3] * .8; c[..., 3] = 255; flat('f_door_open_0', c, False); flat('f_door_broken_0', c, False)      # a doorstep
 t = tile('boardwalk_0'); [flat(f'f_platform_{k}', t[-16:, :16], False) for k in (0, 1)] if t is not None else None
 write('skin_over')
 if NEED: print('NOT DRAWN YET:', len(NEED), ' '.join(sorted(NEED))[:900])

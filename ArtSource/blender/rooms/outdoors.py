@@ -144,6 +144,18 @@ PROPS = {**TREES, **V('bush', bush, 4), **{f'redbush_{v}': P_(bush, v + 4, 'rust
     'outhouse_0': outhouse, 'doghouse_0': doghouse, 'trough_0': trough, 'fishcrates_0': fishcrates, 'crabpots_0': crabpots, 'dryingrack_0': dryingrack, 'cleantable_0': cleantable, 'forge_0': forge, 'scrapthrone_0': scrapthrone, 'stall_blue_0': stall, 'stall_red_0': P_(stall, 1), 'stall_green_0': P_(stall, 2), 'stall_ochre_0': P_(stall, 3), 'icechest_0': icechest, **V('displaycounter', display, 2), 'checkout_0': checkout, 'fuelpump_0': fuelpump, **V('cooler', cooler, 2), **V('clothesrack', clothesrack, 2), 'mannequin_0': mannequin, 'standmirror_0': standmirror, 'pooltable_0': pooltable, **V('puddle', puddle, 2), 'deck_edge_0': deck_edge, 'deck_steps_0': deck_steps,
     **{f'{n}_{d}_0': w(f) for n, f in (('goodsshelf', ward.goods), ('kcounter', ward.kcounter), ('wardrobe2', T.wardrobe), ('bunkbed', D.bunk), ('sofa', ward.sofa), ('cot', T.cot), ('kfridge', ward.kfridge), ('bed2', T.bed), ('stretcher', ward.stretcher), ('kstove', ward.kstove), ('ksink', T.ksink), ('bathtub2', ward.tub), ('jukebox', T.jukebox)) for d, w in (('e', EAST), ('w', WEST))}}
 PROPS.update({f'{n}_v_0': WEST(f) for n, f in (('sandbags', D.sandbags), ('jersey', jersey), ('logs', logs), ('block', D.block))})
+def turned(f, v, most=3.14):
+    """The same thing lying another way: turned, a little bigger or smaller, no longer quite round."""
+    g = R(v * 7 + 1); a, k, e = g.uniform(-most, most), g.uniform(.88, 1.1), g.uniform(.92, 1.08); c, s = math.cos(a), math.sin(a)
+    def h(m): m.xf = lambda q: (k * e * (c * q[0] - s * (q[1] - 8)), 8 + k / e * (s * q[0] + c * (q[1] - 8)), q[2] * k); f(m); m.xf = None
+    return h
+# what lies in heaps and fields: enough of each that none shows up more than twice near itself (Yan)
+MANY = dict(rubble=(H.rubble, 14), rock=(T.boulder, 14), debris=(D.debris, 14), stones=(stones, 14), tires=(tires, 14), bush=(bush, 14), brush=(brush, 8), reeds=(reeds, 8), trash=(T.trash, 6), tree=(None, 12), redtree=(None, 12), pine=(pine, 12), deadtree=(dead, 12), redbush=(None, 10), rustbarrel=(ward.PROPS['rustbarrel_0'], 6), logs=(logs, 6), sandbags=(D.sandbags, 6))
+for n_, (f_, k_) in MANY.items():
+    for v_ in range(k_):
+        if f'{n_}_{v_}' in PROPS or f'{n_}_{v_}' in ward.PROPS: continue
+        PROPS[f'{n_}_{v_}'] = P_(leafy, v_ + 20, 'goldleaf', 'bark') if n_ == 'tree' else P_(leafy, v_ + 40, 'rustleaf', 'birch') if n_ == 'redtree' else P_(bush, v_ + 20, 'rustleaf') if n_ == 'redbush' else turned(f_, v_, .12 if n_ == 'logs' else 3.14) if n_ in ('rustbarrel', 'logs') else turned(P_(f_, v_), v_) if n_ in ('tires', 'rock') else P_(f_, v_)
+TREES = {k: f for k, f in PROPS.items() if k[:k.rindex('_')] in ('tree', 'redtree', 'greentree', 'pine', 'deadtree')}
 PROPS = {k: scaled(f, SCALE[k[:k.rindex('_')]]) if k[:k.rindex('_')] in SCALE else f for k, f in PROPS.items()}; TREES = {k: PROPS[k] for k in TREES}
 ward.PROPS.update(PROPS)
 def prop(job): ward.QUALITY = 14 if job in TREES or job in BIG else 40; ward.prop(job)
