@@ -3690,4 +3690,11 @@ BLACK VALLEY + INDUSTRIAL BASIN, new layout (walk it: no people yet)	VALE NEGRO 
 Black Valley and Industrial Basin (new layout)	Vale Negro e Bacia Industrial (novo traçado)
 [TESTING GROUND] The new Black Valley and Industrial Basin layout: no people yet. You start at the factory gate; the road runs north.	[CAMPO DE TESTES] O novo traçado do Vale Negro e da Bacia Industrial: ainda sem ninguém. Você começa no portão da fábrica; a estrada vai para o norte.
 Boiler Room	Casa das Caldeiras
+SCAVENGERS' HUB + RAIL-YARDS, new layout (walk it: no people yet)	POSTO DOS CATADORES + PÁTIO FERROVIÁRIO, novo traçado (ande por ele: ainda sem ninguém)
+Scavenger's Hub and Rail-Yards (new layout)	Posto dos Catadores e Pátio Ferroviário (novo traçado)
+[TESTING GROUND] The new Hub and Rail-Yards layout: no people yet. You start on the south road; the Hub's gate is up the road, on the right.	[CAMPO DE TESTES] O novo traçado do Posto e do Pátio Ferroviário: ainda sem ninguém. Você começa na estrada sul; o portão do Posto fica estrada acima, à direita.
+Goods Shed	Armazém de Cargas
+Where freight was weighed before it went up the line.	Onde a carga era pesada antes de seguir pela linha.
+Coal Stage	Carvoeira
+Black heaps where the engines were fed.	Montes negros onde as locomotivas eram abastecidas.
 The plant's boiler room. A round hatch is set in the floor between the tanks.	A casa das caldeiras da usina. Há uma escotilha redonda no chão, entre os tanques.

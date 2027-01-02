@@ -10994,3 +10994,6 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Central Plant: coal heap + belt (stand-in), boiler house 9x8 with the hatch at (173,201), turbine hall 18x8, smokestack at (192,192); yard 58x35. Crane (stand-in) over the main line and a new siding at (64..76,182..186).
 - Perimeter: the drain bank's mud no longer cuts the stream.
 - Known: one harness check fails ("Open map art: valley_basin_test", 33 tiles) until the looks side packs map 2's sheets again. Every other check passes. Not run in Unity.
+
+## 2027-01-02: map 3 test map, hub_rail_test (Scavengers' Hub + Rail-Yards)
+TierMaps.HubTest.cs, 240x260, from the drawing (specs.py 'hub'); Testing Ground entry; way down to maintenance_tunnels and back; co-op ground check in the harness. No people, traders, stashes or story; today's Tier 3 untouched. Rails step along the drawing's slant (no diagonal track piece); HtRail holds the true lines for the looks side. No water tower picture (a tank stands in). Harness: one failure, the expected stale valley_basin_test rail sheet from map 2's new siding. Not run in Unity.

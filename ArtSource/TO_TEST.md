@@ -8,6 +8,8 @@ Nothing below has been ticked by anyone. Everything is built and the offline har
 
 **New work goes at the bottom** under "Added since the sort". Keep it one box per thing a human has to judge. Nothing is tested until Yan says so; write "harness only" if that is all there is.
 
+- 2027-01-02, map 3 test map (Testing Ground > Mutants tab > SCAVENGERS' HUB + RAIL-YARDS): walk the road south to north and to the lake, the Hub's west gate, the culvert down to the Maintenance Tunnels and back; check the stepped rails and the rock bank read as rail and rock. Never run in Unity.
+
 Legend: **[2P]** needs two machines (never tried over a real connection). **[Yan decides]** needs his call before testing means anything.
 
 ---
