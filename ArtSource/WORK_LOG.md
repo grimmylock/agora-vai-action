@@ -11024,3 +11024,4 @@ storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it
 - storm_drain: a grating over the middle of the Brute's chamber and a lamp on a stand at each side (drain_lights.py).
 ## 2027-01-02: one-way link on the storm drain (found by the Unity check of d963ab49)
 storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it); its Drain Mouth is marked "perimeter_test" (storm_drain.py too). The harness now runs MacroMapDatabase.Validate(). Maps 2 and 3 had no such fault. Harness: only the stale valley_basin_test rail sheet fails. Not re-run in Unity.
+- Paving (g_concrete) lightened about 1.27x to today's midday level; shared by every open map.
