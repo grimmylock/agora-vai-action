@@ -61,9 +61,19 @@ namespace GameCore
         /// <summary>2027-01-02: walking the new Perimeter layout (TierMaps.PerimeterTest.cs), or one of its dungeons.</summary>
         public static bool OnPerimeterTest;
 
+        /// <summary>The same for map 2 (TierMaps.ValleyTest.cs).</summary>
+        public static bool OnValleyTest;
+
+        public static void ValleyTest(Player p)
+        {
+            OnValleyTest = true; OnPerimeterTest = false; _again = () => ValleyTest(Player.Current); _againZone = TierMaps.ValleyTestZone;
+            MacroState.Current.CurrentZoneId = TierMaps.ValleyTestZone; ZoneTravel.EnterZone(TierMaps.ValleyTestZone);
+            GameLog.Write("[TESTING GROUND] The new Black Valley and Industrial Basin layout: no people yet. You start at the factory gate; the road runs north.");
+        }
+
         public static void PerimeterTest(Player p)
         {
-            OnPerimeterTest = true; _again = () => PerimeterTest(Player.Current); _againZone = TierMaps.PerimeterTestZone;   // (pause menu: BACK TO RANGE)
+            OnPerimeterTest = true; OnValleyTest = false; _again = () => PerimeterTest(Player.Current); _againZone = TierMaps.PerimeterTestZone;   // (pause menu: BACK TO RANGE)
             MacroState.Current.CurrentZoneId = TierMaps.PerimeterTestZone; ZoneTravel.EnterZone(TierMaps.PerimeterTestZone);
             Tier1Story.TestDrainJob();
             GameLog.Write("[TESTING GROUND] The new Perimeter layout: no people yet. You start in the village; the road runs from the south-east to the north.");
@@ -73,7 +83,7 @@ namespace GameCore
         {
             GameBootstrap.StartNewGame(new CharacterSpec(), Zone);
             var p = Player.Current;
-            Session = true; OnPerimeterTest = false; _spawn = (p.X, p.Y); _again = null; _againZone = null;
+            Session = true; OnPerimeterTest = false; OnValleyTest = false; _spawn = (p.X, p.Y); _again = null; _againZone = null;
             foreach (var f in FactionDatabase.Factions.Keys) p.Reputation[f] = -3 * Player.RepPoint;
             p.Reputation["Wanderers"] = 0;   // 2026-12-11 (Yan): Wanderers stay Neutral on the range
             p.Ru = 999999; p.CarryCapacityBonus = 500; p.ApplyCarryEffects();

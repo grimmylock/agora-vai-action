@@ -727,6 +727,13 @@ namespace GameData
             list.Add(L("Storm Drain", "The substation's outfall: a concrete pipe a man can walk into, its grate torn off."));
             list.Add(L("Secret Cave", "A black cleft in a crag, wide enough for a person. Cold air comes out of it."));
             ByZone["perimeter_test"] = list;
+
+            // map 2 on trial reuses the Basin's and the Valley's places (the side camps are cut)
+            var two = new HashSet<string> { "Silo Row", "Central Plant", "Loading Dock", "Workers' Flats", "Gatehouse", "Smokestack", "Crane Cab", "Chemical Dump", "Substation", "Night Shift Fire", "Road Cut Checkpoint", "Old Mine Works", "Mine Adit", "The Ford", "Rail Bridge Camp", "Radio Repeater", "Burnt Tank", "Hanged Man's Tree", "Overturned Lorry", "Hunter's Shack", "The Wreck Line", "Sniper's Lip", "Chokepoint Bridge", "Ridge Picket", "Sentry Hollow" };
+            var valley = new List<LandmarkDef>();
+            foreach (var z in new[] { "industrial_basin", "black_valley" }) foreach (var d in ByZone[z]) if (two.Contains(d.Name)) valley.Add(d);
+            valley.Add(L("Boiler Room", "The plant's boiler room. A round hatch is set in the floor between the tanks."));
+            ByZone["valley_basin_test"] = valley;
         }
 
         public static List<LandmarkDef> ForZone(string zoneId) =>

@@ -10931,6 +10931,23 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
 - Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.
 
+## 2027-01-02: Perimeter layout fixes (found by the map chat)
+- Rail now runs through the depot yard (gate in the north fence) instead of being wiped by the yard clearing; Cutting west bank stands clear of it; marsh shore is ragged; the ridge path goes on to the mast track; the culvert pipe sprite is gone (its mouths would face along the road): the map chat's bridge walls should carry the culvert mouths. Harness passed; not run in Unity.
+
+## 2027-01-02: map 2 test map (valley_basin_test), overnight
+
+Black Valley + Industrial Basin as drawn (ArtSource/maps/specs.py 'valley'), 220x280, Testing Ground > Mutants tab.
+TierMaps.ValleyTest.cs. Elder Gaunt's hatch and a boiler room are in the Central Plant; Lab Alpha's lift stays at the
+Loading Dock; the Garrison's fire is in the plant yard. NOT done: the "Taken" story, quest steps and renames (proposal
+only), people, the hatch's own art inside the plant roof. Today's Tier 2 is untouched. Harness passed; not run in Unity.
+New zone id: valley_basin_test. No new tile or prop names; one new landmark name: "Boiler Room".
+Yan has not approved the whole of map 2's layout.
+
+### 2027-01-02: second round on map 2 and the drawings (coordinator's notes, Yan asleep)
+- Drawings 03, 04, 05, 08, 10, 13 and the scrapyard reworked in `ArtSource/maps/specs.py`; choices.txt matches.
+- Map 2 test: upper Scrapyard road in gravel; mine adit in a rock face with forest behind; four silos; wagons, tank farm, pipes, containers, vehicles, poles on the basin floor.
+- No smokestack or crane picture exists: both are still tower stand-ins. Harness passed; not run in Unity.
+
 ### New Perimeter, step A: road, stream, Cutting and track to look at, 2027-01-02 (branch claude/blender-maps, NOT wired in)
 
 Yan: "We are building new overworld maps. Your part is the look, not the layout"; "it must make sense with what is around it"; pictures first, "wait for my yes before wiring them".

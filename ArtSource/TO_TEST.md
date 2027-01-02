@@ -454,6 +454,7 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] New Perimeter layout (2027-01-02): Testing Ground > Mutants tab > "THE PERIMETER, new layout". Walk village -> army camp -> road north; is the road easy to follow, do the Cutting banks read as banks, map-load time, all four dungeon entrances and the way back, then the same with a friend joined.
 - Perimeter test map: walk the track to the Secret Cave (north-east), go in and come back; look at the crag and the storm drain mouth in the game's light; you cannot walk through either.
 - Testing Ground > new Perimeter > storm drain (east of the road, by the transformer yard): walk to the chamber, E at the back takes the canister, the Brute wakes, run out. Try fighting him; check the walls and water look right.
+- Map 2 test map (Testing Ground > Mutants > BLACK VALLEY + INDUSTRIAL BASIN, new layout): walk the road, the three ways over the gorge, go down the lab lift, the mine and the plant hatch and come back; a friend sees the same ground. (2027-01-02, harness only)
 
 **New Perimeter, 2027-01-02 (branch claude/blender-maps, Testing Ground's entry, Blender look on), never run in Unity:**
 - The road, stream, banks and rails show, with no gap or seam between their pieces while walking and zooming; blood and shell cases lie on top of the road; night lights and your torch light them like the grass beside them.
