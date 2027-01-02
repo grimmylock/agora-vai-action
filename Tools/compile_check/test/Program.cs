@@ -408,6 +408,7 @@ static partial class Program {
     if (Environment.GetEnvironmentVariable("LMDUMP") != null) LandmarkDump();
     VisionLosChecks();
     TestingGroundChecks();
+    PerimeterTestChecks();
     HoundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -10254,6 +10255,35 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(g.Mode && g.BulletTime && !h.Mode && !h.BulletTime, "co-op tap: the fire-mode and slow-time keys survive the same way, once");
     }
     finally { Net.Reset(); Net.Link = null; Rt.Remote.Clear(); }
+  }
+
+  // 2027-01-02: the new Perimeter layout on trial (TierMaps.PerimeterTest.cs): every place reachable on foot, the dungeons
+  // lead back to it, and a friend who joins builds the same ground from the map name in the snapshot
+  static void PerimeterTestChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      TestingGround.Start(); var p = Player.Current; TestingGround.PerimeterTest(p);
+      const string Z = TierMaps.PerimeterTestZone;
+      Check(TerrainMap.ZoneId == Z && TerrainMap.Width == 220 && TerrainMap.Height == 280 && p.Y > 235 && p.X < 66 && EncounterState.Enemies.Count == 0,
+        $"new Perimeter: 220x280, you start in the village, nobody else on it ({TerrainMap.ZoneId} {p.X},{p.Y} {EncounterState.Enemies.Count})");
+      var seen = new HashSet<(int, int)> { (p.X, p.Y) }; var q = new Queue<(int x, int y)>(); q.Enqueue((p.X, p.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
+      var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
+      Check(TerrainMap.Landmarks.Count == 36 && cut.Count == 0 && seen.Contains((86, 2)) && seen.Contains((186, 277)) && seen.Contains((217, 134)),
+        $"new Perimeter: {TerrainMap.Landmarks.Count} places, all reachable on foot, and both ends of the road ({string.Join("; ", cut)})");
+      Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.PerimeterTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
+        "new Perimeter: the four dungeon entrances, reachable");
+      var back = new List<string>();
+      foreach (var d in TierMaps.PerimeterTestWays) if (!ZoneTravel.TravelToSector(d) || !ZoneTravel.TravelToSector(TerrainMap.Exits[0].TargetZoneId) || TerrainMap.ZoneId != Z) back.Add(d + " -> " + TerrainMap.ZoneId);
+      Check(back.Count == 0, "new Perimeter: every dungeon leads back to it (" + string.Join("; ", back) + ")");
+      string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();   // (earlier checks set the clock back, so their door changes would still count as recent)
+      Net.Reset(); Net.Link = link; link.Id = 7;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new Perimeter, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
+    } finally { Net.Reset(); Net.Link = null; TestingGround.OnPerimeterTest = false; TestingGround.Session = false; Rt.On = false; }
+    GameBootstrap.StartNewGame();
   }
 
   static void NetChecks() {

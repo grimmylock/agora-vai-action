@@ -63,6 +63,7 @@ namespace GameCore
             }
             else if (_tab == 3)
             {
+                list.Add(("<color=#ffb04a>NEW</color> THE PERIMETER, new layout (walk it: one road, no people yet)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.PerimeterTest(p); }) }));   // 2027-01-02
                 list.Add(("<color=#7fd4ff>DEBUG</color> Hitbox and frame view (F12): hit volumes, feet anchors, blow frames; , . step, [ ] clip, / free", new (string, System.Action)[] { (FrameDebug.On ? "Turn off" : "Turn on", FrameDebug.Toggle) }));
                 list.Add(("<color=#ffb04a>NEW</color> MOVES of you and the ordinary soldiers (melee swings, aiming, firing and reloading like the new Scrap King): " + (SuitPose.On ? "NEW" : "TODAY'S"), new (string, System.Action)[] { (SuitPose.On ? "Turn off" : "Turn on", () => SuitPose.On = !SuitPose.On) }));   // 2026-12-26
                 list.Add(("<color=#ffb04a>NEW</color> GUN MODELS (every gun and blunt weapon, every angle and reload; from above when you aim straight up or down): " + (SuitPose.TopGuns ? "NEW" : "TODAY'S"), new (string, System.Action)[] { (SuitPose.TopGuns ? "Turn off" : "Turn on", () => SuitPose.TopGuns = !SuitPose.TopGuns) }));   // 2026-12-27

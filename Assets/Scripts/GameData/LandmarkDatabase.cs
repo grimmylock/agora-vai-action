@@ -710,6 +710,15 @@ namespace GameData
             },
         };
 
+        // 2027-01-02: the new Perimeter layout reuses Tier 1's places (the ones that stay on it)
+        static LandmarkDatabase()
+        {
+            var names = new HashSet<string> { "Checkpoint Gate", "Watchtower 3", "Rust Culvert", "Old Farmstead", "Old Cemetery", "Chapel Crypt", "Roadside Station", "Army Field Camp", "Crashed Car", "Bus Stop", "Transformer Yard", "Lone Grave", "Collapsed Footbridge", "Sniper Nest", "Burnt-Out Carrier", "Trappers' Camp", "The Bonfire Camp", "Yefim's Footlocker", "Bunkhouse", "Medic's House", "The Smoking Barrel", "Repair Bench", "Job Board", "The Cutting", "Blind Curve", "Overwatch Ridge", "Rail Depot", "Loading Office", "Water Tower", "Signal Box", "Derailed Wagon", "Dead Scavenger's Camp", "Old Well", "Logging Camp", "Hunter's Hide", "Radio Mast" };
+            var list = new List<LandmarkDef>();
+            foreach (var z in new[] { "perimeter", "bonfire_village", "smugglers_run" }) foreach (var d in ByZone[z]) if (names.Contains(d.Name)) list.Add(d);
+            ByZone["perimeter_test"] = list;
+        }
+
         public static List<LandmarkDef> ForZone(string zoneId) =>
             ByZone.TryGetValue(zoneId, out var list) ? list : new List<LandmarkDef>();
     }

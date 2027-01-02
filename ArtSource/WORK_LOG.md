@@ -10901,3 +10901,10 @@ Yan, of the picture of the Grinder's Gallery: "those borders on the map do not l
 - Maps: `underground_labyrinth`, `secret_cave`, `smugglers_tunnel`, `valley_mine`, `deep_caverns`, `loading_annex`. Pictures only: floor plan, collision, doors, spawns untouched.
 - That rock has sheets of its own (`skin_<map>_rock`, `_rock2`, `_rock3`; `RockMaps` in `WorldArt.Room.cs` says how many; `MapArtChecks` checks that every piece is drawn). Memory worked out, not measured: the Labyrinth 54 MB, the others 15 to 30. The loading screen now reads a converted map's sheets a step a frame (`LoadSkinStep`), where they used to come all at once when the map was first drawn.
 - The side burrows of the Gallery have rock behind their cut, no straight back.
+
+## 2027-01-02 - The Perimeter, new layout (TEST map)
+Yan, on the drawn layout (world_sketch_2027-01-01/perimeter_layout_v5.png): "ok, fix them". Built as its own 220x280 map
+(`TierMaps.PerimeterTest.cs`, zone `perimeter_test`), reached from Testing Ground > Mutants tab. Today's Tier 1, its story
+and saves are untouched. No people or mutants on it yet. The four Tier 1 dungeons open from it and lead back to it.
+Checks: full harness passed (new `PerimeterTestChecks`: every place reachable, dungeon round trips, co-op same ground).
+Not run in Unity. Render: Tools/render/render.sh perimeter_test.

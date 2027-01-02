@@ -3664,3 +3664,6 @@ It lets go!	Ela solta!
 [TESTING GROUND] The Sump. Down the walkway and onto the deck: the grating goes live. Stand at a pole while the eel is shielded. Main menu > Testing Ground to come back.	[CAMPO DE TESTES] O Poço. Desça a passarela até o convés: a grade fica eletrificada. Fique junto a um poste enquanto a enguia estiver com o escudo. Menu principal > Campo de Testes para voltar.
 Washed up against the last crew's boat.	Encalhada junto ao barco da última equipe.
 The tail knocks your legs away	A cauda te dá uma rasteira
+[TESTING GROUND] The new Perimeter layout: no people yet. You start in the village; the road runs from the south-east to the north.	[CAMPO DE TESTES] O novo traçado do Perímetro: ainda sem ninguém. Você começa na vila; a estrada vai do sudeste até o norte.
+THE PERIMETER, new layout (walk it: one road, no people yet)	O PERÍMETRO, novo traçado (ande por ele: uma estrada só, ainda sem ninguém)
+The Perimeter (new layout)	O Perímetro (novo traçado)

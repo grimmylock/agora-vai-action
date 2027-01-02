@@ -41,6 +41,7 @@ namespace GameCore
             bool isConnected = regions.Any(r => r.ConnectedZones != null && r.ConnectedZones.Contains(targetZoneId));
             bool isDiscoveredHidden = regions.Any(r => r.HiddenConnections != null && r.HiddenConnections.Contains(targetZoneId))
                 && MacroState.Current.DiscoveredHiddenNodes.Contains(targetZoneId);
+            isConnected |= currentZone?.Id == TierMaps.PerimeterTestZone && TierMaps.PerimeterTestWays.Contains(targetZoneId);
 
             if (!isConnected && !isDiscoveredHidden)
             {
@@ -54,6 +55,8 @@ namespace GameCore
                 return false;
             }
             _lockedNag = null;
+            // a tester who went down from the new Perimeter comes back up to it, not to today's
+            if (MacroMapDatabase.MapOf(targetZoneId) == "perimeter" && TestingGround.OnPerimeterTest) { targetZoneId = TierMaps.PerimeterTestZone; targetZone = MacroMapDatabase.Find(targetZoneId); }
             // a dungeon is a climb down a ladder, not a day on the road
             bool shortHop = targetZone.IsDungeon || (currentZone?.IsDungeon ?? false);
 

@@ -58,11 +58,21 @@ namespace GameCore
         public static bool Session;
         static (int x, int y) _spawn;
 
+        /// <summary>2027-01-02: walking the new Perimeter layout (TierMaps.PerimeterTest.cs), or one of its dungeons.</summary>
+        public static bool OnPerimeterTest;
+
+        public static void PerimeterTest(Player p)
+        {
+            OnPerimeterTest = true; _again = () => PerimeterTest(Player.Current); _againZone = TierMaps.PerimeterTestZone;   // (pause menu: BACK TO RANGE)
+            MacroState.Current.CurrentZoneId = TierMaps.PerimeterTestZone; ZoneTravel.EnterZone(TierMaps.PerimeterTestZone);
+            GameLog.Write("[TESTING GROUND] The new Perimeter layout: no people yet. You start in the village; the road runs from the south-east to the north.");
+        }
+
         public static void Start()
         {
             GameBootstrap.StartNewGame(new CharacterSpec(), Zone);
             var p = Player.Current;
-            Session = true; _spawn = (p.X, p.Y); _again = null; _againZone = null;
+            Session = true; OnPerimeterTest = false; _spawn = (p.X, p.Y); _again = null; _againZone = null;
             foreach (var f in FactionDatabase.Factions.Keys) p.Reputation[f] = -3 * Player.RepPoint;
             p.Reputation["Wanderers"] = 0;   // 2026-12-11 (Yan): Wanderers stay Neutral on the range
             p.Ru = 999999; p.CarryCapacityBonus = 500; p.ApplyCarryEffects();
