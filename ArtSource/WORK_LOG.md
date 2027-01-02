@@ -10916,3 +10916,10 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Both props are left out of weathering and the shared palette (pack.py): it turned the moss and the black mouth grey. Atlas repacked; other sprites unchanged.
 - Loading office: front door (Hut had turned it to a side nobody sees). Harness: no exit within 3 tiles of asphalt; all checks passed. Not run in Unity.
 - If the test layout replaces Tier 1, these still say the Brute is in the Rust Culvert / secret_cave: Pavel's job lines, objective and journal (Tier1Story.Pavel.cs:96-101), CaveZone and the Brute's spawn + hoard (Tier1Story.Pavel.cs:18,131-153), Yefim's rematch (Tier2Escort.cs:89-94, Tier1Story.Pavel.cs:175), the "pipe mouth" line (:214, fits a drain), the Elder's gate waits for the Brute job (MotherHollow.cs:62), Rust Culvert description (LandmarkDatabase.cs:33), secret_cave hidden connection (MacroMapDatabase.cs:48), pt-BR lines.
+
+## 2027-01-02 (later): the cave in a cliff, the storm drain with its surroundings
+- Yan: "no need for a road leading to the cave", "it needs to be an actual cave in a wall not a random rock pile", "Yes storm drain, but apply the same logic".
+- `scarp.py`: one drawn cliff along the north-east edge, cut into `scarp00..12` (no seams, swappable); the cave is in the slice at x 200. Track and dirt patch removed. Replaces the `cavemouth` crag.
+- Storm drain (yes from Yan): `bankwall`, `drainmouth`, `bankpipe`, concrete apron into the stream, service fence, two pipes from the transformer yard. Outside only: no exit yet; Yan sees the outsides before the inside is built.
+- WorldArt.TileAt is now bounds checked: a "part" tile on the map edge crashed the ground painting.
+- Harness: all checks passed. Not run in Unity.

@@ -247,24 +247,36 @@ namespace GameCore
             foreach (var (bx, by) in new[] { (114, 169), (114, 172), (110, 173), (113, 174) }) c.Put(bx, by, Difficult, "brush");
             c.Landmark("Rust Culvert", 111, 172);                  // just a drain under the road (Yan: the cave is not here)
 
-            // ---- the Secret Cave, north-east corner (Yan: "top right corner, with a cave entrance"): a crag, a cleft in its south face, a track up through the woods
-            c.Clear(192, 20, 17, 7, Dirt, false);
-            // one drawn crag; the tiles under it only block (rock built from square tiles read as grey blocks)
-            for (int x = 195; x <= 205; x++) for (int y = Math.Abs(x - 200) > 3 ? 17 : 15; y <= 19; y++) c.Put(x, y, Solid, "part");
-            c.Keep(194, 14, 13, 6);
-            c.Deco(200, 19, "cavemouth");
-            foreach (var (px, py) in new[] { (193, 14), (196, 12), (199, 13), (202, 12), (205, 14), (207, 17), (192, 18), (208, 20) }) c.Put(px, py, Solid, px % 3 == 0 ? "tree" : "pine");   // trees on and round the crag
-            foreach (var (px, py) in new[] { (194, 20), (206, 20), (191, 22), (209, 23), (193, 24) }) c.Put(px, py, HardCover, "stones");
-            c.Road(2, Dirt, (160, 66), (172, 54), (184, 44), (192, 34), (200, 27), (200, 21));
-            c.Deco(197, 22, "bones").Put(204, 22, ScatterCover, "debris");
+            // ---- the Secret Cave, north-east (Yan: "an actual cave in a wall not a random rock pile"; no road to it): a cliff runs down the north-east
+            //      edge and the cave is one piece of it. Each piece stands alone (swap its name to change its look); everything under and behind only blocks.
+            // The rock is ONE drawn face cut into 13 slices (ArtSource/world/scarp.py, which prints these numbers): the foot row of every column from 167,
+            // and of every slice (4 tiles wide, from x 168). Everything under and behind it only blocks; the cave is in the slice at 200.
+            int[] foot = { 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 15, 15, 15, 16, 16, 16, 17, 17, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 20, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 24, 25, 25, 26 };
+            int[] slice = { 11, 13, 14, 15, 16, 18, 19, 19, 19, 20, 22, 24, 25 };
+            for (int x = 167; x < W; x++)
+                for (int y = x < 172 ? foot[x - 167] - 3 : 0; y <= foot[x - 167]; y++)
+                {
+                    bool top = y < foot[x - 167] - 6;                   // the ground above the cliff: grass and pines nobody can reach
+                    if (top) c.Paint(x, y, 1, 1, DarkGrass);
+                    c.Put(x, y, Solid, top && c.Noise(x, y, 1.3f, 81) > 0.6f ? (c.Noise(x, y, 4f, 82) > 0.5f ? "pine" : "tree") : "part"); c.Keep(x, y, 1, 1);
+                }
+            for (int i = 0; i < slice.Length; i++) c.Deco(168 + 4 * i, slice[i], "scarp" + i.ToString("00"));
+            for (int x = 192; x <= 208; x++) for (int y = 20; y <= 27; y++)    // the trees stand back from the mouth, unevenly
+                if ((x - 200) * (x - 200) + (y - 20) * (y - 20) * 2 < 24 + c.Noise(x, y, 2f, 83) * 30f) c.Keep(x, y, 1, 1);
+            c.Deco(197, 21, "bones");
             c.Landmark("Secret Cave", 200, 22).Exit("secret_cave", 200, 20);
-            c.Keep(191, 19, 19, 9);
 
-            // the storm drain in the stream's north bank by the transformer yard: PROPOSED home for the Blight Brute (no way in until Yan says yes)
-            c.Clear(171, 164, 11, 5, null);
-            for (int x = 174; x <= 178; x++) c.Put(x, 167, Solid, "part");
-            c.Deco(176, 167, "drainmouth"); c.Keep(171, 163, 11, 7);
-            c.Road(2, Dirt, (173, 156), (168, 162), (171, 169), (176, 169));
+            // ---- the storm drain (Yan: "yes storm drain", "needs to make sense and have the surrounding architecture"): the substation's outfall. Two fat pipes
+            //      run down from the transformer yard into a concrete bank wall; the big drain comes out of it over an apron into the stream. The way in is not built yet.
+            c.Clear(165, 157, 25, 11, null);
+            c.Paint(173, 168, 9, 3, Concrete); c.Paint(176, 168, 3, 4, Water);
+            foreach (int px in new[] { 169, 174 }) for (int y = 157; y <= 164; y++) c.Put(px, y, ScatterCover, "bankpipe");
+            c.Fence(166, 162, 188, 162, "fence", 12, 4);
+            for (int x = 166; x <= 188; x++) for (int y = 165; y <= 167; y++) c.Put(x, y, Solid, "part");
+            foreach (int wx in new[] { 168, 172, 182, 186 }) c.Deco(wx, 167, "bankwall");
+            c.Deco(177, 167, "drainmouth");
+            c.Put(165, 168, ScatterCover, "debris").Put(189, 167, ScatterCover, "rubble").Deco(181, 169, "debris");
+            c.Keep(164, 156, 27, 16);
 
             // ---- the woods, thick where the drawing has them (last: they only take open, unkept ground)
             c.Grove(3, 3, W - 6, H - 6, 0.20f, "pine", "tree", (x, y) => Wood(x, y) && c.Noise(x, y, 13f, 63) < 0.62f);
