@@ -65,6 +65,7 @@ namespace GameCore
         {
             OnPerimeterTest = true; _again = () => PerimeterTest(Player.Current); _againZone = TierMaps.PerimeterTestZone;   // (pause menu: BACK TO RANGE)
             MacroState.Current.CurrentZoneId = TierMaps.PerimeterTestZone; ZoneTravel.EnterZone(TierMaps.PerimeterTestZone);
+            Tier1Story.TestDrainJob();
             GameLog.Write("[TESTING GROUND] The new Perimeter layout: no people yet. You start in the village; the road runs from the south-east to the north.");
         }
 

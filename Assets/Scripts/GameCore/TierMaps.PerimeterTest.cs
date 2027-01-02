@@ -13,7 +13,7 @@ namespace GameCore
     {
         public const string PerimeterTestZone = "perimeter_test";
         /// <summary>The dungeons entered from the test map. Their way back says "perimeter"; ZoneTravel sends a tester back here.</summary>
-        public static readonly string[] PerimeterTestWays = { "chapel_crypt", "secret_cave", "smugglers_tunnel", "farmhouse_upper" };
+        public static readonly string[] PerimeterTestWays = { "chapel_crypt", "secret_cave", "smugglers_tunnel", "farmhouse_upper", "storm_drain" };
 
         static readonly (int x, int y)[] PtRoad = { (186, 279), (186, 268), (183, 258), (176, 250), (167, 246), (147, 243), (133, 241), (123, 237), (116, 229), (112, 218), (109, 208), (109, 200), (108, 178), (108, 166), (110, 150), (104, 132), (95, 114), (91, 96), (93, 80), (90, 66), (78, 52), (74, 40), (78, 28), (86, 16), (86, 0) };
         // straight legs with square corners (the track art has no diagonals: a slanted line renders as a stair of sleepers)
@@ -269,12 +269,16 @@ namespace GameCore
             // ---- the storm drain (Yan: "yes storm drain", "needs to make sense and have the surrounding architecture"): the substation's outfall. Two fat pipes
             //      run down from the transformer yard into a concrete bank wall; the big drain comes out of it over an apron into the stream. The way in is not built yet.
             c.Clear(165, 157, 25, 11, null);
+            c.Paint(164, 166, 27, 4, Mud);                                 // the bank the wall holds, down to the water
             c.Paint(173, 168, 9, 3, Concrete); c.Paint(176, 168, 3, 4, Water);
             foreach (int px in new[] { 169, 174 }) for (int y = 157; y <= 164; y++) c.Put(px, y, ScatterCover, "bankpipe");
             c.Fence(166, 162, 188, 162, "fence", 12, 4);
             for (int x = 166; x <= 188; x++) for (int y = 165; y <= 167; y++) c.Put(x, y, Solid, "part");
-            foreach (int wx in new[] { 168, 172, 182, 186 }) c.Deco(wx, 167, "bankwall");
+            foreach (int px in new[] { 169, 174 }) c.Put(px, 165, Solid, "bankpipe");   // (the pipes run into the wall)
+            foreach (int wx in new[] { 172, 182 }) c.Deco(wx, 167, "bankwall");
+            c.Deco(168, 167, "bankend_w").Deco(186, 167, "bankend_e");
             c.Deco(177, 167, "drainmouth");
+            c.Landmark("Storm Drain", 177, 170).Exit("storm_drain", 177, 168);
             c.Put(165, 168, ScatterCover, "debris").Put(189, 167, ScatterCover, "rubble").Deco(181, 169, "debris");
             c.Keep(164, 156, 27, 16);
 

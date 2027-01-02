@@ -11,7 +11,7 @@ FOOT = [(164, 10), (176, 13.5), (184, 16), (190, 18.5), (195, 19.8), (205, 20), 
 N, FIRST, STEP = 13, 168, 4
 
 def _foot(tx): return float(np.interp(tx, [a for a, _ in FOOT], [b for _, b in FOOT])) * T
-def _tall(tx): return min(1.0, max(0.0, (tx - 167) / 9.0)) ** 0.7 * 6.2 * T      # the wall grows out of the ground at its west end
+def _tall(tx): return (min(1.0, max(0.0, (tx - 167) / 9.0)) * min(1.0, max(0.0, (218.6 - tx) / 7.0))) ** 0.7 * 6.2 * T      # the wall grows out of the ground at one end and sinks into it at the other
 
 _img = None
 def whole():

@@ -10270,15 +10270,35 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
           if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
       var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
-      Check(TerrainMap.Landmarks.Count == 37 && cut.Count == 0 && seen.Contains((86, 2)) && seen.Contains((186, 277)) && seen.Contains((217, 134)),
+      Check(TerrainMap.Landmarks.Count == 38 && cut.Count == 0 && seen.Contains((86, 2)) && seen.Contains((186, 277)) && seen.Contains((217, 134)),
         $"new Perimeter: {TerrainMap.Landmarks.Count} places, all reachable on foot, and both ends of the road ({string.Join("; ", cut)})");
       Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.PerimeterTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
-        "new Perimeter: the four dungeon entrances, reachable");
+        "new Perimeter: the dungeon entrances, reachable");
       var onRoad = TerrainMap.Exits.Where(e => Enumerable.Range(-3, 7).Any(dx => Enumerable.Range(-3, 7).Any(dy => TerrainMap.GetTile(e.X + dx, e.Y + dy)?.Ground == GroundType.Asphalt))).Select(e => e.TargetZoneId).ToList();
       Check(onRoad.Count == 0, "new Perimeter: no entrance is offered from the road (" + string.Join("; ", onRoad) + ")");
       var back = new List<string>();
       foreach (var d in TierMaps.PerimeterTestWays) if (!ZoneTravel.TravelToSector(d) || !ZoneTravel.TravelToSector(TerrainMap.Exits[0].TargetZoneId) || TerrainMap.ZoneId != Z) back.Add(d + " -> " + TerrainMap.ZoneId);
       Check(back.Count == 0, "new Perimeter: every dungeon leads back to it (" + string.Join("; ", back) + ")");
+      // the storm drain: the Brute and the canister, the way out, and a friend sees him
+      TestingGround.PerimeterTest(p); ZoneTravel.TravelToSector("storm_drain"); p = Player.Current;
+      var lm = TerrainMap.Landmarks.ToDictionary(l => l.Name, l => l);
+      var reach = new HashSet<(int, int)> { (p.X, p.Y) }; var rq = new Queue<(int x, int y)>(); rq.Enqueue((p.X, p.Y));
+      while (rq.Count > 0) { var (x, y) = rq.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) }) if (TerrainMap.CanEnterTile(nx, ny) && reach.Add((nx, ny))) rq.Enqueue((nx, ny)); }
+      var brute = Tier1Story.TheBrute;
+      Check(brute != null && brute.Hp == Tier1Story.BruteHp && !brute.IsAggroed && lm.Values.All(l => reach.Contains((l.X, l.Y))) && reach.Contains((brute.X, brute.Y)),
+        "storm drain: the Brute sleeps in the chamber, every place walkable to from the mouth");
+      var mouth = lm["Drain Mouth"]; var den = lm["Mutant Den"];
+      Check(Math.Abs(mouth.Y - den.Y) > 30, "storm drain: a real walk from the mouth to the chamber");
+      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p);
+      Check(Story.Step("culvert") == 3, "storm drain: E at the back of the chamber takes the canister");
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); var dsnap = Net.EncodeSnapshot(); var dx = TerrainMap.Width;
+      Net.Reset(); Net.Link = link; link.Id = 7; TestingGround.OnPerimeterTest = false;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(dsnap);
+      Check(TerrainMap.ZoneId == "storm_drain" && TerrainMap.Width == dx && EncounterState.Enemies.Count(e => e.Name.Replace(" ", "") == "BlightBrute") == 1, $"storm drain, co-op: a friend is in the same drain and sees one Brute ({TerrainMap.ZoneId} {EncounterState.Enemies.Count}: {string.Join(", ", EncounterState.Enemies.Select(e => e.Name))})");
+      Net.Reset(); Net.Link = link;
+      TestingGround.Start(); TestingGround.PerimeterTest(Player.Current); ZoneTravel.TravelToSector("storm_drain"); p = Player.Current; den = TerrainMap.Landmarks.First(l => l.Name == "Mutant Den");
+      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector("perimeter"); Tier1Story.Tick();
+      Check(TerrainMap.ZoneId == Z && Story.IsDone("culvert"), "storm drain: out with the canister, it cannot follow");
       string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
       Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();   // (earlier checks set the clock back, so their door changes would still count as recent)
       Net.Reset(); Net.Link = link; link.Id = 7;

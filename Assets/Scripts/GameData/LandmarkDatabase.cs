@@ -470,6 +470,13 @@ namespace GameData
                 L("Main Stair", "The stair down through the divider; wet prints lead up it."),
                 L("Comms Room", "Dead radios, a hanging headset and a lever with an amber knob."),
             },
+            ["storm_drain"] = new List<LandmarkDef>
+            {
+                L("Drain Mouth", "The way out: grey daylight at the end of the pipe."),
+                L("East Feed", "A narrow side pipe, ankle deep in silt."),
+                L("West Feed", "A side pipe that once fed the drain from the substation."),
+                L("Mutant Den", "The collection chamber under the substation. Something enormous has been sleeping here."),
+            },
             ["smugglers_tunnel"] = new List<LandmarkDef>
             {
                 L("Hatch Ladder", "The ladder down from the depot's loading office."),
@@ -717,6 +724,7 @@ namespace GameData
             var list = new List<LandmarkDef>();
             foreach (var z in new[] { "perimeter", "bonfire_village", "smugglers_run" }) foreach (var d in ByZone[z]) if (names.Contains(d.Name))
                 list.Add(d.Name == "Rust Culvert" ? L("Rust Culvert", "A drainage tunnel running under the perimeter road.") : d);
+            list.Add(L("Storm Drain", "The substation's outfall: a concrete pipe a man can walk into, its grate torn off."));
             list.Add(L("Secret Cave", "A black cleft in a crag, wide enough for a person. Cold air comes out of it."));
             ByZone["perimeter_test"] = list;
         }

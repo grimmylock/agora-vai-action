@@ -61,6 +61,7 @@ namespace GameCore
                 ["perimeter"] = () => TierMaps.Tier1(),
                 [TierMaps.PerimeterTestZone] = () => TierMaps.PerimeterTest(),   // 2027-01-02: the new layout on trial
                 ["chapel_crypt"] = () => TierDungeons.ChapelCrypt(),
+                ["storm_drain"] = () => TierDungeons.StormDrain(),
                 ["pumping_basement"] = () => TierDungeons.PumpingBasement(),
                 ["flooded_bunker"] = () => TierDungeons.FloodedBunker(),
                 ["smugglers_tunnel"] = () => TierDungeons.SmugglersTunnel(),

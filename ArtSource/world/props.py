@@ -632,6 +632,24 @@ def bankwall(seed, w=72, h=44):
     r = rng(seed); im = blank(w, h); _bankwall(ImageDraw.Draw(im), r, w, h)
     return finish(im, (w // 2, h - 1), shadow=(w, 8, 0, -2), tall=True)
 
+def _bankend(seed, flip, w=80, h=52):
+    """the wall's end: the concrete steps down and the earth of the bank rides up over it, turf on top"""
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); wall = blank(w, 44); _bankwall(ImageDraw.Draw(wall), r, w, 44); im.alpha_composite(wall, (0, h - 44))
+    d = ImageDraw.Draw(im); D = P["dirt"]; G = P["grass"]
+    top = [int(2 + 48 * (x / w) ** 1.6) for x in range(w)]       # the earth: high at the outer end (left), falling away towards the wall
+    for x in range(w):
+        y0 = top[x] + r.randrange(-2, 3)
+        if x < 22: y0 += int((22 - x) ** 2 / 14)                   # and rounding down to the ground at the very end
+        d.line([(x, max(0, y0)), (x, h - 2)], fill=D[1] if x % 5 else D[0]) if y0 < h - 2 else None
+        for k in range(max(0, y0 - 2), min(h - 1, y0 + 6 + r.randrange(3))): px(im, x, k, G[3] if k < y0 else G[2] if k < y0 + 3 else G[1])
+    for _ in range(10):
+        x = r.randrange(6, w - 20); rr = r.uniform(2, 4.5); disc(im, x, h - 2 - rr, rr, P["rock"][1], .75); disc(im, x - 1, h - 3 - rr, rr * .6, P["rock"][3], .75)
+    if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    return finish(im, (w // 2, h - 1), shadow=None, tall=True)
+def bankend_w(seed): return _bankend(seed, False)
+def bankend_e(seed): return _bankend(seed, True)
+
 def drainmouth(seed, w=104, h=60):
     """the outfall in that wall: a wide concrete pipe, the water running out, its grate torn off and lying against the rim"""
     from PIL import ImageDraw
@@ -1189,7 +1207,7 @@ PROPS = {
     "rustbarrel": lambda s: rustbarrel(s), "barrel": lambda s: rustbarrel(s, True), "machine": lathe, "engine": engine_block,
     "pipes": pipes, "pillar": pillar, "desk": desk, "armchair": armchair_worn,
     "desk_n": lambda s: desk_flip("n"), "desk_s": lambda s: desk_flip("s"), "desk_e": lambda s: desk_flip("e"), "desk_w": lambda s: desk_flip("w"), "wreck": lambda s: _zone().rustcar(s), "container": lambda s: container(s),
-    "drainmouth": drainmouth, "bankwall": bankwall, "bankpipe": bankpipe, "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
+    "drainmouth": drainmouth, "bankwall": bankwall, "bankend_w": bankend_w, "bankend_e": bankend_e, "bankpipe": bankpipe, "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
     "barrierpole": barrierpole, "fence": lambda s: fence(s), "fence_torn": lambda s: fence(s, True), "fence_end": lambda s: fence(s, end=True), "fence_v": fence_v,
     "rubble": rubble, "pole": pole, "watchtower": watchtower,
     "lamp": lamp_concrete, "busstop": busstop_soviet, "bus": lambda s: _zone().bus(s),
@@ -1304,7 +1322,7 @@ def _hard_ring(fn):
         a[edge & has_inner] = (20, 22, 23, 255)     # a line one pixel thick (a dead branch, a reed) has no inside: left as drawn
         p.im = Image.fromarray(a, "RGBA"); return p
     return g
-_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tree", "deadtree", "bankwall"}      # (the Pixel Lab trees keep their own edges)      # overhead lights and things lying flat on the floor: no outline round them
+_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tree", "deadtree", "bankwall", "bankend_w", "bankend_e"}      # (the Pixel Lab trees keep their own edges)      # overhead lights and things lying flat on the floor: no outline round them
 for _k in list(PROPS):
     if _k in _NO_RING: continue
     if _k in PROPS: PROPS[_k] = _hard_ring(PROPS[_k])

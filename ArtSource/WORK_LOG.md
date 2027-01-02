@@ -10923,3 +10923,10 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Storm drain (yes from Yan): `bankwall`, `drainmouth`, `bankpipe`, concrete apron into the stream, service fence, two pipes from the transformer yard. Outside only: no exit yet; Yan sees the outsides before the inside is built.
 - WorldArt.TileAt is now bounds checked: a "part" tile on the map edge crashed the ground painting.
 - Harness: all checks passed. Not run in Unity.
+
+## 2027-01-02: the Blight Brute's storm drain, inside (Yan: "ok start")
+- New dungeon `storm_drain` (64x52, ArtSource/plans/storm_drain.py): 5-wide concrete pipe with a water channel and a dog-leg, three side pipes, the collection chamber with four piers, two substation intake mouths. Plain sprite art, no Blender sheets yet.
+- On the test map only: the canister job is set to "fetch" on every Testing Ground visit; Brute, canister and hoard are in the drain; out through the mouth finishes it. Today's Tier 1 unchanged. The Brute can still chase down the pipe, as it can in today's cave; only the exit stops it.
+- Outside fixes: bank wall ends sink into earth (bankend_w/e), pipes run into the wall, the cliff slopes down at its east end.
+- Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
+- Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.
