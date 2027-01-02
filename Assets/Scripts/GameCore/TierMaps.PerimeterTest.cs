@@ -17,7 +17,17 @@ namespace GameCore
 
         static readonly (int x, int y)[] PtRoad = { (186, 279), (186, 268), (183, 258), (176, 250), (167, 246), (147, 243), (133, 241), (123, 237), (116, 229), (112, 218), (109, 208), (109, 200), (108, 178), (108, 166), (110, 150), (104, 132), (95, 114), (91, 96), (93, 80), (90, 66), (78, 52), (74, 40), (78, 28), (86, 16), (86, 0) };
         // straight legs with square corners (the track art has no diagonals: a slanted line renders as a stair of sleepers)
-        static readonly (int x, int y)[] PtRail = { (0, 132), (14, 132), (14, 104), (66, 104), (66, 40), (70, 40), (70, 22), (77, 22), (77, 0) };
+        // (through the depot yard: in by the west fence, between the warehouse and the shed, out by a gate in the north fence)
+        static readonly (int x, int y)[] PtRail = { (0, 132), (14, 132), (14, 104), (52, 104), (52, 82), (66, 82), (66, 40), (70, 40), (70, 22), (77, 22), (77, 0) };
+
+        /// <summary>The westmost rail tile within two rows of y (a large number where there is none).</summary>
+        static int PtRailWest(int y)
+        {
+            int west = 999;
+            for (int i = 0; i + 1 < PtRail.Length; i++)
+                if (y >= Math.Min(PtRail[i].y, PtRail[i + 1].y) - 2 && y <= Math.Max(PtRail[i].y, PtRail[i + 1].y) + 2) west = Math.Min(west, Math.Min(PtRail[i].x, PtRail[i + 1].x));
+            return west;
+        }
         // (centre x, y, radius x, y): the woods and the open fields of the drawing
         static readonly (int x, int y, int rx, int ry)[] PtWoods = { (36, 40, 36, 44), (40, 140, 34, 20), (160, 40, 66, 48), (190, 90, 30, 40), (130, 90, 26, 30), (197, 188, 22, 30), (160, 165, 22, 12), (112, 263, 34, 11), (148, 222, 30, 13) };
         static readonly (int x, int y, int rx, int ry)[] PtFields = { (58, 190, 52, 30), (128, 196, 34, 24), (180, 256, 30, 22), (140, 128, 32, 22), (44, 250, 40, 28), (152, 194, 24, 18) };
@@ -46,7 +56,7 @@ namespace GameCore
 
             // ---- the Cutting: two banks that follow the road's bend, so you cannot see round Blind Curve
             (int x, int y)[] bend = { (86, 0), (86, 16), (78, 28), (74, 40), (78, 52), (90, 66), (93, 74) };
-            int ridge = 0;
+            int ridge = 0, ridgeEnd = 0;
             foreach (int side in new[] { -1, 1 })
                 for (int y = 0; y < 76; y++)
                 {
@@ -55,22 +65,14 @@ namespace GameCore
                     int road = (int)Math.Round(bend[k].x + (bend[k + 1].x - bend[k].x) * t);
                     int inner = road + side * (13 + (int)(c.Noise(side * 40, y, 5f, 71) * 4f)), deep = 4 + (int)(c.Noise(side * 40, y, 6f, 72) * 7f);
                     if (y > 66) deep = Math.Max(1, deep - (y - 66) / 2);            // the banks tail off
+                    if (side < 0) inner = Math.Min(inner, PtRailWest(y) - 4);       // a train clears the west bank, with room for the track's curves
                     for (int d = 0; d < deep; d++) c.Put(inner + side * d, y, Solid, "cliff");
                     for (int d = 0; d < deep; d++) c.RectHeight(inner + side * d, y, 1, 1, 3);
                     c.Keep(Math.Min(inner, inner + side * deep), y, deep + 1, 1);
                     // Overwatch Ridge: a walkway along the top of the east bank, and a scramble path up from the woods
                     if (side > 0 && y >= 33 && y <= 46) for (int d = 1; d <= 2; d++) { c.Put(inner + d, y, Empty); c.RectHeight(inner + d, y, 1, 1, 5); c.Paint(inner + d, y, 1, 1, Dirt); }
-                    if (side > 0 && y == 39) { c.Ramp(inner + deep + 4, 39, -1, 0, deep + 2, 0, 5, 2); c.Paint(inner + 3, 39, deep + 3, 2, Dirt); c.Keep(inner, 39, deep + 5, 2); ridge = inner + 1; }
+                    if (side > 0 && y == 39) { c.Ramp(inner + deep + 4, 39, -1, 0, deep + 2, 0, 5, 2); c.Paint(inner + 3, 39, deep + 3, 2, Dirt); c.Keep(inner, 39, deep + 5, 2); ridge = inner + 1; ridgeEnd = inner + deep + 4; }
                 }
-
-            // ---- the rail: one line from the west edge, through the depot yard and up the Cutting
-            for (int i = 0; i + 1 < PtRail.Length; i++)
-            {
-                var (x, y) = PtRail[i]; var (tx, ty) = PtRail[i + 1];
-                int x0 = Math.Min(x, tx), y0 = Math.Min(y, ty), w = Math.Abs(tx - x) + 1, h = Math.Abs(ty - y) + 1;
-                c.Paint(x0 - 1, y0 - 1, w + 2, h + 2, Gravel); c.Keep(x0 - 1, y0 - 1, w + 2, h + 2);
-                for (int yy = y0; yy < y0 + h; yy++) for (int xx = x0; xx < x0 + w; xx++) { c.Put(xx, yy, Empty, "rail"); c.RectHeight(xx, yy, 1, 1, 0); }
-            }
 
             // ---- roads and tracks (before the places: they clear and keep their own ground)
             c.Road(5, Asphalt, PtRoad);
@@ -81,6 +83,7 @@ namespace GameCore
             c.Road(3, Dirt, (95, 110), (82, 108), (74, 107));                                      // depot gate
             c.Road(2, Dirt, (126, 145), (138, 120), (152, 100), (165, 88), (160, 66), (152, 52), (150, 47));   // logging, mast
             c.Road(2, Dirt, (165, 88), (180, 100), (190, 106));
+            c.Road(2, Dirt, (ridgeEnd, 40), (ridgeEnd + 10, 44), (134, 53), (152, 52));      // the ridge path goes on, down to the mast track
             c.Road(2, Dirt, (50, 84), (40, 74), (34, 60), (35, 36));                               // west woods
             c.Road(2, Dirt, (110, 196), (124, 194), (138, 192));                                   // chapel
             Bridge(c, 106, 161, 5, 9); c.Paint(106, 161, 5, 9, Asphalt);
@@ -175,8 +178,14 @@ namespace GameCore
             c.Put(170, 149, HardCover, "transformer").Put(175, 149, HardCover, "transformer").Put(170, 153, HardCover, "transformer").Put(172, 153, ScatterCover, "rustbarrel");
             c.Landmark("Transformer Yard", 173, 154);
             Poles(c, 172, 145, 217, 118, 12);
-            c.Paint(208, 150, 10, 40, Water); c.Paint(206, 148, 2, 44, Mud);
-            c.Rect(209, 150, 8, 40, Difficult);
+            for (int y = 146; y <= 194; y++)                                    // the marsh: a ragged shore, narrowing to nothing at both ends
+            {
+                float t = (y - 170) / 25f;
+                int left = W - 2 - (int)Math.Round(12f * Math.Sqrt(Math.Max(0f, 1f - t * t)) + (c.Noise(3, y, 5f, 85) - 0.5f) * 9f);
+                if (left >= W - 3) continue;
+                c.Paint(left - 2, y, 2, 1, Mud); c.Paint(left, y, W - 2 - left, 1, Water);
+                if (left + 1 < W - 3) c.Rect(left + 1, y, W - 4 - left, 1, Difficult);
+            }
             c.Blob(205, 172, 4, ScatterCover, 0, 0.5f, "reeds"); c.Blob(207, 154, 3, ScatterCover, 0, 0.5f, "reeds");
 
             // ---- the road north: crashed car, bus stop, grave, carrier, sniper nest, a camp by the road
@@ -200,7 +209,7 @@ namespace GameCore
             c.Block(56, 87, 18, 10, "wall", 1, Concrete);
             for (int y = 105; y < 123; y++) c.Deco(46, y, "rail_v");
             c.Rect(46, 109, 1, 3, Solid, 0, "container").Rect(46, 113, 1, 4, Solid, 0, "container").Rect(51, 112, 1, 4, Solid, 0, "container").Rect(34, 101, 4, 2, Solid, 0, "container").Rect(24, 101, 4, 2, Solid, 0, "container");
-            c.Put(38, 104, ScatterCover, "crate").Put(40, 108, ScatterCover, "crate").Put(39, 116, ScatterCover, "crate").Put(60, 104, Barrel).Put(55, 119, ScatterCover, "tires");
+            c.Put(38, 107, ScatterCover, "crate").Put(40, 108, ScatterCover, "crate").Put(39, 116, ScatterCover, "crate").Put(60, 107, Barrel).Put(55, 119, ScatterCover, "tires");
             c.Hut(68, 113, 7, 6, "concrete", 2, true);
             // (Hut may turn the door to a side nobody sees from above: this one is on the front)
             c.Put(68, 116, Solid, "concrete").Put(74, 116, Solid, "concrete").Put(71, 118, Door, "metal");
@@ -209,6 +218,17 @@ namespace GameCore
             Tower(c, 55, 115, 4); c.Landmark("Water Tower", 55, 119);
             c.Landmark("Rail Depot", 46, 102);
             c.Keep(18, 84, 58, 40);
+
+            // ---- the rail: one line from the west edge, through the depot yard and up the Cutting (laid after the depot, which clears its yard)
+            for (int i = 0; i + 1 < PtRail.Length; i++)
+            {
+                var (x, y) = PtRail[i]; var (tx, ty) = PtRail[i + 1];
+                int x0 = Math.Min(x, tx), y0 = Math.Min(y, ty), w = Math.Abs(tx - x) + 1, h = Math.Abs(ty - y) + 1;
+                c.Paint(x0 - 1, y0 - 1, w + 2, h + 2, Gravel); c.Keep(x0 - 1, y0 - 1, w + 2, h + 2);
+                for (int yy = y0; yy < y0 + h; yy++) for (int xx = x0; xx < x0 + w; xx++) { c.Put(xx, yy, Empty, "rail"); c.RectHeight(xx, yy, 1, 1, 0); }
+            }
+
+            foreach (int x in new[] { 51, 53 }) c.Put(x, 84, Empty);                // the gate in the depot's north fence
 
             // ---- the Cutting's own things, and the signal box at its mouth
             c.Put(80, 62, Solid, "container").Put(81, 63, ScatterCover, "crate").Put(70, 30, ScatterCover, "debris");
@@ -243,9 +263,8 @@ namespace GameCore
             c.Clear(127, 65, 3, 3, Dirt, false); c.Stash("Dry Cache", 128, 66); c.Put(127, 65, ScatterCover, "logs");
 
             // ---- the dungeon entrances that are not doors of a building
-            c.Deco(111, 170, "culvert").Deco(112, 170, "culvert");
             foreach (var (bx, by) in new[] { (114, 169), (114, 172), (110, 173), (113, 174) }) c.Put(bx, by, Difficult, "brush");
-            c.Landmark("Rust Culvert", 111, 172);                  // just a drain under the road (Yan: the cave is not here)
+            c.Landmark("Rust Culvert", 112, 170);                  // the stream passes under the road here (no pipe sprite: its mouths would face along the road, unseen)
 
             // ---- the Secret Cave, north-east (Yan: "an actual cave in a wall not a random rock pile"; no road to it): a cliff runs down the north-east
             //      edge and the cave is one piece of it. Each piece stands alone (swap its name to change its look); everything under and behind only blocks.

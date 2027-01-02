@@ -10930,3 +10930,6 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Outside fixes: bank wall ends sink into earth (bankend_w/e), pipes run into the wall, the cliff slopes down at its east end.
 - Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
 - Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.
+
+## 2027-01-02: Perimeter layout fixes (found by the map chat)
+- Rail now runs through the depot yard (gate in the north fence) instead of being wiped by the yard clearing; Cutting west bank stands clear of it; marsh shore is ragged; the ridge path goes on to the mast track; the culvert pipe sprite is gone (its mouths would face along the road): the map chat's bridge walls should carry the culvert mouths. Harness passed; not run in Unity.
