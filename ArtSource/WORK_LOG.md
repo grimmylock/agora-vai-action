@@ -10997,3 +10997,6 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 
 ## 2027-01-02: map 3 test map, hub_rail_test (Scavengers' Hub + Rail-Yards)
 TierMaps.HubTest.cs, 240x260, from the drawing (specs.py 'hub'); Testing Ground entry; way down to maintenance_tunnels and back; co-op ground check in the harness. No people, traders, stashes or story; today's Tier 3 untouched. Rails step along the drawing's slant (no diagonal track piece); HtRail holds the true lines for the looks side. No water tower picture (a tank stands in). Harness: one failure, the expected stale valley_basin_test rail sheet from map 2's new siding. Not run in Unity.
+
+## 2027-01-02: one-way link on the storm drain (found by the Unity check of d963ab49)
+storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it); its Drain Mouth is marked "perimeter_test" (storm_drain.py too). The harness now runs MacroMapDatabase.Validate(). Maps 2 and 3 had no such fault. Harness: only the stale valley_basin_test rail sheet fails. Not re-run in Unity.
