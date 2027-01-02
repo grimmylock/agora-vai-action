@@ -17,13 +17,17 @@ def nearest(x, y, size, seed):
         for b in (-1, 0, 1): w = base + a * N + b; d = (Ax[w] - p) ** 2 + (By[w] - q) ** 2; n = d < d1; d2 = np.where(n, d1, np.minimum(d2, d)); who = np.where(n, w, who); d1 = np.where(n, d, d1)
     return C.ravel()[who], Ax[who], By[who], np.sqrt(d1), np.sqrt(d2)
 def chips(x, y, size, seed): return nearest(x, y, size, seed)[0] * 2 - 1
-SRC = dict(perimeter_test='TierMaps.PerimeterTest.cs'); WIDE = 30; MARGIN, OUT, LOW, HIGH = 4, 10, -9., 36.; SUN = np.array((-.894, -.447)); RISE = 1.15      # the sun's way over the ground (from the north-west) and how fast its light comes down
+SRC = dict(perimeter_test='TierMaps.PerimeterTest.cs', valley_basin_test='TierMaps.ValleyTest.cs')
+# map 2: which side of a bank is its face, place by place (tiles x0 y0 x1 y1). 'east': the open ground right of it; 'road': the road's side; 'round': it stands alone. CLEFT: where rock goes down and not up, its line and depth; what crosses it lies at 0
+BANKS = dict(valley_basin_test=[('east', (0, 0, 40, 104)), ('road', (104, 0, 162, 27)), ('round', (76, 92, 104, 108))]); CLEFT = dict(valley_basin_test=(108, 146, 27., (35.5, 5.5)))      # rows, how deep, (the ford: its middle, half its width)
+PONDS = dict(valley_basin_test=[(140.5, 249.5, 6.3), (156.5, 251.5, 4.3)])
+WIDE = 30; MARGIN, OUT, LOW, HIGH = 4, 10, -9., 36.; RAILOUT = 54; SUN = np.array((-.894, -.447)); RISE = 1.15      # the sun's way over the ground (from the north-west) and how fast its light comes down
 num = lambda s: [(int(a), int(b)) for a, b in re.findall(r'\((-?\d+), *(-?\d+)\)', s)]
 def lines(zone):
-    s = open(H_ + '/../../../Assets/Scripts/GameCore/' + SRC[zone], encoding='utf-8').read(); arr = {m[1]: num(m[2]) for m in re.finditer(r'static readonly \(int x, int y\)\[\] (\w+) = \{(.*?)\};', s)}; L = dict(road=[], track=[], stream=[], rail=[])
+    s = open(H_ + '/../../../Assets/Scripts/GameCore/' + SRC[zone], encoding='utf-8').read(); arr = {m[1]: num(m[2]) for m in re.finditer(r'\b(\w+) = \{ (\(-?\d+, -?\d+\)(?:, \(-?\d+, -?\d+\))+) \}[,;]', s)}; many = re.search(r'\[\]\[\] \w*Rail =(.*?)\};', s, re.S); L = dict(road=[], track=[], stream=[], rail=[])
     for m in re.finditer(r'c\.Road\((\d+), (\w+), (.*?)\);', s): P = arr.get(m[3].strip()) or num(m[3]); L['road' if m[2] == 'Asphalt' else 'track'].append((int(m[1]), P))
     for m in re.finditer(r'Stream\(c, (\d+), (.*?)\);', s): L['stream'].append((int(m[1]), num(m[2])))
-    L['rail'] = [(1, P) for n, P in arr.items() if 'Rail' in n]; return L
+    L['stream'] += [(5, P) for n, P in arr.items() if 'Gorge' in n]; L['rail'] = [(1, P) for n, P in arr.items() if 'Rail' in n] + ([(1, num(m)) for m in re.findall(r'new\[\] \{(.*?)\}', many[1])] if many else []); return L
 def smooth(P, sig):
     """The line as somebody would have laid it: its corners rounded off, its ends where they were. Tiles in, map px out, a point every 4."""
     P = np.array(P, float) * 16 + 8; d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; t = np.arange(0, d[-1], 4.); Q = np.stack([np.interp(t, d, P[:, k]) for k in (0, 1)], 1); k = int(sig * 16 * 4 / 4); pad = lambda c: np.r_[2 * c[0] - c[k:0:-1], c, 2 * c[-1] - c[-2:-k - 2:-1]]
@@ -50,18 +54,32 @@ def land(zone, g, x0, y0, x1, y1):
         m = mask(lambda t: t[2] == kind); d, a, s = far.copy(), far * 0, far * 0; hw = far * 0
         for w, P in L['road' if kind == 'Asphalt' else 'stream']: q, aa, ss = along(smooth(P, sig), X, Y); n = q - w * 8 * half < d - hw; d, a, s, hw = np.where(n, q, d), np.where(n, aa, a), np.where(n, ss, s), np.where(n, w * 8 * half, hw)
         e = hw + grow(a, s) - d; i, o = edt(m), edt(~m); e = np.where(i > OUT, np.maximum(e, i - OUT + 1), e); e = np.where(o > OUT, np.minimum(e, -(o - OUT) - 1), e); return np.where((i == 0) & (d > hw + 60) | (i > 0) & (d > hw + 40), i - o, e), a, s, d
+    LOWZ = LOW; cl = CLEFT.get(zone); cleft = np.zeros(X.shape, bool)
+    if cl: cleft = (Y >= cl[0] * 16) & (Y < cl[1] * 16); LOWZ = np.where(cleft, LOW - (cl[2] + LOW) * S_(np.abs(X - cl[3][0] * 16), cl[3][1] * 16 + 10, cl[3][1] * 16 + 90), LOW)
     # ---- the stream: one bank cut, the other laid; which is which changes with the bends
     wet_ = any(at(x, y)[2] == 'Water' for y in range(y0, y1) for x in range(x0, x1)); wat, sa, ss, sd = (-far, far * 0, far * 0, far) if not wet_ else ribbon('Water', 1.06, 2.2, lambda a, s: 5 * noise(a, a * 0 + 9, 46, 3) + 2.2 * noise(a, np.sign(s) * 40, 13, 5)); bend = np.sin(sa / 210. + 1.1) * np.sign(ss + 1e-6); cut = S_(bend, -.35, .35); out = -wat; lip = (9 + 4 * noise(X, Y, 15, 8)) * cut + (23 + 9 * noise(X, Y, 24, 9)) * (1 - cut)
-    wet = out < lip; prof = np.where(cut > .5, S_(out / lip, .05, .62) ** .8, np.clip(out / lip, 0, 1) ** .8); z = np.where(wat > 0, LOW, np.where(wet, LOW + -LOW * prof, 0)); z += np.where(wet & (wat <= 0), 1.1 * chips(X, Y, 5, 2) * np.clip(out / 4, 0, 1) * (1 - np.clip(out / lip - .8, 0, .2) * 5), 0)
+    wet = out < lip; prof = np.where(cut > .5, S_(out / lip, .05, .62) ** .8, np.clip(out / lip, 0, 1) ** .8); z = np.where(wat > 0, LOWZ, np.where(wet, LOWZ + -LOWZ * prof, 0)); z += np.where(wet & (wat <= 0), 1.1 * chips(X, Y, 5, 2) * np.clip(out / 4, 0, 1) * (1 - np.clip(out / lip - .8, 0, .2) * 5), 0)
     own |= out < lip + 2.5 + 2.5 * chips(X, Y, 6, 4); mat = np.where(wat > 0, np.where(wat < 7 + 4 * noise(X, Y, 11, 6) + 9 * (1 - cut), ix('shoal'), ix('stream')), mat); mat = np.where((wat <= 0) & wet, np.where(out < 4.5 + 2 * chips(X, Y, 4, 9), ix('wet'), np.where(cut > .5, ix('mud'), np.where(noise(X, Y, 9, 12) + .5 * chips(X, Y, 3, 13) > .75, ix('gravel'), ix('mud')))), mat)
+    for px, py, pr in PONDS.get(zone, ()):                                   # a settling pond: a concrete rim a step high, scum where the wind drives it
+        q = np.hypot(X - px * 16, Y - py * 16); R_ = pr * 16; near_ = q < R_ + 46; wat = np.where(near_, R_ - q, wat); rim = (q >= R_) & (q < R_ + 7); z = np.where(near_, np.where(q < R_, -2, np.where(rim, 6, 0)), z); scum = (q < R_ - 2) & (noise(X, Y, 15, 14) + .5 * chips(X, Y, 5, 15) + .7 * (X - px * 16) / R_ > .75); mat = np.where(near_, np.where(rim, ix('conc_wall'), np.where(q < R_, np.where(scum, ix('silt'), np.where(q > R_ - 7, ix('shoal'), ix('stream'))), np.where(q < R_ + 16 + 9 * noise(X, Y, 14, 16), ix('mud'), mat))), mat); own = np.where(near_, q < R_ + 17 + 9 * noise(X, Y, 14, 16), own); cut = np.where(near_, 0, cut)
     slab_ = mask(lambda t: t[2] == 'Concrete'); own &= ~(slab_ & (wat < 0)); z = np.where(slab_ & (wat < 0), 0, z)      # (a concrete apron runs down to the water itself)
     # ---- the cutting: rock towards the road, then soil, then grass; behind it runs out gently
-    rk = mask(lambda t: t[1] == 'cliff'); walk = np.zeros(X.shape, bool)
+    rk = mask(lambda t: t[1] == 'cliff'); walk = np.zeros(X.shape, bool); whole = np.zeros(X.shape, bool)
+    if cl and (rk & cleft).any():                                            # a cleft: from the turf it falls in broken steps to the water; the near side falls away from you
+        gk = rk & cleft; deck = mask(lambda t: t[2] in ('Concrete', 'Asphalt', 'Gravel') and t[1] != 'cliff') & cleft; w_ = mask(lambda t: t[2] == 'Water') & cleft; f = ndimage.gaussian_filter((gk | w_).astype(float), 9) + .10 * noise(X, Y, 30, 21) + .09 * chips(X + 3 * noise(X, Y, 9, 4), Y, 13, 22); g_ = (f > .5) & cleft & ~deck | gk & (edt(gk) > OUT); g_ &= ~(edt(~(gk | w_)) > OUT); g_ &= ~deck; inw = wat > -2
+        dI, dO = edt(~inw), edt(g_ | inw | deck); v_, rim_, cx, cy = blocks(X + 2.5 * noise(X, Y, 12, 31), (Y + 2 * noise(X, Y, 11, 32)) * 1.2, 17, 33); cy = cy / 1.2; q = lambda f, a, b: f[np.clip(b - y0 * 16, 0, f.shape[0] - 1).astype(int), np.clip(a - x0 * 16, 0, f.shape[1] - 1).astype(int)]; u = dO / (dO + dI + 1e-6); uc = .7 * q(u, cx, cy) + .3 * u + .16 * (v_ - .5); fall = np.interp(uc, (0, .10, .22, .45, .55, .8, .92, 1.1), (0, .06, .34, .42, .70, .78, .97, 1)); gz = LOWZ * fall + (4 * (v_ - .5) - 2 * (rim_ < .9)) * S_(u, .03, .15); own &= ~(rk & cleft); on_ = g_ & ~inw; z = np.where(on_, gz, z); ledge_ = (v_ > .62) & (rim_ > 1.5) & (u < .7); mat = np.where(on_, np.where((u < .07 + .05 * chips(X, Y, 7, 47)) | ledge_, ix('grass'), ix('scree')), mat); own |= on_; z = np.where(deck, 0, z); mat = np.where(deck & mask(lambda t: t[2] == 'Concrete'), ix('conc'), np.where(deck & mask(lambda t: t[2] == 'Gravel'), np.where(chips(X, Y, 7, 48) > .2, ix('scree'), ix('gravel')), mat)); z += 1.6 * (deck & mask(lambda t: t[2] == 'Gravel')) * (1 + chips(X, Y, 8, 49)); own |= deck; rk &= ~cleft; info.update(cleft=on_)
+    if zone in BANKS and rk.any():
+        whole[:] = True                                                      # (marks that the faces are known by place)
     if rk.any():
         paths, n = ndimage.label(mask(lambda t: t[0] != 'So' and t[2] == 'Dirt') | rk); dirt = mask(lambda t: t[0] != 'So' and t[2] == 'Dirt'); walk = dirt & (ndimage.distance_transform_edt(~rk) < 100) & np.isin(paths, np.unique(paths[rk]))      # the path along the top, and the one that climbs to it
         f = ndimage.gaussian_filter((rk | walk & ndimage.binary_closing(rk, iterations=26)).astype(float), 11) + .14 * noise(X, Y, 34, 21) + .11 * chips(X + 3 * noise(X, Y, 9, 4), Y, 14, 22); r = f > .5; r |= edt(rk) > OUT; r &= ~(edt(~(rk | walk)) > OUT); walk = ndimage.gaussian_filter(walk.astype(float), 7) + .10 * noise(X, Y, 14, 43) + .07 * chips(X, Y, 6, 44) > .47; r |= walk | (edt(~rk) < 1) & (edt(~walk) < 30); l, n = ndimage.label(r); r = np.isin(l, 1 + np.nonzero(np.bincount(l.ravel())[1:] > 900)[0])
         rd, ra, rs = along(smooth(L['road'][0][1], 2.5), X, Y); beyond = ~r & (np.abs(rs) > 0); lab, n = ndimage.label(~r); road = mask(lambda t: t[2] == 'Asphalt'); mid = np.zeros(X.shape, bool)
-        for y in range(X.shape[0]):                                          # the side you drive through: from the road out to the first rock, row by row
+        for kind, (bx0, by0, bx1, by1) in BANKS.get(zone, ()):
+            s_ = (slice(max(0, (by0 - y0) * 16), max(0, (by1 - y0) * 16)), slice(max(0, (bx0 - x0) * 16), max(0, (bx1 - x0) * 16))); q = r[s_]
+            if q.size == 0: continue
+            if kind == 'round': mid[s_] = True
+            if kind == 'east': last = q.shape[1] - 1 - np.argmax(q[:, ::-1], 1); mid[s_] = np.arange(q.shape[1])[None] > np.where(q.any(1), last, -1)[:, None]
+        for y in range(X.shape[0]) if zone not in BANKS else [y for k_, b_ in BANKS[zone] if k_ == 'road' for y in range(max(0, (b_[1] - y0) * 16), min(X.shape[0], (b_[3] - y0) * 16))]:                                          # the side you drive through: from the road out to the first rock, row by row
             on = np.nonzero(road[y])[0]
             if len(on) == 0: continue
             a = b = on[len(on) // 2]; row = r[y]; left = np.nonzero(row[:a])[0]; right = np.nonzero(row[b:])[0]; mid[y, (left[-1] + 1 if len(left) else 0):(b + right[0] if len(right) else len(row))] = True
@@ -75,10 +93,10 @@ def land(zone, g, x0, y0, x1, y1):
         mat = np.where(r, m_, mat); own |= r | walk; info.update(rock=r, lip=di)
     # ---- the track: a bed of stones along a line a train could take
     if any(at(x, y)[1] == 'rail' for y in range(y0 - 3, y1 + 3) for x in range(x0, x1)):
-        d, a, s = along(smooth(L['rail'][0][1], 3.4), X, Y); w = 17 + 2.5 * noise(X, Y, 20, 51) + 2.5 * chips(X, Y, 6, 52); b = d < w + 3; z = np.where(b, np.maximum(z, 3.2 * S_(w - d, -1, 7)), z); mat = np.where(d < w, ix('gravel'), np.where((d < w + 4) & (chips(X, Y, 5, 53) > 0), ix('dirt'), mat)); own |= d < w + 2 + 2 * chips(X, Y, 4, 54); info.update(rail=d, rs=s, ra=a)
+        ways = [along(smooth(P, 3.4), X, Y) for _, P in L['rail']]; d, a, s = (np.choose(np.argmin([q[0] for q in ways], 0), [q[k] for q in ways]) for k in (0, 1, 2)) if len(ways) < 32 else ways[0]; d = np.where(edt(~mask(lambda t: t[1] in ('rail', 'rail_v'))) > RAILOUT, 999, d); w = 17 + 2.5 * noise(X, Y, 20, 51) + 2.5 * chips(X, Y, 6, 52); b = d < w + 3; z = np.where(b, np.maximum(z, 3.2 * S_(w - d, -1, 7)), z); mat = np.where(d < w, ix('gravel'), np.where((d < w + 4) & (chips(X, Y, 5, 53) > 0), ix('dirt'), mat)); own |= d < w + 2 + 2 * chips(X, Y, 4, 54); info.update(rail=d, rs=s, ra=a)
     # ---- the road: a slab that fails from its edge inwards, on a bed of gravel
     e, a, s, d = ribbon('Asphalt', 1.0, 2.5, lambda a, s: 2.5 * noise(a, np.sign(s) * 30, 60, 61)); num_, rimd = cells(X + 2 * noise(X, Y, 7, 62), Y, 9, 63); gone = num_ < 1.02 - S_(e + 5 * noise(X, Y, 30, 64), -2, 15); hole = (noise(X, Y, 17, 65) + .5 * chips(X, Y, 6, 66) > 1.14) & (e > 9) & (noise(X, Y, 90, 90) > .1); slab = (e > -1) & ~gone & ~hole; stray = (e <= -1) & (e > -15) & (num_ > .90) & (rimd > 1.1)
-    bed = e > -(10 + 6 * noise(X, Y, 26, 67) + 4 * chips(X, Y, 7, 68)); dust = e > -(14 + 9 * noise(X, Y, 30, 69) + 5 * chips(X, Y, 6, 70)); z = np.where(slab, np.where(e > 0, 1.5, 1.2), np.where(stray, 1.3, np.where(hole, -1.2, np.where(bed, .35 + .5 * chips(X, Y, 3, 71), z))))
+    bed = e > -(10 + 6 * noise(X, Y, 26, 67) + 4 * chips(X, Y, 7, 68)); bed &= ~info.get('cleft', np.zeros(X.shape, bool)); dust = (e > -(14 + 9 * noise(X, Y, 30, 69) + 5 * chips(X, Y, 6, 70))) & ~info.get('cleft', np.zeros(X.shape, bool)); z = np.where(slab, np.where(e > 0, 1.5, 1.2), np.where(stray, 1.3, np.where(hole, -1.2, np.where(bed, .35 + .5 * chips(X, Y, 3, 71), z))))
     wheel = np.exp(-((np.abs(s + 2.5 * noise(a, s * 0, 70, 74)) - 19) / 7.) ** 2) + .42 * noise(X, Y, 9, 72) + .22 * noise(X, Y, 3, 75); mat = np.where(slab | stray, np.where(wheel > .78, ix('worn'), ix('asphalt')), np.where(hole | bed & (chips(X, Y, 5, 73) > -.5), ix('gravel'), np.where(bed | dust & (e > -60) & (mat == ix('grass')), ix('dirt'), mat))); own |= bed | dust; info.update(e=e, a=a, s=s, slab=slab, hole=hole, wat=wat, sa=sa, ss=ss, cut=cut, out=out, walk=walk)
     return z, mat, own, info
 def things(m, zone, x0, y0, x1, y1, h, info, X0, Y1):
@@ -89,16 +107,17 @@ def things(m, zone, x0, y0, x1, y1, h, info, X0, Y1):
     def bar(mat, x, y, z, lx, ly, lz, ang, smooth=False):
         c, s = math.cos(ang), math.sin(ang); V = [(x + c * u * lx / 2 - s * v * ly / 2 - X0, Y1 - (y + s * u * lx / 2 + c * v * ly / 2), z + w * lz) for w in (0, 1) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; face(mat, V, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
     if 'rail' in info:
-        P = smooth(L['rail'][0][1], 3.4); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; at = lambda t: (np.interp(t, d, P[:, 0]), np.interp(t, d, P[:, 1]))
-        for k in range(int(d[-1] / 9.2)):
-            q = random.Random(k * 7 + 3); x, y = at(k * 9.2 + q.uniform(-.6, .6)); u, v = at(k * 9.2 + 3); an = math.atan2(v - at(k * 9.2 - 3)[1], u - at(k * 9.2 - 3)[0])
-            if not in_(x, y, 20) or q.random() < .05: continue
-            bar('timber' if q.random() < .8 else 'grayboards', x + q.uniform(-.7, .7), y, hz(x, y) - .5, 4.6 + q.uniform(-.5, .4), 25 + q.uniform(-2, 2) - (9 if q.random() < .05 else 0), 2.1, an + q.gauss(0, .035) + (q.uniform(-.2, .2) if q.random() < .05 else 0))
-        for s_ in (-1, 1):
-            for k in range(int(d[-1] / 4)):
-                x, y = at(k * 4.); u, v = at(k * 4. + 4.)
-                if not in_(x, y, 16): continue
-                an = math.atan2(v - y, u - x); x, y, L_ = (x + u) / 2 - math.sin(an) * 7.4 * s_, (y + v) / 2 + math.cos(an) * 7.4 * s_, math.hypot(u - x, v - y) + .5; zz = hz(x, y) + 1.5; bar('rust', x, y, zz, L_, 1.9, 1.3, an); bar('steel_dark', x, y, zz + 1.3, L_, 1.1, .35, an)
+        for _, P0 in L['rail']:
+            P = smooth(P0, 3.4); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; at = lambda t: (np.interp(t, d, P[:, 0]), np.interp(t, d, P[:, 1]))
+            for k in range(int(d[-1] / 9.2)):
+                q = random.Random(k * 7 + 3); x, y = at(k * 9.2 + q.uniform(-.6, .6)); u, v = at(k * 9.2 + 3); an = math.atan2(v - at(k * 9.2 - 3)[1], u - at(k * 9.2 - 3)[0])
+                if not in_(x, y, 20) or val('rail', x, y) > 40 or q.random() < .05: continue
+                bar('timber' if q.random() < .8 else 'grayboards', x + q.uniform(-.7, .7), y, hz(x, y) - .5, 4.6 + q.uniform(-.5, .4), 25 + q.uniform(-2, 2) - (9 if q.random() < .05 else 0), 2.1, an + q.gauss(0, .035) + (q.uniform(-.2, .2) if q.random() < .05 else 0))
+            for s_ in (-1, 1):
+                for k in range(int(d[-1] / 4)):
+                    x, y = at(k * 4.); u, v = at(k * 4. + 4.)
+                    if not in_(x, y, 16) or val('rail', x, y) > 40: continue
+                    an = math.atan2(v - y, u - x); x, y, L_ = (x + u) / 2 - math.sin(an) * 7.4 * s_, (y + v) / 2 + math.cos(an) * 7.4 * s_, math.hypot(u - x, v - y) + .5; zz = hz(x, y) + 1.5; bar('rust', x, y, zz, L_, 1.9, 1.3, an); bar('steel_dark', x, y, zz + 1.3, L_, 1.1, .35, an)
     for w, P in L['road']:                                                    # where the road crosses the water: a low concrete wall on either side, one of them broken
         R = smooth(P, 2.5); gr = np.gradient(R, axis=0); gr /= np.hypot(*gr.T)[:, None] + 1e-9
         for s_ in (-1, 1):
@@ -112,10 +131,16 @@ def things(m, zone, x0, y0, x1, y1, h, info, X0, Y1):
         z = hz(x, y)
         for _ in range(n): u, v = x + g.gauss(0, 2.2), y + g.gauss(0, 1.3); q = tall * g.uniform(.5, 1.1); dx = g.gauss(0, q * .3); m.solid(mat, True).mesh([(u - .5 - X0, Y1 - v, z), (u + .5 - X0, Y1 - v, z), (u + dx - X0, Y1 - v + g.gauss(0, .6), z + q)], [(0, 1, 2), (2, 1, 0)])
     area = (x1 - x0) * (y1 - y0)
+    if zone == 'valley_basin_test' and x0 < 176 and x1 > 160 and y0 < 134 and y1 > 114:      # the railway bridge lies where it fell: two trusses in the cleft, their ends up on the rock, rails bent over the edge
+        import basin
+        T = lambda x, y, z: (x * 16 - X0, Y1 - y * 16, z)
+        for a, b in ((T(163.6, 117.5, 3), T(165.2, 126.5, -20)), (T(173.6, 118, -2), T(172.6, 127, -22)), (T(164.2, 134, 1), T(165, 128, -19)), (T(172.4, 133.5, 4), T(174.4, 127, -17))): basin.lattice(m, a, b, 11, 'rust', 1.5, 13)
+        for a, b in ((T(166, 119, 1), T(171.5, 122.5, 3)), (T(171, 128, 2), T(165.5, 131, 4)), (T(166.5, 125, 1), T(170.5, 126.2, 5))): basin.lattice(m, a, b, 5, 'rust', .9, 9)
+        m.solid('rust'); [m.rod(T(x_ / 16 + 168.5, 118, 3), T(x_ / 16 + 168.5 + d_, 121.5, -2), 1, seg=5) for x_, d_ in ((-7.4, -.5), (7.4, .9))]
     for _ in range(area * 5):
         x, y = g.uniform(x0 * 16 - 6, x1 * 16 + 6), g.uniform(y0 * 16 - 6, y1 * 16 + 10); wt, e = val('wat', x, y), val('e', x, y); cut = val('cut', x, y)
         if -26 < wt < 9 and e < -6:
-            if wt > 0: (stone('boulder', x, y, g.uniform(1.2, 3.2), LOW - .8) if g.random() < .30 else None)
+            if wt > 0: (stone('boulder', x, y, g.uniform(1.2, 3.2), hz(x, y) - .2) if g.random() < .30 else None)
             elif -wt < 7: (stone('boulder' if g.random() < .6 else 'gravel', x, y, g.uniform(.8, 2.6)) if g.random() < (.25 if cut > .5 else .75) else None)
             elif cut > .5 and -wt < 17 or g.random() < .25: blades(g.choice(('scrub', 'scrub', 'dryleaf')), x, y, 7, 7 if cut > .5 else 5)
         elif -24 < e < 6 and not (val('rock', x, y) if 'rock' in info else False):
@@ -156,8 +181,11 @@ def field(dump, out, zone, x0, y0, x1, y1):
 def marks(dump, zone):
     """Which tiles this covers, for WorldArt.Lay.cs: a letter a tile, the ground that is painted under it ('a' + its number), a capital where the tile's own look goes too (rock, rails); '.' not ours."""
     g = rows(dump, zone); H, W = len(g), len(g[0]); T = [[t[2] for t in r] for r in g]; A = np.array(T); look = np.array([[t[1] for t in r] for r in g]); high = np.array([[int(t[3]) for t in r] for r in g]); edt = ndimage.distance_transform_edt
-    rail = np.isin(look, ('rail',)); rock = look == 'cliff'; path = (A == 'Dirt') & (high > 0) & (edt(~rock) < 7); wet = (A == 'Mud') & (edt(A != 'Water') < 6); bed = (A == 'Gravel') & (edt(~rail) < 1.5) & ~((edt(~((A == 'Gravel') & (edt(~rail) > 2.5))) < 3)); own = (A == 'Asphalt') | (A == 'Water') | wet | rock | path | rail | bed
-    ok = np.isin(A, ('Grass', 'DarkGrass')) & ~own; i = edt(~ok, return_indices=True)[1]; near = A[i[0], i[1]]; K = ('Grass', 'DarkGrass', 'Dirt', 'Mud', 'Asphalt', 'Gravel', 'Concrete', 'Floor', 'Water', 'Sand')
+    rail = np.isin(look, ('rail',)); rock = look == 'cliff'; path = np.isin(A, ('Dirt', 'Gravel') if zone == 'valley_basin_test' else ('Dirt',)) & (high > 0) & (edt(~rock) < 7); wet = (A == 'Mud') & (edt(A != 'Water') < 6); bed = (A == 'Gravel') & (edt(~rail) < 1.5) & ~((edt(~((A == 'Gravel') & (edt(~rail) > 2.5))) < 3)); own = (A == 'Asphalt') | (A == 'Water') | wet | rock | path | rail | bed
+    cl = CLEFT.get(zone)
+    if cl: yy_, xx_ = np.mgrid[:H, :W]; own |= (yy_ >= cl[0]) & (yy_ < cl[1]) & (edt(~(rock | (A == 'Water'))) < 9) & np.isin(A, ('Concrete', 'Gravel')) & (xx_ > 100) & (ndimage.binary_closing(rock | (A == 'Water'), np.ones((1, 15))))      # the two decks
+    ok = np.isin(A, ('Grass', 'DarkGrass') + (('Gravel', 'Concrete') if zone == 'valley_basin_test' else ())) & ~own;      # what runs on under the road: map 2's yards are paved
+    i = edt(~ok, return_indices=True)[1]; near = A[i[0], i[1]]; K = ('Grass', 'DarkGrass', 'Dirt', 'Mud', 'Asphalt', 'Gravel', 'Concrete', 'Floor', 'Water', 'Sand')
     dirt = (A == 'Dirt') & ~own; far = edt(~ok) > edt(~dirt) + 3; near = np.where(far, 'Dirt', near)      # a road through a trodden yard lies on earth, not on a strip of grass
     # yards, plots and worn places were stamped as rectangles: their corners are rounded and their sides wander, a tile or two, where nothing stands on the edge. A digit-like sign ('0' + its number): only the ground changes
     soft = {}; build = np.array([[t[0] == 'So' and t[1] not in ('foliage', 'tree', 'pine', 'plank', 'part') or t[0] == 'Do' or t[2] in ('Floor', 'Concrete', 'LabTile', 'KitchenTile', 'Boards') for t in r] for r in g]); clear = edt(~build) > 2.2; yy, xx = np.mgrid[:H, :W].astype(float); base = np.where(own, near, A)

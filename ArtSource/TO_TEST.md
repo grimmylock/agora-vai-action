@@ -460,3 +460,6 @@ Host and client must be on the same build (the snapshot format changed several t
 - The road, stream, banks and rails show, with no gap or seam between their pieces while walking and zooming; blood and shell cases lie on top of the road; night lights and your torch light them like the grass beside them.
 - Behind the rock of the Cutting you go see-through like behind a wall; nobody is drawn on top of the rock in front of them.
 - Loading the map: three more big sheets (about 50 MB on the card, worked out). Watch the [PERF] line on entry.
+- The woods: trees sway or stand as before, go see-through when you are behind them, and you cannot walk through the map's edge anywhere it looks open.
+- Bonfire Village on the new map: roofs come off when you go in, doors open in place, the Medic's House is the approved one.
+- The storm drain (enter at its mouth by the stream): walls stop you where the concrete starts to climb; the daylight at the mouth is a picture, your torch and the lamps still work on it.

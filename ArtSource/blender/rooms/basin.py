@@ -172,9 +172,48 @@ def mine(m, v=0):
     X, Y = np.meshgrid(np.arange(44, 118, 2.), np.arange(-62, -8, 2.)); h = np.maximum(0, 22 * (1 - np.hypot((X - 82) / 36, (Y + 32) / 25)) + 3 * lay.noise(X, Y, 10, 3) + 2 * lay.chips(X, Y, 5, 5)); n, k = X.shape; f = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(n - 1) for i in range(k - 1) if h[j:j + 2, i:i + 2].max() > .5]; m.solid('gravel').mesh(np.stack([X, Y, h], -1).reshape(-1, 3), f)
     for _ in range(90): u = g.uniform(-X1_ + 8, X1_ - 8); (boulder(m, u, -bow[int((u + X1_) / 2)] - 8 - abs(g.gauss(0, 6)), 0, g.uniform(1.2, 6), g) if abs(u) > 32 else None)
     weeds(m, -X1_, -36, -18, 0, 24, g)
-JOBS = dict(factory_wall_0=factory_wall, factory_wall_1=lambda m: factory_wall(m, 1), factory_wall_2=lambda m: factory_wall(m, 2), factory_gate=factory_gate, turbine_hall=turbine_hall, boiler_house=boiler_house, smokestack=smokestack, coal_belt=coal_belt, silos=silos, rail_crane=rail_crane, pond=pond, pond_square=pond_square, substation=substation, road_bridge=road_bridge, rail_bridge=rail_bridge, mine=mine)
-FLAT = ('gorge', 'road_bridge', 'rail_bridge', 'pond_square')
+# ---------------------------------------------------------------- the same, made to the places map 2 gives them (pack_lay.py's PLACES)
+def stack_small(m, v=0):
+    n = len(m.parts); smokestack(m); K = .80; m.parts[n:] = [(np.asarray(V, float) * (K, K, .86), *r) for V, *r in m.parts[n:]]
+def silo_one(m, k=0):
+    """One of Silo Row's four, six tiles apart: the gallery runs on into the next one; the first has the leg that fills them, the last a gable."""
+    g = R(40 + k); m.solid('conc_wall').turn((0, 16, 0), [(23, 0), (23, 104)], seg=30); m.solid('cap').turn((0, 16, 104), [(24, 0), (24, 4), (.1, 4.5)], seg=30); m.solid('iron'); [m.turn((0, 16, z), [(23.5, 0), (23.5, 1.1)], seg=30) for z in range(14, 102, 15)]; m.solid('tide').turn((0, 16, 0), [(23.3, 0), (23.3, 5)], seg=30)
+    for e in (g.uniform(-17, 17) for _ in range(5)): y = 16 - (23 ** 2 - e * e) ** .5; m.solid(g.choice(('rust', 'tide'))).box(e, y - .5, 104 - g.uniform(14, 62), e + 1.6, y + 1.5, 104)
+    x0, x1 = (-34 if k == 0 else -48), (30 if k == 3 else 48); m.solid('tin').box(x0, 6, 108, x1, 27, 126, bev=.2 if k in (0, 3) else 0); m.solid('rusttin' if k % 2 else 'tin').box(x0 - (k == 0), 3, 126, x1 + (k == 3), 30, 129); m.solid('glass'); [m.box(x, 5.6, 113, x + 9, 6.3, 121) for x in range(x0 + 5, x1 - 9, 14) if g.random() < .8]; m.solid('steel_dark'); [m.box(x, 5.7, 108, x + 1.4, 6.4, 126) for x in range(-48, 48, 16) if x0 <= x < x1]
+    if k < 3: m.solid('steel_dark').box(30, 8, 104, 48, 25, 108)
+    if k > 0: m.solid('steel_dark').box(-48, 8, 104, -30, 25, 108)
+    if k == 0: lattice(m, (-42, 15, 0), (-42, 15, 128), 11, 'iron', .9, 13); m.solid('rusttin').box(-46, 11, 8, -38, 19, 126); m.solid('tin').box(-50, 4, 126, -33, 28, 142, bev=.4); m.solid('conc_wall').box(-50, 2, 0, -34, 26, 8, bev=.5)
+    m.solid('iron').turn((0, 0, 8), [(5, 0), (2, -7)], seg=10); weeds(m, -24, 24, -3, 0, 9, g)
+def yard_crane(m, v=0):
+    """The crane over the spur: a lattice mast, the cab, a jib out over the track to the south."""
+    for x in (-16, 16): m.solid('conc_wall').box(x - 6, 0, 0, x + 6, 24, 5, bev=.5)
+    [lattice(m, (x, 12, 4), (x * .45, 12, 92), 7, 'ochre', 1.1, 11) for x in (-16, 16)]; m.solid('ochre'); [m.rod((-16 + 9 * t, 11, 4 + 88 * t), (16 - 9 * t, 11, 4 + 88 * t), .9, seg=5) for t in (.3, .6, .9)]; m.solid('deckplate').box(-18, -2, 92, 18, 28, 95, bev=.3); m.solid('ochre').box(-13, 0, 95, 9, 20, 117, bev=.7); m.solid('glass').box(-11, -.6, 103, 7, .2, 113); m.solid('glass').box(-13.6, 3, 103, -12.9, 17, 113); m.solid('rusttin').box(-15, -2, 117, 11, 22, 119.5, bev=.3); m.solid('steel_dark').box(9, 2, 95, 26, 22, 110, bev=.6)
+    a, b = (0, 8, 112), (-96, -40, 128); lattice(m, a, b, 9, 'ochre', 1.1, 11); m.solid('iron'); [m.rod((4, 16, 140), q, .5, seg=4) for q in ((-48, -16, 124), (-94, -39, 131), (22, 20, 110))]; lattice(m, (4, 14, 117), (4, 16, 140), 5, 'ochre', .8, 9); m.rod((-94, -39, 124), (-94, -39, 62), .5, seg=4); m.solid('ochre').box(-99, -43, 52, -89, -35, 62, bev=.5); m.solid('steel_dark'); [m.rod((-94 + 4 * math.cos(q), -39, 46 + 4 * math.sin(q)), (-94 + 4 * math.cos(q + .5), -39, 46 + 4 * math.sin(q + .5)), 1.1, seg=6) for q in np.arange(-3.4, .9, .5)]; weeds(m, -24, 24, -3, 0, 8, R(3))
+def works_row(m, v=0):
+    """Sixteen tiles of the works' wall, its ends meeting: cut a tile at a time."""
+    g = R(60)
+    for k in range(-1, 10): x = -128 + 32 * k; m.solid('conc_wall').box(x - 2.8, 3, 0, x + 2.8, 10, 37, bev=.5); m.solid('iron').rod((x, 6, 37), (x - .5, 2, 46), .6, seg=5)
+    for k in range(-1, 9):
+        x0, x1 = -128 + 32 * k + 2.8, -128 + 32 * (k + 1) - 2.8; m.solid('cap').box(x0, 4.2, 0, x1, 8.6, 33, bev=.3); [m.solid('conc_wall').box(x0 + 1.5, 3.7, z, x1 - 1.5, 4.3, z + 8.4) for z in (3, 13, 23)]; streaks(m, x0 + 1, x1 - 2, 3.6, 32, 2, g, 24)
+        if k == 2: m.solid('bluepaint', True).box(x0 + 2, 3.5, 13, x1 - 2, 3.7, 21)
+        if k == 5: m.solid('hole').box(x0 + 9, 3.4, 22, x0 + 18, 4.5, 31); [m.solid('rust').rod((x0 + 9 + 3 * i, 4, 20), (x0 + 10 + 3 * i, 3, 33), .5, seg=5) for i in range(4)]
+    for z in (40, 43.5, 46): m.solid('iron').rod((-170, 6 - (z - 37) * .45, z), (170, 6 - (z - 37) * .45, z), .35, seg=4)
+    weeds(m, -128, 128, 1, 0, 50, g)
+def works_diag(m, v=0):
+    """Where the wall turns down the slope of the yard: one straight run, ten tiles across and twenty down."""
+    g = R(61); a, b = np.array((0., 0.)), np.array((168., -336.)); d = b - a; L = np.hypot(*d); d /= L; s = np.array((d[1], -d[0])); n = 12
+    def slab(mat, t0, t1, w0, w1, z0, z1): q = [a + d * t + s * w for t, w in ((t0, w0), (t1, w0), (t1, w1), (t0, w1))]; m.solid(mat).mesh([(*p, z) for z in (z0, z1) for p in q], [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (7, 6, 5, 4), (4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3)])
+    for k in range(n + 1): t = L * k / n; slab('conc_wall', t - 2.8, t + 2.8, -4, 4, 0, 37)
+    for k in range(n): slab('cap', L * k / n + 2.8, L * (k + 1) / n - 2.8, -2.2, 2.2, 0, 33)
+    for z in (40, 44): m.solid('iron').rod((*(a + s * 3), z), (*(b + s * 3), z), .35, seg=4)
+def works_arch(m, v=0):
+    """The way in: a pillar each side of the road, twelve tiles apart, and the beam that had the works' name on it."""
+    for x in (0, 176): m.solid('old_brick').box(x - 9, -3, 0, x + 9, 14, 52, bev=.5); m.solid('conc_wall').box(x - 11, -5, 52, x + 11, 16, 56, bev=.6); m.solid('conc_wall').box(x - 10, -4, 0, x + 10, 15, 6, bev=.5); streaks(m, x - 8, x + 7, -3, 51, 4, R(x), 26)
+    for y in (0, 10): lattice(m, (0, y, 74), (176, y, 74), 9, 'rust', 1.1, 12)
+    [lattice(m, (x, 5, 56), (x, 5, 74), 9, 'rust', 1, 9) for x in (0, 176)]; m.solid('rusttin'); [m.box(x, -3, 66, x + 9, -2, 82) for x in (34, 47, 73, 86, 112, 125)]; m.solid('tin').box(60, -3, 62, 69, -2, 78); m.solid('glass').box(85, -4, 64, 91, 1, 69, bev=.6)
+JOBS = dict(factory_wall_0=factory_wall, factory_wall_1=lambda m: factory_wall(m, 1), factory_wall_2=lambda m: factory_wall(m, 2), factory_gate=factory_gate, turbine_hall=turbine_hall, boiler_house=boiler_house, smokestack=smokestack, coal_belt=coal_belt, silos=silos, rail_crane=rail_crane, pond=pond, pond_square=pond_square, substation=substation, road_bridge=road_bridge, rail_bridge=rail_bridge, mine=mine, stack_small=stack_small, **{f'silo_one_{k}': (lambda m, k=k: silo_one(m, k)) for k in range(4)}, yard_crane=yard_crane, works_row=works_row, works_diag=works_diag, works_arch=works_arch)
+FLAT = ('works_row', 'works_diag', 'gorge', 'road_bridge', 'rail_bridge', 'pond_square')
 def draw(job, out):
-    m = Model(); JOBS[job](m); V = np.concatenate([p[0] for p in m.parts]); up = V[:, 1] + V[:, 2]; shade = job not in FLAT; x0, x1 = int(V[:, 0].min()) - 4, int(V[:, 0].max()) + 4 + (24 if shade else 0); v0, v1 = int(up.min()) - (8 if shade else 2), int(up.max()) + 4; q = style.render(m, x0, x1, v0, v1, ground=shade, quality=12, plain=True); c = q['c'].astype(float); on = c[..., 3] > 200; c[on, :3] = lift(c[on, :3]) * 1.08; q['c'] = c.clip(0, 255).astype(np.uint8); ward.OUT = out; ward.keep(job, q)
+    m = Model(); JOBS[job](m); V = np.concatenate([p[0] for p in m.parts]); up = V[:, 1] + V[:, 2]; shade = job not in FLAT; x0, x1 = int(V[:, 0].min()) - 4, int(V[:, 0].max()) + 4 + (24 if shade else 0); v0, v1 = int(up.min()) - (8 if shade else 2), int(up.max()) + 4; q = style.render(m, x0, x1, v0, v1, ground=shade, quality=12, plain=True); c = q['c'].astype(float); on = c[..., 3] > 200; l_ = c[on, :3].mean(-1, keepdims=True); c[on, :3] = lift(l_ + (c[on, :3] - l_) * .78) * 1.08; q['c'] = c.clip(0, 255).astype(np.uint8); ward.OUT = out; ward.keep(job, q)
 if __name__ == '__main__':
     for j in sys.argv[2:] or JOBS: draw(j, sys.argv[1]); print('done', j, flush=True)

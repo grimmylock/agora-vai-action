@@ -10,7 +10,7 @@ foot_row = lambda i: max(int((foot(t) - 1) // 16) for t in np.linspace(FIRST + S
 def boulder(m, x, y, z, r, g, mat='scree'):
     n = 8; rim = [(x + r * g.uniform(.8, 1.15) * math.cos(a), y + .7 * r * g.uniform(.8, 1.15) * math.sin(a), z - .6) for a in np.arange(n) * math.tau / n]; mid = [(x + (q[0] - x) * 1.05, y + (q[1] - y) * 1.05, z + r * g.uniform(.4, .6)) for q in rim]; top = [(x + (q[0] - x) * .5 + g.uniform(-.1, .1) * r, y + (q[1] - y) * .5, z + r * g.uniform(.85, 1.15)) for q in rim]; V = rim + mid + top
     m.solid(mat).mesh(V, [(i + k * n, (i + 1) % n + k * n, (i + 1) % n + k * n + n, i + k * n + n) for k in (0, 1) for i in range(n)] + [tuple(range(2 * n, 3 * n))])
-def scarp():
+def scarp(adit=False):
     ix = style.NAMES.index; m = Model(); x = np.arange(0, (X1 - X0) * 16 + 1, 2.); tx = X0 + x / 16; wob = lambda a, p, k: a * (np.sin(x / p + k) + .5 * np.sin(x / (p * .37) + 2 * k)); ft = foot(tx) + wob(3, 23, 1) * (abs(tx - CAVE - .5) > 2.5); tl = np.maximum(tall(tx) + wob(5, 41, 4) * np.minimum(1, tall(tx) / 40), 0); n = 76; t = np.linspace(0, 1, n)[:, None]; cx = (CAVE + .5 - X0) * 16
     XX = np.broadcast_to(x, (n, len(x))); S_ = t * tl; big = tl / 99.                 # S_ = how far up the face on the picture
     v, rim, bx, by = lay.blocks(XX + 4 * lay.noise(XX, S_ + 999, 19, 3) + 900, (S_ + 999 + 3 * lay.noise(XX, S_, 15, 4)) * .62, 21, 5); v2, rim2, _, _ = lay.blocks(XX + 900, (S_ + 999) * .8, 9, 8); beds = np.clip(1 - t, 0, 1)
@@ -37,6 +37,12 @@ def scarp():
         for zz in range(0, 52, 8): boulder(m, cx + s_ * (25 - zz * .05), fy - 2 + zz * .04, zz - 2, 8.5, g)
     for q, zz, rr in ((-25, 46, 8), (-12, 56, 9), (3, 58, 8), (17, 53, 9), (-29, 28, 7), (28, 30, 8), (-27, 0, 9), (27, 0, 10), (-31, 8, 7), (33, 4, 7)): boulder(m, cx + q, fy - 5, zz, rr, g)
     for q in (-11, -2, 7, 13): m.solid('scree').turn((cx + q, fy + 5, 50 - abs(q) * .5), [(2.6, 0), (1.5, -5), (.2, -g.uniform(8, 13))], seg=6)      # roots of stone from its roof
+    if adit:                                                                 # the mine's: the same rock, its mouth walled and timbered, a lamp, the rails that come out
+        fy_ = fy - 6; B = lambda mat, x0, y0, z0, x1, y1, z1, b=.5: m.solid(mat).box(cx + x0, fy_ + y0, z0, cx + x1, fy_ + y1, z1, bev=b)
+        for s_ in (-1, 1): B('conc_wall', s_ * 23 - 6, -9, 0, s_ * 23 + 6, 6, 50); B('timber', s_ * 15 - 2.2, -4, 0, s_ * 15 + 2.2, 2, 42, .3); [B('rust', s_ * 23 - 4 + 3 * e, -9.4, 50 - h_, s_ * 23 - 3 + 3 * e, -8.9, 50, 0) for e, h_ in ((0, 14), (1, 26), (2, 9))]
+        B('conc_wall', -31, -10, 48, 31, 6, 60, .7); B('timber', -18, -5, 41, 18, 2, 46, .3); B('sheet', -10, -10.6, 50, 10, -10, 57, .2); m.solid('hole', True); [m.box(cx - 8 + 4.5 * e, fy_ - 11, 52, cx - 5.5 + 4.5 * e, fy_ - 10.6, 55) for e in range(4)]; m.solid('iron').rod((cx + 14, fy_ - 10, 62), (cx + 14, fy_ - 17, 60), .7, seg=6); m.solid('glass').turn((cx + 14, fy_ - 17, 57), [(3, 0), (1, 3)], seg=12)
+        for s_ in (-1, 1): m.solid('rust').rod((cx + s_ * 7.4, fy_ - 12, 1.6), (cx + s_ * 7.4, fy_ + 26, 1.6), 1, seg=6)
+        for e in range(5): B('timber', -12, -11 + 8 * e, 0, 12, -7 + 8 * e, 1.2, .2)
     for _ in range(330):                                                     # what has fallen lies along the foot, big pieces near the rock
         u = g.uniform(6, x[-1] - 6); i = int(u / 2)
         if abs(u - cx) < 24 or tl[i] < 14: continue
@@ -47,10 +53,10 @@ def scarp():
         y = -ft[i] - g.uniform(2, 24); [m.solid(g.choice(('scrub', 'dryleaf')), True).mesh([(u + e - .5, y, 0), (u + e + .5, y, 0), (u + e + g.gauss(0, 1.5), y, g.uniform(3, 7))], [(0, 1, 2), (2, 1, 0)]) for e in (-2, -.5, 1, 2.4)]
     return m
 lift = lambda c: 255 * (np.clip(c * 1.1, 0, 255) / 255) ** .84                # what faces you lies in its own shade: a little light back from the ground
-def cut_scarp(out, which):
-    m = scarp(); ward.OUT = out
+def cut_scarp(out, which, adit=False):
+    m = scarp(adit); ward.OUT = out
     for i in which:
-        cx = FIRST + STEP * i; left = int((cx - 1.5 - X0) * 16); b = (foot_row(i) + 1) * 16; q = style.render(m, left, left + STEP * 16, -b - 24, -b + 13 * 16, ground=False, quality=14, plain=True); c = q['c'].astype(float); c[..., :3] = lift(c[..., :3]); q['c'] = c.clip(0, 255).astype(np.uint8); q['at'] = (-32, 13 * 16); ward.keep(f'scarp{i:02d}', q); print('done', i, flush=True)
+        cx = FIRST + STEP * i; left = int((cx - 1.5 - X0) * 16); b = (foot_row(i) + 1) * 16; q = style.render(m, left, left + STEP * 16, -b - 24, -b + 13 * 16, ground=False, quality=14, plain=True); c = q['c'].astype(float); c[..., :3] = lift(c[..., :3]); q['c'] = c.clip(0, 255).astype(np.uint8); q['at'] = (-32, 13 * 16); ward.keep(f'scarp{i:02d}' + ('_adit' if adit else ''), q); print('done', i, flush=True)
 # ---------------------------------------------------------------- the outfall
 H1 = 34
 def wall(m, a, b, seed, h=H1):
@@ -96,5 +102,6 @@ ward.PROPS.update(PROPS); ward.PROPS.update({f'scarp{i:02d}': None for i in rang
 if __name__ == '__main__':
     ward.OUT = sys.argv[1]
     for j in sys.argv[2:] or [*PROPS, 'scarp']:
-        if j.startswith('scarp'): cut_scarp(sys.argv[1], [int(j[5:])] if j[5:] else range(N))
+        if j == 'adit': cut_scarp(sys.argv[1], [8], True)
+        elif j.startswith('scarp'): cut_scarp(sys.argv[1], [int(j[5:])] if j[5:] else range(N))
         else: ward.QUALITY = 24; ward.prop(j); q = dict(np.load(f'{ward.OUT}/{j}.npz')); c = q['c'].astype(float); on = c[..., 3] > 200; c[on, :3] = lift(c[on, :3]) * 1.12; q['c'] = c.clip(0, 255).astype(np.uint8); np.savez_compressed(f'{ward.OUT}/{j}.npz', **q); print('done', j, flush=True)

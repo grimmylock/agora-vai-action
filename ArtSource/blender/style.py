@@ -158,7 +158,8 @@ def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s', p
         r.filepath = f'{tmp}/{tag}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); p = np.array(i.pixels[:], np.float32).reshape(H, W, 4)[::-1].copy(); bpy.data.images.remove(i); return p
     q = shot('what', hide=True); a = q[..., 3] > .5; m = np.where(a, np.rint(q[..., 0] * 64).astype(int) - 1, -1); n = shot('nrm', hide=True)[..., :3] * 2 - 1; pos = (shot('pos', hide=True)[..., :3] - .5) * 2000
     lit = shot('white', s=1, n=quality // 2)[..., 0]; sky = shot('white', sky=1, n=quality)[..., 0]
-    if plain: w_ = np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 2.2), 1e-3); lit = ndimage.gaussian_filter(np.where(a, lit, 0), 1.4) / np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 1.4), 1e-3); sky = ndimage.gaussian_filter(np.where(a, sky, 0), 2.2) / w_
+    if plain:                                                                # no denoiser: a small blur instead, of the thing and of the ground round it each on its own
+        soft_ = lambda f, k, s: ndimage.gaussian_filter(np.where(k, f, 0), s) / np.maximum(ndimage.gaussian_filter(k.astype(np.float32), s), 1e-3); g_ = ~a; lit, sky = (np.where(a, soft_(f, a, s), soft_(f, g_, 3 * s) if catch else 0) for f, s in ((lit, 1.4), (sky, 2.2)))
     if catch:
         for o in things: o.hide_render = True
         lit0 = shot('white', s=1, n=8)[..., 0]; sky0 = shot('white', sky=1, n=32)[..., 0]

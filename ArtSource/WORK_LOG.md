@@ -10966,3 +10966,14 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - A slope's turf is the map's own painted ground, lit by how it lies, so there is no second green. Cracks only in bad stretches (about a third of the road), at two thirds of their darkness. Rock in solid blocks where the bank is strong, turf over it where it is thin.
 - `OpenMapArtChecks` walks the map too and fails if a road, water, rock or rail tile has moved without the sheets being packed again.
 - On the card: three sheets, 43 Mpx, worked out at about 50 MB compressed with normals (not measured); dropped on leaving the map like every sheet.
+
+### Night of 2027-01-02, step 3: the whole new Perimeter dressed
+
+- Merged the layout's fixes (track through the depot, a shore for the marsh, the ridge path goes on, no culvert pipes on dry land); the fields they touch drawn again.
+- Edges and woods (`WorldArt.Lay.cs` WoodAt): what grows where goes by stands a dozen tiles wide (firs, leaf trees still green, yellow ones), young ones between, off the tiles' grid; the map's edge is the same wood, thicker, over ground that darkens by degrees. Sixteen new trees. Yards and plots lose their square corners (`lay.py` marks; the picture only). Tufts stand in patches.
+- Bonfire Village wears its approved houses, palisade, roofs, ground and the Medic's House at its new place; the other twenty buildings have modelled roofs (`rooms/roofs.py`, `pack_roofs.py`) instead of painted ones.
+- The Secret Cave's cliff and the storm drain's outfall (`rooms/landmarks.py`): same line, same place, shared look.
+
+### Night of 2027-01-02, step 4: the inside of the storm drain
+
+- `rooms/bore.py`: the plan rounded into one concrete bore, its floor bending up into the walls, a ring every three tiles, a pipe in the chamber's back wall where the water comes in, daylight at the mouth. The water is one channel that never comes nearer a wall than its own bank. Plan, collision and props untouched; packed like the caves (`pack_map.py`), sheet `skin_storm_drain` + `_rock`.
