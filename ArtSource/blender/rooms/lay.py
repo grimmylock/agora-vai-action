@@ -20,6 +20,7 @@ def chips(x, y, size, seed): return nearest(x, y, size, seed)[0] * 2 - 1
 SRC = dict(perimeter_test='TierMaps.PerimeterTest.cs', valley_basin_test='TierMaps.ValleyTest.cs')
 # map 2: which side of a bank is its face, place by place (tiles x0 y0 x1 y1). 'east': the open ground right of it; 'road': the road's side; 'round': it stands alone. CLEFT: where rock goes down and not up, its line and depth; what crosses it lies at 0
 BANKS = dict(valley_basin_test=[('east', (0, 0, 40, 104)), ('road', (104, 0, 162, 27)), ('round', (76, 92, 104, 108))]); CLEFT = dict(valley_basin_test=(108, 146, 27., (35.5, 5.5)))      # rows, how deep, (the ford: its middle, half its width)
+DECKS = dict(valley_basin_test=[(107, 116, 118, 137), (164, 115, 173, 137)])      # what crosses the cleft at the height of the ground (tiles x0 y0 x1 y1): the road's bridge, the wreck of the railway's
 PONDS = dict(valley_basin_test=[(140.5, 249.5, 6.3), (156.5, 251.5, 4.3)])
 WIDE = 30; MARGIN, OUT, LOW, HIGH = 4, 10, -9., 36.; RAILOUT = 54; SUN = np.array((-.894, -.447)); RISE = 1.15      # the sun's way over the ground (from the north-west) and how fast its light comes down
 num = lambda s: [(int(a), int(b)) for a, b in re.findall(r'\((-?\d+), *(-?\d+)\)', s)]
@@ -51,7 +52,9 @@ def land(zone, g, x0, y0, x1, y1):
     far = np.full(X.shape, 999.); ix = style.NAMES.index; z = np.zeros(X.shape); mat = np.full(X.shape, ix('grass')); own = np.zeros(X.shape, bool); info = dict(X=X, Y=Y); edt = ndimage.distance_transform_edt
     def ribbon(kind, half, sig, grow):
         """Signed distance to a ribbon's edge (+ inside): the smooth line's own, held to the tiles."""
-        m = mask(lambda t: t[2] == kind); d, a, s = far.copy(), far * 0, far * 0; hw = far * 0
+        m = mask(lambda t: t[2] == kind)
+        if kind == 'Water' and zone in CLEFT: fx, fw = CLEFT[zone][3]; m = np.where(np.abs(X - fx * 16) < fw * 16 + 60, ndimage.gaussian_filter(m.astype(float), 24) + .10 * noise(X, Y, 26, 77) > .52, m)      # the ford was stamped square: its shores are rounded off
+        d, a, s = far.copy(), far * 0, far * 0; hw = far * 0
         for w, P in L['road' if kind == 'Asphalt' else 'stream']: q, aa, ss = along(smooth(P, sig), X, Y); n = q - w * 8 * half < d - hw; d, a, s, hw = np.where(n, q, d), np.where(n, aa, a), np.where(n, ss, s), np.where(n, w * 8 * half, hw)
         e = hw + grow(a, s) - d; i, o = edt(m), edt(~m); e = np.where(i > OUT, np.maximum(e, i - OUT + 1), e); e = np.where(o > OUT, np.minimum(e, -(o - OUT) - 1), e); return np.where((i == 0) & (d > hw + 60) | (i > 0) & (d > hw + 40), i - o, e), a, s, d
     LOWZ = LOW; cl = CLEFT.get(zone); cleft = np.zeros(X.shape, bool)
@@ -66,7 +69,7 @@ def land(zone, g, x0, y0, x1, y1):
     # ---- the cutting: rock towards the road, then soil, then grass; behind it runs out gently
     rk = mask(lambda t: t[1] == 'cliff'); walk = np.zeros(X.shape, bool); whole = np.zeros(X.shape, bool)
     if cl and (rk & cleft).any():                                            # a cleft: from the turf it falls in broken steps to the water; the near side falls away from you
-        gk = rk & cleft; deck = mask(lambda t: t[2] in ('Concrete', 'Asphalt', 'Gravel') and t[1] != 'cliff') & cleft; w_ = mask(lambda t: t[2] == 'Water') & cleft; f = ndimage.gaussian_filter((gk | w_).astype(float), 9) + .10 * noise(X, Y, 30, 21) + .09 * chips(X + 3 * noise(X, Y, 9, 4), Y, 13, 22); g_ = (f > .5) & cleft & ~deck | gk & (edt(gk) > OUT); g_ &= ~(edt(~(gk | w_)) > OUT); g_ &= ~deck; inw = wat > -2
+        gk = rk & cleft; deck = mask(lambda t: t[2] in ('Concrete', 'Asphalt', 'Gravel') and t[1] != 'cliff') & np.any([(X >= a * 16) & (Y >= b * 16) & (X < c * 16) & (Y < e * 16) for a, b, c, e in DECKS[zone]], 0); w_ = mask(lambda t: t[2] == 'Water') & cleft; f = ndimage.gaussian_filter((gk | w_).astype(float), 9) + .10 * noise(X, Y, 30, 21) + .09 * chips(X + 3 * noise(X, Y, 9, 4), Y, 13, 22); g_ = (f > .5) & cleft & ~deck | gk & (edt(gk) > OUT); g_ &= ~(edt(~(gk | w_)) > OUT); g_ &= ~deck; inw = wat > -2
         dI, dO = edt(~inw), edt(g_ | inw | deck); v_, rim_, cx, cy = blocks(X + 2.5 * noise(X, Y, 12, 31), (Y + 2 * noise(X, Y, 11, 32)) * 1.2, 17, 33); cy = cy / 1.2; q = lambda f, a, b: f[np.clip(b - y0 * 16, 0, f.shape[0] - 1).astype(int), np.clip(a - x0 * 16, 0, f.shape[1] - 1).astype(int)]; u = dO / (dO + dI + 1e-6); uc = .7 * q(u, cx, cy) + .3 * u + .16 * (v_ - .5); fall = np.interp(uc, (0, .10, .22, .45, .55, .8, .92, 1.1), (0, .06, .34, .42, .70, .78, .97, 1)); gz = LOWZ * fall + (4 * (v_ - .5) - 2 * (rim_ < .9)) * S_(u, .03, .15); own &= ~(rk & cleft); on_ = g_ & ~inw; z = np.where(on_, gz, z); ledge_ = (v_ > .62) & (rim_ > 1.5) & (u < .7); mat = np.where(on_, np.where((u < .07 + .05 * chips(X, Y, 7, 47)) | ledge_, ix('grass'), ix('scree')), mat); own |= on_; z = np.where(deck, 0, z); mat = np.where(deck & mask(lambda t: t[2] == 'Concrete'), ix('conc'), np.where(deck & mask(lambda t: t[2] == 'Gravel'), np.where(chips(X, Y, 7, 48) > .2, ix('scree'), ix('gravel')), mat)); z += 1.6 * (deck & mask(lambda t: t[2] == 'Gravel')) * (1 + chips(X, Y, 8, 49)); own |= deck; rk &= ~cleft; info.update(cleft=on_)
     if zone in BANKS and rk.any():
         whole[:] = True                                                      # (marks that the faces are known by place)
@@ -183,7 +186,7 @@ def marks(dump, zone):
     g = rows(dump, zone); H, W = len(g), len(g[0]); T = [[t[2] for t in r] for r in g]; A = np.array(T); look = np.array([[t[1] for t in r] for r in g]); high = np.array([[int(t[3]) for t in r] for r in g]); edt = ndimage.distance_transform_edt
     rail = np.isin(look, ('rail',)); rock = look == 'cliff'; path = np.isin(A, ('Dirt', 'Gravel') if zone == 'valley_basin_test' else ('Dirt',)) & (high > 0) & (edt(~rock) < 7); wet = (A == 'Mud') & (edt(A != 'Water') < 6); bed = (A == 'Gravel') & (edt(~rail) < 1.5) & ~((edt(~((A == 'Gravel') & (edt(~rail) > 2.5))) < 3)); own = (A == 'Asphalt') | (A == 'Water') | wet | rock | path | rail | bed
     cl = CLEFT.get(zone)
-    if cl: yy_, xx_ = np.mgrid[:H, :W]; own |= (yy_ >= cl[0]) & (yy_ < cl[1]) & (edt(~(rock | (A == 'Water'))) < 9) & np.isin(A, ('Concrete', 'Gravel')) & (xx_ > 100) & (ndimage.binary_closing(rock | (A == 'Water'), np.ones((1, 15))))      # the two decks
+    for a, b, c, e in DECKS.get(zone, ()): own[b:e, a:c] |= np.isin(A[b:e, a:c], ('Concrete', 'Gravel'))
     ok = np.isin(A, ('Grass', 'DarkGrass') + (('Gravel', 'Concrete') if zone == 'valley_basin_test' else ())) & ~own;      # what runs on under the road: map 2's yards are paved
     i = edt(~ok, return_indices=True)[1]; near = A[i[0], i[1]]; K = ('Grass', 'DarkGrass', 'Dirt', 'Mud', 'Asphalt', 'Gravel', 'Concrete', 'Floor', 'Water', 'Sand')
     dirt = (A == 'Dirt') & ~own; far = edt(~ok) > edt(~dirt) + 3; near = np.where(far, 'Dirt', near)      # a road through a trodden yard lies on earth, not on a strip of grass

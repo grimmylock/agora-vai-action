@@ -2,7 +2,7 @@
 Today's names (p_ props, d_ marks and f_ flats painted into the ground, g_ grounds), each with a picture of ours (names.py), and the wall pieces WorldArt.Over.cs asks for (k_...). The ground is painted at one pixel a map px, so what goes into it is boiled down to that."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS = sys.argv[1], sys.argv[2].split(','); sys.argv = sys.argv[:1]
 import numpy as np; import names as N, ward as W, depths as D, things as T, shells as SH, outdoors as O, hospital as H, style, sheet; from sheet import S, put, also, write
-MAPS = ('perimeter', 'scrapyard', 'scavengers_hub', 'vanguard_barracks', 'quarry_basin', 'abandoned_city', 'testing_ground', 'perimeter_test'); NEED = set(); _c = {}
+MAPS = ('perimeter', 'scrapyard', 'scavengers_hub', 'vanguard_barracks', 'quarry_basin', 'abandoned_city', 'testing_ground', 'perimeter_test', 'valley_basin_test'); NEED = set(); _c = {}
 def load(j):
     for d in DIRS[::-1]:
         if os.path.exists(f'{d}/{j}.npz'):
