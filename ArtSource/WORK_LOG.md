@@ -10977,3 +10977,8 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 ### Night of 2027-01-02, step 4: the inside of the storm drain
 
 - `rooms/bore.py`: the plan rounded into one concrete bore, its floor bending up into the walls, a ring every three tiles, a pipe in the chamber's back wall where the water comes in, daylight at the mouth. The water is one channel that never comes nearer a wall than its own bank. Plan, collision and props untouched; packed like the caves (`pack_map.py`), sheet `skin_storm_drain` + `_rock`.
+
+### Night of 2027-01-02, step 5: big pieces for map 2
+
+- `rooms/basin.py`: works wall (plain, a panel down, painted over), works gate and hut, turbine hall, boiler house, smokestack, coal belt, silos, rail crane, two settling ponds, substation bay, road bridge and broken rail bridge over a gorge, mine entrance. Pictures: `maps/renders/night_5_map2_pieces_2027-01-02.png`. Exact shapes, no new looks in the game: where map 2's layout has a place for one, a version made to that place is used (step 6).
+- Weak: the broken rail bridge hardly reads as broken from above.

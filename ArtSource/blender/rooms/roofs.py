@@ -3,9 +3,9 @@ python roofs.py <list> <work dir> [n ...]: list = Tools/render with ROOFLIST=<fi
 import math, os, random, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H_ + '/..', H_]; import numpy as np; from scipy import ndimage; import style, ward; from cavewall import noise, chips
 OVER = 5                                                                     # how far the eaves stand out, map px
 def roof(line, n, out):
-    f = line.split(); x0, y0, w, h = map(int, f[:4]); wall, form, cover, ns, lift, front = f[4], f[5], f[6], f[7] == '1', int(f[8]), int(f[9]); cover = 'TinBare' if form == 'Tin' and w * h <= 90 else cover; cell = np.array(list(f[10])) == '1'; cell = cell.reshape(h - 2, w - 2); g = random.Random(n * 31 + 7); seed = n * 3.7; ix = style.NAMES.index
+    f = line.split(); x0, y0, w, h = map(int, f[:4]); wall, form, cover, ns, lift, front = f[4], f[5], f[6], f[7] == '1', int(f[8]), int(f[9]); cover = 'TinBare' if form == 'Tin' and w * h <= 90 or form == 'Saw' else cover; cell = np.array(list(f[10])) == '1'; cell = cell.reshape(h - 2, w - 2); g = random.Random(n * 31 + 7); seed = n * 3.7; ix = style.NAMES.index
     on = np.zeros((h, w), bool); on[1:-1, 1:-1] = cell; on = ndimage.binary_dilation(on, np.ones((3, 3)))                                        # the walls too
-    P = 24; r = 2; M = np.pad(on.repeat(16 * r, 0).repeat(16 * r, 1), P * r); flat = form in ('Tar', 'Slab') or form == 'Tin' and cover == 'Tile' and w * h > 90; ov = 1 if flat else OVER; M = ndimage.distance_transform_edt(~M) <= ov * r if not flat else ndimage.binary_erosion(M, iterations=r)
+    P = 24; r = 1 if w * h > 600 else 2; M = np.pad(on.repeat(16 * r, 0).repeat(16 * r, 1), P * r); flat = form in ('Tar', 'Slab') or form == 'Tin' and cover == 'Tile' and w * h > 90; ov = 1 if flat else OVER; M = ndimage.distance_transform_edt(~M) <= ov * r if not flat else ndimage.binary_erosion(M, iterations=r)
     Y, X = np.mgrid[:M.shape[0], :M.shape[1]] / r; X -= P; Y -= P; WX, WY = X + x0 * 16, Y + y0 * 16; z = np.full(X.shape, 0.); mat = np.full(X.shape, ix('slate' if 'slate' in style.NAMES else 'stonework')); Wp, Hp = w * 16, h * 16; m = style.Model(); base = lift - .8
     def grid(course, width, u, v, stag=.5):
         """courses up the slope (u from the eave), pieces along it (v): row, piece, where in each, 0..1"""
@@ -40,6 +40,12 @@ def roof(line, n, out):
             x, y = g.uniform(14, Wp - 14), g.uniform(12, Hp - 12)
             if inside(x, y, q) and all(abs(x - a) + abs(y - b) > 40 for a, b in used): used.append((x, y)); return x, y
     used = []
+    if flat and w * h > 600:                                                 # a works' hall: lanterns along its roof, their glass half gone, and a duct across
+        for k in range(3):
+            y = Hp * (k + .5) / 3; Z = base; a, b = 34, Wp - 34; m.solid('iron').box(a, -y - 17, Z, b, -y + 17, Z + 11); m.solid('glass'); [m.box(e, -y - 17.6, Z + 2, e + 11, -y - 16.9, Z + 9.5) for e in np.arange(a + 3, b - 12, 14) if g.random() < .6]; m.solid('hole'); [m.box(e, -y - 17.4, Z + 2, e + 11, -y - 16.8, Z + 9.5) for e in np.arange(a + 3, b - 12, 14)]
+            for e in np.arange(a - 2, b, 26): m.solid('rusttin' if g.random() < .2 else 'tin').box(e, -y - 20, Z + 11 + .3 * (e % 2), min(b + 2, e + 25.4), -y + 20, Z + 13)
+            used += [(e, y) for e in np.arange(a, b, 30)]
+        m.solid('steel_dark').turn((Wp * .72, -8, base + 15.5), [(5, 0), (5, Hp - 16)], seg=12, axis=(0, -1, 0)); [m.solid('iron').box(Wp * .72 - 6, -e - 2, base, Wp * .72 + 6, -e + 2, base + 12) for e in np.arange(20, Hp - 10, 46)]
     if flat:
         for _ in range(max(1, w * h // 60)):
             p = spot(9)
