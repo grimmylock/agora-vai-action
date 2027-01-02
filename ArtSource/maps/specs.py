@@ -376,7 +376,13 @@ MAPS['city'] = dict(
     shape='Shape: one town with the hospital inside it. The crater is a road away, on its own map (picture 08a2).',
     exits=[('S', 120, 'antenna'), ('N', 130, 'reactor'), ('W', 150, 'epicenter')],
     f=TOWN + [('road', [(132, 148), (100, 150), (60, 150), (30, 150), (0, 150)], 4),
-              *houses(14, 60, 5, 3, 16, 12, 6), *houses(20, 118, 5, 1, 14, 12, 6), ('forest', 40, 24, 40, 22, 90)],
+              # the West Quarter: two bending streets and a lane, houses of different sizes facing them, gaps where some are gone
+              ('road', [(56, 150), (50, 122), (58, 96), (52, 70), (66, 46), (100, 38)], 3), ('road', [(10, 104), (32, 98), (58, 96), (86, 88), (110, 100), (132, 108)], 3), ('road', [(52, 70), (32, 66), (14, 54)], 2),
+              *[('yard', (x, y, w, h), [(1.5, 1.5, w - 4, h - 4)]) for x, y, w, h in (
+                  (12, 69, 16, 12), (17, 32, 12, 11), (32, 46, 18, 12), (62, 58, 11, 10), (78, 50, 20, 14), (66, 72, 14, 10), (86, 70, 10, 9),
+                  (34, 78, 12, 11), (12, 84, 18, 10), (100, 74, 22, 12), (14, 110, 20, 13), (36, 106, 10, 10), (64, 102, 13, 16), (82, 108, 18, 11),
+                  (104, 112, 14, 12), (22, 128, 14, 11), (62, 126, 24, 14), (92, 130, 11, 9))],
+              ('forest', 40, 20, 40, 14, 60), ('forest', 90, 126, 8, 6, 6)],
     places=TOWN_PLACES + [(40, 110, 'West Quarter', 'houses thinning out towards the crater road')],
     labels=[(176, 132, 'PLAZA'), (238, 10, 'HOSPITAL')],
     notes=['Cut: the small street fires.'],
