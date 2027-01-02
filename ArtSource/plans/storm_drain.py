@@ -46,7 +46,7 @@ namespace GameCore
         /// <summary>The storm drain under the substation (the Perimeter test map): the Blight Brute's new home, with Pavel's canister.</summary>
         public static MapLayout StormDrain()
         {
-            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Drain Mouth", "perimeter"), ['Q'] = ("Mutant Den", null), ['S'] = ("East Feed", null), ['T'] = ("West Feed", null) };
+            var marks = new Dictionary<char, (string, string)> { ['E'] = ("Drain Mouth", "perimeter_test"), ['Q'] = ("Mutant Den", null), ['S'] = ("East Feed", null), ['T'] = ("West Feed", null) };
             return FloorPlan("storm_drain", StormDrainPlan, "concrete", Concrete, marks, new Dictionary<char, string> { ['K'] = "Drain Cache" });
         }
 

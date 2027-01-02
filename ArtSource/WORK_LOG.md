@@ -10989,3 +10989,6 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Made to the layout's places (`basin.py`, `landmarks.py`, laid out in `pack_lay.py` PLACES): smokestack, four silos under one gallery, yard crane, the works' wall with its slanting run, the gate's pillars and beam, the railway bridge's four towers, the mine's portal and the ends of its rock. The layout's own stand-ins (tower, zinc silos, a house wall) are still what the tiles say; only the picture changes.
 - Not used on the map, because the layout has no place for them: turbine hall, boiler house, coal belt, gantry crane, clarifier with its arm, substation portal.
 - On the card: four sheets, 61 Mpx, worked out at about 75 MB with normals (not measured); dropped on leaving the map.
+
+## 2027-01-02: one-way link on the storm drain (found by the Unity check of d963ab49)
+storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it); its Drain Mouth is marked "perimeter_test" (storm_drain.py too). The harness now runs MacroMapDatabase.Validate(). Maps 2 and 3 had no such fault. Harness: only the stale valley_basin_test rail sheet fails. Not re-run in Unity.

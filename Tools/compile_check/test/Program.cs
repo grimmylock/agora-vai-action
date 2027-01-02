@@ -410,6 +410,7 @@ static partial class Program {
     TestingGroundChecks();
     PerimeterTestChecks();
     ValleyTestChecks();
+    Check(GameData.MacroMapDatabase.Validate(), "zone links: none is one-way (the game logs a red error at start otherwise)");
     HoundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -10305,7 +10306,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(TerrainMap.ZoneId == "storm_drain" && TerrainMap.Width == dx && EncounterState.Enemies.Count(e => e.Name.Replace(" ", "") == "BlightBrute") == 1, $"storm drain, co-op: a friend is in the same drain and sees one Brute ({TerrainMap.ZoneId} {EncounterState.Enemies.Count}: {string.Join(", ", EncounterState.Enemies.Select(e => e.Name))})");
       Net.Reset(); Net.Link = link;
       TestingGround.Start(); TestingGround.PerimeterTest(Player.Current); ZoneTravel.TravelToSector("storm_drain"); p = Player.Current; den = TerrainMap.Landmarks.First(l => l.Name == "Mutant Den");
-      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector("perimeter"); Tier1Story.Tick();
+      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector(Z); Tier1Story.Tick();
       Check(TerrainMap.ZoneId == Z && Story.IsDone("culvert"), "storm drain: out with the canister, it cannot follow");
       string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
       Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();   // (earlier checks set the clock back, so their door changes would still count as recent)
