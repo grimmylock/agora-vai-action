@@ -21,11 +21,11 @@ def plaza(m, W_, H_):
     ground(m, W_, H_, 'asphalt', (('conc_b', lambda X, Y, w: (abs(X - cx) < 240) & (abs(Y - cy) < 136)), ('conc', lambda X, Y, w: ((abs(X - cx) < 240) & (abs(Y - cy) < 136)) & ((X % 48 < 3) | (Y % 48 < 3))), ('dirt', lambda X, Y, w: noise(X, Y, 44, 6) + w * .03 > .5), ('darkgrass', lambda X, Y, w: ((abs(abs(X - cx) - 160) < 44 + w) & (abs(Y - 128) < 40 + w)) | (noise(X, Y, 30, 9) + w * .02 > .66))), top=250, seed=17)
     # the cathedral: nave front with its door and rose window, two towers
     for s in (-1, 1):
-        tx = cx + s * 106; wall(m, (tx - 34, 352), (tx + 34, 352), 150, 'stone', 7, holes=[(24, 44, 18, 54), (24, 44, 78, 112), (27, 41, 122, 140)]); [wall(m, (tx + a, 352), (tx + a, 410), 150, 'stone', 7) for a in (-34, 34)]; wall(m, (tx - 34, 410), (tx + 34, 410), 150, 'stone', 7)
+        tx = cx + s * 106; wall(m, (tx - 34, 352), (tx + 34, 352), 150, 'stonework', 7, holes=[(24, 44, 18, 54), (24, 44, 78, 112), (27, 41, 122, 140)]); [wall(m, (tx + a, 352), (tx + a, 410), 150, 'stonework', 7) for a in (-34, 34)]; wall(m, (tx - 34, 410), (tx + 34, 410), 150, 'stonework', 7)
         [m.solid('stonework').box(tx + a - 6, 342, 0, tx + a + 6, 352, 96, bev=1.4) for a in (-30, 30)]; [m.solid('stonework').box(tx - 37, 347, z, tx + 37, 353, z + 4, bev=.5) for z in (64, 118, 150)]
         if s < 0: sheets(m, (tx - 40, 346, 150), (tx + 40, 346, 150), (tx + 5, 381, 226), (tx - 5, 381, 226), ('tin', 'zinc'), 9, .12, 3)
-        else: scatter(m, 50, tx - 40, 300, tx + 60, 350, ('brick', 'stone'), seed=41); [m.solid('timber').rod((tx + a, 381, 150), (tx + a * .2, 381, 196 - abs(a)), 1.4, seg=5) for a in (-30, -8, 18)]
-    wall(m, (cx - 72, 358), (cx + 72, 358), 112, 'stone', 8, holes=[(54, 90, 0, 52)]); face(m, 'stone', [(cx - 72, 358, 112), (cx + 72, 358, 112), (cx, 358, 164)]); sheets(m, (cx - 80, 352, 110), (cx, 352, 170), (cx, 420, 170), (cx - 80, 420, 110), ('tin', 'zinc'), 10, .1, 5); sheets(m, (cx, 352, 170), (cx + 80, 352, 110), (cx + 80, 420, 110), (cx, 420, 170), ('tin', 'zinc'), 10, .22, 6)
+        else: scatter(m, 50, tx - 40, 300, tx + 60, 350, ('brick', 'stonework'), seed=41); [m.solid('timber').rod((tx + a, 381, 150), (tx + a * .2, 381, 196 - abs(a)), 1.4, seg=5) for a in (-30, -8, 18)]
+    wall(m, (cx - 72, 358), (cx + 72, 358), 112, 'stonework', 8, holes=[(54, 90, 0, 52)]); face(m, 'stonework', [(cx - 72, 358, 112), (cx + 72, 358, 112), (cx, 358, 164)]); sheets(m, (cx - 80, 352, 110), (cx, 352, 170), (cx, 420, 170), (cx - 80, 420, 110), ('tin', 'zinc'), 10, .1, 5); sheets(m, (cx, 352, 170), (cx + 80, 352, 110), (cx + 80, 420, 110), (cx, 420, 170), ('tin', 'zinc'), 10, .22, 6)
     m.solid('stonework').turn((cx, 353, 88), [(20, 0), (20, 3), (16, 3.2)], seg=24, axis=(0, -1, 0)); m.solid('hole', True).turn((cx, 349.6, 88), [(16, 0), (16, .2)], seg=24, axis=(0, -1, 0)); m.solid('stonework', True); [m.rod((cx, 349, 88), (cx + 16 * math.cos(a), 349, 88 + 16 * math.sin(a)), .9, seg=5) for a in np.arange(8) * .785]
     for k in range(4): m.solid('stonework').box(cx - 58 + k * 8, 320 + k * 8, 0, cx + 58 - k * 8, 354, 3 * (k + 1), bev=.4)
     # the fountain, dead; benches; the burned tram and its rails
@@ -55,7 +55,7 @@ def hull(m, x, y, L, B, h, mat='shippaint', rot=0., gone=.0, seed=0, z=0.):
 
 def drydock(m, W_, H_):
     g = random.Random(12); x0, x1, y0, y1 = 96, 624, 110, 300
-    inside = lambda X, Y: (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
+    inside = lambda X, Y, w=0: (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
     ground(m, W_, H_, 'gravel', (('dirt', lambda X, Y, w: noise(X, Y, 50, 3) + w * .025 > .2), ('conc_b', lambda X, Y, w: (X > x0 - 40) & (X < x1 + 40) & (Y > y0 - 40) & (Y < y1 + 40)), ('silt', inside), ('stream', lambda X, Y, w: inside(X, Y) & ((noise(X, Y, 40, 8) + w * .02 > .15) | (X < 170 + w))), ('mud', lambda X, Y, w: (X < x0 - 60 + w * 2))), z=lambda X, Y: np.where((X > x0) & (X < x1) & (Y > y0) & (Y < y1), -34., 0.), top=150, seed=18)
     wall(m, (x0, y1), (x1, y1), 34, 'conc_wall', 6, z=-34, cap='cap'); wall(m, (x0, y0), (x0, y1), 34, 'conc_wall', 6, z=-34); wall(m, (x1, y0), (x1, y1), 34, 'conc_wall', 6, z=-34)
     for k, y in enumerate((y1 - 8, y1 - 16)): wall(m, (x0, y), (x1, y), 22 - 11 * k, 'conc_wall', 8, z=-34, cap='cap')
@@ -76,6 +76,6 @@ def drydock(m, W_, H_):
     scatter(m, 800, 0, 0, W_, H_, ('stone', 'scrap', 'plank', 'paper'), lambda x, y: not (x0 < x < x1 and y0 < y < y1), 38)
 
 PLACES = {
-    'plaza': ('Central Plaza and the Cathedral', 45, 27, plaza, [('you', 22.5, 2.4), ('pallid_prowler', 36, 12)], ('abandoned_city', 160, 166, 212, 210)),
+    'plaza': ('Central Plaza and the Cathedral', 45, 35, plaza, [('you', 22.5, 2.4), ('pallid_prowler', 36, 12)], ('abandoned_city', 160, 166, 212, 210)),
     'drydock': ('The Dry Dock (Ship Graveyard)', 44, 27, drydock, [('you', 21, 5.4), ('dread_prowler', 6, 16)], ('quarry_basin', 6, 70, 54, 128)),
 }

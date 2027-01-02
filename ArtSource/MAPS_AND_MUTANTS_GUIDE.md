@@ -54,7 +54,7 @@ Tools/render/render.sh perimeter                                 # once: builds 
 ```
 /tmp/bl/bin/python ArtSource/blender/places/kit.py map3.py <out dir> [place ...]
 ```
-`map3.py` to `map7.py` hold the places drawn so far. About 4 minutes a place on 4 cores. These are MODEL PICTURES: no collision, no tile plan, not in the game. To make one real, its pieces go through the pipeline above on an approved layout.
+`map3.py` to `map7.py` hold the 15 places drawn so far. About 4 to 10 minutes a place on 4 cores (forests are the slow ones). `kit.py` run from the repo root; the map file name is relative to `places/`. These are MODEL PICTURES: no collision, no tile plan, not in the game. To make one real, its pieces go through the pipeline above on an approved layout.
 
 ### Memory limits (measured on Yan's PC, see the 12-29 handoff)
 Never one sprite per tile (Taken cost +510 MB that way, +207 MB after). One sheet per map or kit, at most 4096, loaded a step per frame.

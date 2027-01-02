@@ -60,7 +60,7 @@ def ranger(m, W_, H_):
     for i in range(30): bar(m, 'bark' if i % 4 else 'timber', 400 + (i % 6) * 2, 214 + (i % 6) * 6.4, (i // 6) * 5, 44, 5.4, 5, .03 * (i % 3))
     house(m, 96, 206, 140, 244, 26, 'grayboards', ('rusttin',), 12, .3, 4, front=[(13, 29, 0, 21)])
     at(m, 150, 150, O.car, 2, 'pickup', 'gear', s=1.3, rot=.25); at(m, 356, 178, O.barrel); at(m, 370, 190, O.barrel); at(m, 268, 140, O.campfire, s=1.2); bar(m, 'timber', 268, 162, 0, 32, 6, 6, 0); at(m, 220, 122, W.crate, rot=.4); at(m, 188, 206, O.logs if hasattr(O, 'logs') else W.crate); at(m, 90, 160, O.outhouse, s=.9)
-    for x in range(420, 560, 34): at(m, x, 160, O.fence, x == 488, s=1.06)
+    for x in range(420, 556, 17): at(m, x, 160, O.fence, x == 488, s=1.06)
     clear = lambda x, y: math.hypot((x - 300) * .8, y - 200) > 140 and math.hypot(x - 660, y - 230) > 80 and min(float(near(P, np.array(x), np.array(y))) for P in path_) > 34 and not (390 < x < 570 and 130 < y < 270)
     redwood(m, 240, -10, -20, W_ + 10, H_ + 40, lambda x, y: clear(x, y) and not (150 < x < 700 and y < 128), 22)
     scatter(m, 350, 0, 0, W_, H_, ('stone', 'plank', 'paper'), seed=23); scatter(m, 900, 0, 0, W_, H_, ('tuft',), seed=24)

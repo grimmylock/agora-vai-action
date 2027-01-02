@@ -73,6 +73,6 @@ def relay(m, W_, H_):
     scatter(m, 700, 0, 0, W_, H_, ('stone', 'stone', 'scrap', 'paper'), seed=34); scatter(m, 400, 0, 0, W_, H_, ('tuft',), lambda x, y: abs(y - 200) > 130 or abs(x - 340) > 260, 35)
 
 PLACES = {
-    'quarry': ('The Quarry pit', 44, 31, quarry, [('you', 8, 9), ('blight_brute', 33, 5)], ('quarry_basin', 106, 172, 158, 216)),
+    'quarry': ('The Quarry pit', 44, 35, quarry, [('you', 8, 9), ('blight_brute', 33, 5)], ('quarry_basin', 106, 172, 158, 216)),
     'relay': ('Relay Station (Antenna Grid)', 42, 27, relay, [('you', 22, 3.4), ('veil_prowler', 31, 9)], ('quarry_basin', 190, 55, 238, 103)),
 }
