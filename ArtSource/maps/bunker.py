@@ -7,7 +7,7 @@ F = lambda s, b=False: ImageFont.truetype(FONT % ('-Bold' if b else ''), s)
 ROOMS = [   # x, y, w, h (tiles, on a 96 x 72 floor), name, why
     (42, 64, 12, 8, 'Stair Head', 'the only way in, down from the blockhouse'),
     (38, 52, 20, 8, "Pilgrims' Gate", 'a guarded checkpoint behind sandbags'),
-    (18, 52, 16, 8, 'Robing Room', 'spare robes: a way to walk in quietly'),
+    (18, 52, 16, 8, 'Robing Room', 'where they dress; a side way to the dormitories'),
     (6, 36, 20, 12, 'Dormitories', 'where they sleep; quiet if you are'),
     (6, 20, 20, 12, 'Refectory + Kitchen', 'where most of them are at once'),
     (70, 52, 18, 10, 'Armory', 'side room, locked; the key is on the gate sergeant'),
