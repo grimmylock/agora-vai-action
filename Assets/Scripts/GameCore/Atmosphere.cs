@@ -147,6 +147,9 @@ namespace GameCore
             return l;
         }
 
+        /// <summary>How strong an electric lamp burns under this look: out by day, full from dusk on and underground (Yan, 2027-01-02: day and night should dictate the light). Fires are not lamps. Return 1 to undo.</summary>
+        public static float LampLevel(float night) => Mathf.Clamp01(night / 0.35f);
+
         /// <summary>Batch 67 (Yan: "time of day change needs to be gradual, same with weathers"): what's on screen eases
         /// toward the real look, so a weather change or an hour skipped (sleep, F10) fades over a few seconds
         /// instead of popping. k = 0..1, how far to move this frame.</summary>

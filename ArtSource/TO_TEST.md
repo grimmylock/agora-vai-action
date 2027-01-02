@@ -469,3 +469,6 @@ Host and client must be on the same build (the snapshot format changed several t
 - The bridge: you can walk the whole deck, the parapets stop you; the gorge's rock stops you on both sides; the ford and the railway wreck can be crossed.
 - The works' arch, the smokestack and the silos go see-through when you walk behind them.
 - Inside the Central Plant the roof comes off without a stutter (it is the biggest roof so far).
+
+- 2027-01-02: **Electric lamps fade by day** (Light2DRig, Atmosphere.LampLevel; campfires unchanged): with 2D lights on, noon in Bonfire Village has no lamp pools, dusk brings them in, a joined friend sees the same. Return 1 from LampLevel to undo.
+- 2027-01-02: **Road paint on the new Perimeter and map 2** is 13% lighter, to match today's road at midday (worked out outside Unity).

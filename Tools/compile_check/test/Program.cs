@@ -1076,6 +1076,10 @@ static partial class Program {
       bool readable = true;
       for (float h = 0f; h < 24f; h += 0.5f) foreach (Weather w in Enum.GetValues(typeof(Weather))) readable &= Atmosphere.Look(h, w, false).Saturation >= 0.65f;
       Check(readable && Atmosphere.Look(0f, Weather.Clear, true).Saturation >= 0.65f, "grade keeps faction colours readable");
+      { // lamps by hour; a joined friend reads the same level, since the host's hour and weather ride in the snapshot
+        MacroState.Current.Hour = 22f; Atmosphere.Current = Weather.Clear; var s = Net.DecodeSnapshot(Net.EncodeSnapshot());
+        Check(Atmosphere.LampLevel(noon.Night) == 0f && Atmosphere.LampLevel(Atmosphere.Look(12f, Weather.Clear, true).Night) == 1f && Atmosphere.LampLevel(Atmosphere.Look(s.Hour, (Weather)s.Weather, false).Night) == 1f, "lamps: out at noon, full underground, full on a joined friend's night");
+        MacroState.Current.Hour = 12f; }
       ColorGrade.Apply(noon); Check(!ColorGrade.Active, "no URP in the harness: the grade stays off and the wash works alone");
       int day0 = MacroState.Current.Day; MacroState.Current.Hour = 23.5f; Atmosphere.Advance(60f);
       Check(MacroState.Current.Day == day0 + 1 && Math.Abs(MacroState.Current.Hour - 0.5f) < 0.01f, "midnight starts a new day");
