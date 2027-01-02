@@ -26,6 +26,7 @@ for x, y in ((35, 44), (28, 24), (24, 12), (25, 12), (36, 10), (35, 10), (43, 16
 for x, y in ((47, 44), (20, 28), (40, 24), (48, 15)): put(x, y, 'b')
 for x, y in ((39, 40), (29, 22), (15, 9), (46, 14), (26, 17)): put(x, y, '&')
 for x, y in ((37, 39), (30, 29), (30, 21), (16, 6), (46, 6), (31, 13)): put(x, y, 'e' if y < 20 else 'i')
+put(28, 21, 'i'); put(38, 5, 'i')      # the two lamps still working: at the chamber's mouth and behind the Brute
 put(37, 49, 'E'); put(34, 7, 'Q'); put(44, 44, 'S'); put(23, 28, 'T'); put(46, 17, 'K')
 # water: ONE channel, 2 wide, from the intake in the chamber's back wall out to the mouth, round both bends; written last so nothing breaks it
 def water(x0, y0, x1, y1):
@@ -54,6 +55,7 @@ namespace GameCore
         static void DrainDress(TerrainCanvas c, string[] rows)
         {
             c.Deco(31, 3, "drainmouth");   // the substation's line comes in here and feeds the channel
+            foreach (var (x, y) in new[] { (38, 47), (35, 35), (29, 26) }) c.Deco(x, y, "skygrate");   // daylight: through the outfall's bars and two street gratings
             foreach (var (x, y) in new[] { (46, 44), (21, 27), (39, 23) }) { c.Put(x, y, TileType.ScatterCover, "pipes"); c.Put(x - 1, y, TileType.ScatterCover, "pipes"); }
         }
 

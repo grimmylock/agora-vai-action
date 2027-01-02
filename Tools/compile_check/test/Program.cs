@@ -10303,10 +10303,14 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Math.Abs(mouth.Y - den.Y) > 30, "storm drain: a real walk from the mouth to the chamber");
       p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p);
       Check(Story.Step("culvert") == 3, "storm drain: E at the back of the chamber takes the canister");
+      MacroState.Current.Hour = 12f; float noon = LightMap.At(38, 47), lamp = LightMap.At(38, 6); MacroState.Current.Hour = 0f; float dark_ = LightMap.At(38, 47);
+      Check(noon > .9f && dark_ < .35f && dark_ > 0f && lamp > .5f && LightMap.At(38, 6) == lamp, $"storm drain: the gratings' light follows the hour, the chamber lamps do not ({noon:0.00} {dark_:0.00} {lamp:0.00})");
+      MacroState.Current.Hour = 9f; float nine = LightMap.At(38, 47);
       Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); var dsnap = Net.EncodeSnapshot(); var dx = TerrainMap.Width;
       Net.Reset(); Net.Link = link; link.Id = 7; TestingGround.OnPerimeterTest = false;
       GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(dsnap);
       Check(TerrainMap.ZoneId == "storm_drain" && TerrainMap.Width == dx && EncounterState.Enemies.Count(e => e.Name.Replace(" ", "") == "BlightBrute") == 1, $"storm drain, co-op: a friend is in the same drain and sees one Brute ({TerrainMap.ZoneId} {EncounterState.Enemies.Count}: {string.Join(", ", EncounterState.Enemies.Select(e => e.Name))})");
+      Check(Math.Abs(LightMap.At(38, 47) - nine) < .05f, $"storm drain, co-op: a friend's gratings are as bright as the host's ({LightMap.At(38, 47):0.00} / {nine:0.00})");
       Net.Reset(); Net.Link = link;
       TestingGround.Start(); TestingGround.PerimeterTest(Player.Current); ZoneTravel.TravelToSector("storm_drain"); p = Player.Current; den = TerrainMap.Landmarks.First(l => l.Name == "Mutant Den");
       p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector("perimeter"); Tier1Story.Tick();

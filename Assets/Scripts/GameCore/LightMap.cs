@@ -7,17 +7,18 @@ namespace GameCore
     public static class LightMap
     {
         static float[] _lit, _red;
+        static bool[] _sky;      // lit from the sky: as strong as the hour outside
         static object _tiles;
         static int _w;
 
-        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "lamprig" ? 8f : look == "redlight" ? 4f : look == "pole" && TerrainMap.ZoneId == LabLocks.Depths3 ? 6f : 0f;      // the eel's poles carry the lamps of his hall
+        static float Radius(string look) => look == "lamp" ? 6f : look == "campfire" ? 5f : look == "light" ? 5f : look == "lamprig" ? 8f : look == "redlight" ? 4f : look == "skygrate" ? 8f : look == "pole" && TerrainMap.ZoneId == LabLocks.Depths3 ? 6f : 0f;      // the eel's poles carry the lamps of his hall
 
         // ponytail: baked once per map; a door opened later doesn't let light through. Rebake on door changes if it shows.
         static void Ensure()
         {
             if (ReferenceEquals(_tiles, TerrainMap.Tiles) && _lit != null) return;
             _tiles = TerrainMap.Tiles; _w = TerrainMap.Width; int h = TerrainMap.Height;
-            _lit = new float[_w * h]; _red = new float[_w * h];
+            _lit = new float[_w * h]; _red = new float[_w * h]; _sky = new bool[_w * h];
             if (TerrainMap.Tiles == null) return;
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < _w; x++)
@@ -33,7 +34,7 @@ namespace GameCore
                             float d = (float)System.Math.Sqrt((xx - x) * (xx - x) + (yy - y) * (yy - y));
                             float v = System.Math.Min(1f, (r - d) / 2.5f);
                             if (v <= _lit[yy * _w + xx] || !Clear(x, y, xx, yy)) continue;
-                            _lit[yy * _w + xx] = v; _red[yy * _w + xx] = look == "redlight" ? 1f : 0f;
+                            _lit[yy * _w + xx] = v; _red[yy * _w + xx] = look == "redlight" ? 1f : 0f; _sky[yy * _w + xx] = look == "skygrate";
                         }
                 }
         }
@@ -65,7 +66,7 @@ namespace GameCore
         public static float At(int x, int y)
         {
             Ensure();
-            return x < 0 || y < 0 || x >= _w || _lit == null || y * _w + x >= _lit.Length ? 0f : _lit[y * _w + x];
+            return x < 0 || y < 0 || x >= _w || _lit == null || y * _w + x >= _lit.Length ? 0f : _sky[y * _w + x] ? _lit[y * _w + x] * Atmosphere.Daylight() : _lit[y * _w + x];
         }
 
         /// <summary>The colour a lamp gives its pool: warm work light, or the red of an emergency lamp.</summary>

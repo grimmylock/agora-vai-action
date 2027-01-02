@@ -126,7 +126,7 @@ namespace GameCore
                 L.transform.position = TacticalGridView.GridToWorld(Mathf.RoundToInt(l.X / WorldArt.Px), Mathf.RoundToInt(l.Y / WorldArt.Px));
                 L.pointLightOuterRadius = l.R / WorldArt.Px * u; L.pointLightInnerRadius = 0.12f * L.pointLightOuterRadius; L.pointLightOuterAngle = 360f; L.pointLightInnerAngle = 360f;
                 L.shadowsEnabled = Lighting2D.Shadows && i < Lighting2D.ShadowedLamps; L.shadowIntensity = 0.8f;   // near[] is sorted by distance: only the closest lamps pay for shadows
-                L.falloffIntensity = 0.6f; L.color = new Color(l.Cr, l.Cg, l.Cb); _base[i] = 0.9f * l.Power * (l.Flicker > 0f ? 1f : Atmosphere.LampLevel(Atmosphere.Look().Night)); L.intensity = _base[i]; _flicker[i] = l.Flicker;
+                L.falloffIntensity = 0.6f; L.color = new Color(l.Cr, l.Cg, l.Cb); _base[i] = 0.9f * l.Power * (l.Sky ? Atmosphere.Daylight() : l.Flicker > 0f ? 1f : Atmosphere.LampLevel(Atmosphere.Look().Night)); L.intensity = _base[i]; _flicker[i] = l.Flicker;
             }
         }
 

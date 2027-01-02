@@ -171,7 +171,7 @@ namespace GameCore
             return m;
         }
         public static bool IsDecal(string l) => l != null && Decal.Contains(l);   // Batch 103: props roll over decals
-        private static readonly HashSet<string> Decal = new HashSet<string> { "cablerun", "piperun", "floordrain", "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones" };
+        private static readonly HashSet<string> Decal = new HashSet<string> { "cablerun", "piperun", "floordrain", "puddle", "bones", "tallgrass", "flowers", "blood", "splat", "bloodtrail", "grime", "scorch", "papers", "glass", "oil", "litter", "clawmarks", "oldblood", "oldbones", "skygrate" };
         private static readonly HashSet<string> Natural = new HashSet<string> { "tree", "pine", "deadtree", "redtree", "bush", "redbush", "rock", "reeds", "brush", "stones", "debris", "rubble", "scrap", "logs", "tires" };
 
         private static string _zone;

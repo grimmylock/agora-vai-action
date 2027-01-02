@@ -11010,3 +11010,4 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - rooms/entrances.py: 14 entrance pieces from the layout thread's list (Yan: no dungeon entrance may be a bare hole). Pictures only, not wired into any map.
 - Not run in Unity.
 - Same day, coordinator's notes: open-air Blender sheets are lifted as they load (WorldArt.Skin.cs OutdoorLift 1.5, 1 undoes it), so clear midday is about as light as today's art; night stays dark. Yan: brightness belongs to time, weather and lights. Interiors are not lifted. Camp roof muted; walled ramp and intake tower redone, ferry with gangway added.
+- Storm drain light (it came out black in Unity): daylight through the outfall bars and two street gratings ("skygrate", follows the host's hour and weather, Atmosphere.Daylight), a working lamp at the chamber's mouth and one behind the Brute; pictures added by rooms/drain_lights.py (run again after pack_map.py packs storm_drain).

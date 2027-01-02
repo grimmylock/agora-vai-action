@@ -18,7 +18,7 @@ namespace GameCore
     public static partial class WorldArt
     {
         /// <summary>A light in map pixels (y down): where it stands on the ground, how high its head is, its reach, colour and power.</summary>
-        public struct PointLight { public float X, Y, H, R, Power, Flicker, Cr, Cg, Cb, Dir; }   // Dir: 0 all round; -1 / +1 a floodlight throwing west / east, lit while the alarm runs
+        public struct PointLight { public float X, Y, H, R, Power, Flicker, Cr, Cg, Cb, Dir; public bool Sky; }   // Sky: daylight from above, as strong as the hour outside. Dir: 0 all round; -1 / +1 a floodlight throwing west / east, lit while the alarm runs
 
         static bool LightKind(string look, out PointLight l)
         {
@@ -30,6 +30,7 @@ namespace GameCore
                 case "lamprig": l = new PointLight { H = 34f, R = 9f * Px, Cr = 1f, Cg = 0.95f, Cb = 0.82f, Power = 1.35f }; return true;
                 case "light": l = new PointLight { H = 26f, R = 6f * Px, Cr = 1f, Cg = 0.93f, Cb = 0.76f, Power = 1.1f }; return true;
                 case "pole": if (_zone != LabLocks.Depths3) return false; l = new PointLight { H = 32f, R = 7f * Px, Cr = 1f, Cg = 0.93f, Cb = 0.76f, Power = 1.2f }; return true;
+                case "skygrate": l = new PointLight { H = 40f, R = 10f * Px, Cr = .82f, Cg = .90f, Cb = 1f, Power = 1.8f, Sky = true }; return true;
                 case "redlight": l = new PointLight { H = 22f, R = 5f * Px, Cr = 1f, Cg = 0.10f, Cb = 0.06f, Power = 1.0f }; return true;
             }
             return false;

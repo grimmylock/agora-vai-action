@@ -147,6 +147,8 @@ namespace GameCore
             return l;
         }
 
+        /// <summary>The sky's light where it falls into a place with a roof (the storm drain's grates): full by day, a little moon by night. The hour and weather are the host's on every screen.</summary>
+        public static float Daylight() => 1f - .72f * Mathf.Clamp01(Look(MacroState.Current?.Hour ?? 12f, Current, false).Night / .78f);
         /// <summary>How strong an electric lamp burns under this look: out by day, full from dusk on and underground (Yan, 2027-01-02: day and night should dictate the light). Fires are not lamps. Return 1 to undo.</summary>
         public static float LampLevel(float night) => Mathf.Clamp01(night / 0.35f);
 
