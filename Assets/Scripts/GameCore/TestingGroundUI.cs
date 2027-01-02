@@ -63,6 +63,7 @@ namespace GameCore
             }
             else if (_tab == 3)
             {
+                list.Add(("<color=#ffb04a>NEW</color> VANGUARD BARRACKS, new layout (walk it: no people yet)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.BarracksTest(p); }) }));   // 2027-01-02
                 list.Add(("<color=#ffb04a>NEW</color> SCAVENGERS' HUB + RAIL-YARDS, new layout (walk it: no people yet)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.HubTest(p); }) }));   // 2027-01-02
                 list.Add(("<color=#ffb04a>NEW</color> BLACK VALLEY + INDUSTRIAL BASIN, new layout (walk it: no people yet)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.ValleyTest(p); }) }));   // 2027-01-02
                 list.Add(("<color=#ffb04a>NEW</color> THE PERIMETER, new layout (walk it: one road, no people yet)", new (string, System.Action)[] { ("Go", () => { Close(); TestingGround.PerimeterTest(p); }) }));   // 2027-01-02

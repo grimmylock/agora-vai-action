@@ -95,6 +95,7 @@ namespace GameData
             new ZoneDef { Id = "perimeter_test", Name = "The Perimeter (new layout)", Tier = 1, BaseHazardModifier = 0, ConnectedZones = { "storm_drain" } },   // 2027-01-02: a layout on trial (TierMaps.PerimeterTest.cs), from the Testing Ground only
             new ZoneDef { Id = "valley_basin_test", Name = "Black Valley and Industrial Basin (new layout)", Tier = 2, BaseHazardModifier = 0 },   // 2027-01-02: map 2 on trial (TierMaps.ValleyTest.cs)
             new ZoneDef { Id = "hub_rail_test", Name = "Scavenger's Hub and Rail-Yards (new layout)", Tier = 3, BaseHazardModifier = 0 },   // 2027-01-02: map 3 on trial (TierMaps.HubTest.cs)
+            new ZoneDef { Id = "barracks_test", Name = "Vanguard Barracks (new layout)", Tier = 4, BaseHazardModifier = 0 },   // 2027-01-02: map 4 on trial (TierMaps.BarracksTest.cs)
             new ZoneDef { Id = "testing_ground", Name = "Testing Ground", Tier = 1, BaseHazardModifier = 0 },   // the menu's dev range (TestingGround.cs): no exits, no factions
             new ZoneDef { Id = "farmhouse_upper", Name = "Farmhouse - Upstairs", Tier = 1, BaseHazardModifier = 0, ConnectedZones = { "perimeter" }, IsDungeon = true, Upstairs = true },
             new ZoneDef { Id = "school_upper", Name = "School - First Floor", Tier = 4, BaseHazardModifier = 2, ConnectedZones = { "ghost_town" }, IsDungeon = true, Upstairs = true },

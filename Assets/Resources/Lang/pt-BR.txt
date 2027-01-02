@@ -3693,6 +3693,9 @@ Boiler Room	Casa das Caldeiras
 SCAVENGERS' HUB + RAIL-YARDS, new layout (walk it: no people yet)	POSTO DOS CATADORES + PÁTIO FERROVIÁRIO, novo traçado (ande por ele: ainda sem ninguém)
 Scavenger's Hub and Rail-Yards (new layout)	Posto dos Catadores e Pátio Ferroviário (novo traçado)
 [TESTING GROUND] The new Hub and Rail-Yards layout: no people yet. You start on the south road; the Hub's gate is up the road, on the right.	[CAMPO DE TESTES] O novo traçado do Posto e do Pátio Ferroviário: ainda sem ninguém. Você começa na estrada sul; o portão do Posto fica estrada acima, à direita.
+VANGUARD BARRACKS, new layout (walk it: no people yet)	QUARTEL DA VANGUARDA, novo traçado (ande por ele: ainda sem ninguém)
+Vanguard Barracks (new layout)	Quartel da Vanguarda (novo traçado)
+[TESTING GROUND] The new Vanguard Barracks layout: no people yet. You start at the south gate; the road runs round the parade ground to the Barrier.	[CAMPO DE TESTES] O novo traçado do Quartel da Vanguarda: ainda sem ninguém. Você começa no portão sul; a estrada contorna o pátio de formatura até a Barreira.
 Goods Shed	Armazém de Cargas
 Where freight was weighed before it went up the line.	Onde a carga era pesada antes de seguir pela linha.
 Coal Stage	Carvoeira

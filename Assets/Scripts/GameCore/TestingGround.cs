@@ -74,6 +74,14 @@ namespace GameCore
             GameLog.Write("[TESTING GROUND] The new Hub and Rail-Yards layout: no people yet. You start on the south road; the Hub's gate is up the road, on the right.");
         }
 
+        /// <summary>Map 4 (TierMaps.BarracksTest.cs): no dungeons, so no flag to come back by.</summary>
+        public static void BarracksTest(Player p)
+        {
+            OnPerimeterTest = OnValleyTest = OnHubTest = false; _again = () => BarracksTest(Player.Current); _againZone = TierMaps.BarracksTestZone;
+            MacroState.Current.CurrentZoneId = TierMaps.BarracksTestZone; ZoneTravel.EnterZone(TierMaps.BarracksTestZone);
+            GameLog.Write("[TESTING GROUND] The new Vanguard Barracks layout: no people yet. You start at the south gate; the road runs round the parade ground to the Barrier.");
+        }
+
         public static void ValleyTest(Player p)
         {
             OnValleyTest = true; OnPerimeterTest = false; OnHubTest = false; _again = () => ValleyTest(Player.Current); _againZone = TierMaps.ValleyTestZone;

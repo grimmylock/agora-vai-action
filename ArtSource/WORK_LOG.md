@@ -11000,3 +11000,6 @@ TierMaps.HubTest.cs, 240x260, from the drawing (specs.py 'hub'); Testing Ground 
 
 ## 2027-01-02: one-way link on the storm drain (found by the Unity check of d963ab49)
 storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it); its Drain Mouth is marked "perimeter_test" (storm_drain.py too). The harness now runs MacroMapDatabase.Validate(). Maps 2 and 3 had no such fault. Harness: only the stale valley_basin_test rail sheet fails. Not re-run in Unity.
+
+## 2027-01-02: map 4 test map, barracks_test (Vanguard Barracks)
+TierMaps.BarracksTest.cs, 160x200, from the drawing (specs.py 'barracks'); Testing Ground entry; co-op ground check. Added beyond the drawing: side walls with a west gate (it is a walled camp), and a staging yard on half the parade ground (tents, trucks, gun pit, stores). The Barrier is scenery only: Barrier.cs (wall HP, siege) stays on today's map. No dungeon, so no exits. No people. Harness: only the stale valley_basin_test rail sheet fails. Not run in Unity.

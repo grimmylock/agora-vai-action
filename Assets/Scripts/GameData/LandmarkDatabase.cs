@@ -742,6 +742,7 @@ namespace GameData
             hub.Add(L("Goods Shed", "Where freight was weighed before it went up the line."));
             hub.Add(L("Coal Stage", "Black heaps where the engines were fed."));
             ByZone["hub_rail_test"] = hub;
+            ByZone["barracks_test"] = ByZone["vanguard_barracks"];
         }
 
         public static List<LandmarkDef> ForZone(string zoneId) =>

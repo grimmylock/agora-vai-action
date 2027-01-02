@@ -33,6 +33,7 @@ namespace GameCore
             {
                 case "bonfire_village": return new Biome { Tree = "tree", Tree2 = "pine", Forest = 0.10f, LoneTree = 0.004f, Bush = 0.010f, Rock = 0.001f, Grass = 0.08f, Clutter = new[] { "crate", "tires" }, ClutterRate = 0.002f, Wrecks = false };
                 case "perimeter": return new Biome { Tree = "tree", Tree2 = "pine", Forest = 0.30f, LoneTree = 0.010f, Bush = 0.020f, Rock = 0.004f, Grass = 0.12f, Clutter = new[] { "debris", "tires" }, ClutterRate = 0.002f, Shacks = 5, Camps = 2, Wrecks = true };
+                case "barracks_test": return new Biome { Tree = "deadtree", Forest = 0f, LoneTree = 0.001f, Bush = 0.006f, Rock = 0.002f, Grass = 0.03f, Clutter = new[] { "crate", "tires" }, ClutterRate = 0.001f };
                 case "hub_rail_test": return new Biome { Tree = "tree", Tree2 = "pine", Forest = 0f, LoneTree = 0.002f, Bush = 0.012f, Rock = 0.002f, Grass = 0.10f, Clutter = new[] { "crate", "tires" }, ClutterRate = 0.001f };
                 case "valley_basin_test": return new Biome { Tree = "pine", Tree2 = "tree", Forest = 0f, LoneTree = 0.002f, Bush = 0.012f, Rock = 0.003f, Grass = 0.08f, Clutter = new[] { "debris", "tires" }, ClutterRate = 0.002f };
                 case "perimeter_test": return new Biome { Tree = "tree", Tree2 = "pine", Forest = 0f, LoneTree = 0.002f, Bush = 0.018f, Rock = 0.002f, Grass = 0.12f, Clutter = new[] { "debris", "tires" }, ClutterRate = 0.001f };   // its woods are authored

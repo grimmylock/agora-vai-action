@@ -411,6 +411,7 @@ static partial class Program {
     PerimeterTestChecks();
     ValleyTestChecks();
     HubTestChecks();
+    BarracksTestChecks();
     Check(GameData.MacroMapDatabase.Validate(), "zone links: none is one-way (the game logs a red error at start otherwise)");
     HoundChecks();
     OpticChecks();
@@ -990,7 +991,7 @@ static partial class Program {
       TerrainMap.BuildTerrainForZone(zone.Id);
       foreach (var k in keys) MacroState.Current.Keys.Remove(k);
       if (keys.Count > 0) MacroState.Current.PersistedZoneTerrain.Remove(zone.Id);   // the unlocked copy mustn't follow into the lock checks
-      if (zone.Id == TestingGround.Zone) continue;   // the menu's dev range: walled in on purpose (its own check below)
+      if (zone.Id == TestingGround.Zone || zone.Id == TierMaps.BarracksTestZone) continue;   // the menu's dev range (walled in on purpose) and map 4 on trial (no dungeon on it, so no exits): their own checks below
       if (TerrainMap.Exits.Count == 0) { Check(false, zone.Id + " has no exits"); continue; }
       var start = (TerrainMap.Exits[0].X, TerrainMap.Exits[0].Y);
       var seen = new System.Collections.Generic.HashSet<(int, int)> { start };
@@ -10319,6 +10320,38 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
 
   // 2027-01-02: map 2 on trial (TierMaps.ValleyTest.cs): every place reachable on foot, the three ways down lead back, and a friend gets the same ground
+  static void BarracksTestChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      TestingGround.Start(); TestingGround.BarracksTest(Player.Current); var p = Player.Current;
+      const string Z = TierMaps.BarracksTestZone;
+      Check(TerrainMap.ZoneId == Z && TerrainMap.Width == 160 && TerrainMap.Height == 200 && p.Y > 185 && EncounterState.Enemies.Count == 0,
+        $"new map 4: 160x200, you start at the south gate, nobody else on it ({TerrainMap.ZoneId} {p.X},{p.Y} {EncounterState.Enemies.Count})");
+      var seen = new HashSet<(int, int)> { (p.X, p.Y) }; var q = new Queue<(int x, int y)>(); q.Enqueue((p.X, p.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
+      var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
+      Check(TerrainMap.Landmarks.Count == 7 && cut.Count == 0 && seen.Contains((90, 2)) && seen.Contains((2, 110)) && TerrainMap.Exits.Count == 0,
+        $"new map 4: {TerrainMap.Landmarks.Count} places, all reachable on foot, both road ends, no way down ({string.Join("; ", cut)})");
+      var blocked = new List<string>();
+      foreach (var way in new[] { TierMaps.BtRoad, TierMaps.BtWest })
+        for (int i = 0; i + 1 < way.Length; i++) {
+          var (ax, ay) = way[i]; var (bx, by) = way[i + 1]; int n = Math.Max(Math.Abs(bx - ax), Math.Abs(by - ay));
+          for (int s = 0; s <= n; s++) {
+            int x = (int)Math.Round(ax + (bx - ax) * s / (double)n), y = Math.Min(199, (int)Math.Round(ay + (by - ay) * s / (double)n));
+            if (!TerrainMap.CanEnterTile(x, y)) blocked.Add($"{x},{y}");
+          }
+        }
+      Check(blocked.Count == 0, "new map 4: nothing stands on either road (" + string.Join(" ", blocked.Take(12)) + ")");
+      string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new map 4, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
+    } finally { Net.Reset(); Net.Link = null; TestingGround.Session = false; Rt.On = false; }
+    GameBootstrap.StartNewGame();
+  }
+
   static void HubTestChecks() {
     var link = new FakeLink(); Net.Link = link;
     try {
