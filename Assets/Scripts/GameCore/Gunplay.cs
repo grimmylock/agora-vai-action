@@ -551,7 +551,7 @@ namespace GameCore
         public static System.Action<ICombatant, Weapon, Ballistics.Hit> Probe;   // the harness listens to where every round ends (RTBAL=7); nothing in the game sets it
         static void Resolve(ICombatant shooter, Weapon w, Ballistics.Hit hit, bool ambush, bool first, float delay, int pellets, Round r = null)
         {
-            Probe?.Invoke(shooter, w, hit); if (first && shooter is Player) WeaverBoss.CutByShot(shooter, hit.EndX, hit.EndY);
+            Probe?.Invoke(shooter, w, hit); if (first && shooter is Player) WeaverBoss.CutByShot(shooter, hit.EndX, hit.EndY); if (Stalagmites.Here) Stalagmites.Shot(shooter, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets)));
             var fx = new FxEvent { Kind = "shot", Actor = shooter, Weapon = w, Now = true, Delay = delay, Pellet = !first, Landed = true,
                 EndX = hit.EndX, EndY = hit.EndY, FromX = shooter.X, FromY = shooter.Y };
             if (hit.CoverX >= 0)
@@ -559,7 +559,6 @@ namespace GameCore
                 fx.CoverX = hit.CoverX; fx.CoverY = hit.CoverY; fx.CoverMat = Materials.At(hit.CoverX, hit.CoverY);
                 fx.CoverHit = hit.Cover || hit.Wall; fx.Through = hit.Through < 1f;
                 if (hit.Cover || hit.Through < 1f) TerrainMap.DamageTile(hit.CoverX, hit.CoverY, Barrier.Sturdy(hit.CoverX, hit.CoverY) ? UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets) * Barrier.RoundWear)) : 1, shooter);
-                else if (hit.Wall) Stalagmites.Hurt(hit.CoverX, hit.CoverY, UnityEngine.Mathf.RoundToInt(RoundDamage(w, "Torso", hit.Dist, pellets)), shooter);          // 2027-01-02: the Grinder's Gallery
             }
             var target = hit.Unit;
             if (target != null && r != null)                  // drawn where the tracer is: at its height, and on the crosshair's spot when that is the body it was aimed at

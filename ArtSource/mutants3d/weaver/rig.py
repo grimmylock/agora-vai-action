@@ -1,7 +1,7 @@
 """The Mind Weaver's parts for the game: /tmp/bl/bin/python rig.py <folder> head|torso|arm_l|arm_r|tail <out.npz>      10 units = one of the clay, 32 units = one tile. Every corner hangs on two bones (a by w, b by the rest).
 head: 0 skull, 1 jaw, 2-8 the petals. torso: 0 pelvis, 1 waist, 2 chest, 3 neck. arm: 0 upper, 1 fore, 2 hand, 3+3f+s the joints of finger f (0 the thumb). tail: eight down the spine. tagt: 0 the clay, 1 nerve, 2 stitches."""
 import sys, math, os
-import numpy as np, bpy
+import numpy as np, bpy; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from shape import warp
 D, PART, OUT = sys.argv[1:4]; WHAT = PART.split('_')[0]; K = 10.; TRI = dict(head=3100, torso=3300, arm=2300, tail=1500)[WHAT]; rs = np.random.default_rng(dict(head=1, torso=2, arm=3, tail=4)[WHAT])
 bpy.ops.wm.read_factory_settings(use_empty=True); z = np.load(f'{D}/{WHAT}_hi.npz'); me = bpy.data.meshes.new('b'); me.from_pydata(z['v'].tolist(), [], z['f'].tolist()); o = bpy.data.objects.new('b', me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o
 m = o.modifiers.new('d', 'DECIMATE'); me.calc_loop_triangles(); m.ratio = TRI / len(me.loop_triangles); m.use_collapse_triangulate = True; lo = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); lo.calc_loop_triangles(); v = np.array([q.co[:] for q in lo.vertices]); f = np.array([t.vertices[:] for t in lo.loop_triangles])
@@ -43,12 +43,27 @@ else:
     Z = [7.2, 6.3, 5.4, 4.5, 3.6, 2.7, 1.8, .9, -.3]; J = [(-.1, 0, q) for q in Z[:8]]
     def at(q): t = np.clip((7.2 - q[:, 2]) / .9, 0, 7.999); k = t.astype(int); u = t - k; a = k; s = np.clip((u - .7) / .3, 0, 1) * .5; lo = np.clip((.3 - u) / .3, 0, 1) * .5; return a, np.where(s > 0, np.minimum(k + 1, 7), np.maximum(k - 1, 0)), 1 - np.maximum(s, lo)
     A[:], B[:], W[:] = at(v)
-    for i in range(15):          # the nerves: out of the spine, down round it, over each other, forked at the end
-        a = i * 2.4; h = rs.uniform(4.2, 6.9); P = [(.35 * math.cos(a), .4 * math.sin(a), h)]; q = .35; low = rs.uniform(-.2, 1.6)
-        while h > low: h -= rs.uniform(.45, .8); a += rs.normal(0, .45); q = min(1.15, q + rs.uniform(.0, .3)) if h > 2.2 else q * .93; P.append((q * math.cos(a) * .85, q * math.sin(a), h))
-        R = list(np.linspace(.085, .045, len(P))); tube(P, R, at, 1)
-        if len(P) > 5 and i % 2: j = rs.integers(3, len(P) - 1); p = np.array(P[j]); d = np.array((math.cos(a + 1), math.sin(a + 1), -.8)); tube([p, p + d * .35, p + d * .7 + (0, 0, -.15), p + d * .95 + (0, 0, -.5)], [.055, .05, .04, .025], at, 1)
-V, F, T, AA, BB, WW = map(np.concatenate, (V, F, T, AA, BB, WW)); J = np.array(J, float)
+    for i in range(23):          # the nerves: out of the spine, down round it, over each other, forked at the end
+        a = i * 2.4; h = rs.uniform(3.8, 7.1); P = [(.35 * math.cos(a), .4 * math.sin(a), h)]; q = .35; low = rs.uniform(-.2, 1.6)
+        while h > low: h -= rs.uniform(.45, .8); a += rs.normal(0, .55); q = min(1.25, q + rs.uniform(-.06, .32)) if h > 2.2 else q * .93; P.append((q * math.cos(a) * .85, q * math.sin(a), h))
+        R = list(np.linspace(.07, .025, len(P))); tube(P, R, at, 1)
+        if len(P) > 5 and i % 2: j = rs.integers(3, len(P) - 1); p = np.array(P[j]); d = np.array((math.cos(a + 1), math.sin(a + 1), -.8)); tube([p, p + d * .35, p + d * .7 + (0, 0, -.15), p + d * .95 + (0, 0, -.5)], [.04, .035, .03, .015], at, 1)
+def shred(p, d, L, w, bone, tag=3):          # a strip of dried hide that came away and hangs
+    p = np.array(p, float); P = [p]
+    for k in range(3): P.append(P[-1] + (np.array(d) * (.5 if k == 0 else .1) + np.array((rs.normal(0, .18), rs.normal(0, .18), -1))) * L / 3)
+    tube(P, [w, w * .8, w * .55, .01], bone, tag, 3)
+if WHAT == 'torso':
+    hang = lambda b: lambda q: (np.full(len(q), b), np.full(len(q), b), np.ones(len(q)))
+    for s in (1, -1):
+        for p, L, w, b in (((.25, 1.3 * s, 10.9), .9, .10, 2), ((-.1, 1.25 * s, 10.6), 1.4, .12, 1), ((.55, .6 * s, 11.2), .7, .07, 2), ((.5, 1.3 * s, 8.3), 1.3, .10, 0), ((.0, 1.15 * s, 8.0), 1.9, .12, 0), ((.75, .5 * s, 7.6), 1.0, .07, 0), ((-.6, .6 * s, 8.0), 1.7, .10, 0), ((-.1, 2.1 * s, 13.6), .8, .09, 2)): shred(p, (.1, .15 * s, 0), L * rs.uniform(.8, 1.25), w, hang(b))
+if WHAT == 'arm':
+    hang = lambda b: lambda q: (np.full(len(q), b), np.full(len(q), b), np.ones(len(q)))
+    for x, L, w, b in ((1.3, .7, .10, 0), (2.0, 1.1, .12, 0), (3.2, .8, .11, 1), (4.1, .6, .09, 1)): shred((x, rs.uniform(-.1, .1), -.12), (rs.uniform(-.3, .3), 0, 0), L, w, hang(b))
+if WHAT == 'head':          # sinews across the corner of the mouth: the jaw hangs by them
+    def jawed(q): up = np.clip((q[:, 2] - 15.2) / .9, 0, 1); return np.zeros(len(q), int), np.ones(len(q), int), up
+    for s in (1, -1):
+        for x, w in ((.95, .05), (.72, .06), (.5, .07), (.25, .07)): y = (1.12 - .32 * max(0, x - .3)) * s; tube([(x + .1, y, 16.3), (x + .03, y * .93, 15.85), (x - .03, y * .90, 15.45), (x - .05, y * .88, 15.05)], [w, w * .6, w * .6, w], jawed, 3, 3)
+V, F, T, AA, BB, WW = map(np.concatenate, (V, F, T, AA, BB, WW)); J = np.array(J, float); V = warp(WHAT, V); J = warp(WHAT, J)
 if PART == 'arm_r': V[:, 1] *= -1; J[:, 1] *= -1; F = F[:, ::-1]
 print(PART, len(V), 'corners', len(F), 'triangles')
 np.savez(OUT, v=V * K, f=F, part=np.array(['b'] * len(V)), tagt=T, a=AA, b=BB, w=1 - WW, J=J * K, eyes3=np.zeros((1, 4)), way=np.array([[1., 0, 0]]), K=K, hi=os.path.abspath(f'{D}/{WHAT}_hi.npz'), flip=0, side=-1 if PART == 'arm_r' else 1)

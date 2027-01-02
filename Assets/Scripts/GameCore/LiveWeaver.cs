@@ -28,7 +28,7 @@ namespace GameCore
         {
             if (_frameAt == now) return; var f = WeaverBoss.Current; bool here = f != null && !f.Gone; if (_zone != null && _zone != TerrainMap.ZoneId || !On || !Rt.On || !here && !_corpse || !Load()) { if (_known || _corpse) Forget(); return; } _zone = TerrainMap.ZoneId; float dt = now - _frameAt; if (dt < 0f || dt > 0.4f) dt = 0f; _frameAt = now; _life += dt; BossScene.Begin(now); Bits.Pictures();
             if (!here) { Pieces.Clear(); Show(); Bits.Draw(now); return; } if (_corpse) { Forget(); _zone = TerrainMap.ZoneId; _frameAt = now; }
-            var u = f.Unit; var (x, y) = Ballistics.Pos(u); bool first = !_known || _of != u; if (first) { _x = x; _y = y; _vx = _vy = 0f; _phase = f.Phase; _of = u; _now = Weave(now); } else if (dt > 0f) { float k = Soft(dt, 0.12f); _vx += ((x - _x) / dt - _vx) * k; _vy += ((y - _y) / dt - _vy) * k; _x = x; _y = y; } _known = true; if (f.Phase != _phase) { _phase = f.Phase; _phaseAt = now; for (int i = 0; i < 9; i++) Bits.Splash(_x + 0.6f * (Roll(i, 1) - 0.5f), _y, 2.5f + 1.5f * Roll(i, 2), 0.38f, now); BossScene.Sound("mv_weaver_alert", _x, _y, 1f, 0.75f, 0.35f); }
+            var u = f.Unit; var (x, y) = Ballistics.Pos(u); bool first = !_known || _of != u; if (first) { _x = x; _y = y; _vx = _vy = 0f; _phase = f.Phase; _of = u; _now = Weave(now); } else if (dt > 0f) { float k = Soft(dt, 0.12f); _vx += ((x - _x) / dt - _vx) * k; _vy += ((y - _y) / dt - _vy) * k; _x = x; _y = y; } _known = true; if (f.Phase != _phase) { _phase = f.Phase; _phaseAt = now; Bits.Dust(_x, _y, 1.4f, 14, 2.4f, now); Bits.Chips(_x, _y, 16, 2.6f, now); BossScene.Sound("mv_weaver_alert", _x, _y, 1f, 0.75f, 0.35f); }
             if (f.DyingAt < 0f && LiveMutants.Prey(u, _x, _y, out float px, out float py)) { float to = Mathf.Atan2(-(py - _y), px - _x), d = Mathf.DeltaAngle(_yaw * Mathf.Rad2Deg, to * Mathf.Rad2Deg) * Mathf.Deg2Rad; if (first) _yaw = to; else _yaw += Mathf.Clamp(d * Soft(dt, 0.35f), -2.2f * dt, 2.2f * dt); }
             var want = Act(f, now, out float quick); float q = Soft(dt, quick); if (first) _now = want; else Mix(ref _now, want, q); Place(now, f.DyingAt >= 0f && now - f.DyingAt > 1.5f); Silk(f, now); Pieces.Clear(); Show(); Bits.Draw(now);
             float h = Mathf.Clamp01(_now.Lift / 30f); LiveGrowths.Shade(_x, _y + 0.05f, 0.85f + 0.35f * h, 0.42f - 0.14f * h); if (f.DyingAt >= 0f && now - f.DyingAt > WeaverBoss.DeathFor - 0.1f) _corpse = true;
@@ -43,9 +43,9 @@ namespace GameCore
         /// <summary>Nothing to do: she weaves before her ribs, one hand over the other, and now and then draws the threads up to look at them.</summary>
         static Pose Weave(float now)
         {
-            float a = now * 1.9f, up = Ease(Mathf.Clamp01((Mathf.Sin(now * 0.45f) - 0.25f) * 2.2f)); var p = new Pose { Lean = 0.16f, Pitch = 0.22f - 0.16f * up, Tilt = 0.10f * Mathf.Sin(now * 0.7f), Turn = 0.10f * Mathf.Sin(now * 0.53f), Flare = 0.05f * Mathf.Sin(now * 1.1f), Lift = 11f + 3.5f * Mathf.Sin(now * 1.15f), Roll = 0.05f * Mathf.Sin(now * 0.8f), Sway = 1f };
-            p.R = At(Mathf.Lerp(31f, 20f, up) + 5f * Mathf.Cos(a), Mathf.Lerp(-15f, -40f, up) + 7f * Mathf.Sin(a), Mathf.Lerp(126f, 160f, up) + 7f * Mathf.Cos(a * 1.3f), new P(0.55f, 0.55f, Mathf.Lerp(0.35f, 1f, up)), new P(-0.3f, 0.5f, -0.8f + up * 0.6f), 0.55f, 0.15f, 0.55f);
-            p.L = At(Mathf.Lerp(31f, 20f, up) + 5f * Mathf.Cos(a + 3.1f), Mathf.Lerp(15f, 40f, up) + 7f * Mathf.Sin(a + 2.2f), Mathf.Lerp(130f, 160f, up) + 7f * Mathf.Cos(a * 1.3f + 3.1f), new P(0.55f, -0.55f, Mathf.Lerp(0.35f, 1f, up)), new P(-0.3f, -0.5f, -0.8f + up * 0.6f), 0.55f, 0.15f, 0.55f); return p;
+            float a = now * 1.9f, up = 0.55f + 0.45f * Mathf.Sin(now * 0.45f); var p = new Pose { Lean = 0.30f, Pitch = 0.16f - 0.20f * up, Jaw = 0.10f + 0.05f * Mathf.Sin(now * 0.9f), Tilt = 0.20f * Mathf.Sin(now * 0.7f), Turn = 0.10f * Mathf.Sin(now * 0.53f), Flare = 0.05f * Mathf.Sin(now * 1.1f), Lift = 11f + 3.5f * Mathf.Sin(now * 1.15f), Roll = 0.05f * Mathf.Sin(now * 0.8f), Sway = 1f };
+            p.R = At(Mathf.Lerp(40f, 16f, up) + 5f * Mathf.Cos(a), Mathf.Lerp(-44f, -58f, up) + 6f * Mathf.Sin(a), Mathf.Lerp(126f, 178f, up) + 7f * Mathf.Cos(a * 1.3f), new P(0.55f, 0.55f, Mathf.Lerp(0.35f, 1f, up)), new P(-0.3f, 0.5f, -0.8f + up * 0.6f), 0.55f, 0.15f, 0.55f);
+            p.L = At(Mathf.Lerp(40f, 16f, up) + 5f * Mathf.Cos(a + 3.1f), Mathf.Lerp(44f, 58f, up) + 6f * Mathf.Sin(a + 2.2f), Mathf.Lerp(132f, 172f, up) + 7f * Mathf.Cos(a * 1.3f + 3.1f), new P(0.55f, -0.55f, Mathf.Lerp(0.35f, 1f, up)), new P(-0.3f, -0.5f, -0.8f + up * 0.6f), 0.55f, 0.15f, 0.55f); return p;
         }
         static readonly P Fore = new P(1f, 0f, 0f), Down = new P(0f, 0f, -1f);
         static Pose Act(WeaverBoss.Fight f, float now, out float quick)
@@ -114,7 +114,7 @@ namespace GameCore
         /// <summary>The arm bends so that the hand gets where it is sent; the forearm turns half way with it; then the fingers.</summary>
         static void Arm(Part a, in Hand h, float side, float now)
         {
-            var t = _p[Torso]; var J = a.G.J; var top = t.To[2] + t.T[2] * (new P(-0.5f, 17.2f * side, 138.5f) - _torso.J[2]); float L1 = J[1].x, L2 = J[2].x - J[1].x; var to = h.At; to.z += _now.Lift * (to.z > 30f ? 1f : 0f); var r = to - top; float far = r.Length, max = (L1 + L2) * 0.985f, min = 12f; if (far > max) { r = r * (max / far); far = max; } if (far < min) { r = far < 0.1f ? new P(min, 0f, 0f) : r * (min / far); far = min; } var wrist = top + r; var u = r * (1f / far);
+            var t = _p[Torso]; var J = a.G.J; var top = t.To[2] + t.T[2] * (new P(-0.5f, 20.2f * side, 138.5f) - _torso.J[2]); float L1 = J[1].x, L2 = J[2].x - J[1].x; var to = h.At; to.z += _now.Lift * (to.z > 30f ? 1f : 0f); var r = to - top; float far = r.Length, max = (L1 + L2) * 0.985f, min = 12f; if (far > max) { r = r * (max / far); far = max; } if (far < min) { r = far < 0.1f ? new P(min, 0f, 0f) : r * (min / far); far = min; } var wrist = top + r; var u = r * (1f / far);
             var pole = new P(-0.35f, 1f * side, -0.75f); pole = (pole - u * pole.Dot(u)).One; float along = (L1 * L1 - L2 * L2 + far * far) / (2f * far); var elbow = top + u * along + pole * Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - along * along)); var F = h.F.One; var z = h.N * -1f; z = z - F * z.Dot(F); z = z.Length < 0.05f ? new P(0f, 0f, 1f) : z.One; var hand = Axes(F, z); var d = (wrist - elbow).One; var zf = z - d * z.Dot(d); if (zf.Length < 0.15f) { zf = new P(0f, 0f, 1f); zf = zf - d * zf.Dot(d); } var e = (elbow - top).One; var ze = zf.One - e * zf.One.Dot(e); if (ze.Length < 0.15f) { ze = new P(0f, 0f, 1f) - e * e.z; if (ze.Length < 0.15f) ze = new P(1f, 0f, 0f); }
             a.T[0] = Axes(e, ze.One); a.To[0] = top; a.T[1] = Axes(d, zf.One); a.To[1] = elbow; a.T[2] = hand; a.To[2] = wrist; for (int f = 0; f < 5; f++)
             {
@@ -126,7 +126,11 @@ namespace GameCore
         /// <summary>Where the tip of a finger is on the map: tiles, y down, and how high.</summary>
         static (float x, float y, float high) Tip(bool left, int finger)
         {
-            var a = _p[left ? ArmL : ArmR]; int k = 5 + 3 * finger; var q = a.To[k] + a.T[k] * new P(9f, 0f, 0f); float c = Mathf.Cos(_yaw), s = Mathf.Sin(_yaw), x = q.x * c - q.y * s, y = q.x * s + q.y * c; return (_x + x / Unit, _y - y * Sin / Unit, Mathf.Max(0f, q.z * Cos / Unit));
+            var a = _p[left ? ArmL : ArmR]; int k = 5 + 3 * finger; var q = a.To[k] + a.T[k] * new P(9f, 0f, 0f); return Where(q);
+        }
+        static (float x, float y, float high) Where(P q)
+        {
+            float c = Mathf.Cos(_yaw), s = Mathf.Sin(_yaw), x = q.x * c - q.y * s, y = q.x * s + q.y * c; return (_x + x / Unit, _y - y * Sin / Unit, Mathf.Max(0f, q.z * Cos / Unit));
         }
 
         internal static string SkinName(Texture2D t) => _p == null ? null : t == _head.Of.Skin ? "weaver_head" : t == _torso.Of.Skin ? "weaver_torso" : t == _armR.Of.Skin ? "weaver_arm_l" : t == _armL.Of.Skin ? "weaver_arm_r" : t == _tail.Of.Skin ? "weaver_tail" : null;

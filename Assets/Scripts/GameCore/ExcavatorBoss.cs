@@ -224,7 +224,7 @@ namespace GameCore
                 Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(h.X, h.Y), 0.8f, 0.03f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow;
                 if (m.Name == "Double Bite" && hi == 0) { var ts = Targets(f); if (ts.Count > 0) { var t0 = ts[0]; var (hx, hy) = Head(f); Lane(f, now, Mathf.Max(Hazards.MinTele, m.Gap), 0.3f, hx, hy, () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]), BiteReach, BiteWidth, "lane", Dash(f, Boss.MultOf(m, 0), 0.5f)).Sweep = Front; f.ExposedUntil = now + Mathf.Max(Hazards.MinTele, m.Gap) + BiteWindow;   /* review C3: the same delay as the second bite's telegraph */ } }
             }
-            else if (fx == "grslam") { CombatFx.PxAt("grind_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); _spat = (f.AimX, f.AimY, now + BiteWindow + 0.45f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
+            else if (fx == "grslam") { CombatFx.PxAt("grind_slam", f.AimX, f.AimY); Sfx.Play("bucket_slam", TacticalGridView.GridToWorld(f.AimX, f.AimY), 1f, 0.03f); CombatFx.Push("stagger", h, null, null).Now = true; Boss.HitStopPublic(0.06f); Stalagmites.Shake(f.AimX + 0.5f, f.AimY + 0.5f); _spat = (f.AimX, f.AimY, now + BiteWindow + 0.45f); f.ExposedFrom = now; f.ExposedUntil = now + BiteWindow; }
             else if (fx == "grrush") StartRush(f, now);
             else if (fx == "grburrow")
             {
@@ -268,7 +268,7 @@ namespace GameCore
             if (reaches) GrinderBody.Cross(GrinderBody.CurrentHole, b, z.Ax, z.Ay, 0f, 0f, secs);
             else { var (sx, sy) = (z.Ax, z.Ay); GrinderBody.Cross(GrinderBody.CurrentHole, -1, sx, sy, z.Bx, z.By, secs); GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), GrinderBody.HeadSpeed, secs + 0.6f, (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle, 10f); if (stalls) { GrinderBody.Stun(StallWindow, secs); GrinderBody.StopAt(GrinderBody.SAt(z.Bx, z.By)); f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + secs + StallWindow + 0.6f); } }
             f.ExposedFrom = now + secs; f.ExposedUntil = now + secs + (stalls ? StallWindow : BiteWindow);
-            if (rock >= 0) { _breaks = (rock, now + secs * 0.96f, dx, dy); GameLog.Event("It drives into the stalagmite and brings it down. It lies there, stunned."); }
+            if (rock >= 0) { _breaks = (rock, now + secs * 0.96f, dx, dy); GameLog.Event("It drives into the stalagmite and smashes it. It lies there, stunned."); }
             if (hit != null) { RemoveMound(hit); CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.1f); GameLog.Event("It drives into the rubble and stalls, jaws full of stone."); }
             Sfx.Play("diesel", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f); _crossTo = -1;
         }
@@ -282,7 +282,7 @@ namespace GameCore
                 _spat.at = -1f; Stalagmites.Tick(null); foreach (var m in Mounds.ToList()) RemoveMound(m); return;
             }
             for (int i = Mounds.Count - 1; i >= 0; i--) if (now >= Mounds[i].Until) RemoveMound(Mounds[i]); if (_spat.at >= 0f && now >= _spat.at) { _spat.at = -1f; AddMound(_spat.x, _spat.y, now); }
-            if (_breaks.i >= 0 && now >= _breaks.at) { Stalagmites.Fell(_breaks.i, _breaks.dx, _breaks.dy); _breaks.i = -1; } Stalagmites.Tick(f); GrinderGrind.Tick(f, dt); if (GrinderBody.Held || GrinderBody.Stunned || GrinderBody.HoleB >= 0) f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + 0.35f);          // 2027-01-01: while he crosses, is held or lies stunned nothing else begins (the next move used to tear the body off to its own path)
+            if (_breaks.i >= 0 && now >= _breaks.at) { Stalagmites.Smash(_breaks.i, _breaks.dx, _breaks.dy); _breaks.i = -1; } Stalagmites.Tick(f); GrinderGrind.Tick(f, dt); if (GrinderBody.Held || GrinderBody.Stunned || GrinderBody.HoleB >= 0) f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + 0.35f);          // 2027-01-01: while he crosses, is held or lies stunned nothing else begins (the next move used to tear the body off to its own path)
             GrinderBody.Tick(f, dt);
         }
 

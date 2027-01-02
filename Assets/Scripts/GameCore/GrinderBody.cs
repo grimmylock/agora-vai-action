@@ -22,7 +22,7 @@ namespace GameCore
         public static readonly MutantDef ProxyDef = new MutantDef { Name = ProxyName, Tier = 5, Hp = ProxyHp, PhysDR = 0f, AnomDR = 0f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
 
         // ---- state (the host's truth; NetWorld sends all of it) ----
-        public static bool Active, Held, Stunned, Pinned, Dead;          // (Pinned: stunned with a stalagmite across his back: the body takes blows in full)
+        public static bool Active, Held, Stunned, Pinned, Dead;          // (Pinned: stunned with a spike of rock through his back: the body takes blows in full)
         public static int HoleA = -1, HoleB = -1;              // the hole the path starts in / ends in (-1: none: it starts out of the floor at (FromX, FromY), or ends at (ToX, ToY))
         public static float FromX, FromY, ToX, ToY;              // tile space (y down)
         public static float HeadS, HeadGoal, HeadSpeed = 8f;
@@ -84,7 +84,7 @@ namespace GameCore
             {
                 var a = _ctrl[_ctrl.Count - 1]; float dx = x - a.x, dy = y - a.y, l2 = Mathf.Max(0.01f, dx * dx + dy * dy), l = Mathf.Sqrt(l2), near = 1f; int hit = -1; float side = 0f; for (int i = 0; i < Stalagmites.All.Length; i++)
                 {
-                    ref var s = ref Stalagmites.All[i]; if (!s.Up) continue; float rx = s.Cx - a.x, ry = s.Cy - a.y, k = (rx * dx + ry * dy) / l2, off = (rx * dy - ry * dx) / l; if (k * l < 1f || (1f - k) * l < 2.4f || Mathf.Abs(off) > 1.6f || k >= near) continue; near = k; hit = i; side = off;
+                    ref var s = ref Stalagmites.All[i]; if (!s.Up || s.Hangs) continue; float rx = s.Cx - a.x, ry = s.Cy - a.y, k = (rx * dx + ry * dy) / l2, off = (rx * dy - ry * dx) / l; if (k * l < 1f || (1f - k) * l < 2.4f || Mathf.Abs(off) > 1.6f || k >= near) continue; near = k; hit = i; side = off;
                 }
                 if (hit < 0) return; ref var h = ref Stalagmites.All[hit]; float w = side >= 0f ? -1f : 1f; _ctrl.Add(new Vector2(h.Cx + w * dy / l * Berth, h.Cy - w * dx / l * Berth));
             }

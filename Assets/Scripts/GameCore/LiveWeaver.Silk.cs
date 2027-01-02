@@ -2,6 +2,7 @@
 // Drawn from WeaverBoss.Threads, as the rules (or a friend's copy of them) have them; nothing is decided here.
 using System.Collections.Generic;
 using UnityEngine;
+using P = GameCore.LiveGaunt.P;
 
 namespace GameCore
 {
@@ -34,7 +35,8 @@ namespace GameCore
         {
             if (_fibre.W <= 0f) { _fibre = BossScene.Of("silk"); _white = BossScene.Of("white"); } var A = BossScene.Air; var F = BossScene.Floor; int net = 0, loop = 0, dead = 0; bool right = -Mathf.Sin(_yaw) * f.Side < 0f; var (hx, hy, hz) = Tip(!right, 1); float still = Mathf.Floor(now * 20f);
             // what runs from hand to hand while she weaves
-            if (!f.Drained && f.DyingAt < 0f && now >= f.OpenUntil && _does != "rake") { float a = _does == "weaves" || _does == "winds" || _does == "cradle" || _does == "loom" ? 0.85f : 0.35f; for (int i = 0; i < 4; i++) { var (lx, ly, lz) = Tip(true, i); var (rx, ry, rz) = Tip(false, (i * 2 + 1) % 5); float d = Mathf.Abs(lx - rx) + Mathf.Abs(lz - rz); Rope(A, lx, ly, lz, rx, ry, rz, 0.10f + 0.28f * d * (0.6f + 0.25f * i), 0.03f, 0.9f, now * 3f + i, 0.055f, Dull, a, a, 0f); } }
+            if (!f.Drained && f.DyingAt < 0f && now >= f.OpenUntil && _does != "rake") { float a = _does == "weaves" || _does == "winds" || _does == "cradle" || _does == "loom" ? 0.85f : 0.35f; if (_does == "weaves") { var chest = _p[Torso]; for (int i = 0; i < 8; i++) { var (lx, ly, lz) = Tip(i < 4, i % 4 + 1); var (rx, ry, rz) = Where(chest.To[2] + chest.T[2] * new P(11f, i < 4 ? 3f : -3f, 21f - 5f * (i % 4))); Rope(A, lx, ly, lz, rx, ry, rz, 0.22f + 0.17f * (i % 4), 0.03f, 0.9f, now * 3f + i, 0.055f, Dull, a, a, 0f); } }          // as in Yan's frames: it runs from her fingers to her breastbone
+                else for (int i = 0; i < 4; i++) { var (lx, ly, lz) = Tip(true, i); var (rx, ry, rz) = Tip(false, (i * 2 + 1) % 5); float d = Mathf.Abs(lx - rx) + Mathf.Abs(lz - rz); Rope(A, lx, ly, lz, rx, ry, rz, 0.10f + 0.28f * d * (0.6f + 0.25f * i), 0.03f, 0.9f, now * 3f + i, 0.055f, Dull, a, a, 0f); } }
             for (int i = 0; i < WeaverBoss.Threads.Count; i++)
             {
                 var t = WeaverBoss.Threads[i]; float ax = t.Ax, ay = t.Ay, bx = t.Bx, by = t.By, dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.05f) continue; dx /= len; dy /= len; string st = t.StateAt(now); float u = Mathf.Clamp01((now - t.Born) / Mathf.Max(0.05f, t.TautAt - t.Born)), sink = Ease(u), phase = ax * 1.7f + ay * 0.9f, gone = st == "slack" ? Mathf.Clamp01((t.GoneAt - now) / Mathf.Max(0.1f, t.GoneAt - t.SlackAt)) : 1f; bool cuttable = t.Cuttable != null || Net.Client && (t.Kind == "web" || t.Kind == "snare" || t.Kind == "heart" || t.Kind == "cord"); if (t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart" && t.Kind != "ghost" && t.Kind != "residue" && Hit(t, now)) { for (float d = 0.6f; d < len; d += 1.9f) Bits.Dust(ax + dx * d, ay + dy * d, 0.5f, 2, 0.6f, now); BossScene.Sound("swing", bx, by, 0.5f, 1.7f, t.Kind == "loom" ? 0.04f : 0.08f); }
@@ -69,7 +71,7 @@ namespace GameCore
             }
             if (f.Drained) for (int i = 0; i < 7; i++)
             {   // what she hangs from: they part one after another
-                float cut = f.DyingAt < 0f ? 9f : i * 0.2f - (now - f.DyingAt); if (cut < 0f) { if (cut > -0.05f) { Bits.Splash(_x, _y, 5f, 0.3f, now); BossScene.Sound("weaver_snap", _x, _y, 0.8f, 1f + 0.06f * i, 0.1f); } continue; } var (lx, ly, lz) = i < 3 ? Tip(true, i + 1) : i < 6 ? Tip(false, i - 2) : (_x, _y, 5.4f); Rope(A, lx, ly, lz, lx + 0.25f * (i - 3), ly, lz + 7f, 0f, 0.02f, 1.6f, now * 2f + i, 0.075f, Live, 0.95f, 0f, 0f);
+                float cut = f.DyingAt < 0f ? 9f : i * 0.2f - (now - f.DyingAt); if (cut < 0f) { if (cut > -0.05f) { Bits.Dust(_x, _y, 0.6f, 4, 0.8f, now); BossScene.Sound("weaver_snap", _x, _y, 0.8f, 1f + 0.06f * i, 0.1f); } continue; } var (lx, ly, lz) = i < 3 ? Tip(true, i + 1) : i < 6 ? Tip(false, i - 2) : (_x, _y, 5.4f); Rope(A, lx, ly, lz, lx + 0.25f * (i - 3), ly, lz + 7f, 0f, 0.02f, 1.6f, now * 2f + i, 0.075f, Live, 0.95f, 0f, 0f);
             }
         }
         /// <summary>What the rules mark with a spark (a cut, a hit) she shows as torn fibres (CombatFxView).</summary>
