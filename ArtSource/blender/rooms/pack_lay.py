@@ -16,10 +16,24 @@ for i, b in enumerate(ndimage.find_objects(ID), 1):
     if b is None: continue
     y, x = divmod(i - 1, W); head = next(k for k in range(x, x + 4) if k < W and rock[y, k]); c = C[b].copy(); c[ID[b] != i] = 0; world(f'bank_{head}_{y}', c, n4(M[b]), b[1].start, b[0].start, y * 16 + 15, 1); banks += 1
 # pictures made for one place (basin.py, landmarks.py): WorldArt.PlaceProp and PlaceSpr find them by name and tile. (picture, name without its place, tile)
-PLACES = dict(valley_basin_test=[('stack_small', 'p_tower_conc_0', (192, 197)), ('scarp08_adit', 'p_scarp08_0', (22, 50)), ('scarp06_adit', 'p_scarp06_0', (14, 50)), ('scarp10_adit', 'p_scarp10_0', (30, 52))] + [(f'parapet_{2 if x == 117 and y == 126 else y % 2}', f'p_fence_v_{v}', (x, y)) for x in (107, 117) for y in range(120, 133) for v in range(4)] + [(f'silo_one_{k}', f'p_silo_{v}', (23 + 6 * k, 197)) for k in range(4) for v in range(3)] + [('yard_crane', f'p_watchtower_{v}', (60, 140)) for v in range(3)])
+PLACES = dict(valley_basin_test=[('smokestack', 'p_tower_conc_0', (192, 192)), ('scarp08_adit', 'p_scarp08_0', (22, 50)), ('scarp06_adit', 'p_scarp06_0', (14, 50)), ('scarp10_adit', 'p_scarp10_0', (30, 52))] + [(f'parapet_{2 if x == 117 and y == 126 else y % 2}', f'p_fence_v_{v}', (x, y)) for x in (107, 117) for y in range(120, 133) for v in range(4)] + [(f'silo_one_{k}', f'p_silo_{v}', (23 + 6 * k, 197)) for k in range(4) for v in range(3)] + [('yard_crane', f'p_watchtower_{v}', (60, 140)) for v in range(3)])
 def piece(job): d = next(np.load(f'{w}/{job}.npz') for w in [*sys.argv[4:], out] if os.path.exists(f'{w}/{job}.npz')); return d['c'].copy(), d['n'], d['at'], d
 def soft(c): h, w = c.shape[:2]; edge = np.minimum.outer(np.minimum(h - 1 - np.arange(h), 99), np.minimum(np.arange(w), w - 1 - np.arange(w))); q = c[..., 3] < 200; c[..., 3] = np.where(q, c[..., 3] * np.clip(edge / 22., 0, 1) * .6, c[..., 3]).astype(np.uint8); return c
 made = {}
+# a long thing the layout marks out with stand-ins: one picture on one of their tiles (dx: map px from that tile's middle to the picture's), the other stand-ins blanked
+blank = lambda nm: sheet.put(nm, np.zeros((4, 4, 4), np.uint8) + np.array((0, 0, 0, 1), np.uint8), np.zeros((4, 4, 4), np.uint8) + 128, 2, 3, trim=False)
+names = [l.split()[0] for l in open(H_ + '/../../../Assets/Resources/Sprites/skin_over_things_meta.txt') if l.strip()]
+for job, look, (x, y), dx, rest in (('coal_belt', 'pipe', (158, 201), -8, [('pipe', i, 201) for i in range(149, 167)] + [('pipepost', i, j) for i in range(150, 167, 3) for j in (199, 203)]),
+                                    ('rail_crane', 'pipepost', (64, 186), 96, [('pipepost', i, j) for i in (64, 76) for j in (182, 186)] + [('pipe', i, 182) for i in range(64, 77)])) if zone == 'valley_basin_test' else ():
+    c, nn, (x0, v1), _ = piece(job); of = lambda k: [n for n in names if re.fullmatch(f'[pm]_{k}_\\d+', n)]
+    first, *others = of(look); sheet.put(f'{first}_at_{x}_{y}', soft(c), nn, int(-(x0 + dx) * S) + S // 2, int(v1 * S) - 9, tall=1)
+    for n in others: sheet.also(f'{n}_at_{x}_{y}', f'{first}_at_{x}_{y}', (0, 0), 1)
+    for k, i, j in rest:
+        if (k, i, j) != (look, x, y):
+            for n in of(k): blank(f'{n}_at_{i}_{j}')
+for i, j in [(i, 191) for i in (191, 192, 193)] + [(191, 192), (193, 192)] if zone == 'valley_basin_test' else ():      # the smokestack's foot covers the stand-ins round it
+    for n in names:
+        if re.fullmatch(r'[pm]_part_\d+', n): blank(f'{n}_at_{i}_{j}')
 for job, name, (x, y) in PLACES.get(zone, ()):
     nm = f'{name}_at_{x}_{y}'
     if job in made: sheet.also(nm, made[job], (0, 0), 1)

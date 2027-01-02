@@ -77,13 +77,13 @@ def smokestack(m, v=0):
     for z in range(18, Z, 5): m.solid('iron').rod((-2.4, 20 - r(z) - 1.6, z), (2.4, 20 - r(z) - 1.6, z), .4, seg=4)
     g = R(2); weeds(m, -30, 30, -8, 0, 12, g); m.solid('rusttin').box(-7, -6.6, 0, 7, -5.8, 11)
 def coal_belt(m, v=0):
-    """The covered belt: out of the ground by the heap, up on legs to the boiler house's side. Runs to the right, 12 tiles."""
-    a, b = np.array((-96, 10, 8.)), np.array((96, 10, 88.)); g = R(8); u = b - a
-    for k in range(6): x = -76 + 32 * k; z = 8 + 80 * (x + 96) / 192; [lattice(m, (x, y, 0), (x, y, z - 5), 4.6, 'iron', .7, 9) for y in (4, 18)]; m.solid('conc_wall').box(x - 4, 0, 0, x + 4, 22, 3, bev=.4)
+    """The covered belt: out of the ground by the heap, up on legs to the boiler house's side. Runs to the right, 18 tiles."""
+    a, b = np.array((-144, 10, 8.)), np.array((144, 10, 88.)); g = R(8); u = b - a
+    for k in range(9): x = -124 + 32 * k; z = 8 + 80 * (x + 144) / 288; [lattice(m, (x, y, 0), (x, y, z - 5), 4.6, 'iron', .7, 9) for y in (4, 18)]; m.solid('conc_wall').box(x - 4, 0, 0, x + 4, 22, 3, bev=.4)
     N_ = 16
     for k in range(N_): p, q = a + u * k / N_, a + u * (k + 1) / N_; mt = 'rusttin' if g.random() < .38 else 'tin'; V = [(p[0], 0, p[2] - 6), (q[0], 0, q[2] - 6), (q[0], 0, q[2] + 9), (p[0], 0, p[2] + 9), (p[0], 22, p[2] + 9), (q[0], 22, q[2] + 9), (p[0], 11, p[2] + 15), (q[0], 11, q[2] + 15), (p[0], 22, p[2] - 6), (q[0], 22, q[2] - 6)]; m.solid(mt).mesh(V, [(0, 1, 2, 3)] if k != 5 else [], None); m.solid('tin' if g.random() < .7 else 'rusttin').mesh(V, [(3, 2, 7, 6), (6, 7, 5, 4)]); m.solid('steel_dark').mesh(V, [(8, 9, 1, 0)])
-    p, q = a + u * 5 / N_, a + u * 6 / N_; m.solid('hole').mesh([(p[0], 8, p[2] - 5), (q[0], 8, q[2] - 5), (q[0], 8, q[2] + 9), (p[0], 8, p[2] + 9)], [(0, 1, 2, 3)]); m.solid('iron').rod(tuple(p + (0, -9, -5)), tuple(q + (0, -9, -5)), 1, seg=5); m.solid('conc_wall').box(-112, -2, 0, -90, 24, 20, bev=.5); m.solid('rusttin').box(-114, -4, 20, -88, 26, 23, bev=.4)
-    X, Y = np.meshgrid(np.arange(-150, -96, 2.), np.arange(-14, 34, 2.)); h = np.maximum(0, 24 * (1 - np.hypot((X + 124) / 27, (Y - 10) / 23)) + 2.5 * lay.noise(X, Y, 9, 3) + 1.4 * lay.chips(X, Y, 4, 5)); n, k = X.shape; f = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(n - 1) for i in range(k - 1) if h[j:j + 2, i:i + 2].max() > .5]; m.solid('asphalt').mesh(np.stack([X, Y, h], -1).reshape(-1, 3), f)
+    p, q = a + u * 5 / N_, a + u * 6 / N_; m.solid('hole').mesh([(p[0], 8, p[2] - 5), (q[0], 8, q[2] - 5), (q[0], 8, q[2] + 9), (p[0], 8, p[2] + 9)], [(0, 1, 2, 3)]); m.solid('iron').rod(tuple(p + (0, -9, -5)), tuple(q + (0, -9, -5)), 1, seg=5); m.solid('conc_wall').box(-160, -2, 0, -138, 24, 20, bev=.5); m.solid('rusttin').box(-162, -4, 20, -136, 26, 23, bev=.4)
+    X, Y = np.meshgrid(np.arange(-198, -144, 2.), np.arange(-14, 34, 2.)); h = np.maximum(0, 24 * (1 - np.hypot((X + 172) / 27, (Y - 10) / 23)) + 2.5 * lay.noise(X, Y, 9, 3) + 1.4 * lay.chips(X, Y, 4, 5)); n, k = X.shape; f = [(j * k + i, j * k + i + 1, (j + 1) * k + i + 1, (j + 1) * k + i) for j in range(n - 1) for i in range(k - 1) if h[j:j + 2, i:i + 2].max() > .5]; m.solid('asphalt').mesh(np.stack([X, Y, h], -1).reshape(-1, 3), f)
 def silos(m, v=0):
     """Four of concrete in a row, one gallery over them all, the leg that fills them at the end."""
     g = R(5)
@@ -91,8 +91,8 @@ def silos(m, v=0):
     m.solid('tin').box(-88, 12, 116, 88, 36, 136, bev=.3); m.solid('rusttin').box(-90, 9, 136, 90, 39, 139, bev=.4); m.solid('glass'); [m.box(-82 + 14 * k, 11.6, 122, -73 + 14 * k, 12.3, 130) for k in range(12) if g.random() < .8]; m.solid('steel_dark'); [m.box(x, 11.7, 116, x + 1.4, 12.4, 136) for x in range(-88, 88, 14)]
     lattice(m, (100, 22, 0), (100, 22, 142), 12, 'iron', .9, 13); m.solid('rusttin').box(95, 17, 10, 105, 27, 140); m.solid('tin').box(86, 12, 138, 110, 34, 156, bev=.4); m.solid('conc_wall').box(88, 6, 0, 112, 36, 10, bev=.5); m.solid('conc_wall').box(-90, 2, 0, 88, 8, 3, bev=.4); [m.solid('iron').turn((-66 + 44 * k, 3, 6), [(3.4, 0), (1.6, -5)], seg=10) for k in range(4)]; weeds(m, -88, 110, 0, 0, 24, g)
 def rail_crane(m, v=0):
-    """A gantry over two tracks: legs on rails of their own, a lattice beam, the cab and the hook under it. Ten tiles between the legs."""
-    g = R(7); X, Z = 82, 92
+    """A gantry over two tracks: legs on rails of their own, a lattice beam, the cab and the hook under it. Twelve tiles between the legs."""
+    g = R(7); X, Z = 96, 92
     for s in (-1, 1):
         x = s * X; m.solid('steel').box(x - 2, -22, 0, x + 2, 50, 1.6); [lattice(m, (x, y0, 8), (x - s * 4, 14, Z - 4), 6, 'ochre', 1.1, 11) for y0 in (-12, 40)]; m.solid('ochre').box(x - 4, -18, 5, x + 4, 46, 10, bev=.4); m.solid('steel_dark'); [m.turn((x + 3, y, 4), [(4, 0), (4, 2), (3, 2.4)], seg=14, axis=(1, 0, 0)) for y in (-13, -4, 32, 41)]
     for y in (4, 24): lattice(m, (-X - 26, y, Z + 2), (X + 26, y, Z + 2), 11, 'ochre', 1.2, 12)

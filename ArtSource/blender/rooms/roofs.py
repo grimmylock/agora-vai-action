@@ -2,6 +2,7 @@
 python roofs.py <list> <work dir> [n ...]: list = Tools/render with ROOFLIST=<file>; roof_<n>.npz each. Put on a sheet by pack_roofs.py. WorldArt.RoofPic finds them by place."""
 import math, os, random, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H_ + '/..', H_]; import numpy as np; from scipy import ndimage; import style, ward; from cavewall import noise, chips
 OVER = 5                                                                     # how far the eaves stand out, map px
+TURBINE, BOILER = (178, 197, 18, 8), (167, 197, 9, 8)      # shortcut: map 2's plant, by place, like the chapel
 CHAPELS = {(141, 183, 9, 12)}      # shortcut: by its place on perimeter_test; a second chapel gets its own line
 def roof(line, n, out):
     f = line.split(); x0, y0, w, h = map(int, f[:4]); wall, form, cover, ns, lift, front = f[4], f[5], f[6], f[7] == '1', int(f[8]), int(f[9]); cover = 'TinBare' if form == 'Tin' and w * h <= 90 or form == 'Saw' else cover; cell = np.array(list(f[10])) == '1'; cell = cell.reshape(h - 2, w - 2); g = random.Random(n * 31 + 7); seed = n * 3.7; ix = style.NAMES.index; paint = 'schoolpaint' if (x0, y0, w, h) in CHAPELS else ('tin', 'schoolpaint', 'tin', 'shippaint', 'schoolpaint')[n % 5]      # each tin roof its own paint
@@ -12,7 +13,12 @@ def roof(line, n, out):
         """courses up the slope (u from the eave), pieces along it (v): row, piece, where in each, 0..1"""
         row = np.floor(u / course); q = v / width + np.where(row % 2 == 1, stag, 0) + .17 * np.sin(row * 3.1 + seed); return row, np.floor(q), u / course - row, q - np.floor(q)
     h1 = lambda a, b, k: np.mod(np.sin(a * 127.1 + b * 311.7 + k * 74.7 + seed) * 43758.5453, 1)
-    if not flat:
+    saw = form == 'Saw'; T = Hp / 4      # saw-tooth: four slopes rising southward, each ending in a wall of glass
+    if saw:
+        t = np.mod(np.clip(Y, 0, Hp - .01), T) / T; z = base + 2 + 20 * t + .7 * np.where(np.mod(X, 4) < 2, 1, 0) + .3 * noise(WX, WY, 30, 3); mat = np.where(noise(WX * 2.4, WY * .55, 24, 5) + .35 * chips(WX * 2, WY * .6, 7, 6) > 1.25, ix('rusttin'), ix('tin')); mat = np.where(t > .93, ix('steel_dark'), mat)
+        for k in range(4):
+            y = -(T * (k + 1)) + .2; m.solid('steel_dark').box(3, y - 1.2, base + 2, Wp - 3, y, base + 20); m.solid('glass'); [m.box(e, y - 1.9, base + 5, e + 11, y - 1.1, base + 18) for e in np.arange(6, Wp - 16, 15) if g.random() < .88]; m.solid('iron').box(1, y - 2, base + 19.5, Wp - 1, y + .5, base + 22)
+    elif not flat:
         rect = on.all(); span = Wp if ns else Hp
         if rect and form != 'Hip': s, v = (X, Y) if ns else (Y, X); side = s > span / 2; u = np.where(side, span + OVER - s, s + OVER)
         else:                                                                # a wing at a right angle: every slope runs down to its own wall
@@ -21,7 +27,7 @@ def roof(line, n, out):
         if cover in ('Slate', 'Tile'):
             row, pc, fu, fv = grid(9.5, 11.5, u, v); k = h1(row, pc, 1); a, b = ('stonework', 'boulder') if cover == 'Slate' else ('old_brick', 'brick'); z += 1.9 * (1 - fu) + .9 * (k - .5); z -= 1.3 * ((fv < .07) | (fv > .95)); gone = k > .972; z -= 2.2 * gone; mat = np.where(gone, ix('under'), np.where(h1(row, pc, 2) < .78, ix(a), ix(b)))
         elif cover.startswith('Tin'):
-            row, pc, fu, fv = grid(27, 15, u, v, .33); k = h1(row, pc, 1); z += 1.0 * (1 - fu) + .7 * (k - .5) + .75 * np.where(np.mod(v, 4) < 2, 1, 0); streak = noise(WX * 2.4, WY * .55, 24, 5) + .35 * chips(WX * 2, WY * .6, 7, 6); mat = np.where(streak > 1.36 - .22 * h1(0, 0, 9), ix('rusttin'), ix(paint))
+            row, pc, fu, fv = grid(27, 15, u, v, .33); k = h1(row, pc, 1); z += 1.0 * (1 - fu) + .7 * (k - .5) + .75 * np.where(np.mod(v, 4) < 2, 1, 0); streak = noise(WX * 2.4, WY * .55, 24, 5) + .35 * chips(WX * 2, WY * .6, 7, 6); mat = np.where(streak > 1.36 - .22 * h1(0, 0, 9) - .95 * ((x0, y0, w, h) == (22, 204, 31, 6)), ix('rusttin'), ix(paint))
         else:                                                                # felt in strips, nailed down with battens
             row, pc, fu, fv = grid(13, 46, u, v); k = h1(row, pc, 1); z += 1.3 * (1 - fu) + .6 * (k - .5) + .35 * chips(WX, WY, 9, 7); mat = np.where(k > .74, ix('tar'), ix('grayboards')); bat = np.mod(v, 31) < 1.6; z += 1.1 * bat; mat = np.where(bat, ix('timber'), mat)
         ridge = u > L - 2.4; z += 1.6 * ridge; mat = np.where(ridge, ix(('rusttin' if h1(0, 0, 13) > .6 else paint) if cover.startswith('Tin') else 'timber' if cover == 'Felt' else 'stonework'), mat); eave = M & ~ndimage.binary_erosion(M, iterations=2 * r // 2 + 1); z -= 1.2 * eave; low = np.clip(1 - u / 20, 0, 1)
@@ -40,13 +46,17 @@ def roof(line, n, out):
         for _ in range(60):
             x, y = g.uniform(14, Wp - 14), g.uniform(12, Hp - 12)
             if inside(x, y, q) and all(abs(x - a) + abs(y - b) > 40 for a, b in used): used.append((x, y)); return x, y
-    used = []
-    if flat and w * h > 600:                                                 # a works' hall: lanterns along its roof, their glass half gone, and a duct across
+    used = []; tall = 0
+    if flat and (w * h > 600 or (x0, y0, w, h) == TURBINE):                    # a works' hall: lanterns along its roof, their glass half gone, and a duct across
         for k in range(3):
             y = Hp * (k + .5) / 3; Z = base; a, b = 34, Wp - 34; m.solid('iron').box(a, -y - 17, Z, b, -y + 17, Z + 11); m.solid('glass'); [m.box(e, -y - 17.6, Z + 2, e + 11, -y - 16.9, Z + 9.5) for e in np.arange(a + 3, b - 12, 14) if g.random() < .6]; m.solid('hole'); [m.box(e, -y - 17.4, Z + 2, e + 11, -y - 16.8, Z + 9.5) for e in np.arange(a + 3, b - 12, 14)]
             for e in np.arange(a - 2, b, 26): m.solid('rusttin' if g.random() < .2 else 'tin').box(e, -y - 20, Z + 11 + .3 * (e % 2), min(b + 2, e + 25.4), -y + 20, Z + 13)
             used += [(e, y) for e in np.arange(a, b, 30)]
         m.solid('steel_dark').turn((Wp * .72, -8, base + 15.5), [(5, 0), (5, Hp - 16)], seg=12, axis=(0, -1, 0)); [m.solid('iron').box(Wp * .72 - 6, -e - 2, base, Wp * .72 + 6, -e + 2, base + 12) for e in np.arange(20, Hp - 10, 46)]
+    if (x0, y0, w, h) == BOILER:      # three iron flues with their caps, a duct between them
+        tall = 44; Z = base
+        for x in (Wp * .22, Wp * .5, Wp * .78): used.append((x, Hp * .38)); m.solid('iron').turn((x, -Hp * .38, Z), [(9, 0), (7, 4), (7, 30), (8.6, 31), (8.6, 34)], seg=14); m.solid('hole').turn((x, -Hp * .38, Z + 34.2), [(5.6, 0), (.1, .2)], seg=12); m.solid('rusttin').turn((x, -Hp * .38, Z + 18), [(8, 0), (8, 2.4)], seg=14)
+        m.solid('steel_dark').turn((Wp * .16, -Hp * .68, Z + 9), [(6, 0), (6, Wp * .68)], seg=12, axis=(1, 0, 0))
     if flat:
         for _ in range(max(1, w * h // 60)):
             p = spot(9)
@@ -61,7 +71,6 @@ def roof(line, n, out):
             x, y = p; Z = hz(x, y)
             if cover in ('Slate', 'Tile'): m.solid('old_brick').box(x - 5, -y - 4, Z - 6, x + 5, -y + 4, Z + 11, bev=.3); m.solid('conc_wall').box(x - 6, -y - 5, Z + 11, x + 6, -y + 5, Z + 12.6); m.solid('hole').box(x - 3, -y - 2, Z + 12.6, x + 3, -y + 2, Z + 12.9)
             else: m.solid('iron').turn((x, -y, Z - 1), [(3.2, 0), (2.3, 1.5), (2.1, 1.8), (2.1, 12)], seg=10); m.solid('tin').turn((x, -y, Z + 12.4), [(3.6, 0), (.2, 2.2)], seg=10)
-    tall = 0
     if (x0, y0, w, h) in CHAPELS:      # (Yan OK'd it, 2027-01-02: it read as a shed) a small bell tower over its door, with a cross
         tall = 60; cx, cy, T = Wp / 2, -(Hp - 16), base + 40
         m.solid('plaster').box(cx - 14, cy - 11, base - 6, cx + 14, cy + 11, T, bev=.5); m.solid('hole', True).box(cx - 6, cy - 11.6, T - 17, cx + 6, cy - 10.9, T - 6); m.solid('brass').turn((cx, cy - 11.4, T - 15), [(4.2, 0), (3, 3), (1.6, 6)], seg=10)

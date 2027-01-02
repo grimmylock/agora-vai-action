@@ -56,6 +56,7 @@ namespace GameCore
         {
             c.Deco(31, 3, "drainmouth");   // the substation's line comes in here and feeds the channel
             foreach (var (x, y) in new[] { (38, 47), (35, 35), (29, 26) }) c.Deco(x, y, "skygrate");   // daylight: through the outfall's bars and two street gratings
+            c.Deco(31, 11, "skygrate"); c.Put(25, 11, TileType.HardCover, "lamprig"); c.Put(37, 11, TileType.HardCover, "lamprig");      // where the Brute is fought: a grating over the middle, a work crew's two lamps on their stands
             foreach (var (x, y) in new[] { (46, 44), (21, 27), (39, 23) }) { c.Put(x, y, TileType.ScatterCover, "pipes"); c.Put(x - 1, y, TileType.ScatterCover, "pipes"); }
         }
 

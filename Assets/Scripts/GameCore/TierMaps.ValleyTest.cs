@@ -39,6 +39,27 @@ namespace GameCore
             return (int)Math.Round(byY ? ax + (bx - ax) * t : ay + (by - ay) * t);
         }
 
+        /// <summary>The works' yards were left bare between the places: where a stretch of open paving is wide enough, a heap of one kind of leftovers.</summary>
+        static void YardClutter(TerrainCanvas c)
+        {
+            for (int gy = 142; gy <= 262; gy += 11)
+                for (int gx = 20; gx <= 198; gx += 11)
+                {
+                    int x = gx + c.Next(5) - 2, y = gy + c.Next(5) - 2, kind = c.Next(5);
+                    bool bare = true;
+                    for (int dy = -3; dy <= 3 && bare; dy++)
+                        for (int dx = -3; dx <= 3; dx++)
+                            if (c.Get(x + dx, y + dy) != Empty || c.LookAt(x + dx, y + dy) != null || c.GroundOf(x + dx, y + dy) != Concrete) { bare = false; break; }
+                    if (!bare) continue;
+                    if (kind == 0) c.Put(x, y, HardCover, "boxstack").Put(x + 1, y, HardCover, "boxstack").Put(x, y + 1, ScatterCover, "crate").Put(x + 2, y + 1, ScatterCover, "crate");
+                    else if (kind == 1) c.Put(x - 1, y, HardCover, "pipes").Put(x, y, HardCover, "pipes").Put(x - 1, y + 1, HardCover, "pipes").Put(x + 1, y + 1, ScatterCover, "rustbarrel");
+                    else if (kind == 2) c.Put(x, y, ScatterCover, "rustbarrel").Put(x + 1, y, ScatterCover, "rustbarrel").Put(x, y + 1, ScatterCover, "rustbarrel").Put(x - 1, y - 1, ScatterCover, "tires");
+                    else if (kind == 3) c.Put(x, y, HardCover, "scrap").Put(x + 1, y, HardCover, "scrap").Put(x + 1, y + 1, Difficult, "rubble").Put(x - 1, y + 1, ScatterCover, "tires");
+                    else c.Put(x, y, Difficult, "rubble").Put(x + 1, y, Difficult, "rubble").Put(x, y + 1, Difficult, "rubble");
+                    c.Deco(x - 2, y + 2, "debris").Deco(x + 2, y - 1, "debris").Deco(x + 3, y + 2, "brush");
+                }
+        }
+
         public static MapLayout ValleyTest()
         {
             const int W = 220, H = 280;
@@ -259,6 +280,7 @@ namespace GameCore
             c.Grove(3, 3, W - 6, H - 6, 0.02f, "tree", "deadtree", (x, y) => Wood(x, y) && c.Noise(x, y, 13f, 63) >= 0.62f);
             c.Grove(3, 3, W - 6, H - 6, 0.006f, "pine", "deadtree", (x, y) => !Wood(x, y) && North(x, y));
             c.Scatter(ScatterCover, 0.004f);
+            YardClutter(c);
             return Finish(c);
         }
     }
