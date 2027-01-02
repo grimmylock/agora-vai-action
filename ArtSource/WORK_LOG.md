@@ -11009,3 +11009,4 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Chapel bell tower with cross (Yan: "ok"), cave mouth ringed in sandrock, drain mouth ring and running water, reeds brown-green instead of orange, roofs with their own paint and downhill rust, ploughed plots (rooms/fields.py; run again if the Field() calls move). rooms/repiece.py redraws single pieces of skin_over_things.
 - rooms/entrances.py: 14 entrance pieces from the layout thread's list (Yan: no dungeon entrance may be a bare hole). Pictures only, not wired into any map.
 - Not run in Unity.
+- Same day, coordinator's notes: open-air Blender sheets are lifted as they load (WorldArt.Skin.cs OutdoorLift 1.5, 1 undoes it), so clear midday is about as light as today's art; night stays dark. Yan: brightness belongs to time, weather and lights. Interiors are not lifted. Camp roof muted; walled ramp and intake tower redone, ferry with gangway added.

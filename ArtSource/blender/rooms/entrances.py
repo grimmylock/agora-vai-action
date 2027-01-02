@@ -52,15 +52,42 @@ def headframe(m):
     m.rod((-24, 4, 27), (24, 4, 27), 1.4, seg=6); m.rod((-17, 9, 61), (17, 9, 61), 1.4, seg=6); box(m, 'iron', -13, 12, 95, 13, 24, 99, bev=.4)
     m.solid('rust', True).turn((-2, 18, 108), [(10, 0), (10, 4)], seg=18, axis=(1, 0, 0)); m.solid('steel_dark', True).turn((-3, 18, 108), [(3, 0), (3, 6)], seg=8, axis=(1, 0, 0))
 def ramp(m):
-    for k, mat in enumerate(('conc', 'conc', 'conc_wall', 'under', 'gap', 'hole')): box(m, mat, -13, 2 + 9 * k, 0, 13, 11 + 9 * k, .3)
-    for a, b in ((-19, -13), (13, 19)):
-        for k in range(6): box(m, 'conc_wall', a, 2 + 9 * k, 0, b, 11 + 9 * k, 6 + 4 * k, bev=.5)
-    box(m, 'conc_wall', -19, 56, 0, 19, 62, 40, bev=.5); box(m, 'hole', -13, 55.4, 0, 13, 56, 24); box(m, 'tin', -22, 50, 40, 22, 66, 43, bev=.8); [box(m, 'iron', x, 50, 43, x + 1.4, 66, 44.4) for x in range(-20, 22, 8)]
+    """A ramp going down between two low walls, darker the further down, ending under a slab; the hut it belongs to beside it."""
+    for k, mat in enumerate(('cap', 'cap', 'conc', 'conc', 'conc_wall', 'under', 'gap', 'hole', 'hole')):
+        box(m, mat, -18, -18 + 9 * k, 0, 18, -9 + 9 * k, .3)
+        if k < 6: [box(m, 'gap', -16, -18 + 9 * k + j, .3, 16, -17 + 9 * k + j, .5) for j in (1.5, 6)]
+    for a, b in ((-24, -18), (18, 24)):
+        box(m, 'conc_wall', a, -18, 0, b, 63, 8, bev=.6); box(m, 'ochre', a, -20, 0, b, -18, 8)
+    box(m, 'conc_wall', -24, 52, 8, 24, 70, 13, bev=1)
+    rail(m, [(-21, 2), (-21, 50)], 18); rail(m, [(21, 2), (21, 50)], 18)
+    box(m, 'old_brick', 27, 30, 0, 50, 56, 24, bev=.4); box(m, 'tin', 25, 27, 24, 52, 59, 28, bev=.8); box(m, 'hole', 32, 29.4, 0, 43, 30, 17)
 def intake_tower(m):
-    m.solid('conc_wall', True).turn((0, 26, 0), [(28, 0), (24, 6), (22, 70), (26, 74), (26, 80)], seg=12); m.solid('tin').turn((0, 26, 80), [(29, 0), (2, 16)], seg=12); m.solid('iron').turn((0, 26, 94), [(2.4, 0), (2.4, 6), (.2, 8)], seg=8)
-    box(m, 'stonework', -11, -2, 0, 11, 6, 30, bev=.6); box(m, 'hole', -7, -2.6, 0, 7, -2, 24); box(m, 'steel_dark', 4, -3.4, 0, 8, -2.6, 24)
-    for k in range(3): box(m, 'cap', -9 + k, -8 + 2 * k, 0, 9 - k, -6 + 2 * k, 1.5 + 1.5 * k)
-    [box(m, 'hole', x - 2.5, 3.4, z, x + 2.5, 4.4, z + 8) for x, z in ((-8, 40), (8, 58))]
+    """A square tower standing in the water at a dam's foot: the dam's sloping face behind, a walk from its crest, a door with a few steps, the gate wheel on top."""
+    m.solid('conc_wall').mesh([(-56, 44, 0), (56, 44, 0), (56, 62, 46), (-56, 62, 46), (56, 72, 46), (-56, 72, 46)], [(0, 1, 2, 3), (3, 2, 4, 5)])
+    for x in (-40, -20, 20, 40): box(m, 'under', x - .8, 43, 0, x + .8, 46, 6); rod(m, 'iron', (x, 63, 46), (x, 63, 56))
+    rod(m, 'iron', (-56, 63, 56), (56, 63, 56))
+    box(m, 'stream', -40, -20, 0, 40, 43, .3); [box(m, 'shoal', x, y, .3, x + 14, y + 1.2, .5) for x, y in ((-36, -8), (20, -12), (24, 12), (-34, 22))]
+    box(m, 'stonework', -17, 2, 0, 17, 28, 52, bev=.8); box(m, 'conc_wall', -21, -1, 52, 21, 31, 57, bev=.8); rail(m, [(-19, 1), (19, 1)], 0)
+    for x in (-19, -6.5, 6.5, 19): rod(m, 'iron', (x, 0, 57), (x, 0, 67))
+    rod(m, 'iron', (-19, 0, 67), (19, 0, 67))
+    box(m, 'timber', -6, 30, 46, 6, 63, 49); [rod(m, 'iron', (x, 30, 60), (x, 63, 58)) for x in (-6, 6)]
+    rod(m, 'iron', (0, 14, 57), (0, 14, 70), 1.4); m.solid('rust', True).turn((0, 14, 70), [(8, 0), (8, 2)], seg=14)
+    box(m, 'hole', -8, 1.4, 0, 8, 2, 24); box(m, 'steel_dark', 8, -6, 0, 10, 2, 24, bev=.3)
+    for k in range(3): box(m, 'cap', -10, -12 + 3.5 * k, 0, 10, -8.5 + 3.5 * k, 1.5 + 1.6 * k, bev=.3)
+    box(m, 'hole', -4, 1.4, 34, 4, 2, 43)
+def ferry_gangway(m):
+    """A ferry run up on the sand: rusted hull, the white house on deck with its windows and funnel, a plank walk from the ground to the door in her side."""
+    hull = [(-92, 24), (-74, 8), (62, 8), (88, 20), (92, 34), (70, 48), (-80, 48), (-94, 36)]; n = len(hull)
+    V = [(x * .93, y, 0) for x, y in hull] + [(x, y, 24) for x, y in hull]; m.solid('rusttin').mesh(V, [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)] + [tuple(range(n, 2 * n))])
+    box(m, 'boards', -72, 12, 24, 66, 44, 25.5); box(m, 'iron', -74, 7, 20, 62, 8.4, 23)
+    box(m, 'whitewash', -46, 24, 25, 30, 42, 46, bev=.6); box(m, 'tin', -50, 21, 46, 34, 45, 49, bev=1); [box(m, 'hole', x, 23.4, 33, x + 8, 24, 41) for x in range(-40, 22, 13)]
+    m.solid('rust').turn((-26, 34, 49), [(7, 0), (7, 18), (8, 19), (8, 21)], seg=12); m.solid('iron').turn((44, 30, 25), [(1.6, 0), (1, 34)], seg=6)
+    for x in range(-68, 64, 12): rod(m, 'iron', (x, 10, 25), (x, 10, 35))
+    rod(m, 'iron', (-68, 10, 35), (34, 10, 35)); rod(m, 'iron', (56, 10, 35), (64, 10, 35))
+    box(m, 'hole', 38, 7.2, 3, 54, 8, 22)
+    m.solid('wood').mesh([(40, -20, 0), (52, -20, 0), (52, 7, 4), (40, 7, 4)], [(0, 1, 2, 3)])
+    for k in range(6): box(m, 'timber', 40, -18 + 4.4 * k, .6 * k, 52, -16.8 + 4.4 * k, .6 * k + 1.4)
+    for x in (40, 52): rail(m, [(x, -18), (x, 5)], 13, 'timber')
 def culvert_portal(m):
     mound(m, -56, -20, 4, 32, 38); mound(m, 20, 56, 4, 32, 38, seed=4); mound(m, -24, 24, 12, 32, 40, seed=2)
     box(m, 'old_brick', -22, 4, 0, -11, 14, 34, bev=.5); box(m, 'old_brick', 11, 4, 0, 22, 14, 34, bev=.5); box(m, 'old_brick', -22, 4, 26, 22, 14, 36, bev=.5); box(m, 'hole', -11, 12, 0, 11, 13, 26)
@@ -98,15 +125,16 @@ def wood_stairs(m):
     for x in (-13.5, 13.5):
         rod(m, 'timber', (x, 3, 18), (x, 45, 48), 1.2)
         for k in (0, 4, 8): rod(m, 'timber', (x, 4.5 + 5 * k, 3.6 * (k + 1)), (x, 4.5 + 5 * k, 3.6 * (k + 1) + 15), 1)
-ALL = dict(stairwell=stairwell, wood_stairs=wood_stairs, hatch_ladder=hatch_ladder, station_pavilion=pavilion, lift_cage=lift_cage, mine_headframe=headframe, walled_ramp=ramp, intake_tower=intake_tower,
+ALL = dict(stairwell=stairwell, wood_stairs=wood_stairs, hatch_ladder=hatch_ladder, station_pavilion=pavilion, lift_cage=lift_cage, mine_headframe=headframe, walled_ramp=ramp, intake_tower=intake_tower, ferry_gangway=ferry_gangway,
     culvert_portal=culvert_portal, blast_door=blast_door, sunken_mouth=sunken_mouth, vault_door=vault_door, slipway_door=slipway_door, blockhouse=blockhouse)
 def draw(name, out):
-    m = style.Model(); ALL[name](m); q = style.render(m, -56, 56, -26, 132, ground=True, quality=24, plain=True); np.savez_compressed(f'{out}/entr_{name}.npz', c=q['c'], n=q['n'], at=np.array(q['at'], float))
+    w = 100 if name == 'ferry_gangway' else 56; m = style.Model(); ALL[name](m); q = style.render(m, -w, w, -26, 132, ground=True, quality=24, plain=True); np.savez_compressed(f'{out}/entr_{name}.npz', c=q['c'], n=q['n'], at=np.array(q['at'], float))
 if __name__ == '__main__':
     from PIL import Image, ImageDraw, ImageFont
     out = sys.argv[1]
     for n in sys.argv[2:] or ALL: draw(n, out); print('done', n, flush=True)
     F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 20); cells = [(n, Image.fromarray(np.load(f'{out}/entr_{n}.npz')['c'])) for n in ALL if os.path.exists(f'{out}/entr_{n}.npz')]
-    w, h = cells[0][1].size; S = Image.new('RGB', (w * 5, (h + 30) * ((len(cells) + 4) // 5)), (62, 60, 48)); d = ImageDraw.Draw(S)
+    cells.sort(key=lambda q: q[0] == 'ferry_gangway'); w, h = cells[0][1].size; S = Image.new('RGB', (w * 5 + max(c.width for _, c in cells) - w, (h + 30) * ((len(cells) + 4) // 5)), (62, 60, 48)); d = ImageDraw.Draw(S)
     for i, (n, c) in enumerate(cells): x, y = i % 5 * w, i // 5 * (h + 30); S.paste(c, (x, y + 30), c); d.text((x + 10, y + 5), n.replace('_', ' '), (240, 234, 216), F)
-    S.save(f'{out}/entrances.png')
+    A = np.asarray(S, float); A = A * 1.5 / (1 + .5 * A / 255)      # as the game lifts the open-air art (WorldArt.Skin.cs, OutdoorLift)
+    Image.fromarray(A.clip(0, 255).astype(np.uint8)).save(f'{out}/entrances.png')

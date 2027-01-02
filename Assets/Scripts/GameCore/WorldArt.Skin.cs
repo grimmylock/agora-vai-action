@@ -123,6 +123,22 @@ namespace GameCore
         /// <summary>The pictures of one Blender atlas by name, read once; null when its files are missing.</summary>
         private static Dictionary<string, Spr> LoadSkin(string atlas) { Dictionary<string, Spr> had; while (!_skins.TryGetValue(atlas, out had)) Step(atlas); return had; }
 
+        /// <summary>2027-01-02 (Yan likes the lighter look, and day, night and weather are to do the darkening): the open-air sheets are painted darker than today's art, so they are lifted as they load. 1 puts the paint back.</summary>
+        internal const float OutdoorLift = 1.5f;
+        static bool Outdoor(string atlas) => atlas.StartsWith("skin_over", System.StringComparison.Ordinal) || atlas.StartsWith("skin_lay_", System.StringComparison.Ordinal) || atlas.StartsWith("skin_roofs", System.StringComparison.Ordinal) || atlas == "skin_village";
+        /// <summary>One colour value lifted: the darks by nearly OutdoorLift, the lights by less, white stays white.</summary>
+        internal static byte Lifted(int v) => (byte)(v * OutdoorLift / (1f + (OutdoorLift - 1f) * v / 255f) + .5f);
+        static void Lift(Texture2D tex)
+        {
+            var t = new byte[256]; for (int v = 0; v < 256; v++) t[v] = Lifted(v);
+#if UNITY_5_3_OR_NEWER
+            var raw = tex.GetRawTextureData<byte>(); int first = tex.format == TextureFormat.ARGB32 ? 1 : 0;      // in place, no copy of a big sheet; alpha is left alone
+            for (int i = first; i < raw.Length; i += 4) { raw[i] = t[raw[i]]; raw[i + 1] = t[raw[i + 1]]; raw[i + 2] = t[raw[i + 2]]; }
+#else
+            var p = tex.GetPixels32(); for (int i = 0; i < p.Length; i++) { p[i].r = t[p[i].r]; p[i].g = t[p[i].g]; p[i].b = t[p[i].b]; } tex.SetPixels32(p);
+#endif
+        }
+
         private static System.Collections.IEnumerator SkinSteps(string atlas)
         {
             Load();   // today's pictures first: each Blender one is tied to the one it stands in for
@@ -130,6 +146,7 @@ namespace GameCore
             if (png == null || npng == null || meta == null) yield break;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false); tex.LoadImage(png.bytes); tex.filterMode = FilterMode.Point; tex.wrapMode = TextureWrapMode.Clamp;
             yield return null;
+            if (Outdoor(atlas)) { Lift(tex); yield return null; }
             var nrm = new Texture2D(2, 2, TextureFormat.RGBA32, false, true); nrm.LoadImage(npng.bytes); nrm.filterMode = FilterMode.Point; nrm.wrapMode = TextureWrapMode.Clamp;   // linear: they are directions, not colours
             yield return null;
             int w = tex.width, h = tex.height; Color32[] px, npx; bool[] solid = null;      // solid: where a room's pictures cover what is behind them, one entry a 4 x 4 pixels, rows from the top

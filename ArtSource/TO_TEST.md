@@ -472,4 +472,4 @@ Host and client must be on the same build (the snapshot format changed several t
 
 - 2027-01-02: **Electric lamps fade by day** (Light2DRig, Atmosphere.LampLevel; campfires unchanged): with 2D lights on, noon in Bonfire Village has no lamp pools, dusk brings them in, a joined friend sees the same. Return 1 from LampLevel to undo.
 - 2027-01-02: **Road paint on the new Perimeter and map 2** is 13% lighter, to match today's road at midday (worked out outside Unity).
-- Perimeter new looks (2027-01-02, Blender branch): chapel bell tower, cave mouth, drain mouth, ploughed farm plots (skin_lay_perimeter_test_4), roofs painted per building, reeds. Harness renders only, never seen in Unity.
+- Perimeter new looks (2027-01-02, Blender branch): chapel bell tower, cave mouth, drain mouth, ploughed farm plots (skin_lay_perimeter_test_4), roofs painted per building, reeds. Harness renders only, never seen in Unity. Also OutdoorLift (raw-texture loop in Unity, before Compress): check colours and load time.
