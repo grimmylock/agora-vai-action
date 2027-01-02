@@ -289,6 +289,7 @@ namespace GameCore
             //      run down from the transformer yard into a concrete bank wall; the big drain comes out of it over an apron into the stream. The way in is not built yet.
             c.Clear(165, 157, 25, 11, null);
             c.Paint(164, 166, 27, 4, Mud);                                 // the bank the wall holds, down to the water
+            c.PaintLine(140, 173, 170, 172, 3, Water); c.PaintLine(170, 172, 196, 166, 3, Water);   // (the bank's mud stops at the stream, not across it)
             c.Paint(173, 168, 9, 3, Concrete); c.Paint(176, 168, 3, 4, Water);
             foreach (int px in new[] { 169, 174 }) for (int y = 157; y <= 164; y++) c.Put(px, y, ScatterCover, "bankpipe");
             c.Fence(166, 162, 188, 162, "fence", 12, 4);

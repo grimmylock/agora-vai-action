@@ -10989,3 +10989,8 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Made to the layout's places (`basin.py`, `landmarks.py`, laid out in `pack_lay.py` PLACES): smokestack, four silos under one gallery, yard crane, the works' wall with its slanting run, the gate's pillars and beam, the railway bridge's four towers, the mine's portal and the ends of its rock. The layout's own stand-ins (tower, zinc silos, a house wall) are still what the tiles say; only the picture changes.
 - Not used on the map, because the layout has no place for them: turbine hall, boiler house, coal belt, gantry crane, clarifier with its arm, substation portal.
 - On the card: four sheets, 61 Mpx, worked out at about 75 MB with normals (not measured); dropped on leaving the map.
+
+### 2027-01-02: map 2's Central Plant, the crane, the mud (Yan's notes)
+- Central Plant: coal heap + belt (stand-in), boiler house 9x8 with the hatch at (173,201), turbine hall 18x8, smokestack at (192,192); yard 58x35. Crane (stand-in) over the main line and a new siding at (64..76,182..186).
+- Perimeter: the drain bank's mud no longer cuts the stream.
+- Known: one harness check fails ("Open map art: valley_basin_test", 33 tiles) until the looks side packs map 2's sheets again. Every other check passes. Not run in Unity.
