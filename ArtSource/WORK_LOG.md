@@ -10930,3 +10930,14 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Outside fixes: bank wall ends sink into earth (bankend_w/e), pipes run into the wall, the cliff slopes down at its east end.
 - Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
 - Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.
+
+### New Perimeter, step A: road, stream, Cutting and track to look at, 2027-01-02 (branch claude/blender-maps, NOT wired in)
+
+Yan: "We are building new overworld maps. Your part is the look, not the layout"; "it must make sense with what is around it"; pictures first, "wait for my yes before wiring them".
+- Merged claude/project-thread-1dk9z9 (9e1fe561): the 220 x 280 test map `perimeter_test`, the storm drain. Layout files not touched.
+- `rooms/lay.py`: road, stream, banks and track are modelled along their own line, not tile by tile, as the cave walls are. The lines come from the layout's source, widths and limits from the finished map. Road: a slab that breaks from its edge inwards, gravel and earth beside it, block cracks, worn wheel tracks and centre line, low concrete walls over the stream. Stream: sunken, one bank cut, the other a beach, changing with the bends. Cutting: rock towards the road, soil, grass, running out behind; the ridge path behind broken rock. Track: curves, sleepers, ballast.
+- Road, water and rock stray at most 10 map px (0.6 of a tile) from their tiles. The track cuts its corners by more: the layout has square ones.
+- To look at it in the game's own picture without wiring: `LAY=<raw>` in Tools/render (`WorldArt.PreviewUnder`, harness only).
+- Memory if wired like this, worked out: about 44 MB more on the card for this map at 64 px a tile, 11 at 32.
+- Full harness passed on the merge. Not in Unity.
+- For Yan to take back to the layout: the track stops at the depot's fence (the yard is cleared after the track is laid) and its north end runs at the shed's wall, which has no gate there; the two culvert pipes stand on the dry bank beside the road instead of under it; the west bank touches the track on ten rows; the marsh at the east edge is a straight 10 x 40 block of water.

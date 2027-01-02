@@ -53,7 +53,10 @@ MATERIALS = dict(
     deckplate=M('floor', STEEL, .33, (.025, .02, .02), .03, 'x'),
     bluepaint=M('prop', '060b16 0e1a2c 182a44 243c5c 345074 48668c 6280a2 82a0bc', .60, (.08, .05, .04), extra=('chip', 'run')), leaf=M('prop', '070b05 10190b 1b2913 283a1d 384d2a 4a6139 5f774c 788f63', .56, (.12, .10, .06)), timber=M('prop', '100b08 1f1610 33261b 483829 5f4c39 77624b 907a60 aa9478', .48, (.12, .08, .06), .18, 'z', .12, ('worn',)), boulder=M('prop', '0a0908 161412 24211d 332f2a 433e37 544e46 665f56 7a7268', .62, (.14, .10, .06), extra=('hair', 'pits')), stonework=M('prop', '0b0b0c 17181a 252629 34363a 44474b 565a5d 6a6e70 808484', .62, (.12, .09, .06), extra=('hair', 'run')),
     # what the grown Specimen leaves in Lab Gamma: his brain's own brown, dried; nothing red enough to be read as one of his shots
-    dried=M('hive', '0e0908 1c1210 2a1b18 432e29 5f453e 7d6057 97766a b08d80', .46, (.07, .07, .07), extra=('pits',)), sinew=M('hive', '0a0606 170c0c 261214 3a1a1b 4e2625 643532 7d4a44 96655c', .44, (.07, .06, .05)), paledry=M('hive', '12100d 231e19 393129 524739 6c5f4f 877866 a0907d b5a795', .42, (.07, .06, .05)))
+    dried=M('hive', '0e0908 1c1210 2a1b18 432e29 5f453e 7d6057 97766a b08d80', .46, (.07, .07, .07), extra=('pits',)), sinew=M('hive', '0a0606 170c0c 261214 3a1a1b 4e2625 643532 7d4a44 96655c', .44, (.07, .06, .05)), paledry=M('hive', '12100d 231e19 393129 524739 6c5f4f 877866 a0907d b5a795', .42, (.07, .06, .05)),
+    # the open country's lines: road, stream, cutting, track (rooms/lay.py)
+    worn=M('floor', '0a0b0b 141516 1e2021 292b2c 343738 404345 4d5153 5b6062', 0.54, (.06, .05, .05), extra=('pits',)), tar=M('floor', '070808 0e1011 15181a 1c2022 24282a 2d3234 373c3e 42484a', .42, (.05, .04, .03)), shoal=M('water', '070a09 0c110f 121916 18211c 1f2a23 27342b 303f34 3a4b3e', .46, (.08, .07, .05), extra=('pits',)),
+    stream=M('water', '04070a 070c10 0a1217 0e181e 121f27 172730 1d303a 243a45', .44, (.05, .03, .02)), wet=M('floor', '090705 120e0a 1b1610 251e16 30271d 3b3125 473c2e 544838', .36, (.07, .06, .04), extra=('pits',)), scree=M('wall', '0c0b0a 191715 272420 35312c 443f39 544e47 655e56 776f66', .56, (.16, .12, .07), extra=('hair',)))
 NAMES = list(MATERIALS)
 
 def lum(c): return np.asarray(c, float) @ (.299, .587, .114) * 100

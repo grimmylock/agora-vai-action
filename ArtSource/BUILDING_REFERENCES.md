@@ -113,3 +113,11 @@ Sources: https://www.slideshare.net/slideshow/substation-topicdocx/263751157 , h
 - Two-storey walls (plaster, concrete, old brick) are 40 px high with an upper row of windows in a rhythm of every second tile, broken now and then; huts are 28 with none.
 - One house, one material; damage has a place (a worn patch, a boarded window, a pipe), not a pattern on every tile.
 - Forest edges: trees closer and darker, single trees and bushes in front of them; paths fray, paved ground ends in slabs.
+
+## Road, stream, railway cutting (2027-01-02, for the new open maps)
+Read as search summaries, not whole pages. Nothing was found on plants in an abandoned road, on culvert headwalls or on a crest's overhang: those are general knowledge.
+- A road breaks from its edge inwards, where the shoulder does not hold it: pieces break off there first, in small sharp-sided blocks. Without traffic it cracks in big blocks all over, from cold and age. Water gets in and lifts more.
+- A stream cuts the outside of a bend (steep, undercut, clods falling in) and lays gravel and mud on the inside. Roots hold a bank, so a grown bank is steeper than a bare one.
+- A cutting: ballast, then a strip beside it where water stands (the cess), then the slope: blocky rock low down, soil and plants above, a ditch behind the crest.
+What we take: no edge of a road, bank or cutting is a strip of even width; what is broken lies next to where it broke off; the two banks of a stream are never alike; the cutting is steep towards the road and runs out gently behind.
+Sources: https://www.txdot.gov/manuals/mnt/ope/pavement/routine_pavement_maintenance/flexible_pavement_distress_maintenance_.html , https://en.wikipedia.org/wiki/Crocodile_cracking , https://www.networkrail.co.uk/running-the-railway/looking-after-the-railway/earthworks-cutting-slopes-and-embankments , https://www.fs.usda.gov/biology/nsaec/fishxing/publications/PDFs/AOP_PDFs/Chapter5.pdf , https://en.wikipedia.org/wiki/Bank_erosion
