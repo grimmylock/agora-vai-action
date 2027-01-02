@@ -39,7 +39,7 @@ namespace GameCore
         static ExcavatorBoss() { Def.Defeated = Defeated; }
 
         static bool _spawnedHere; static string _map;
-        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _spat.at = -1f; Mounds.Clear(); GrinderBody.Reset(); Hazards.Reset(); }
+        public static void OnEnterZone(string zoneId) { _spawnedHere = false; _spat.at = -1f; _breaks.i = -1; Stalagmites.OnEnterZone(zoneId); Mounds.Clear(); GrinderBody.Reset(); Hazards.Reset(); }
 
         public static void Tick(float dt)
         {
@@ -56,7 +56,7 @@ namespace GameCore
 
         public static Boss.Fight Spawn(int x, int y, bool intro)
         {
-            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f); GrinderBody.Reset(); Travel(f, true);
+            var f = Boss.Spawn(Def, x, y); Rt.SetOffset(f.Unit, 0f, 0f); GrinderBody.Reset(); Stalagmites.Restore(); Travel(f, true);
             if (!GrinderBody.Active) { GrinderBody.FromX = x + 0.5f; GrinderBody.FromY = y + 0.5f; var ts0 = Targets(f); var (gx, gy) = ts0.Count > 0 ? Ballistics.Pos(ts0[0]) : (x + 5f, y + 0.5f); GrinderBody.Emerge(-1, gx, gy, GrinderBody.Idle); }   // no holes (the harness arena): it comes up out of the floor where it stands
             f.NextMoveAt = Time.time + (intro ? 3.0f : 1.8f);
             if (intro)
@@ -148,6 +148,9 @@ namespace GameCore
             if (z.Kind == "lane") GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), 36f, 0.3f, (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle, 10f);
             for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Owner != f) continue; if (h == z) h.SlackAt = now; else { h.TautAt = now + 9f; h.GoneAt = now; } } return true;
         }
+        static (int i, float at, float dx, float dy) _breaks = (-1, 0f, 0f, 1f);          // the stalagmite his run ends in
+        /// <summary>He is down for a while: nothing of his goes on, and he takes double.</summary>
+        internal static void Stunned(Boss.Fight f, float seconds) { float now = Time.time; f.Doing = null; f.StaggerUntil = now + seconds; f.NextMoveAt = now + seconds + 0.6f; f.ExposedFrom = now; f.ExposedUntil = now + seconds; for (int i = 0; i < Hazards.All.Count; i++) { var h = Hazards.All[i]; if (h.Owner != f) continue; if (now < h.TautAt) h.TautAt = now + 9f; h.GoneAt = now; } CombatFx.Push("stagger", f.Unit, null, null).Now = true; }
         static string Tint => LiveGrinder.On ? "bone" : "amber";          // (the live one: crumbs on the floor, no coloured marks)
         public static bool IsMound(int x, int y) => Mounds.Any(m => m.X == x && m.Y == y);
 
@@ -159,7 +162,7 @@ namespace GameCore
             {
                 if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); ang = Mathf.Atan2(ty - y0, tx - x0) * Mathf.Rad2Deg; }
                 float r = ang * Mathf.Deg2Rad, dx = Mathf.Cos(r), dy = Mathf.Sin(r), l = 0f;
-                for (; l < len; l += 0.25f) { int tx = Mathf.FloorToInt(x0 + dx * l), ty = Mathf.FloorToInt(y0 + dy * l); var t = TerrainMap.GetTile(tx, ty); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door || IsMound(tx, ty)) break; }
+                for (; l < len; l += 0.25f) { if (l > 1f && Stalagmites.At(x0 + dx * l, y0 + dy * l, width * 0.5f + Stalagmites.Shelters) >= 0) break; int tx = Mathf.FloorToInt(x0 + dx * l), ty = Mathf.FloorToInt(y0 + dy * l); var t = TerrainMap.GetTile(tx, ty); if (t == null || t.Type == TileType.Solid || t.Type == TileType.Door || IsMound(tx, ty)) break; }
                 th.Ax = x0; th.Ay = y0; th.Bx = x0 + dx * l; th.By = y0 + dy * l;
             };
             z.Upd(z, now); return z;
@@ -171,7 +174,7 @@ namespace GameCore
             var t0 = ts[0]; var (hx, hy) = Head(f); float mult = Boss.MultOf(m, 0); System.Func<(float x, float y)> aim = () => Ballistics.Pos(t0.IsAlive() ? t0 : ts[0]);
             var (ax0, ay0) = aim(); float mouthS = GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f;
             if (fx == "grbite") { Lane(f, now, tele, 0.3f, hx, hy, aim, BiteReach, BiteWidth, "lane", Dash(f, mult, 0.5f)).Sweep = Front; GrinderBody.Aim(ax0, ay0, mouthS + 1.2f, 4f); }      // it draws back, looking at you
-            else if (fx == "grslam") { GrinderBody.Aim(f.AimX + 0.5f, f.AimY + 0.5f, mouthS + Mathf.Max(1.5f, Dist(hx, hy, f.AimX + 0.5f, f.AimY + 0.5f) - 1f), Mathf.Max(6f, 1.2f * Dist(hx, hy, f.AimX + 0.5f, f.AimY + 0.5f))); }   // 2027-01-01: he reaches out over where you stand, mouth down
+            else if (fx == "grslam") { float cx = f.AimX + 0.5f, cy = f.AimY + 0.5f; Stalagmites.Clear(ref cx, ref cy, 2.3f); f.AimX = Mathf.FloorToInt(cx); f.AimY = Mathf.FloorToInt(cy); GrinderBody.Aim(f.AimX + 0.5f, f.AimY + 0.5f, mouthS + Mathf.Max(1.5f, Dist(hx, hy, f.AimX + 0.5f, f.AimY + 0.5f) - 1f), Mathf.Max(6f, 1.2f * Dist(hx, hy, f.AimX + 0.5f, f.AimY + 0.5f))); }   // 2027-01-01: he reaches out over where you stand, mouth down
             if (fx == "grburrow") GrinderBody.Go(0f, 8f);                                                                                     // back down its hole: the ripple runs under the floor
             if (fx == "grbite") { }
             else if (fx == "grslam") { var z = Hazards.Add(HazardShape.Disc, "disc", Tint, now, tele, 0.35f, 0, f); z.Ax = f.AimX + 0.5f; z.Ay = f.AimY + 0.5f; z.R = SlamRadius; z.Once = true; z.Hit = Blow(f, mult, 0.8f); }
@@ -184,9 +187,9 @@ namespace GameCore
             }
             else if (fx == "grburrow")
             {
-                var (px, py) = aim(); var rip = Hazards.Add(HazardShape.Line, "lane", Tint, now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
+                var (px, py) = aim(); Stalagmites.Clear(ref px, ref py, 2.4f); var rip = Hazards.Add(HazardShape.Line, "lane", Tint, now, tele, 0.2f, 0, f); rip.Width = 0.8f; rip.Ax = hx; rip.Ay = hy; rip.Bx = px; rip.By = py;      // the ripple under the ground: a dashed marker line
                 var z = Hazards.Add(HazardShape.Disc, "erupt", Tint, now, tele, 0.35f, 0, f); z.Ax = px; z.Ay = py; z.R = EruptRadius; z.Once = true; z.Hit = Blow(f, mult, 0.9f);
-                z.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); th.Ax = tx; th.Ay = ty; rip.Bx = tx; rip.By = ty; } };   // the outline follows you, then locks
+                z.Upd = (th, n) => { if (n < th.TautAt - Hazards.AimLock) { var (tx, ty) = aim(); Stalagmites.Clear(ref tx, ref ty, 2.4f); th.Ax = tx; th.Ay = ty; rip.Bx = tx; rip.By = ty; } };   // the outline follows you, then locks
             }
         }
 
@@ -260,11 +263,12 @@ namespace GameCore
             float dx = z.Bx - z.Ax, dy = z.By - z.Ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.5f) return; dx /= len; dy /= len;
             CombatFx.PxAt("grind_dive", Mathf.FloorToInt(z.Ax), Mathf.FloorToInt(z.Ay));   // (boss fx pass: the floor rips where the rush goes under)
             Mound hit = null; for (float k = 0f; k <= 0.6f && hit == null; k += 0.2f) { int ex = Mathf.FloorToInt(z.Bx + dx * k), ey = Mathf.FloorToInt(z.By + dy * k); if (IsMound(ex, ey)) hit = Mounds.First(m => m.X == ex && m.Y == ey); }   // the lane stops at the rubble
-            int b = _crossTo; bool reaches = b >= 0 && hit == null && Dist(z.Bx, z.By, GrinderBody.Mouth(b).x, GrinderBody.Mouth(b).y) < 1.2f;
+            int rock = hit == null ? Stalagmites.At(z.Bx, z.By, RushWidth * 0.5f + Stalagmites.Shelters + 0.4f) : -1; bool stalls = hit != null || rock >= 0; int b = _crossTo; bool reaches = b >= 0 && !stalls && Dist(z.Bx, z.By, GrinderBody.Mouth(b).x, GrinderBody.Mouth(b).y) < 1.2f;
             float secs = Mathf.Max(RushSeconds, len / RushSpeed);
             if (reaches) GrinderBody.Cross(GrinderBody.CurrentHole, b, z.Ax, z.Ay, 0f, 0f, secs);
-            else { var (sx, sy) = (z.Ax, z.Ay); GrinderBody.Cross(GrinderBody.CurrentHole, -1, sx, sy, z.Bx, z.By, secs); GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), GrinderBody.HeadSpeed, secs + 0.6f, (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle, 10f); if (hit != null) { GrinderBody.Stun(StallWindow, secs); GrinderBody.StopAt(GrinderBody.SAt(z.Bx, z.By)); f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + secs + StallWindow + 0.6f); } }
-            f.ExposedFrom = now + secs; f.ExposedUntil = now + secs + (hit != null ? StallWindow : BiteWindow);
+            else { var (sx, sy) = (z.Ax, z.Ay); GrinderBody.Cross(GrinderBody.CurrentHole, -1, sx, sy, z.Bx, z.By, secs); GrinderBody.Go(GrinderBody.SAt(z.Bx, z.By), GrinderBody.HeadSpeed, secs + 0.6f, (GrinderBody.HoleA >= 0 ? GrinderBody.MouthOut : 0f) + GrinderBody.Idle, 10f); if (stalls) { GrinderBody.Stun(StallWindow, secs); GrinderBody.StopAt(GrinderBody.SAt(z.Bx, z.By)); f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + secs + StallWindow + 0.6f); } }
+            f.ExposedFrom = now + secs; f.ExposedUntil = now + secs + (stalls ? StallWindow : BiteWindow);
+            if (rock >= 0) { _breaks = (rock, now + secs * 0.96f, dx, dy); GameLog.Event("It drives into the stalagmite and brings it down. It lies there, stunned."); }
             if (hit != null) { RemoveMound(hit); CombatFx.Push("stagger", f.Unit, null, null).Now = true; Boss.HitStopPublic(0.1f); GameLog.Event("It drives into the rubble and stalls, jaws full of stone."); }
             Sfx.Play("diesel", TacticalGridView.GridToWorld(f.Unit.X, f.Unit.Y), 1f, 0.03f); _crossTo = -1;
         }
@@ -275,10 +279,10 @@ namespace GameCore
             if (f == null || f.Broken || f.Finished)
             {
                 if (f != null) Hazards.ClearOwner(f); if (GrinderBody.Active && !GrinderBody.Dead) GrinderBody.Die();      // the body stays where it fell
-                _spat.at = -1f; foreach (var m in Mounds.ToList()) RemoveMound(m); return;
+                _spat.at = -1f; Stalagmites.Tick(null); foreach (var m in Mounds.ToList()) RemoveMound(m); return;
             }
             for (int i = Mounds.Count - 1; i >= 0; i--) if (now >= Mounds[i].Until) RemoveMound(Mounds[i]); if (_spat.at >= 0f && now >= _spat.at) { _spat.at = -1f; AddMound(_spat.x, _spat.y, now); }
-            GrinderGrind.Tick(f, dt); if (GrinderBody.Held || GrinderBody.Stunned || GrinderBody.HoleB >= 0) f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + 0.35f);          // 2027-01-01: while he crosses, is held or lies stunned nothing else begins (the next move used to tear the body off to its own path)
+            if (_breaks.i >= 0 && now >= _breaks.at) { Stalagmites.Fell(_breaks.i, _breaks.dx, _breaks.dy); _breaks.i = -1; } Stalagmites.Tick(f); GrinderGrind.Tick(f, dt); if (GrinderBody.Held || GrinderBody.Stunned || GrinderBody.HoleB >= 0) f.NextMoveAt = Mathf.Max(f.NextMoveAt, now + 0.35f);          // 2027-01-01: while he crosses, is held or lies stunned nothing else begins (the next move used to tear the body off to its own path)
             GrinderBody.Tick(f, dt);
         }
 

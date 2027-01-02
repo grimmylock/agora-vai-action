@@ -168,7 +168,7 @@ static class RenderMain {
       }
       if (Environment.GetEnvironmentVariable("OPENDOORS") == "1")   // 2026-12-05: every closed door opened the way the game opens one (TacticalGridSystem.TryMoveUnit), to check the walls beside open doors
         for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) if (TerrainMap.GetTile(x, y).Type == TileType.Door) TerrainMap.SetTileType(x, y, TileType.DoorOpen);
-      Vision.Reset();
+      Vision.Reset(); if (id == Stalagmites.Zone) Stalagmites.OnEnterZone(id);
       if (Environment.GetEnvironmentVariable("RENDER_X4") is string x4) {   // RENDER_X4=x0,y0,x1,y1: that part of the map at 64 px a tile (WorldArt.Room's pictures at their own size) -> x4_<zone>.raw, nothing else
         WorldArt.Blender = Environment.GetEnvironmentVariable("SKIN") == "1"; WorldArt.NormalsPass = Environment.GetEnvironmentVariable("NORMALS") == "1"; var q4 = Array.ConvertAll(x4.Split(','), int.Parse); int w4 = (q4[2] - q4[0]) * 64, h4 = (q4[3] - q4[1]) * 64; int film = int.TryParse(Environment.GetEnvironmentVariable("CREEPFILM"), out int cfn) ? cfn : 1; for (int fr = 0; fr < film; fr++) { Creep.PreviewAt = film > 1 ? 20f + fr / 15f : -1f;   // CREEPFILM=n: n pictures, 15 a second, of what stirs (Creep.cs) -> x4_<zone>_<k>.raw
         var p4 = WorldArt.ComposePreviewAt(id, 4, q4[0], q4[1], q4[2], q4[3]);

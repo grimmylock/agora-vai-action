@@ -235,6 +235,7 @@ namespace GameCore
             var sh = Shape(w, ChargeOf(by).Move, by);                                         // Melee 2c: this swing's shape
             var (px, py) = Ballistics.Pos(by);
             if (by is Player) WeaverBoss.CutByMelee(by, px, py, dx, dy, sh.reach, sh.arc);       // Tier 5: a swing cuts the Mind Weaver's cuttable threads (melee only, Yan 2026-12-06)
+            if (by is Player && Stalagmites.Here) { int si = Stalagmites.At(px + dx * sh.reach * 0.6f, py + dy * sh.reach * 0.6f, sh.reach * 0.6f + 0.5f); if (si >= 0) Stalagmites.Hurt(Stalagmites.All[si].X, Stalagmites.All[si].Y, Mathf.RoundToInt(w.BaseDamage * 0.45f * mult), by, true); }
             var inside = new List<(ICombatant u, float d)>();
             foreach (var u in Gunplay.Targets(by))
             {

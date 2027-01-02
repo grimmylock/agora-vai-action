@@ -117,7 +117,7 @@ namespace GameCore
                 if (e.Kind == "px") w.Write(e.Px ?? "");
             }
             // the enemies, nearest first, as many as fit
-            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve() - GauntMarks() - Growths.NetReserve(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
+            w.Flush(); var execs = Execution.NetList().Take(2).ToList(); int budget = Packet - (int)w.BaseStream.Length - 38 - 30 * execs.Count - TalkBox.NetReserve() - DoorAnim.NetReserve() - GauntMarks() - Growths.NetReserve() - Stalagmites.NetReserve(); int cap = System.Math.Max(0, System.Math.Min(60, budget / 17)); var send = near.Take(cap).ToList();
             while (send.Count > 0 && send.Count * 17 + 4 * send.Count(x => MutantAttack.NetState(x, now).code != 0) > budget) send.RemoveAt(send.Count - 1);      // an attacking canine carries 4 more bytes (the attack animation), the others none
             w.Write((byte)send.Count);
             foreach (var e in send)
@@ -392,7 +392,7 @@ namespace GameCore
         // ------------------------------------------------------------------ 2026-12-07: what the hazard bosses carry besides hazards (every one a Mutant the host ticks, so a client had nothing): the Choir's three lamps, the Grinder's three crew and its rubble mounds,
         // the Specimen's eye and its cord charge (its shots are BulletKit events now). Units: kind (1 lamp, 2 crew, 3 eye), index, up (lit / alive), position 1/16 tile; eye: + charge byte. Mounds: tile x, y (16 bit: maps pass 255 tiles), tenths of a second left.
         // The client builds real Mutants for the units (so the unit view and the lists the views read work as on the host); at most ~100 bytes.
-        public class PropsIn { public GrinderBody.NetIn Grinder; public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
+        public class PropsIn { public GrinderBody.NetIn Grinder; public byte[] Stones; public List<(int kind, int idx, bool up, float x, float y, int charge)> Units = new List<(int, int, bool, float, float, int)>(); public List<(int x, int y, float left)> Mounds = new List<(int, int, float)>(); public List<(float x, float y, float dx, float dy, int kind, float age)> Orbs = new List<(float, float, float, float, int, float)>(); }
         public static void WriteProps(BinaryWriter w)
         {
             float now = Time.time; var us = new List<(int kind, int idx, bool up, float x, float y, int charge)>();
@@ -401,7 +401,7 @@ namespace GameCore
             w.Write((byte)us.Count); foreach (var u in us) { w.Write((byte)u.kind); w.Write((byte)u.idx); w.Write(u.up); w.Write(Q16(u.x)); w.Write(Q16(u.y)); if (u.kind == 3) w.Write((byte)u.charge); }
             var ms = ExcavatorBoss.Mounds; w.Write((byte)ms.Count); foreach (var m in ms) { w.Write((ushort)m.X); w.Write((ushort)m.Y); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt((m.Until - now) * 10f), 0, 255)); }
             // the Specimen's storm orbs (the vat's own ride in the brain block)
-            GrinderBody.Write(w);      // 2026-12-10: the Grinder's body (1 byte, 17 while it is out; Yan OK'd the bytes)
+            Stalagmites.Write(w); GrinderBody.Write(w);      // 2026-12-10: the Grinder's body (1 byte, 17 while it is out; Yan OK'd the bytes)
             var os = BrainBoss.Current == null ? BrainBoss.Orbs.Take(20).ToList() : new List<BrainBoss.Orb>(); w.Write((byte)os.Count);
             foreach (var o in os) { w.Write(Q16(o.X)); w.Write(Q16(o.Y)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dx * 100f), -100, 100)); w.Write((sbyte)Mathf.Clamp(Mathf.RoundToInt(o.Dy * 100f), -100, 100)); w.Write((byte)(o.Kind == "bolt" ? 1 : o.Kind == "void" ? 2 : o.Kind == "shard" ? 3 : 0)); w.Write((byte)Mathf.Clamp(Mathf.RoundToInt(o.Age * 50f), 0, 255)); }
         }
@@ -410,7 +410,7 @@ namespace GameCore
             var o = new PropsIn(); int n = r.ReadByte();
             for (int i = 0; i < n; i++) { int k = r.ReadByte(), ix = r.ReadByte(); bool up = r.ReadBoolean(); float x = r.ReadInt16() / 16f, y = r.ReadInt16() / 16f; o.Units.Add((k, ix, up, x, y, k == 3 ? r.ReadByte() : 0)); }
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Mounds.Add((r.ReadUInt16(), r.ReadUInt16(), r.ReadByte() / 10f));
-            o.Grinder = GrinderBody.Read(r);
+            o.Stones = Stalagmites.Read(r); o.Grinder = GrinderBody.Read(r);
             n = r.ReadByte(); for (int i = 0; i < n; i++) o.Orbs.Add((r.ReadInt16() / 16f, r.ReadInt16() / 16f, r.ReadSByte() / 100f, r.ReadSByte() / 100f, r.ReadByte(), r.ReadByte() / 50f));
             return o;
         }
@@ -439,7 +439,7 @@ namespace GameCore
                 else { if (SpecimenGrown.Eye != m) SpecimenGrown.Eye = m; SpecimenGrown.NetEye(u.up, u.charge / 255f); }
             }
             if (!seen.Any(k => k.Item1 == 3)) SpecimenGrown.Eye = null;
-            ExcavatorBoss.NetMounds(o.Mounds); GrinderBody.Apply(o.Grinder ?? new GrinderBody.NetIn());
+            ExcavatorBoss.NetMounds(o.Mounds); Stalagmites.Apply(o.Stones); GrinderBody.Apply(o.Grinder ?? new GrinderBody.NetIn());
             if (BrainBoss.Current == null) { BrainBoss.Orbs.Clear(); foreach (var q in o.Orbs) BrainBoss.Orbs.Add(new BrainBoss.Orb { X = q.x, Y = q.y, Dx = q.dx, Dy = q.dy, Kind = q.kind == 1 ? "bolt" : q.kind == 2 ? "void" : q.kind == 3 ? "shard" : "ring", Look = q.kind == 3 ? "crate" : null, Age = q.age }); }
         }
 

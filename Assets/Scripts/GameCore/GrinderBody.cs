@@ -22,7 +22,7 @@ namespace GameCore
         public static readonly MutantDef ProxyDef = new MutantDef { Name = ProxyName, Tier = 5, Hp = ProxyHp, PhysDR = 0f, AnomDR = 0f, Ap = 0, Mp = 0, Ac = 10, AttackDamage = 0, Behavior = "boss", PanicThreshold = 0f };
 
         // ---- state (the host's truth; NetWorld sends all of it) ----
-        public static bool Active, Held, Stunned, Dead;
+        public static bool Active, Held, Stunned, Pinned, Dead;          // (Pinned: stunned with a stalagmite across his back: the body takes blows in full)
         public static int HoleA = -1, HoleB = -1;              // the hole the path starts in / ends in (-1: none: it starts out of the floor at (FromX, FromY), or ends at (ToX, ToY))
         public static float FromX, FromY, ToX, ToY;              // tile space (y down)
         public static float HeadS, HeadGoal, HeadSpeed = 8f;
@@ -36,7 +36,7 @@ namespace GameCore
         public static void Reset()
         {
             foreach (var p in Proxies) EncounterState.Enemies.Remove(p); Proxies.Clear(); GrinderGrind.Reset();
-            _pend.On = false; _train = false; Active = Stunned = Dead = false; HoleA = HoleB = -1; HeadS = HeadGoal = 0f; _stunFrom = _stunUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
+            _pend.On = false; _train = false; Active = Stunned = Pinned = Dead = false; HoleA = HoleB = -1; HeadS = HeadGoal = 0f; _stunFrom = _stunUntil = _thenAt = -1f; _pts.Clear(); _cum.Clear(); _len = 0f; _holesFor = null;
         }
 
         // ---- the holes: the 'H' cells of the Labyrinth's plan, and each one's mouth (2.5 tiles out into the room, along the axis that points in) ----
@@ -61,10 +61,10 @@ namespace GameCore
         {
             _ctrl.Clear(); var (ax, ay) = HoleA >= 0 ? HoleCentre(HoleA) : (FromX, FromY); _ctrl.Add(new Vector2(ax, ay));
             if (HoleA >= 0) { var (mx, my) = Mouth(HoleA); _ctrl.Add(new Vector2(mx, my)); }
-            if (HoleB >= 0) { var (mx, my) = Mouth(HoleB); var (bx, by) = HoleCentre(HoleB); _ctrl.Add(new Vector2(mx, my)); _ctrl.Add(new Vector2(bx, by)); }
+            if (HoleB >= 0) { var (mx, my) = Mouth(HoleB); Round(mx, my); var (bx, by) = HoleCentre(HoleB); _ctrl.Add(new Vector2(mx, my)); _ctrl.Add(new Vector2(bx, by)); }
             else
             {
-                var last = _ctrl[_ctrl.Count - 1]; float dx = ToX - last.x, dy = ToY - last.y, l = Mathf.Sqrt(dx * dx + dy * dy);
+                Round(ToX, ToY); var last = _ctrl[_ctrl.Count - 1]; float dx = ToX - last.x, dy = ToY - last.y, l = Mathf.Sqrt(dx * dx + dy * dy);
                 if (l < 0.3f) { dx = 0f; dy = -1f; l = 1f; } _ctrl.Add(new Vector2(ToX, ToY)); _ctrl.Add(new Vector2(ToX + dx / l * 4f, ToY + dy / l * 4f));   // a little beyond the goal, so the curve ends straight
             }
             _pts.Clear(); _cum.Clear(); _len = 0f;
@@ -75,6 +75,19 @@ namespace GameCore
                 for (int k = 0; k < n; k++) Add(CatRom(p0, p1, p2, p3, k / (float)n));
             }
             Add(_ctrl[_ctrl.Count - 1]);
+        }
+        const float Berth = 2.1f;
+        /// <summary>On the way from the last point to (x, y) he bends round a standing stalagmite. One right at the end is what he runs into, or stops before.</summary>
+        static void Round(float x, float y)
+        {
+            if (!Stalagmites.Here) return; for (int n = 0; n < 4; n++)
+            {
+                var a = _ctrl[_ctrl.Count - 1]; float dx = x - a.x, dy = y - a.y, l2 = Mathf.Max(0.01f, dx * dx + dy * dy), l = Mathf.Sqrt(l2), near = 1f; int hit = -1; float side = 0f; for (int i = 0; i < Stalagmites.All.Length; i++)
+                {
+                    ref var s = ref Stalagmites.All[i]; if (!s.Up) continue; float rx = s.Cx - a.x, ry = s.Cy - a.y, k = (rx * dx + ry * dy) / l2, off = (rx * dy - ry * dx) / l; if (k * l < 1f || (1f - k) * l < 2.4f || Mathf.Abs(off) > 1.6f || k >= near) continue; near = k; hit = i; side = off;
+                }
+                if (hit < 0) return; ref var h = ref Stalagmites.All[hit]; float w = side >= 0f ? -1f : 1f; _ctrl.Add(new Vector2(h.Cx + w * dy / l * Berth, h.Cy - w * dx / l * Berth));
+            }
         }
         static void Add(Vector2 p)
         {
@@ -147,7 +160,7 @@ namespace GameCore
         /// Tick pulls the tail through and the head comes up in b. Returns the seconds the whole shift takes.</summary>
         public static float Shift(int a, int b)
         {
-            float keep = HeadS; Cross(a, b, 0f, 0f, 0f, 0f, 1f); _train = true; HeadS = Mathf.Min(Mathf.Max(HeadS, keep), _len); HeadSpeed = _pace = TrainSpeed;
+            float keep = HeadS; Cross(a, b, 0f, 0f, 0f, 0f, 1f); _train = true; HeadS = Mathf.Min(keep > 0.1f ? keep : HeadS, _len); HeadSpeed = _pace = TrainSpeed;
             float gain = (TrainPull - TrainSpeed) / TrainGain, gone = (TrainSpeed + TrainPull) * 0.5f * gain; return (_len - HeadS) / TrainSpeed + gain + (Length - gone) / TrainPull;
         }
         public static bool Shifting => Active && _train && HoleB >= 0;
@@ -167,6 +180,11 @@ namespace GameCore
         public static void StopAt(float s) { _holdS = Mathf.Clamp(s, 0f, _len); }
         /// <summary>He drops where he is and lies dazed, from `after` seconds from now; then he goes on with what he was doing.</summary>
         public static void Stun(float seconds, float after = 0f) { _stunFrom = Time.time + after; _stunUntil = _stunFrom + seconds; if (after <= 0f) _holdS = HeadS; else _holdS = _len; }
+        public static void Pin(float seconds) { Stun(seconds); Pinned = true; }
+        /// <summary>Does any part of him that is out lie within r of this line?</summary>
+        public static bool Under(float ax, float ay, float bx, float by, float r) { float to = Mathf.Min(HeadS, _len); for (float s = VisibleFrom; s <= to; s += 0.5f) { var q = At(s); if (Hazards.SegDist(q.x, q.y, ax, ay, bx, by) < r) return true; } return false; }
+        /// <summary>How far along him the place nearest to (x, y) is, no nearer to his lip than `back`.</summary>
+        public static float Nearest(float x, float y, float back) { float best = Mathf.Max(VisibleFrom, Mathf.Min(HeadS, _len) - back), bd = 1e9f, to = best; for (float s = VisibleFrom; s <= to; s += 0.25f) { var q = At(s); float d = (q.x - x) * (q.x - x) + (q.y - y) * (q.y - y); if (d < bd) { bd = d; best = s; } } return best; }
         public static Vector2 Head => At(HeadS);
         public static bool Out => Active && HeadS > (HoleA >= 0 ? 0.6f : 0.2f);
         /// <summary>How far along the path a tile-space point lies (the nearest sample), for a lane that stops at rubble.</summary>
@@ -181,7 +199,7 @@ namespace GameCore
             if (!Active || f == null) return; float now = Time.time;
             if (!Dead)
             {
-                Stunned = now >= _stunFrom && now < _stunUntil; if (Held || Stunned) { if (_thenAt >= 0f) _thenAt += dt; HeadS = Mathf.MoveTowards(HeadS, _holdS, 30f * dt); }
+                Stunned = now >= _stunFrom && now < _stunUntil; Pinned &= Stunned; if (Held || Stunned) { if (_thenAt >= 0f) _thenAt += dt; HeadS = Mathf.MoveTowards(HeadS, _holdS, 30f * dt); }
                 else
                 {
                     if (_thenAt >= 0f && now >= _thenAt) { _thenAt = -1f; HeadGoal = Mathf.Clamp(_thenGoal, 0f, _len); HeadSpeed = _thenSpeed; }
@@ -215,7 +233,7 @@ namespace GameCore
             for (int i = 0; i < Proxies.Count; i++)
             {
                 var u = Proxies[i]; int lost = ProxyHp - u.Hp;
-                if (lost > 0 && !f.Finished && f.Unit.IsAlive()) { int pass = Mathf.Max(1, Mathf.RoundToInt(lost * BodyShare)); f.Unit.Hp = Mathf.Max(0, f.Unit.Hp - pass); }
+                if (lost > 0 && !f.Finished && f.Unit.IsAlive()) { int pass = Mathf.Max(1, Mathf.RoundToInt(lost * (Pinned ? 1f : BodyShare))); f.Unit.Hp = Mathf.Max(0, f.Unit.Hp - pass); }
                 u.Hp = ProxyHp;
                 bool on = i < want; bool inList = EncounterState.Enemies.Contains(u);
                 if (!on) { if (inList) EncounterState.Enemies.Remove(u); continue; }
@@ -226,21 +244,21 @@ namespace GameCore
         public static bool IsProxy(ICombatant u) => u is Mutant m && m.Name == ProxyName;
 
         /// <summary>The fight is over: the body stays where it fell, no more hit boxes.</summary>
-        public static void Die() { Dead = true; Stunned = false; GrinderGrind.Reset(); foreach (var p in Proxies) EncounterState.Enemies.Remove(p); Proxies.Clear(); }
+        public static void Die() { Dead = true; Stunned = Pinned = false; GrinderGrind.Reset(); foreach (var p in Proxies) EncounterState.Enemies.Remove(p); Proxies.Clear(); }
 
         // ---- co-op: the props block carries the state (13 bytes while it is active, 14 while a player holds him, 1 when not); the client lays the same path ----
         public static void Write(BinaryWriter w)
         {
             if (!Active) { w.Write((byte)0); return; }
-            w.Write((byte)(1 | (Dead ? 4 : 0) | (LiveGrinder.On ? 8 : 0) | (Held ? 16 : 0) | (Stunned ? 32 : 0))); w.Write((sbyte)HoleA); w.Write((sbyte)HoleB);
+            w.Write((byte)(1 | (Dead ? 4 : 0) | (LiveGrinder.On ? 8 : 0) | (Held ? 16 : 0) | (Stunned ? 32 : 0) | (Pinned ? 64 : 0))); w.Write((sbyte)HoleA); w.Write((sbyte)HoleB);
             w.Write(Q(FromX)); w.Write(Q(FromY)); w.Write(Q(ToX)); w.Write(Q(ToY)); w.Write(Q(HeadS)); if (Held) w.Write((byte)(Mathf.Clamp01(GrinderGrind.Grip) * 255f));
         }
         static short Q(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * 16f), short.MinValue, short.MaxValue);
-        public sealed class NetIn { public bool Active, Held, Stunned, Dead, Live; public int A, B; public float Fx, Fy, Tx, Ty, Head, Grip; }
+        public sealed class NetIn { public bool Active, Held, Stunned, Pinned, Dead, Live; public int A, B; public float Fx, Fy, Tx, Ty, Head, Grip; }
         public static NetIn Read(BinaryReader r)
         {
             int flags = r.ReadByte(); if ((flags & 1) == 0) return new NetIn();
-            return new NetIn { Active = true, Held = (flags & 16) != 0, Stunned = (flags & 32) != 0, Dead = (flags & 4) != 0, Live = (flags & 8) != 0, A = r.ReadSByte(), B = r.ReadSByte(), Fx = r.ReadInt16() / 16f, Fy = r.ReadInt16() / 16f, Tx = r.ReadInt16() / 16f, Ty = r.ReadInt16() / 16f, Head = r.ReadInt16() / 16f, Grip = (flags & 16) != 0 ? r.ReadByte() / 255f : 0f };
+            return new NetIn { Active = true, Held = (flags & 16) != 0, Stunned = (flags & 32) != 0, Pinned = (flags & 64) != 0, Dead = (flags & 4) != 0, Live = (flags & 8) != 0, A = r.ReadSByte(), B = r.ReadSByte(), Fx = r.ReadInt16() / 16f, Fy = r.ReadInt16() / 16f, Tx = r.ReadInt16() / 16f, Ty = r.ReadInt16() / 16f, Head = r.ReadInt16() / 16f, Grip = (flags & 16) != 0 ? r.ReadByte() / 255f : 0f };
         }
         /// <summary>On a client: take the host's state; the path is rebuilt only when it changed.</summary>
         public static void Apply(NetIn o)
@@ -250,7 +268,7 @@ namespace GameCore
             LiveGrinder.On = o.Live; bool newPath = !Active || o.A != HoleA || o.B != HoleB || Mathf.Abs(o.Fx - FromX) > 0.05f || Mathf.Abs(o.Fy - FromY) > 0.05f || Mathf.Abs(o.Tx - ToX) > 0.05f || Mathf.Abs(o.Ty - ToY) > 0.05f;
             Active = true; Dead = o.Dead; HoleA = o.A; HoleB = o.B; FromX = o.Fx; FromY = o.Fy; ToX = o.Tx; ToY = o.Ty; if (newPath) Rebuild();
             HeadS = HeadGoal = o.Head;
-            Held = o.Held; Stunned = o.Stunned; GrinderGrind.Grip = o.Grip; if (GrinderGrind.Holder() is Player q) GrinderGrind.Guard(q);
+            Held = o.Held; Stunned = o.Stunned; Pinned = o.Pinned; GrinderGrind.Grip = o.Grip; if (GrinderGrind.Holder() is Player q) GrinderGrind.Guard(q);
         }
     }
 }

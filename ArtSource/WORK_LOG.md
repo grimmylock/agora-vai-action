@@ -10992,3 +10992,12 @@ Yan: "when it does this slam attack, could it turn it's mouth down? like it was 
 - He no longer lies across the room: a Cross runs straight on into the far hole. `Lying`, the low wall and its tiles are deleted from `GrinderBody.cs`. Running into rubble now stuns him (4 s) in place.
 - The parry: `GrinderGrind.cs`, host side, any player; the press window, press strength, decay and time are the eel's (`EelDeck`). Needs a melee weapon. The blow of a dash is a front that runs with his mouth now (`Hazard.Sweep`), so one presses when he arrives, not when the lane starts. A friend's machine gets "held", "stunned" and the meter with the body (1 byte more while held). The HUD's mash bar is the nerveling's.
 - Not checked: nothing ran in Unity; the weapon in the film is the real hatchet picture but placed by the film, in the game the guard pose places it; friends cannot help in the struggle (skipped).
+
+## 2027-01-02, the Grinder's late fight: four stalagmites (branch `claude/mutants3d`)
+Yan: "Build the stalagmites" (the four places of GRINDER_PLAN.md: (52,118) (68,118) (52,127) (68,127)).
+- Rules `Stalagmites.cs`: a wall to rounds and a stop for his bite; he bends round them on his way (`GrinderBody.Round`); slam and eruption keep 2.3 tiles off; only his run across the room breaks one, and stuns him. At 35 % of his health all crack; then about three rifle rounds, one shotgun blast or three swings with the crosshair on the stone bring it down away from who struck. On him: pinned 4 s, body hits in full, head double as in any stun. Under it: 14 damage and knocked down. Low rubble stays for the fight; a new fight finds them whole.
+- Looks `LiveStalagmites.cs`, model `ArtSource/mutants3d/stalagmite` (sculpted, cut into four pieces that fit; painted on the Labyrinth's own `sandrock` ramp).
+- The fight puts them up itself, so plan and sheets of the Labyrinth are unchanged; the boulders at (69,118) and (54,129) are moved to (72,120) and (57,131) the same way.
+- Co-op: 9 bytes in the props block while on that map, 1 elsewhere; a friend's shots count (the host knows their crosshair).
+- Fixed on the way: starting a trip right after coming out of a hole made him skip 2 tiles.
+- Skipped from the plan: the arch over your head; explosions do not hurt the stones. Not run in Unity; that a stalagmite goes see-through with you behind it could only be seen in the film.

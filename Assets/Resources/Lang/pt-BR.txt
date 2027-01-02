@@ -3684,3 +3684,7 @@ Nothing in your hands can stop that. You need a melee weapon.	Nada nas suas mão
 You hold the Grinder on your blade! Mash the parry key!	Você segura o Triturador na lâmina! Aperte a tecla de aparar sem parar!
 You wrench his jaws aside. The Grinder drops, stunned!	Você desvia a boca dele. O Triturador cai, atordoado!
 Your arms give. He goes through you.	Seus braços cedem. Ele passa por cima de você.
+The whole Gallery shakes. The stalagmites crack at the foot: a few hits would bring one down.	A Galeria inteira treme. As estalagmites racham na base: alguns tiros derrubam uma.
+The stalagmite comes down across the Grinder and pins it!	A estalagmite cai em cima do Triturador e o prende!
+It drives into the stalagmite and brings it down. It lies there, stunned.	Ele bate na estalagmite e a derruba. Fica caído ali, atordoado.
+Falling rock hits you	Uma rocha caindo te acerta
