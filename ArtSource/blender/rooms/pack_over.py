@@ -2,7 +2,7 @@
 Today's names (p_ props, d_ marks and f_ flats painted into the ground, g_ grounds), each with a picture of ours (names.py), and the wall pieces WorldArt.Over.cs asks for (k_...). The ground is painted at one pixel a map px, so what goes into it is boiled down to that."""
 import collections, os, random, re, sys; H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_); DUMP, DIRS = sys.argv[1], sys.argv[2].split(','); sys.argv = sys.argv[:1]
 import numpy as np; import names as N, ward as W, depths as D, things as T, shells as SH, outdoors as O, hospital as H, style, sheet; from sheet import S, put, also, write
-MAPS = ('perimeter', 'scrapyard', 'scavengers_hub', 'vanguard_barracks', 'quarry_basin', 'abandoned_city', 'testing_ground'); NEED = set(); _c = {}
+MAPS = ('perimeter', 'scrapyard', 'scavengers_hub', 'vanguard_barracks', 'quarry_basin', 'abandoned_city', 'testing_ground', 'perimeter_test'); NEED = set(); _c = {}
 def load(j):
     for d in DIRS[::-1]:
         if os.path.exists(f'{d}/{j}.npz'):
@@ -56,8 +56,12 @@ for n in ATLAS:                                                             # tr
             if s_ and y < pv - 20: on = C[y, :, 3] > 127; row = np.roll(C[y], s_, 0); keep = ~np.roll(on, s_) & (C[y, :, 3] < 128); C[y] = np.where(keep[:, None], C[y] * (C[y, :, 3:4] < 128), row); M_[y] = np.roll(M_[y], s_, 0)
         put(sw, C, M_, q[3][0] + pad, pv, tall=q[3][6], trim=False); have[sw] = sw
     also(n, sw, (0, 0))
+for fam_, k_ in (('greentree', 10), ('youngpine', 4), ('youngtree', 4)):       # the new maps' woods: names of our own, today's art has no such trees. They stand still in the wind
+    for v_ in range(k_):
+        m = own(f'{fam_}_{v_}')
+        if m: also(f'p_wood_{fam_}_{v_}', m, (0, 0), 1)
 print(len([v for v in have.values() if v]), 'pieces'); E_, L_ = sheet.E[:], sheet.LIKE[:]; wood = lambda n: re.search(r'(^|_)(tree|redtree|greentree|pine|deadtree)_\d+$', n)
-for name_, keep in (('skin_over_trees', True), ('skin_over_things', False)): sheet.E[:] = [q for q in E_ if bool(wood(q[0])) == keep]; sheet.LIKE[:] = [q for q in L_ if bool(wood(q[1])) == keep]; write(name_)
+for name_, keep in (('skin_over_trees', True), ('skin_over_things', False)): sheet.E[:] = [q for q in E_ if bool(wood(q[0]) or 'young' in q[0]) == keep]; sheet.LIKE[:] = [q for q in L_ if bool(wood(q[1]) or 'young' in q[1]) == keep]; write(name_)
 sheet.E.clear(); sheet.LIKE.clear()
 def planks():
     d = load('floor_wood'); c = d['c'][:256, :256].copy(); c[..., :3] = np.clip(c[..., :3] * 1.25, 0, 255); c[..., 3] = 255; return c, d['n'][:256, :256]      # the top of a timber wall: boards laid along it

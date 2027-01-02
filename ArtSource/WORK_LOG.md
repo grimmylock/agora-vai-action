@@ -10941,3 +10941,11 @@ Yan: "We are building new overworld maps. Your part is the look, not the layout"
 - Memory if wired like this, worked out: about 44 MB more on the card for this map at 64 px a tile, 11 at 32.
 - Full harness passed on the merge. Not in Unity.
 - For Yan to take back to the layout: the track stops at the depot's fence (the yard is cleared after the track is laid) and its north end runs at the shed's wall, which has no gate there; the two culvert pipes stand on the dry bank beside the road instead of under it; the west bank touches the track on ten rows; the marsh at the east edge is a straight 10 x 40 block of water.
+
+### Night of 2027-01-02, step 1: road, stream, Cutting and track wired into the new Perimeter (branch claude/blender-maps)
+
+Yan: "wire these four into the new Perimeter, at full sharpness", with "about half as many" cracks and "less black", slope grass like the ground's, no dark bands by the ridge path, no thin rock that "reads as a grey path".
+- `WorldArt.Lay.cs`: pictures of one map's own (rooms/lay.py, pack_lay.py: three sheets `skin_lay_perimeter_test_1..3`) lie on the ground; what stands up (the banks' rock) is cut in strips kept by the bank's tiles. `Sprites/lay_perimeter_test.txt` says per tile what is painted under them. View only: Ground, Type, Height and Look of the tiles stay. Blood and marks on a covered tile are drawn on top of it.
+- A slope's turf is the map's own painted ground, lit by how it lies, so there is no second green. Cracks only in bad stretches (about a third of the road), at two thirds of their darkness. Rock in solid blocks where the bank is strong, turf over it where it is thin.
+- `OpenMapArtChecks` walks the map too and fails if a road, water, rock or rail tile has moved without the sheets being packed again.
+- On the card: three sheets, 43 Mpx, worked out at about 50 MB compressed with normals (not measured); dropped on leaving the map like every sheet.

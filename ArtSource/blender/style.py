@@ -67,10 +67,17 @@ RAMPS = np.array([ramp(n) for n in NAMES])
 
 # ---------------------------------------------------------------- the paint
 def lumps(p, size, seed=0.):
-    """The bosses' noise (texels.py), one value a point: soft lumps of about `size` map px."""
-    q = p / size + 90 + seed; i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
-    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
-    return out * 1.3
+    """The bosses' noise (texels.py), one value a point: soft lumps of about `size` map px. The dice are thrown once a lattice point and looked up."""
+    p = np.asarray(p, float)
+    if len(p) == 0: return np.zeros(0)
+    q = p / size + 90 + seed; i = np.floor(q).astype(np.int64); t = q - i; t = t * t * (3 - 2 * t); lo = i.min(0); n = i.max(0) - lo + 2
+    if n.prod() > max(4e6, 2. * len(p)):                                    # a few points far apart: throw them where they are
+        out = np.zeros(len(p))
+        for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
+        return out * 1.3
+    a, b, c = (np.arange(n[k]) + lo[k] for k in range(3)); h = np.sin(a[:, None, None] * 127.1 + b[None, :, None] * 311.7 + c[None, None] * 74.7) * 43758.5453; T = ((h - np.floor(h)) * 2 - 1).astype(np.float32).ravel(); w = ((i[:, 0] - lo[0]) * n[1] + i[:, 1] - lo[1]) * n[2] + i[:, 2] - lo[2]; x, y, z = t[:, 0], t[:, 1], t[:, 2]; A, B = n[1] * n[2], n[2]
+    f = lambda o: T[w + o] * (1 - z) + T[w + o + 1] * z
+    return ((f(0) * (1 - y) + f(B) * y) * (1 - x) + (f(A) * (1 - y) + f(A + B) * y) * x) * 1.3
 def paint(m, p, n, ao, ridge):
     """m material, p place (map px), n which way it faces, ao how open it lies, ridge how far it stands out (all per pixel) -> colour. Everything is worked out a texel at a time, so the squares show as they do on a boss."""
     cell = np.floor(p / TEXEL).astype(np.int64); C = np.zeros((len(p), 3)); pick = lambda R, v: R[np.clip(np.rint(np.clip(v, 0, 1) * 8 - .5), 0, 7).astype(int)]; other = lambda name: RAMPS[NAMES.index(name)]
