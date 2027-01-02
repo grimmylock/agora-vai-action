@@ -76,7 +76,7 @@ namespace GameCore
             c.Road(5, Asphalt, PtRoad);
             c.Road(4, Asphalt, (110, 150), (132, 146), (160, 141), (190, 137), (219, 134));        // to the Marshes
             c.Road(3, Dirt, (66, 255), (82, 248), (98, 232), (112, 218));                          // village
-            c.Road(2, Dirt, (45, 236), (46, 214), (46, 194));                                      // farm
+            c.Road(2, Dirt, (42, 236), (46, 226), (46, 214), (46, 194));                                      // farm
             c.Road(2, Dirt, (46, 194), (46, 188), (56, 170), (62, 160), (66, 140), (60, 124));     // footbridge to the depot
             c.Road(3, Dirt, (95, 110), (82, 108), (74, 107));                                      // depot gate
             c.Road(2, Dirt, (126, 145), (138, 120), (152, 100), (165, 88), (160, 66), (152, 52), (150, 47));   // logging, mast
@@ -108,31 +108,33 @@ namespace GameCore
             c.Put(170, 262, HardCover, "apc").Put(172, 268, HardCover, "outhouse").Put(176, 262, ScatterCover, "campfire").Put(174, 263, ScatterCover, "logs").Put(178, 263, ScatterCover, "logs");
             c.Landmark("Army Field Camp", 173, 258);
 
-            // ---- Bonfire Village: small buildings of their own shapes round a square with the fire
+            // ---- Bonfire Village: two rows of houses facing the bonfire square (Yan: "rows of houses instead of that big one")
             c.Clear(23, 237, 43, 33, Dirt);
             c.PaintNoise(Grass, 7f, 0.55f, 31, (x, y) => x >= 23 && x <= 65 && y >= 237 && y <= 269);
-            for (int x = 22; x <= 66; x++) { if (x < 44 || x > 46) c.Put(x, 236, Solid, "plank"); c.Put(x, 270, Solid, "plank"); }
+            for (int x = 22; x <= 66; x++) { if (x < 41 || x > 43) c.Put(x, 236, Solid, "plank"); c.Put(x, 270, Solid, "plank"); }
             for (int y = 236; y <= 270; y++) { c.Put(22, y, Solid, "plank"); if (y < 253 || y > 257) c.Put(66, y, Solid, "plank"); }
-            c.Paint(35, 251, 16, 9, Dirt);
-            c.Road(3, Dirt, (45, 235), (45, 250));
+            c.Paint(25, 250, 39, 11, Dirt);
+            c.Road(3, Dirt, (42, 235), (42, 250));
             c.Road(3, Dirt, (45, 255), (66, 255));
-            Interiors.Stamp(c, 25, 239, Interiors.Bunkhouse, Interiors.BunkhouseFloor, "plank", "bunkhouse");
-            c.Landmark("Bunkhouse", 32, 249);
-            Interiors.Stamp(c, 49, 239, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");
-            c.Landmark("Medic's House", 53, 248);
-            Interiors.Stamp(c, 25, 260, Interiors.Bar, Interiors.BarFloor, "plank", "bar");
-            c.Landmark("The Smoking Barrel", 31, 259);
-            Interiors.Stamp(c, 53, 261, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");
-            c.Landmark("Repair Bench", 57, 260);
-            Interiors.Stamp(c, 57, 243, Interiors.CabinHunter, Interiors.CabinHunterFloor, "plank", "house");
-            Interiors.Stamp(c, 25, 250, Interiors.Cabin2, Interiors.Cabin2Floor, "plank", "house");
-            Interiors.Stamp(c, 39, 263, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");
-            c.Rect(36, 239, 8, 2, Solid, 0, "container").Put(37, 242, ScatterCover, "crate").Put(42, 242, ScatterCover, "crate");   // Yefim's store
-            c.Landmark("Yefim's Footlocker", 40, 243);
+            // the north row: every front on one line
+            Interiors.Stamp(c, 25, 240, Interiors.Bunkhouse, Interiors.BunkhouseFloor, "plank", "bunkhouse");
+            c.Landmark("Bunkhouse", 32, 250);
+            Interiors.Stamp(c, 45, 241, Interiors.Clinic, Interiors.ClinicFloor, "stucco", "clinic");
+            c.Landmark("Medic's House", 49, 250);
+            Interiors.Stamp(c, 56, 241, Interiors.CabinHunter, Interiors.CabinHunterFloor, "plank", "house");
+            // the south row, their tops on one line (the cabins' and the shed's doors are on that side, onto the square)
+            Interiors.Stamp(c, 26, 262, Interiors.Bar, Interiors.BarFloor, "plank", "bar");
+            c.Landmark("The Smoking Barrel", 25, 265);
+            Interiors.Stamp(c, 36, 262, Interiors.Cabin2, Interiors.Cabin2Floor, "plank", "house");
+            Interiors.Stamp(c, 45, 262, Interiors.Cabin1, Interiors.Cabin1Floor, "plank", "house");
+            Interiors.Stamp(c, 54, 262, Interiors.Workshop, Interiors.WorkshopFloor, "metal", "workshop");
+            c.Landmark("Repair Bench", 58, 260);
+            c.Rect(25, 252, 2, 6, Solid, 0, "container").Put(28, 253, ScatterCover, "crate").Put(28, 257, ScatterCover, "crate");   // Yefim's store, closing the square's west end
+            c.Landmark("Yefim's Footlocker", 29, 255);
             Fire(c, 43, 255);
             c.Put(40, 257, ScatterCover, "armchair").Put(47, 253, ScatterCover, "noticeboard");
             c.Landmark("The Bonfire Camp", 43, 256).Landmark("Job Board", 47, 254).Landmark("arrive:" + PerimeterTestZone, 43, 258);
-            c.Put(51, 252, ScatterCover, "lamp").Put(36, 252, ScatterCover, "lamp").Put(62, 267, Solid, "stones").Deco(61, 267, "puddle");
+            c.Put(51, 252, ScatterCover, "lamp").Put(36, 252, ScatterCover, "lamp").Put(62, 253, Solid, "stones").Deco(61, 253, "puddle");
             c.Keep(22, 236, 45, 35);
 
             // ---- the farmstead: house, barn, cowshed round a yard
