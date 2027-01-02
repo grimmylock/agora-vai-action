@@ -25,10 +25,11 @@ def ground(m, W, H, base='grass', patches=(), z=None, top=0, seed=1):
     j, i = np.mgrid[:n - 1, :k - 1]; a = (j * k + i).ravel(); m.solid(base).mesh(np.stack([Xj.ravel(), Yj.ravel(), Z.ravel()], 1), [tuple(q) for q in np.stack([a, a + 1, a + k + 1, a + k], 1).tolist()], mat.ravel())
 def scatter(m, n, x0, y0, x1, y1, kinds=('tuft',), ok=None, seed=5):
     """Small things lying about: tuft, stone, brick, plank, scrap, paper. ok(x, y): where they may lie."""
-    g = random.Random(seed)
-    for _ in range(n):
+    g = random.Random(seed); field = (x1 - x0) * (y1 - y0) > 60000        # a whole floor: litter lies in drifts, not evenly; a small heap stays as asked
+    for _ in range(n // (1 if not field or 'tuft' in kinds else 2)):
         x, y, k = g.uniform(x0, x1), g.uniform(y0, y1), g.choice(kinds)
         if ok and not ok(x, y): continue
+        if field and (float(noise(np.array(x), np.array(y), 40, seed)) < (-.15 if k == 'tuft' else .1) or k == 'paper' and g.random() < .6): continue
         if k == 'tuft':
             m.solid(g.choice(('scrub', 'scrub', 'dryleaf', 'leaf')), True)
             for _ in range(6): u, v, q, d = x + g.gauss(0, 2), y + g.gauss(0, 1.4), g.uniform(2.5, 6.5), g.gauss(0, 1.6); m.mesh([(u - .45, v, 0), (u + .45, v, 0), (u + d, v, q)], [(0, 1, 2), (2, 1, 0)])
@@ -110,7 +111,8 @@ def figure(who):
     i = i.convert('RGBA'); i = i.crop(i.getbbox()); return i.resize((i.width * 2, i.height * 2), 0)
 def draw(W, H, build, people=(), top=72):
     m = Model(); build(m, W * 16, H * 16); v1 = H * 16 + top; r = style.render(m, 0, W * 16, 0, v1, ground=False, quality=12, plain=True)
-    img = Image.new('RGBA', (r['c'].shape[1], r['c'].shape[0]), (14, 14, 15, 255)); img.alpha_composite(Image.fromarray(r['c']))
+    LIFT = .82                                                               # preview only: brings the middle grey near the game's own picture of the same spot; the game's sheets would need style.SKY/SUNLIGHT raised to match
+    img = Image.new('RGBA', (r['c'].shape[1], r['c'].shape[0]), (14, 14, 15, 255)); img.alpha_composite(Image.fromarray(r['c'])); img = img.convert('RGB').point([round(255 * (v / 255) ** LIFT) for v in range(256)] * 3).convert('RGBA')
     for who, x, y in people:                                                  # tiles, from the south-west corner
         u = figure(who); cx, cy = int(x * 16 * 4), int((v1 - y * 16) * 4); sh = Image.new('RGBA', img.size); ImageDraw.Draw(sh).ellipse((cx - u.width * .4, cy - 9, cx + u.width * .4, cy + 7), fill=(0, 0, 0, 95)); img.alpha_composite(sh); img.alpha_composite(u, (cx - u.width // 2, cy - u.height))
     return img.convert('RGB').crop((0, (top - 48) * 4 if top > 48 else 0, img.width, img.height))
@@ -127,6 +129,6 @@ def sheet(title, new, old, out):
 
 if __name__ == '__main__':
     spec = importlib.util.spec_from_file_location('places', os.path.join(H_, sys.argv[1])); M = importlib.util.module_from_spec(spec); sys.modules['kit'] = sys.modules['__main__']; spec.loader.exec_module(M); out = sys.argv[2]; os.makedirs(out, exist_ok=True); base = sys.argv[1][:-3]
-    for name, (title, W, H, build, people, old) in M.PLACES.items():
+    for name, (title, W, H, build, people, old) in M.PLACES.items():      # today's picture is kept in the out folder: delete it to draw it again
         if sys.argv[3:] and name not in sys.argv[3:]: continue
-        new = draw(W, H, build, people); new.save(f'{out}/{base}_{name}_new.png'); o = today(*old, f'{out}/{base}_{name}_today.png') if old else None; sheet(title, new, o, f'{out}/{base}_{name}.jpg'); print('done', name, new.size, flush=True)
+        new = draw(W, H, build, people); new.save(f'{out}/{base}_{name}_new.png'); t = f'{out}/{base}_{name}_today.png'; o = (Image.open(t).convert('RGB') if os.path.exists(t) else today(*old, t)) if old else None; sheet(title, new, o, f'{out}/{base}_{name}.jpg'); print('done', name, new.size, flush=True)

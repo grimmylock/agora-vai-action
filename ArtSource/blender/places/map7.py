@@ -21,11 +21,11 @@ def plaza(m, W_, H_):
     ground(m, W_, H_, 'asphalt', (('conc_b', lambda X, Y, w: (abs(X - cx) < 240) & (abs(Y - cy) < 136)), ('conc', lambda X, Y, w: ((abs(X - cx) < 240) & (abs(Y - cy) < 136)) & ((X % 48 < 3) | (Y % 48 < 3))), ('dirt', lambda X, Y, w: noise(X, Y, 44, 6) + w * .03 > .5), ('darkgrass', lambda X, Y, w: ((abs(abs(X - cx) - 160) < 44 + w) & (abs(Y - 128) < 40 + w)) | (noise(X, Y, 30, 9) + w * .02 > .66))), top=250, seed=17)
     # the cathedral: nave front with its door and rose window, two towers
     for s in (-1, 1):
-        tx = cx + s * 106; wall(m, (tx - 34, 352), (tx + 34, 352), 150, 'stonework', 7, holes=[(24, 44, 18, 54), (24, 44, 78, 112), (27, 41, 122, 140)]); [wall(m, (tx + a, 352), (tx + a, 410), 150, 'stonework', 7) for a in (-34, 34)]; wall(m, (tx - 34, 410), (tx + 34, 410), 150, 'stonework', 7)
+        tx = cx + s * 106; wall(m, (tx - 34, 352), (tx + 34, 352), 150, 'whitewash', 7, holes=[(24, 44, 18, 54), (24, 44, 78, 112), (27, 41, 122, 140)]); [wall(m, (tx + a, 352), (tx + a, 410), 150, 'whitewash', 7) for a in (-34, 34)]; wall(m, (tx - 34, 410), (tx + 34, 410), 150, 'whitewash', 7)
         [m.solid('stonework').box(tx + a - 6, 342, 0, tx + a + 6, 352, 96, bev=1.4) for a in (-30, 30)]; [m.solid('stonework').box(tx - 37, 347, z, tx + 37, 353, z + 4, bev=.5) for z in (64, 118, 150)]
         if s < 0: sheets(m, (tx - 40, 346, 150), (tx + 40, 346, 150), (tx + 5, 381, 226), (tx - 5, 381, 226), ('tin', 'zinc'), 9, .12, 3)
         else: scatter(m, 50, tx - 40, 300, tx + 60, 350, ('brick', 'stonework'), seed=41); [m.solid('timber').rod((tx + a, 381, 150), (tx + a * .2, 381, 196 - abs(a)), 1.4, seg=5) for a in (-30, -8, 18)]
-    wall(m, (cx - 72, 358), (cx + 72, 358), 112, 'stonework', 8, holes=[(54, 90, 0, 52)]); face(m, 'stonework', [(cx - 72, 358, 112), (cx + 72, 358, 112), (cx, 358, 164)]); sheets(m, (cx - 80, 352, 110), (cx, 352, 170), (cx, 420, 170), (cx - 80, 420, 110), ('tin', 'zinc'), 10, .1, 5); sheets(m, (cx, 352, 170), (cx + 80, 352, 110), (cx + 80, 420, 110), (cx, 420, 170), ('tin', 'zinc'), 10, .22, 6)
+    wall(m, (cx - 72, 358), (cx + 72, 358), 112, 'whitewash', 8, holes=[(54, 90, 0, 52)]); face(m, 'whitewash', [(cx - 72, 358, 112), (cx + 72, 358, 112), (cx, 358, 164)]); sheets(m, (cx - 80, 352, 110), (cx, 352, 170), (cx, 420, 170), (cx - 80, 420, 110), ('tin', 'zinc'), 10, .1, 5); sheets(m, (cx, 352, 170), (cx + 80, 352, 110), (cx + 80, 420, 110), (cx, 420, 170), ('tin', 'zinc'), 10, .22, 6)
     m.solid('stonework').turn((cx, 353, 88), [(20, 0), (20, 3), (16, 3.2)], seg=24, axis=(0, -1, 0)); m.solid('hole', True).turn((cx, 349.6, 88), [(16, 0), (16, .2)], seg=24, axis=(0, -1, 0)); m.solid('stonework', True); [m.rod((cx, 349, 88), (cx + 16 * math.cos(a), 349, 88 + 16 * math.sin(a)), .9, seg=5) for a in np.arange(8) * .785]
     for k in range(4): m.solid('stonework').box(cx - 58 + k * 8, 320 + k * 8, 0, cx + 58 - k * 8, 354, 3 * (k + 1), bev=.4)
     # the fountain, dead; benches; the burned tram and its rails
@@ -37,7 +37,7 @@ def plaza(m, W_, H_):
     sandbags(m, [(470, 300), (500, 282), (530, 280)], 3, 7); at(m, 486, 252, O.apc, s=1.35, rot=.5); at(m, 238, 280, O.car, 5, 'estate', 'enamel', s=1.25, rot=2.6); at(m, 110, 188, O.car, 1, 'sedan', 'rust', s=1.25, rot=1.3)
     for x, y in ((104, 44), (620, 250), (636, 262)): at(m, x, y, W.crate, rot=g.uniform(0, 2))
     house(m, -30, 270, 70, 380, 100, 'old_brick', ('rusttin', 'tin'), 26, .45, 50, front=[(14 + k * 26, 30 + k * 26, s, s + 20) for k in range(3) for s in (10, 44, 76)]); house(m, 650, 270, 750, 380, 100, 'plaster', ('tin', 'rusttin'), 26, .3, 51, front=[(14 + k * 26, 30 + k * 26, s, s + 20) for k in range(3) for s in (10, 44, 76)])
-    cobbles(m, 100, 40, 620, 340, 60, 260); scatter(m, 900, 0, 0, W_, H_, ('stone', 'brick', 'paper', 'paper', 'scrap'), seed=36); scatter(m, 300, 0, 0, W_, H_, ('tuft',), seed=37)
+    cobbles(m, 100, 40, 620, 340, 60, 90); scatter(m, 900, 0, 0, W_, H_, ('stone', 'brick', 'paper', 'paper', 'scrap'), seed=36); scatter(m, 300, 0, 0, W_, H_, ('tuft',), seed=37)
 
 def hull(m, x, y, L, B, h, mat='shippaint', rot=0., gone=.0, seed=0, z=0.):
     """A ship's hull, bow at +x: plates by frame, a red bottom, rails; `gone` of the aft plating is cut away to the ribs."""
