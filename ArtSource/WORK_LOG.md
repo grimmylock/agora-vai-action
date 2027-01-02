@@ -10908,3 +10908,11 @@ Yan, on the drawn layout (world_sketch_2027-01-01/perimeter_layout_v5.png): "ok,
 and saves are untouched. No people or mutants on it yet. The four Tier 1 dungeons open from it and lead back to it.
 Checks: full harness passed (new `PerimeterTestChecks`: every place reachable, dungeon round trips, co-op same ground).
 Not run in Unity. Render: Tools/render/render.sh perimeter_test.
+
+## 2027-01-02: Perimeter test map, the Secret Cave moves to the north-east corner
+- Yan: "the secret cave doesn't have an entrance form what i see", "its just in the middle of the road?", "top right corner, with a cave entrance", "we need somewhere else for it [the Blight Brute], but it needs to make sense, not be in the middle of the road".
+- New prop `cavemouth` (a whole crag with a cleft, props.py) at (200,19), exit (200,20), track from the mast road, landmark "Secret Cave". The Rust Culvert is now only a drain.
+- `drainmouth` at (176,167) by the transformer yard: PROPOSED way in for the Blight Brute. No exit, no dungeon, no story change until Yan says yes.
+- Both props are left out of weathering and the shared palette (pack.py): it turned the moss and the black mouth grey. Atlas repacked; other sprites unchanged.
+- Loading office: front door (Hut had turned it to a side nobody sees). Harness: no exit within 3 tiles of asphalt; all checks passed. Not run in Unity.
+- If the test layout replaces Tier 1, these still say the Brute is in the Rust Culvert / secret_cave: Pavel's job lines, objective and journal (Tier1Story.Pavel.cs:96-101), CaveZone and the Brute's spawn + hoard (Tier1Story.Pavel.cs:18,131-153), Yefim's rematch (Tier2Escort.cs:89-94, Tier1Story.Pavel.cs:175), the "pipe mouth" line (:214, fits a drain), the Elder's gate waits for the Brute job (MotherHollow.cs:62), Rust Culvert description (LandmarkDatabase.cs:33), secret_cave hidden connection (MacroMapDatabase.cs:48), pt-BR lines.

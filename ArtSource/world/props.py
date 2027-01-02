@@ -615,6 +615,62 @@ def container(seed, w=46):
     im = box(w, 8, 18, top, front)
     return finish(im, (w // 2, 25), shadow=(w, 6, 3, -1), tall=True)
 
+def cavemouth(seed, w=184, h=104):
+    """2027-01-02 (Yan: "top right corner, with a cave entrance"): a whole crag of angular slabs with a tall black cleft a person walks into (the Blight Brute cannot).
+    One sprite, because rock made of square tiles "does not look natural" (Yan); the tiles under it are blockers."""
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); d = ImageDraw.Draw(im); R = P["rock"]; G = P["grass"]; cx = w // 2
+    def slab(x, y, sw, sh):                                         # a broken block: lit top face, darker front, dark edge
+        j = lambda v, k=3: v + r.randrange(-k, k + 1)
+        tl = (j(x - sw // 2), j(y - sh // 2)); tm = (j(x), j(y - sh // 2 - 3)); tr = (j(x + sw // 2), j(y - sh // 2 + 1))
+        br = (j(x + sw // 2), j(y + sh // 2)); bl = (j(x - sw // 2), j(y + sh // 2))
+        ml = (tl[0] + j(2, 2), tl[1] + sh // 3); mr = (tr[0] - j(2, 2), tr[1] + sh // 3)
+        d.polygon([tl, tm, tr, br, bl], fill=R[1], outline=R[0])
+        d.polygon([tl, tm, tr, mr, ml], fill=R[2]); d.line([tl, tm, tr], fill=R[3])
+        d.line([mr, (br[0] - 1, br[1] - 1)], fill=R[0]); d.line([((tl[0] + tr[0]) // 2 + j(0, 4), ml[1]), (x + j(0, 6), y + sh // 2 - 2)], fill=R[0])
+    def turf(x, y, rr):
+        disc(im, x, y + 1, rr, G[0], .45); disc(im, x, y, rr, G[1], .45); disc(im, x - 1, y - 1, rr * .6, G[2], .45)
+    top = [int(8 + (h - 40) * (abs(x - cx) / (w / 2)) ** 2.0) for x in range(w)]
+    for row in range(5):                                            # back rows first
+        x = 12 + r.randrange(10)
+        while x < w - 12:
+            y = top[x] + 12 + row * 18 + r.randrange(-4, 5); sw = r.randrange(20, 34); sh = r.randrange(18, 28)
+            if y + sh // 2 < h - 2: slab(x, y, sw, sh)
+            elif row and top[x] < h - 22: slab(x, h - 13, sw, 20)
+            x += r.randrange(16, 24)
+    for x in range(10, w - 10, 5):                                  # earth and turf over the crest, spilling down in tongues
+        turf(x + r.randrange(-2, 3), top[x] + r.randrange(3, 8), r.uniform(4, 7.5))
+    for _ in range(16):
+        x = r.randrange(16, w - 16); y = top[x] + r.randrange(10, 34)
+        if y < h - 16: turf(x, y, r.uniform(2.5, 5)); turf(x + r.randrange(-4, 5), y + 4, r.uniform(1.5, 3))
+    left = [(cx - 15, h - 2), (cx - 13, h - 18), (cx - 9, h - 31), (cx - 3, h - 37), (cx + 1, h - 47)]
+    right = [(cx + 5, h - 39), (cx + 10, h - 30), (cx + 11, h - 16), (cx + 15, h - 2)]
+    slab(cx - 24, h - 20, 22, 38); slab(cx + 24, h - 18, 22, 34)                                                   # the jambs
+    d.polygon(left + right, fill=hx("#121011"), outline=R[0]); d.line(left, fill=R[3])
+    d.polygon([(cx - 10, h - 2), (cx - 8, h - 17), (cx - 3, h - 30), (cx + 1, h - 38), (cx + 5, h - 27), (cx + 8, h - 2)], fill=hx("#020203"))
+    slab(cx - 2, h - 55, 34, 16)                                                                                    # the brow over it
+    for sx, n in ((-14, 12), (-5, 6), (8, 9), (15, 7)):             # grass and roots hanging from the brow
+        x = cx + sx; y = h - 52 + r.randrange(-3, 3); turf(x, y, 4)
+        for k in range(n): px(im, x + (k // 4 % 2), y + 3 + k, G[1] if k < n - 3 else G[0])
+    for dx, sw, sh in ((-38, 18, 14), (37, 20, 13), (-58, 14, 11), (60, 13, 10), (-74, 10, 8), (75, 9, 7), (-22, 9, 7), (21, 8, 6)):   # fallen rock at the foot
+        slab(cx + dx, h - sh // 2 - 2, sw, sh)
+    return finish(im, (cx, h - 1), shadow=(w - 24, 14, 4, -2), tall=True)
+
+def drainmouth(seed, w=72, h=48):
+    """2027-01-02: the Blight Brute's proposed way in (not approved): a concrete storm drain in the stream bank, a man can walk in."""
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); d = ImageDraw.Draw(im); C = P["rock"]; G = P["grass"]; D = P["dirt"]; cx = w // 2
+    d.polygon([(0, h - 2), (8, 18), (20, 6), (w - 20, 6), (w - 8, 18), (w - 1, h - 2)], fill=D[1])               # the bank
+    d.polygon([(8, 20), (20, 6), (w - 20, 6), (w - 8, 20), (w - 20, 12), (20, 12)], fill=G[1])
+    d.rectangle([12, 12, w - 13, h - 3], fill=C[2], outline=C[0]); d.rectangle([10, 9, w - 11, 14], fill=C[3], outline=C[0])   # headwall and coping
+    d.pieslice([cx - 17, 16, cx + 16, 50], 180, 360, fill=C[1], outline=C[0]); d.rectangle([cx - 17, 33, cx + 16, h - 3], fill=C[1])
+    d.pieslice([cx - 13, 20, cx + 12, 46], 180, 360, fill=hx("#0b0b0c")); d.rectangle([cx - 13, 33, cx + 12, h - 3], fill=hx("#0b0b0c"))
+    for x in range(cx - 13, cx + 13):                                                                              # a trickle of black water
+        for y in range(h - 5, h - 2): px(im, x, y, hx("#1c2a2c") if (x + y) % 4 else hx("#31474a"))
+    for _ in range(14): x = r.randrange(14, w - 14); y = r.randrange(15, h - 8); d.line([(x, y), (x + r.randrange(-2, 3), y + r.randrange(2, 7))], fill=C[1]) if abs(x - cx) > 19 else None
+    for x in (9, w - 10, 16, w - 18): disc(im, x, h - 6, 4, C[0], .8); disc(im, x - 1, h - 7, 3, C[2], .8)
+    return finish(im, (cx, h - 1), shadow=(w - 8, 6, 3, -1), tall=True)
+
 def culvert(seed):
     """Batch 93 (refs: ArtSource/refs/culvert): a 1 m concrete drain pipe coming out of the bank - a headwall slab, the
     pipe's lip, darkness inside, a trickle and silt below."""
@@ -1147,7 +1203,7 @@ PROPS = {
     "rustbarrel": lambda s: rustbarrel(s), "barrel": lambda s: rustbarrel(s, True), "machine": lathe, "engine": engine_block,
     "pipes": pipes, "pillar": pillar, "desk": desk, "armchair": armchair_worn,
     "desk_n": lambda s: desk_flip("n"), "desk_s": lambda s: desk_flip("s"), "desk_e": lambda s: desk_flip("e"), "desk_w": lambda s: desk_flip("w"), "wreck": lambda s: _zone().rustcar(s), "container": lambda s: container(s),
-    "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
+    "cavemouth": cavemouth, "drainmouth": drainmouth, "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
     "barrierpole": barrierpole, "fence": lambda s: fence(s), "fence_torn": lambda s: fence(s, True), "fence_end": lambda s: fence(s, end=True), "fence_v": fence_v,
     "rubble": rubble, "pole": pole, "watchtower": watchtower,
     "lamp": lamp_concrete, "busstop": busstop_soviet, "bus": lambda s: _zone().bus(s),

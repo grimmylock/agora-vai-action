@@ -19,7 +19,7 @@ namespace GameCore
             Add(Material.Tin, "lockers", "medcabinet", "rustbarrel", "scrap", "pipes", "dumpster", "cabinet", "labtable", "labbench", "jars", "vatsmall", "optable", "shower", "battery", "mimic", "trolley", "trolley_tipped", "medcabinet_open", "lamprig_down", "pit_barrels", "pit_lockers", "pit_vat");
             Add(Material.Steel, "machine", "engine", "wreck", "carpart", "apc", "van", "silo", "sunktruck", "bus", "tank", "flatcar", "container", "pipe", "pipepost",
                 "hatch", "barrel", "metal", "hull", "console", "serverrack", "deadrack", "genset", "jbox", "turnstile", "nutrient", "switchgear", "burntgear", "transformer", "pumpset", "gunmount", "turbine0", "turbine1", "turbine2", "turbine3", "reactor00", "reactor01", "reactor10", "reactor11", "steeltable", "steeltable_tipped", "steeltable_bent", "pit_pump", "pit_crane", "pit_rack", "pit_genset", "pit_fuel", "pit_board", "pit_console", "pit_panel", "pit_cage", "valve");
-            Add(Material.Concrete, "block", "block_v", "block_c", "jersey", "jersey_v", "jersey_c", "debris", "pillar", "culvert",
+            Add(Material.Concrete, "block", "block_v", "block_c", "jersey", "jersey_v", "jersey_c", "debris", "pillar", "culvert", "cavemouth", "drainmouth",
                 "fountain", "window", "concrete", "wall", "plaster", "stucco", "slab");
             Add(Material.Stone, "rock", "stones", "rubble", "campfire");
             Add(Material.Earth, "sandbags", "sandbags_v", "sandbags_c", "tires");

@@ -715,7 +715,9 @@ namespace GameData
         {
             var names = new HashSet<string> { "Checkpoint Gate", "Watchtower 3", "Rust Culvert", "Old Farmstead", "Old Cemetery", "Chapel Crypt", "Roadside Station", "Army Field Camp", "Crashed Car", "Bus Stop", "Transformer Yard", "Lone Grave", "Collapsed Footbridge", "Sniper Nest", "Burnt-Out Carrier", "Trappers' Camp", "The Bonfire Camp", "Yefim's Footlocker", "Bunkhouse", "Medic's House", "The Smoking Barrel", "Repair Bench", "Job Board", "The Cutting", "Blind Curve", "Overwatch Ridge", "Rail Depot", "Loading Office", "Water Tower", "Signal Box", "Derailed Wagon", "Dead Scavenger's Camp", "Old Well", "Logging Camp", "Hunter's Hide", "Radio Mast" };
             var list = new List<LandmarkDef>();
-            foreach (var z in new[] { "perimeter", "bonfire_village", "smugglers_run" }) foreach (var d in ByZone[z]) if (names.Contains(d.Name)) list.Add(d);
+            foreach (var z in new[] { "perimeter", "bonfire_village", "smugglers_run" }) foreach (var d in ByZone[z]) if (names.Contains(d.Name))
+                list.Add(d.Name == "Rust Culvert" ? L("Rust Culvert", "A drainage tunnel running under the perimeter road.") : d);
+            list.Add(L("Secret Cave", "A black cleft in a crag, wide enough for a person. Cold air comes out of it."));
             ByZone["perimeter_test"] = list;
         }
 

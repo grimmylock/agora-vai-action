@@ -3667,3 +3667,6 @@ The tail knocks your legs away	A cauda te dá uma rasteira
 [TESTING GROUND] The new Perimeter layout: no people yet. You start in the village; the road runs from the south-east to the north.	[CAMPO DE TESTES] O novo traçado do Perímetro: ainda sem ninguém. Você começa na vila; a estrada vai do sudeste até o norte.
 THE PERIMETER, new layout (walk it: one road, no people yet)	O PERÍMETRO, novo traçado (ande por ele: uma estrada só, ainda sem ninguém)
 The Perimeter (new layout)	O Perímetro (novo traçado)
+Secret Cave	Caverna Secreta
+A drainage tunnel running under the perimeter road.	Um túnel de drenagem que passa por baixo da estrada do perímetro.
+A black cleft in a crag, wide enough for a person. Cold air comes out of it.	Uma fenda negra num penhasco, da largura de uma pessoa. Sai ar frio lá de dentro.

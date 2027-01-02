@@ -202,6 +202,8 @@ namespace GameCore
             c.Rect(46, 109, 1, 3, Solid, 0, "container").Rect(46, 113, 1, 4, Solid, 0, "container").Rect(51, 112, 1, 4, Solid, 0, "container").Rect(34, 101, 4, 2, Solid, 0, "container").Rect(24, 101, 4, 2, Solid, 0, "container");
             c.Put(38, 104, ScatterCover, "crate").Put(40, 108, ScatterCover, "crate").Put(39, 116, ScatterCover, "crate").Put(60, 104, Barrel).Put(55, 119, ScatterCover, "tires");
             c.Hut(68, 113, 7, 6, "concrete", 2, true);
+            // (Hut may turn the door to a side nobody sees from above: this one is on the front)
+            c.Put(68, 116, Solid, "concrete").Put(74, 116, Solid, "concrete").Put(71, 118, Door, "metal");
             c.Deco(71, 115, "hatch");
             c.Landmark("Loading Office", 71, 117).Exit("smugglers_tunnel", 71, 115);
             Tower(c, 55, 115, 4); c.Landmark("Water Tower", 55, 119);
@@ -243,7 +245,26 @@ namespace GameCore
             // ---- the dungeon entrances that are not doors of a building
             c.Deco(111, 170, "culvert").Deco(112, 170, "culvert");
             foreach (var (bx, by) in new[] { (114, 169), (114, 172), (110, 173), (113, 174) }) c.Put(bx, by, Difficult, "brush");
-            c.Landmark("Rust Culvert", 111, 172).Exit("secret_cave", 111, 171);
+            c.Landmark("Rust Culvert", 111, 172);                  // just a drain under the road (Yan: the cave is not here)
+
+            // ---- the Secret Cave, north-east corner (Yan: "top right corner, with a cave entrance"): a crag, a cleft in its south face, a track up through the woods
+            c.Clear(192, 20, 17, 7, Dirt, false);
+            // one drawn crag; the tiles under it only block (rock built from square tiles read as grey blocks)
+            for (int x = 195; x <= 205; x++) for (int y = Math.Abs(x - 200) > 3 ? 17 : 15; y <= 19; y++) c.Put(x, y, Solid, "part");
+            c.Keep(194, 14, 13, 6);
+            c.Deco(200, 19, "cavemouth");
+            foreach (var (px, py) in new[] { (193, 14), (196, 12), (199, 13), (202, 12), (205, 14), (207, 17), (192, 18), (208, 20) }) c.Put(px, py, Solid, px % 3 == 0 ? "tree" : "pine");   // trees on and round the crag
+            foreach (var (px, py) in new[] { (194, 20), (206, 20), (191, 22), (209, 23), (193, 24) }) c.Put(px, py, HardCover, "stones");
+            c.Road(2, Dirt, (160, 66), (172, 54), (184, 44), (192, 34), (200, 27), (200, 21));
+            c.Deco(197, 22, "bones").Put(204, 22, ScatterCover, "debris");
+            c.Landmark("Secret Cave", 200, 22).Exit("secret_cave", 200, 20);
+            c.Keep(191, 19, 19, 9);
+
+            // the storm drain in the stream's north bank by the transformer yard: PROPOSED home for the Blight Brute (no way in until Yan says yes)
+            c.Clear(171, 164, 11, 5, null);
+            for (int x = 174; x <= 178; x++) c.Put(x, 167, Solid, "part");
+            c.Deco(176, 167, "drainmouth"); c.Keep(171, 163, 11, 7);
+            c.Road(2, Dirt, (173, 156), (168, 162), (171, 169), (176, 169));
 
             // ---- the woods, thick where the drawing has them (last: they only take open, unkept ground)
             c.Grove(3, 3, W - 6, H - 6, 0.20f, "pine", "tree", (x, y) => Wood(x, y) && c.Noise(x, y, 13f, 63) < 0.62f);

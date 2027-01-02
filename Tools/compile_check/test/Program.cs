@@ -10270,10 +10270,12 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
           if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
       var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
-      Check(TerrainMap.Landmarks.Count == 36 && cut.Count == 0 && seen.Contains((86, 2)) && seen.Contains((186, 277)) && seen.Contains((217, 134)),
+      Check(TerrainMap.Landmarks.Count == 37 && cut.Count == 0 && seen.Contains((86, 2)) && seen.Contains((186, 277)) && seen.Contains((217, 134)),
         $"new Perimeter: {TerrainMap.Landmarks.Count} places, all reachable on foot, and both ends of the road ({string.Join("; ", cut)})");
       Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.PerimeterTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
         "new Perimeter: the four dungeon entrances, reachable");
+      var onRoad = TerrainMap.Exits.Where(e => Enumerable.Range(-3, 7).Any(dx => Enumerable.Range(-3, 7).Any(dy => TerrainMap.GetTile(e.X + dx, e.Y + dy)?.Ground == GroundType.Asphalt))).Select(e => e.TargetZoneId).ToList();
+      Check(onRoad.Count == 0, "new Perimeter: no entrance is offered from the road (" + string.Join("; ", onRoad) + ")");
       var back = new List<string>();
       foreach (var d in TierMaps.PerimeterTestWays) if (!ZoneTravel.TravelToSector(d) || !ZoneTravel.TravelToSector(TerrainMap.Exits[0].TargetZoneId) || TerrainMap.ZoneId != Z) back.Add(d + " -> " + TerrainMap.ZoneId);
       Check(back.Count == 0, "new Perimeter: every dungeon leads back to it (" + string.Join("; ", back) + ")");

@@ -452,3 +452,4 @@ Host and client must be on the same build (the snapshot format changed several t
 - 2027-01-01 Held weapon behind a wall (harness only): Testing Ground or the morgue, stand behind a wall holding a gun, then a melee weapon. Gun and hands stay in front of the body, fading in and out with it; no doubled or trailing gun while aiming round; switch weapons while covered. **[2P]** the same for a friend behind a wall.
 
 - [ ] New Perimeter layout (2027-01-02): Testing Ground > Mutants tab > "THE PERIMETER, new layout". Walk village -> army camp -> road north; is the road easy to follow, do the Cutting banks read as banks, map-load time, all four dungeon entrances and the way back, then the same with a friend joined.
+- Perimeter test map: walk the track to the Secret Cave (north-east), go in and come back; look at the crag and the storm drain mouth in the game's light; you cannot walk through either.
