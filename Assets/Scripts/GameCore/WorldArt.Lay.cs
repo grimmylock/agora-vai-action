@@ -11,7 +11,7 @@ namespace GameCore
     public static partial class WorldArt
     {
         /// <summary>How many sheets of its own each such map has (pack_lay.py prints it).</summary>
-        static int LaySheets(string zone) => zone == "perimeter_test" ? 3 : 0;      // (a method, not a table: the list of skins is built before this file's own statics)
+        static int LaySheets(string zone) => zone == "perimeter_test" ? 3 : zone == "valley_basin_test" ? 4 : 0;      // (a method, not a table: the list of skins is built before this file's own statics)
         static string LaySheet(string zone) { string s = ""; for (int k = 1; k <= LaySheets(zone); k++) s += $"+skin_lay_{zone}_{k}"; return s; }
         static char[] _laid; static readonly List<Standing> _lies = new List<Standing>();      // a letter a tile ('.' none; 'a' + ground: covered; a capital: its own look goes too; '0' + ground: a yard's ragged border, nothing else changes); the pictures that lie on the ground
         static void LayBegin(string zone)

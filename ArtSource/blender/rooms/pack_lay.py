@@ -16,7 +16,7 @@ for i, b in enumerate(ndimage.find_objects(ID), 1):
     if b is None: continue
     y, x = divmod(i - 1, W); head = next(k for k in range(x, x + 4) if k < W and rock[y, k]); c = C[b].copy(); c[ID[b] != i] = 0; world(f'bank_{head}_{y}', c, n4(M[b]), b[1].start, b[0].start, y * 16 + 15, 1); banks += 1
 # pictures made for one place (basin.py, landmarks.py): WorldArt.PlaceProp and PlaceSpr find them by name and tile. (picture, name without its place, tile)
-PLACES = dict(valley_basin_test=[('stack_small', 'p_tower_conc_0', (192, 197)), ('scarp08_adit', 'p_scarp08_0', (22, 50))] + [(f'silo_one_{k}', f'p_silo_{v}', (24 + 6 * k, 197)) for k in range(4) for v in range(3)] + [('yard_crane', f'p_watchtower_{v}', (60, 140)) for v in range(3)])
+PLACES = dict(valley_basin_test=[('stack_small', 'p_tower_conc_0', (192, 197)), ('scarp08_adit', 'p_scarp08_0', (22, 50)), ('scarp06_adit', 'p_scarp06_0', (14, 50)), ('scarp10_adit', 'p_scarp10_0', (30, 52))] + [(f'parapet_{2 if x == 117 and y == 126 else y % 2}', f'p_fence_v_{v}', (x, y)) for x in (107, 117) for y in range(120, 133) for v in range(4)] + [(f'silo_one_{k}', f'p_silo_{v}', (23 + 6 * k, 197)) for k in range(4) for v in range(3)] + [('yard_crane', f'p_watchtower_{v}', (60, 140)) for v in range(3)])
 def piece(job): d = next(np.load(f'{w}/{job}.npz') for w in [*sys.argv[4:], out] if os.path.exists(f'{w}/{job}.npz')); return d['c'].copy(), d['n'], d['at'], d
 def soft(c): h, w = c.shape[:2]; edge = np.minimum.outer(np.minimum(h - 1 - np.arange(h), 99), np.minimum(np.arange(w), w - 1 - np.arange(w))); q = c[..., 3] < 200; c[..., 3] = np.where(q, c[..., 3] * np.clip(edge / 22., 0, 1) * .6, c[..., 3]).astype(np.uint8); return c
 made = {}
@@ -24,6 +24,8 @@ for job, name, (x, y) in PLACES.get(zone, ()):
     nm = f'{name}_at_{x}_{y}'
     if job in made: sheet.also(nm, made[job], (0, 0), 1)
     else: c, nn, (x0, v1), _ = piece(job); sheet.put(nm, soft(c), nn, int(-x0 * S) + S // 2, int(v1 * S) - 9, tall=1); made[job] = nm
+for k, (x, y) in enumerate(((164, 120), (172, 120), (164, 131), (172, 131)) if zone == 'valley_basin_test' else ()):      # the towers of the fallen bridge: one picture on the nearer of their two tiles
+    c, nn, (x0, v1), _ = piece(f'pier_{k % 2}'); sheet.put(f'w_at_{x}_{y}', soft(c), nn, int(-x0 * S) + S // 2, int(v1 * S) - 1, tall=1); sheet.put(f'w_at_{x}_{y - 1}', np.zeros((4, 4, 4), np.uint8) + np.array((0, 0, 0, 1), np.uint8), np.zeros((4, 4, 4), np.uint8) + 128, 2, 3, trim=False)
 if zone == 'valley_basin_test':                                              # the works' wall: a strip of sixteen tiles cut up along its straight runs, one slanting run cut by the rows it stands on, and the arch over the road
     c, nn, (x0, v1), _ = piece('works_row'); part = lambda q: np.s_[:, int((q * 16 - 128 - x0) * S):int((q * 16 - 112 - x0) * S)]; run = [x for x in range(W) if g[258][x][1] == 'concrete' and g[258][x][0] == 'So' and x < 150]
     for q in range(16): sheet.put(f'works_{q}', c[part(q)], nn[part(q)], S // 2 + 8 * S, int(v1 * S) - 1, tall=1, trim=False)
@@ -35,12 +37,12 @@ if zone == 'valley_basin_test':                                              # t
         q = c.copy(); q[(row != j) | (c[..., 3] < 128)] = 0; xs = at_[258 + j]
         if xs and q[..., 3].any(): sheet.put(f'w_at_{xs[0]}_{258 + j}', q, nn, int((xs[0] * 16 + 8 - 150 * 16 - 8 - x0) * S) + S // 2, int((v1 + 16 * j + 8) * S) - 1, tall=1)
         for x in xs[1:]: sheet.also(f'w_at_{x}_{258 + j}', 'w_at_92_258', (0, 0), 0)
-E = sorted(sheet.E, key=lambda e: (-e[1].shape[0], e[0])); k = 0
+E = sorted(sheet.E, key=lambda e: (-e[1].shape[0], e[0])); k = 0; again = sheet.LIKE[:]
 while E:                                                                     # as many sheets as it takes, filled shelf by shelf as sheet.write does
     k += 1; take, x, y, row = [], 0, 0, 0; rest = []
     for e in E:
         h, w = e[1].shape[0] + 4, e[1].shape[1] + 4; nx, ny, nr = (0, y + row, 0) if x + w > sheet.W else (x, y, row)
         if ny + max(nr, h) > 4088: rest.append(e); continue
         x, y, row = nx + w, ny, max(nr, h); take.append(e)
-    sheet.E[:] = take; write(f'skin_lay_{zone}_{k}'); E = rest
+    sheet.E[:] = take; here = {e[0] for e in take}; sheet.LIKE[:] = [q for q in again if q[1] in here]; write(f'skin_lay_{zone}_{k}'); E = rest
 print(banks, 'strips of bank;', k, 'sheets: WorldArt.Lay.cs, LaySheets')

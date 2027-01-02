@@ -463,3 +463,9 @@ Host and client must be on the same build (the snapshot format changed several t
 - The woods: trees sway or stand as before, go see-through when you are behind them, and you cannot walk through the map's edge anywhere it looks open.
 - Bonfire Village on the new map: roofs come off when you go in, doors open in place, the Medic's House is the approved one.
 - The storm drain (enter at its mouth by the stream): walls stop you where the concrete starts to climb; the daylight at the mouth is a picture, your torch and the lamps still work on it.
+
+**Map 2, 2027-01-02 (Testing Ground's entry for Black Valley + Industrial Basin, Blender look on), never run in Unity:**
+- Loading time and the [PERF] line on entry: four big sheets (about 75 MB on the card, worked out).
+- The bridge: you can walk the whole deck, the parapets stop you; the gorge's rock stops you on both sides; the ford and the railway wreck can be crossed.
+- The works' arch, the smokestack and the silos go see-through when you walk behind them.
+- Inside the Central Plant the roof comes off without a stutter (it is the biggest roof so far).

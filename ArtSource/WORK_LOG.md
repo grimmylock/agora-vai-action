@@ -10982,3 +10982,10 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 
 - `rooms/basin.py`: works wall (plain, a panel down, painted over), works gate and hut, turbine hall, boiler house, smokestack, coal belt, silos, rail crane, two settling ponds, substation bay, road bridge and broken rail bridge over a gorge, mine entrance. Pictures: `maps/renders/night_5_map2_pieces_2027-01-02.png`. Exact shapes, no new looks in the game: where map 2's layout has a place for one, a version made to that place is used (step 6).
 - Weak: the broken rail bridge hardly reads as broken from above.
+
+### Night of 2027-01-02, step 6: map 2 (`valley_basin_test`) dressed
+
+- Same tools as the Perimeter, with places named in `rooms/lay.py`: CLEFT (the gorge: rock falls in steps to the water, the near side falls away from you; the ford lies level, its square shores rounded), BANKS (which side of a rock is its face), ROADDECK / DECKS (the road's bridge with kerbs, joints and parapets; the railway's as a wreck), PONDS (round concrete rims). Roads, tracks, nine roofs, woods, edges.
+- Made to the layout's places (`basin.py`, `landmarks.py`, laid out in `pack_lay.py` PLACES): smokestack, four silos under one gallery, yard crane, the works' wall with its slanting run, the gate's pillars and beam, the railway bridge's four towers, the mine's portal and the ends of its rock. The layout's own stand-ins (tower, zinc silos, a house wall) are still what the tiles say; only the picture changes.
+- Not used on the map, because the layout has no place for them: turbine hall, boiler house, coal belt, gantry crane, clarifier with its arm, substation portal.
+- On the card: four sheets, 61 Mpx, worked out at about 75 MB with normals (not measured); dropped on leaving the map.

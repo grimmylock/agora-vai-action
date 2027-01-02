@@ -11,7 +11,7 @@ def boulder(m, x, y, z, r, g, mat='scree'):
     n = 8; rim = [(x + r * g.uniform(.8, 1.15) * math.cos(a), y + .7 * r * g.uniform(.8, 1.15) * math.sin(a), z - .6) for a in np.arange(n) * math.tau / n]; mid = [(x + (q[0] - x) * 1.05, y + (q[1] - y) * 1.05, z + r * g.uniform(.4, .6)) for q in rim]; top = [(x + (q[0] - x) * .5 + g.uniform(-.1, .1) * r, y + (q[1] - y) * .5, z + r * g.uniform(.85, 1.15)) for q in rim]; V = rim + mid + top
     m.solid(mat).mesh(V, [(i + k * n, (i + 1) % n + k * n, (i + 1) % n + k * n + n, i + k * n + n) for k in (0, 1) for i in range(n)] + [tuple(range(2 * n, 3 * n))])
 def scarp(adit=False):
-    ix = style.NAMES.index; m = Model(); x = np.arange(0, (X1 - X0) * 16 + 1, 2.); tx = X0 + x / 16; wob = lambda a, p, k: a * (np.sin(x / p + k) + .5 * np.sin(x / (p * .37) + 2 * k)); ft = foot(tx) + wob(3, 23, 1) * (abs(tx - CAVE - .5) > 2.5); tl = np.maximum(tall(tx) + wob(5, 41, 4) * np.minimum(1, tall(tx) / 40), 0); n = 76; t = np.linspace(0, 1, n)[:, None]; cx = (CAVE + .5 - X0) * 16
+    ix = style.NAMES.index; m = Model(); x = np.arange(0, (X1 - X0) * 16 + 1, 2.); tx = X0 + x / 16; wob = lambda a, p, k: a * (np.sin(x / p + k) + .5 * np.sin(x / (p * .37) + 2 * k)); ft = foot(tx) + wob(3, 23, 1) * (abs(tx - CAVE - .5) > 2.5); bite = np.clip((tx - 190.7) / 3.4, 0, 1) ** .6 * np.clip((210.3 - tx) / 3.4, 0, 1) ** .6 if adit else 1; tl = bite * np.maximum(tall(tx) + wob(5, 41, 4) * np.minimum(1, tall(tx) / 40), 0); n = 76; t = np.linspace(0, 1, n)[:, None]; cx = (CAVE + .5 - X0) * 16
     XX = np.broadcast_to(x, (n, len(x))); S_ = t * tl; big = tl / 99.                 # S_ = how far up the face on the picture
     v, rim, bx, by = lay.blocks(XX + 4 * lay.noise(XX, S_ + 999, 19, 3) + 900, (S_ + 999 + 3 * lay.noise(XX, S_, 15, 4)) * .62, 21, 5); v2, rim2, _, _ = lay.blocks(XX + 900, (S_ + 999) * .8, 9, 8); beds = np.clip(1 - t, 0, 1)
     step = np.zeros(XX.shape)                                                # three broken shelves: below each the rock stands further out, and you see its top
@@ -102,6 +102,6 @@ ward.PROPS.update(PROPS); ward.PROPS.update({f'scarp{i:02d}': None for i in rang
 if __name__ == '__main__':
     ward.OUT = sys.argv[1]
     for j in sys.argv[2:] or [*PROPS, 'scarp']:
-        if j == 'adit': cut_scarp(sys.argv[1], [8], True)
+        if j == 'adit': cut_scarp(sys.argv[1], [6, 8, 10], True)
         elif j.startswith('scarp'): cut_scarp(sys.argv[1], [int(j[5:])] if j[5:] else range(N))
         else: ward.QUALITY = 24; ward.prop(j); q = dict(np.load(f'{ward.OUT}/{j}.npz')); c = q['c'].astype(float); on = c[..., 3] > 200; c[on, :3] = lift(c[on, :3]) * 1.12; q['c'] = c.clip(0, 255).astype(np.uint8); np.savez_compressed(f'{ward.OUT}/{j}.npz', **q); print('done', j, flush=True)
