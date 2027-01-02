@@ -43,6 +43,8 @@ namespace GameCore
                 && MacroState.Current.DiscoveredHiddenNodes.Contains(targetZoneId);
             isConnected |= currentZone?.Id == TierMaps.PerimeterTestZone && TierMaps.PerimeterTestWays.Contains(targetZoneId);
 
+            isConnected |= currentZone?.Id == TierMaps.ValleyTestZone && TierMaps.ValleyTestWays.Contains(targetZoneId);
+
             if (!isConnected && !isDiscoveredHidden)
             {
                 GameLog.Write($"Cannot travel from {currentZone?.Name} to {targetZone.Name}: Not connected or undiscovered.");
@@ -57,6 +59,7 @@ namespace GameCore
             _lockedNag = null;
             // a tester who went down from the new Perimeter comes back up to it, not to today's
             if (MacroMapDatabase.MapOf(targetZoneId) == "perimeter" && TestingGround.OnPerimeterTest) { targetZoneId = TierMaps.PerimeterTestZone; targetZone = MacroMapDatabase.Find(targetZoneId); }
+            if (MacroMapDatabase.MapOf(targetZoneId) == "scrapyard" && TestingGround.OnValleyTest) { targetZoneId = TierMaps.ValleyTestZone; targetZone = MacroMapDatabase.Find(targetZoneId); }
             // a dungeon is a climb down a ladder, not a day on the road
             bool shortHop = targetZone.IsDungeon || (currentZone?.IsDungeon ?? false);
 

@@ -409,6 +409,7 @@ static partial class Program {
     VisionLosChecks();
     TestingGroundChecks();
     PerimeterTestChecks();
+    ValleyTestChecks();
     HoundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -10305,6 +10306,41 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
       Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new Perimeter, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
     } finally { Net.Reset(); Net.Link = null; TestingGround.OnPerimeterTest = false; TestingGround.Session = false; Rt.On = false; }
+    GameBootstrap.StartNewGame();
+  }
+
+  // 2027-01-02: map 2 on trial (TierMaps.ValleyTest.cs): every place reachable on foot, the three ways down lead back, and a friend gets the same ground
+  static void ValleyTestChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      TestingGround.Start(); TestingGround.ValleyTest(Player.Current); var p = Player.Current;
+      const string Z = TierMaps.ValleyTestZone;
+      Check(TerrainMap.ZoneId == Z && TerrainMap.Width == 220 && TerrainMap.Height == 280 && p.Y > 260 && EncounterState.Enemies.Count == 0,
+        $"new map 2: 220x280, you start at the gate, nobody else on it ({TerrainMap.ZoneId} {p.X},{p.Y} {EncounterState.Enemies.Count})");
+      var seen = new HashSet<(int, int)> { (p.X, p.Y) }; var q = new Queue<(int x, int y)>(); q.Enqueue((p.X, p.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
+      var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
+      Check(TerrainMap.Landmarks.Count == 26 && cut.Count == 0 && seen.Contains((132, 2)) && seen.Contains((86, 277)) && seen.Contains((217, 158)) && seen.Contains((217, 56)),
+        $"new map 2: {TerrainMap.Landmarks.Count} places, all reachable on foot, and all four road ends ({string.Join("; ", cut)})");
+      Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.ValleyTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
+        "new map 2: the three ways down, reachable (" + string.Join("; ", TerrainMap.Exits.Where(e => !seen.Contains((e.X, e.Y))).Select(e => e.TargetZoneId)) + ")");
+      // the gorge can only be crossed at the ford, the bridge and the broken rail bridge
+      var shut = new HashSet<(int, int)> { (p.X, p.Y) }; var sq = new Queue<(int x, int y)>(); sq.Enqueue((p.X, p.Y));
+      bool Crossing(int x, int y) => y >= 112 && y <= 140 && ((x >= 30 && x <= 40) || (x >= 106 && x <= 118) || (x >= 162 && x <= 173));
+      while (sq.Count > 0) { var (x, y) = sq.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (!Crossing(nx, ny) && TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && shut.Add((nx, ny))) sq.Enqueue((nx, ny)); }
+      Check(!shut.Contains((132, 2)) && !shut.Contains((50, 40)), "new map 2: no way over the gorge but the three crossings");
+      var back = new List<string>();
+      foreach (var d in TierMaps.ValleyTestWays) { TestingGround.ValleyTest(Player.Current); if (!ZoneTravel.TravelToSector(d) || TerrainMap.Exits.Count == 0 || !ZoneTravel.TravelToSector("industrial_basin") && !ZoneTravel.TravelToSector("black_valley") || TerrainMap.ZoneId != Z) back.Add(d + " -> " + TerrainMap.ZoneId); }
+      Check(back.Count == 0, "new map 2: every dungeon leads back to it (" + string.Join("; ", back) + ")");
+      TestingGround.ValleyTest(Player.Current);
+      string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new map 2, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
+    } finally { Net.Reset(); Net.Link = null; TestingGround.OnValleyTest = false; TestingGround.Session = false; Rt.On = false; }
     GameBootstrap.StartNewGame();
   }
 

@@ -10933,3 +10933,12 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 
 ## 2027-01-02: Perimeter layout fixes (found by the map chat)
 - Rail now runs through the depot yard (gate in the north fence) instead of being wiped by the yard clearing; Cutting west bank stands clear of it; marsh shore is ragged; the ridge path goes on to the mast track; the culvert pipe sprite is gone (its mouths would face along the road): the map chat's bridge walls should carry the culvert mouths. Harness passed; not run in Unity.
+
+## 2027-01-02: map 2 test map (valley_basin_test), overnight
+
+Black Valley + Industrial Basin as drawn (ArtSource/maps/specs.py 'valley'), 220x280, Testing Ground > Mutants tab.
+TierMaps.ValleyTest.cs. Elder Gaunt's hatch and a boiler room are in the Central Plant; Lab Alpha's lift stays at the
+Loading Dock; the Garrison's fire is in the plant yard. NOT done: the "Taken" story, quest steps and renames (proposal
+only), people, the hatch's own art inside the plant roof. Today's Tier 2 is untouched. Harness passed; not run in Unity.
+New zone id: valley_basin_test. No new tile or prop names; one new landmark name: "Boiler Room".
+Yan has not approved the whole of map 2's layout.
