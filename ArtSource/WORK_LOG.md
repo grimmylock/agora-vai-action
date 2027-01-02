@@ -10941,3 +10941,11 @@ Yan: "We are building new overworld maps. Your part is the look, not the layout"
 - Memory if wired like this, worked out: about 44 MB more on the card for this map at 64 px a tile, 11 at 32.
 - Full harness passed on the merge. Not in Unity.
 - For Yan to take back to the layout: the track stops at the depot's fence (the yard is cleared after the track is laid) and its north end runs at the shed's wall, which has no gate there; the two culvert pipes stand on the dry bank beside the road instead of under it; the west bank touches the track on ten rows; the marsh at the east edge is a straight 10 x 40 block of water.
+
+## 2027-01-02: taking over maps and mutants; previews of the signature places (branch claude/project-thread-rfsv7y)
+
+Yan: "study how the other account makes the maps and mutants ... work on the previews for the next few maps, as much of them as you can, i'll see it in the morning". That account is running out of usage.
+- `ArtSource/MAPS_AND_MUTANTS_GUIDE.md`: how both are made, the skills, what Yan rejected, what is unfinished.
+- Proof the pipeline is reproducible: 5 open-map pieces re-rendered pixel identical; Blind Maw mesh identical, its skin 99.96% with the 12-29 painter (today's painter gives a slightly different skin).
+- `blender/places/kit.py` + `map3.py` .. `map7.py`: signature places of Hub + Rail-Yards, Barracks, Crimson Woods, Ghost Town, Quarry, Antenna Grid, Abandoned City and Ship Graveyard, as model pictures beside today's render of about the same spot. No tile plan, no collision, nothing wired, no mutant models. Blends the other account's branch `claude/blender-maps` (b7997a09).
+- Only Python preview files and notes: the harness was not run (no game code touched), nothing seen in Unity, no paid credits.

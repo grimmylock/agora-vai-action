@@ -92,7 +92,7 @@ def semaphore(m, x, y, down=False, red=True):
 
 def yard(m, W_, H):
     t = [74, 130, 186]; lines = [[(-30, t[0]), (150, t[0]), (300, t[1]), (W_ + 30, t[1])], [(-30, t[1]), (W_ + 30, t[1])], [(-30, t[2]), (W_ + 30, t[2])]]; lines[0] = [(-30, t[0]), (420, t[0]), (560, t[1]), (W_ + 30, t[1])]; beds = lambda X, Y: np.minimum.reduce([near(P, X, Y) for P in lines])
-    ground(m, W_, H, 'dirt', (('grass', lambda X, Y, w: (noise(X, Y, 50, 4) + w * .02 > .2) & ((Y > 220) | (Y < 44))), ('gravel', lambda X, Y, w: beds(X, Y) < 22 + w * .5), ('silt', lambda X, Y, w: (beds(X, Y) > 24) & (noise(X, Y, 38, 8) + w * .02 > .36)), ('char', lambda X, Y, w: np.hypot((X - 250) * .6, Y - t[1]) < 34 + w)), top=100, seed=4)
+    ground(m, W_, H, 'dirt', (('grass', lambda X, Y, w: (noise(X, Y, 50, 4) + w * .02 > .2) & ((Y > 220) | (Y < 44))), ('gravel', lambda X, Y, w: beds(X, Y) < 22 + w * .5), ('silt', lambda X, Y, w: (beds(X, Y) > 24) & (noise(X, Y, 38, 8) + w * .02 > .36)), ('tar', lambda X, Y, w: np.hypot((X - 250) * .6, Y - t[1]) < 30 + w)), top=100, seed=4)
     for i, P in enumerate(lines): track(m, P, seed=30 + i, missing=.05)
     signalbox(m, 452, 232); watertank(m, 120, 248); loco(m, 232, t[1], 0, burnt=True)
     for x in (334, 416): at(m, x, t[1] - 8, O.flatcar, s=1.12)

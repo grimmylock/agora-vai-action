@@ -39,10 +39,6 @@ def barracks(m, W_, H):
         m.solid('conc_wall').box(x + 78, 300, 0, x + 102, 318, 4, bev=.5); [(at(m, x + 30 + k * 130, 306, O.barrel if k else O.tires)) for k in range(2)]
     at(m, 380, 244, O.platform, s=2.2)
     m.solid('conc_wall').turn((380, 226, 0), [(9, 0), (9, 5), (5, 6)], seg=12); m.solid('steel').rod((380, 226, 6), (380, 226, 132), 1.4, seg=8); face(m, 'cloth_r', [(381, 226, 130), (412, 226, 126), (404, 226, 118), (414, 226, 110), (381, 226, 108)])
-    for k in range(5):
-        for x in (150 + k * 26, 490 + k * 26):
-            for y in (118, 156, 194):
-                if g.random() < .8: m.solid('sheet', True).box(x - 1, y - 7, .2, x + 1, y + 7, .5)
     sandbags(m, arc(130, 70, 34, 10, 300, 14), 3, 1); sandbags(m, arc(640, 70, 34, -120, 170, 14), 3, 2)
     for x in (130, 640): m.solid('iron').turn((x, 70, 8), [(4, 0), (3.4, 5)], seg=10); m.rod((x, 70, 13), (x + 16, 62, 20), 1.5, seg=8)
     tents(m, 70, 180); tents(m, 70, 120); tents(m, 712, 176, 'gear')
@@ -55,12 +51,12 @@ def barracks(m, W_, H):
 
 def motorpool(m, W_, H):
     g = random.Random(8)
-    ground(m, W_, H, 'asphalt', (('conc_b', lambda X, Y, w: (Y > 176) & (Y < 330) & (X < 520)), ('dirt', lambda X, Y, w: (noise(X, Y, 52, 2) + w * .025 > .36) & ((Y < 110) | (X > 540))), ('char', lambda X, Y, w: noise(X, Y, 20, 12) + w * .02 > .62), ('grass', lambda X, Y, w: (noise(X, Y, 40, 4) + w * .03 > .45) & ((Y < 40) | (X > 650)))), top=110, seed=9)
+    ground(m, W_, H, 'asphalt', (('conc_b', lambda X, Y, w: (Y > 176) & (Y < 330) & (X < 520)), ('dirt', lambda X, Y, w: (noise(X, Y, 52, 2) + w * .025 > .36) & ((Y < 110) | (X > 540))), ('tar', lambda X, Y, w: noise(X, Y, 26, 12) + w * .02 > .68), ('grass', lambda X, Y, w: (noise(X, Y, 40, 4) + w * .03 > .45) & ((Y < 40) | (X > 650)))), top=110, seed=9)
     # the open vehicle sheds: brick back and sides, a lean-to of sheet metal on steel posts
     for i in range(5):
         x = 40 + i * 94; wall(m, (x, 322), (x + 94, 322), 58, 'old_brick', 5); wall(m, (x, 268), (x, 322), 46, 'old_brick', 5)
-        m.solid('steel_dark'); m.box(x + 2, 252, 0, x + 6, 256, 44); sheets(m, (x - 2, 246, 44), (x + 96, 246, 44), (x + 96, 326, 60), (x - 2, 326, 60), ('tin', 'rusttin', 'zinc'), 9, (.62, .5, .08, .7, .14)[i], 50 + i, True)
-    wall(m, (510, 268), (510, 322), 46, 'old_brick', 5); m.solid('steel_dark').box(508, 252, 0, 512, 256, 44)
+        m.solid('steel_dark'); m.box(x + 2, 280, 0, x + 6, 284, 50); sheets(m, (x - 2, 282, 50), (x + 96, 282, 50), (x + 96, 326, 60), (x - 2, 326, 60), ('tin', 'rusttin', 'zinc'), 9, (.62, .5, .08, .7, .14)[i], 50 + i, True)
+    wall(m, (510, 268), (510, 322), 46, 'old_brick', 5); m.solid('steel_dark').box(508, 280, 0, 512, 284, 50)
     for i, (f, a) in enumerate(((O.apc, ()), (O.van, (0, 'gear')), (None, ()), (O.apc, ()), (O.tractor, ()))):
         x = 88 + i * 94
         if f: at(m, x, 262, f, *a, s=1.35, rot=-1.57 + g.uniform(-.06, .06))

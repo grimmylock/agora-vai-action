@@ -119,6 +119,8 @@ def today(zone, x0, y0, x1, y1, out):
     R = ROOT + '/Tools/render/_render'; env = dict(os.environ, SKIN='1', RENDER_X4=f'{x0},{y0},{x1},{y1}', RENDER_HOUR='12', ART_DIR=R)
     subprocess.run(['dotnet', 'render.dll', zone], cwd=R, env=env, check=True, stdout=subprocess.DEVNULL); subprocess.run([sys.executable, ROOT + '/Tools/compile_check/raw.py', 'from', f'{R}/x4_{zone}.raw', out], check=True, stdout=subprocess.DEVNULL); os.remove(f'{R}/x4_{zone}.raw'); return Image.open(out).convert('RGB')
 def sheet(title, new, old, out):
+    if old:   # today's picture cut to the same size as ours, about its middle
+        w, h = min(old.width, new.width), min(old.height, new.height); x, y = (old.width - w) // 2, (old.height - h) // 2; old = old.crop((x, y, x + w, y + h))
     f = ImageFont.truetype(F, 30); W = max(new.width, old.width if old else 0); H = new.height + 60 + (old.height + 60 if old else 0); s = Image.new('RGB', (W, H), (26, 26, 28)); d = ImageDraw.Draw(s); y = 0
     for t, i in (([('Today in the game', old)] if old else []) + [('NEW (a model picture, not in the game yet)', new)]): d.text((12, y + 14), f'{title}  -  {t}', (240, 234, 216), f); s.paste(i, (0, y + 60)); y += i.height + 60
     s.save(out, quality=90)

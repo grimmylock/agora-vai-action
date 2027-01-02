@@ -43,7 +43,7 @@ def camp(m, W_, H_):
     at(m, 150, 140, O.campfire, s=1.5); [bar(m, 'timber', 150 + 34 * math.cos(a), 140 + 26 * math.sin(a), 0, 26, 6, 5, a + 1.57) for a in (0.2, 1.4, 2.8, 4.1, 5.3)]
     m.solid('steel').rod((292, 190, 0), (292, 190, 100), 1.2, seg=7); m.solid('conc_wall').box(286, 184, 0, 298, 196, 3, bev=.4)
     at(m, 112, 62, O.bus, 1, s=1.15, rot=.18)
-    for x, y in ((48, 200), (270, 250), (420, 232)): at(m, x, y, O.sign if x == 270 else O.storepost)
+    for x, y in ((48, 200), (420, 232)): at(m, x, y, O.storepost)
     clear = lambda x, y: pond(x, y) > 1.9 and not open_(x, y)
     redwood(m, 330, -10, -20, W_ + 10, H_ + 40, clear, 12)
     redwood(m, 26, 60, 40, 420, 200, lambda x, y: min(float(near(P, np.array(x), np.array(y))) for P in paths) > 30 and math.hypot(x - 150, y - 140) > 70 and math.hypot(x - 112, y - 62) > 60, 14)
@@ -62,7 +62,7 @@ def ranger(m, W_, H_):
     at(m, 150, 150, O.car, 2, 'pickup', 'gear', s=1.3, rot=.25); at(m, 356, 178, O.barrel); at(m, 370, 190, O.barrel); at(m, 268, 140, O.campfire, s=1.2); bar(m, 'timber', 268, 162, 0, 32, 6, 6, 0); at(m, 220, 122, W.crate, rot=.4); at(m, 188, 206, O.logs if hasattr(O, 'logs') else W.crate); at(m, 90, 160, O.outhouse, s=.9)
     for x in range(420, 560, 34): at(m, x, 160, O.fence, x == 488, s=1.06)
     clear = lambda x, y: math.hypot((x - 300) * .8, y - 200) > 140 and math.hypot(x - 660, y - 230) > 80 and min(float(near(P, np.array(x), np.array(y))) for P in path_) > 34 and not (390 < x < 570 and 130 < y < 270)
-    redwood(m, 340, -10, -20, W_ + 10, H_ + 40, clear, 22)
+    redwood(m, 240, -10, -20, W_ + 10, H_ + 40, lambda x, y: clear(x, y) and not (150 < x < 700 and y < 128), 22)
     scatter(m, 350, 0, 0, W_, H_, ('stone', 'plank', 'paper'), seed=23); scatter(m, 900, 0, 0, W_, H_, ('tuft',), seed=24)
 
 def school(m, W_, H_):
@@ -87,11 +87,11 @@ def school(m, W_, H_):
 
 def station(m, W_, H_):
     g = random.Random(6)
-    ground(m, W_, H_, 'dirt', (('asphalt', lambda X, Y, w: (abs(Y - 52) < 38 + w * .3) | ((abs(X - 320) < 220 + w * .6) & (Y > 60) & (Y < 250))), ('conc_b', lambda X, Y, w: (abs(X - 280) < 130) & (Y > 120) & (Y < 188)), ('grass', lambda X, Y, w: (noise(X, Y, 40, 3) + w * .025 > .3) & ((Y > 260) | (X < 90) | (X > 560))), ('char', lambda X, Y, w: noise(X, Y, 18, 19) + w * .02 > .6)), top=100, seed=14)
+    ground(m, W_, H_, 'dirt', (('asphalt', lambda X, Y, w: (abs(Y - 52) < 38 + w * .3) | ((abs(X - 320) < 220 + w * .6) & (Y > 60) & (Y < 250))), ('conc_b', lambda X, Y, w: (abs(X - 280) < 130) & (Y > 120) & (Y < 188)), ('grass', lambda X, Y, w: (noise(X, Y, 40, 3) + w * .025 > .3) & ((Y > 260) | (X < 90) | (X > 560))), ('tar', lambda X, Y, w: noise(X, Y, 24, 19) + w * .02 > .68)), top=100, seed=14)
     for x in range(10, W_, 44): m.solid('ochre', True).box(x, 51, .2, x + 22, 53, .5)
     for x in (214, 346):
-        m.solid('conc_wall').box(x - 22, 142, 0, x + 22, 166, 4, bev=.8); [at(m, x + s * 12, 154, O.fuelpump, s=1.15) for s in (-1, 1)]
-    at(m, 280, 136, O.canopy, s=1.3)
+        m.solid('conc_wall').box(x - 22, 112, 0, x + 22, 136, 4, bev=.8); [at(m, x + s * 12, 122, O.fuelpump, s=1.15) for s in (-1, 1)]
+    at(m, 280, 146, O.canopy, s=1.3)
     house(m, 150, 258, 300, 322, 40, 'whitewash', ('rusttin', 'tin'), 16, .1, 80, front=[(12, 66, 8, 30), (82, 100, 0, 32), (112, 138, 8, 30)]); m.solid('buoy').box(146, 250, 40, 304, 257, 50, bev=.5); m.solid('sheet', True); [m.box(186 + k * 11, 249.4, 42.4, 193 + k * 11, 250.4, 47.6) for k in range(7)]
     wall(m, (320, 262), (420, 262), 46, 'old_brick', 5, holes=[(10, 88, 0, 36)]); wall(m, (320, 262), (320, 320), 46, 'old_brick'); wall(m, (420, 262), (420, 320), 46, 'old_brick'); wall(m, (320, 320), (420, 320), 46, 'old_brick'); sheets(m, (314, 254, 46), (426, 254, 46), (426, 326, 58), (314, 326, 58), ('tin', 'zinc'), 10, .3, 81); at(m, 372, 252, O.car, 7, 'sedan', 'rust', s=1.15, rot=1.57)
     m.solid('iron'); m.rod((520, 190, 0), (520, 190, 78), 2.4, seg=8); m.solid('buoy').box(494, 188, 78, 546, 194, 106, bev=1); m.solid('sheet', True).box(500, 187.4, 86, 540, 188.2, 98); m.solid('hole', True); [m.box(504 + k * 7, 186.8, 88, 509 + k * 7, 187.6, 96) for k in range(5)]
@@ -104,6 +104,6 @@ def station(m, W_, H_):
 PLACES = {
     'camp': ('The Old Summer Camp', 46, 29, camp, [('you', 14, 11.4), ('pallid_prowler', 27, 13)], ('vanguard_barracks', 180, 28, 238, 80)),
     'ranger': ('Ranger Station and watchtower', 48, 24, ranger, [('you', 17, 6.4), ('dread_prowler', 33, 6.6)], ('vanguard_barracks', 228, 124, 284, 156)),
-    'school': ('The School (Ghost Town)', 50, 25, school, [('you', 25, 6.4), ('gaunt', 13, 10.4)], ('vanguard_barracks', 62, 222, 112, 254)),
-    'station': ('Petrol Station (Ghost Town)', 40, 23, station, [('you', 17.6, 7.4), ('pallid_prowler', 31, 5)], ('vanguard_barracks', 76, 266, 122, 292)),
+    'school': ('The School (Ghost Town)', 50, 25, school, [('you', 25, 6.4), ('gaunt', 17.5, 9.4)], ('vanguard_barracks', 62, 222, 112, 254)),
+    'station': ('Petrol Station (Ghost Town)', 40, 23, station, [('you', 17.6, 5.4), ('pallid_prowler', 31, 5)], ('vanguard_barracks', 76, 266, 122, 292)),
 }

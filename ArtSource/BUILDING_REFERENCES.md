@@ -121,3 +121,17 @@ Read as search summaries, not whole pages. Nothing was found on plants in an aba
 - A cutting: ballast, then a strip beside it where water stands (the cess), then the slope: blocky rock low down, soil and plants above, a ditch behind the crest.
 What we take: no edge of a road, bank or cutting is a strip of even width; what is broken lies next to where it broke off; the two banks of a stream are never alike; the cutting is steep towards the road and runs out gently behind.
 Sources: https://www.txdot.gov/manuals/mnt/ope/pavement/routine_pavement_maintenance/flexible_pavement_distress_maintenance_.html , https://en.wikipedia.org/wiki/Crocodile_cracking , https://www.networkrail.co.uk/running-the-railway/looking-after-the-railway/earthworks-cutting-slopes-and-embankments , https://www.fs.usda.gov/biology/nsaec/fishxing/publications/PDFs/AOP_PDFs/Chapter5.pdf , https://en.wikipedia.org/wiki/Bank_erosion
+
+## Signature places of maps 3 to 9 (2027-01-02, previews in `blender/places/`; written from general knowledge of such places, no web search done)
+- **Roundhouse:** stalls fan round a turntable, one track per stall, the pit has a ring rail and the bridge carries the track; doors toward the pit, windows in the outer wall, one chimney a stall.
+- **Rail yard:** tracks run parallel and join by switches; a raised signal box with windows all round beside them; a water tower on legs with a swinging spout.
+- **Container yard:** rows with lanes for a crane between them, stacked two or three high, a gantry on rails astride the rows.
+- **Market and bar hub:** one way in past a gate and towers, a fire in the middle, stalls facing the way, the bar the biggest building with a sign.
+- **Barrier wall:** bowed toward the threat, buttressed, a single gate between two towers, trench, sandbags and steel hedgehogs in front.
+- **Barracks:** long blocks in a row with even windows, a parade ground with a flag before them; a motor pool has open sheds, a fuel point and a fence.
+- **Forest camp:** cabins in rows with porches, a bigger mess hall, a fire ring, a pond with a jetty and boathouse.
+- **School, petrol station:** school in wings with rows of even windows and a yard; pumps on islands under a canopy, shop behind, price sign by the road.
+- **Quarry:** stepped benches down to water, one haul ramp, a crane or derrick on the rim, the camp back from the edge.
+- **Antenna station:** masts held by guy wires, dishes on posts, a flat control building, fenced with one gate.
+- **Cathedral square:** front with door and rose window between two towers, steps, a fountain in the open, benches, tram rails along the edge.
+- **Dry dock:** a sunken walled basin with stepped end, the hull on keel blocks, a crane on the side.
