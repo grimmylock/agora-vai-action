@@ -72,7 +72,11 @@ namespace GameCore
             (int x, int y)[] west = { (24, 0), (20, 22), (24, 40), (17, 50), (18, 66), (8, 84), (0, 100) };
             for (int y = 0; y < 100; y++)
                 for (int x = 0, face = VtAlong(west, y, true) + (int)(c.Noise(1, y, 4f, 72) * 3f) - 1; x <= face; x++)
-                { c.Put(x, y, Solid, "cliff"); c.RectHeight(x, y, 1, 1, 3); c.Keep(x, y, 1, 1); }
+                {   // the face itself is a few tiles of rock; behind it the hill's forest, not a flat grey field
+                    if (x > face - 5 - (int)(c.Noise(x, y, 3f, 74) * 4f)) { c.Put(x, y, Solid, "cliff"); c.RectHeight(x, y, 1, 1, 3); }
+                    else { c.Paint(x, y, 1, 1, DarkGrass); c.Put(x, y, Solid, c.Noise(x, y, 1.3f, 75) > 0.55f ? "pine" : "part"); }
+                    c.Keep(x, y, 1, 1);
+                }
             foreach (int bank in new[] { 119, 145 })
                 for (int y = 0; y < 24; y++)
                 {
@@ -87,8 +91,8 @@ namespace GameCore
             // ---- roads and tracks (before the places: they clear and keep their own ground)
             c.Road(5, Asphalt, VtRoad);
             c.Road(4, Asphalt, (106, 184), (132, 180), (164, 176), (192, 166), (219, 158));       // to the Scrapyard, lower
-            c.Road(3, Dirt, (103, 58), (128, 56), (154, 46), (190, 48), (219, 56));               // to the Scrapyard, upper
-            c.Road(2, Dirt, (103, 58), (78, 60), (52, 56), (32, 52), (19, 50));                   // the ore road to the mine
+            c.Road(3, Gravel, (103, 58), (128, 56), (154, 46), (190, 48), (219, 56));               // to the Scrapyard, upper
+            c.Road(2, Gravel, (103, 58), (78, 60), (52, 56), (32, 56), (27, 53));                   // the ore road to the mine
             c.Road(2, Dirt, (154, 46), (176, 36), (194, 26));                                     // the shack
             c.Road(2, Dirt, (190, 48), (194, 66), (198, 74));                                     // the repeater
             c.Road(2, Dirt, (100, 200), (80, 200), (60, 202));                                    // Silo Row
@@ -129,7 +133,8 @@ namespace GameCore
             c.Put(182, 213, HardCover, "machine").Put(170, 214, ScatterCover, "crate");
             c.Deco(174, 209, "hatch");
             c.Landmark("Central Plant", 156, 213).Landmark("Boiler Room", 172, 209).Exit("taken_tunnels", 174, 209);
-            Tower(c, 192, 196, 6);
+            for (int dy = 0; dy < 2; dy++) for (int dx = -1; dx <= 1; dx++) c.Put(192 + dx, 196 + dy, HardCover, "part");
+            c.Put(192, 197, Solid, "tower_conc");                                                 // stand-in: the game has no smokestack picture
             c.Landmark("Smokestack", 192, 200);
             c.Stash("Smokestack", 193, 199);
             Fire(c, 152, 225);
@@ -152,9 +157,9 @@ namespace GameCore
 
             // ---- Silo Row on its siding, and the crane over the other spur
             c.Clear(18, 190, 42, 20, Concrete);
-            Silo(c, 24, 196, true); Silo(c, 32, 196, true); Silo(c, 40, 196, false);
+            Silo(c, 23, 196, true); Silo(c, 29, 196, true); Silo(c, 35, 196, true); Silo(c, 41, 196, true);
             c.Building(22, 204, 31, 6, "metal", Concrete, (36, 204), (22, 207), (52, 207));
-            c.Landmark("Silo Row", 44, 198);
+            c.Landmark("Silo Row", 47, 199);
             Tower(c, 60, 139, 5);
             c.Landmark("Crane Cab", 60, 143);
             for (int x = 62; x <= 88; x++) c.Deco(x, 145, "pipe");
@@ -167,14 +172,23 @@ namespace GameCore
             c.Deco(88, 170, "hatch");
             c.Landmark("Loading Dock", 88, 182).Exit("secret_lab_alpha", 88, 170);
 
-            // ---- the valley: the mine and its works
-            c.Clear(15, 48, 8, 5, CaveFloor); c.RectHeight(15, 48, 8, 5, 0);                     // the adit: an opening in the rock face
-            c.Landmark("Mine Adit", 20, 50).Exit("valley_mine", 16, 50);
-            c.Clear(26, 40, 28, 24, Dirt, false);
-            c.Block(30, 44, 12, 7, "plaster", 1, Gravel); c.Block(30, 57, 8, 6, "wall", 1, Gravel); c.Block(44, 53, 7, 8, "wall", 1, Gravel);
-            Tower(c, 47, 44, 5);
-            c.Road(2, Dirt, (52, 56), (32, 52), (19, 50));                                        // (the ore road again, through the works' aprons)
-            c.Landmark("Old Mine Works", 38, 54);
+            // ---- the valley: the mine and its works. The adit is the opening in a spur of the west rock, facing south (ArtSource/world/scarp.py's slices)
+            const int mineY = 50;
+            for (int x = 10; x < 34; x++)
+                for (int y = mineY - 12; y <= mineY; y++)
+                {
+                    bool top = y < mineY - 6;
+                    if (top) c.Paint(x, y, 1, 1, DarkGrass);
+                    c.Put(x, y, Solid, top && c.Noise(x, y, 1.3f, 81) > 0.6f ? "pine" : "part"); c.RectHeight(x, y, 1, 1, 0); c.Keep(x, y, 1, 1);
+                }
+            foreach (var (sx, sy, slice) in new[] { (14, mineY, 6), (18, mineY, 7), (22, mineY, 8), (26, mineY, 9), (30, mineY + 2, 10) }) c.Deco(sx, sy, "scarp" + slice.ToString("00"));
+            c.Clear(19, mineY + 1, 9, 5, Gravel);
+            c.Landmark("Mine Adit", 22, mineY + 3).Exit("valley_mine", 22, mineY + 1);
+            c.Clear(30, 55, 28, 22, Dirt, false);
+            c.Block(34, 60, 12, 7, "plaster", 1, Gravel); c.Block(50, 60, 8, 6, "wall", 1, Gravel); c.Block(36, 70, 7, 6, "wall", 1, Gravel);
+            Tower(c, 51, 72, 5);
+            c.Road(2, Gravel, (52, 56), (32, 56), (27, 53));                                      // (the ore road again, past the works' aprons)
+            c.Landmark("Old Mine Works", 44, 68);
 
             // ---- what stopped on the road, and the finds
             foreach (var (wx, wy) in new[] { (106, 105), (118, 108), (105, 111), (119, 114) }) c.Put(wx, wy, Solid, "wreck").Put(wx + 1, wy, Solid, "wreck");
@@ -210,6 +224,28 @@ namespace GameCore
                             c.Put(xx, yy, Empty, "rail"); c.RectHeight(xx, yy, 1, 1, 0); c.Keep(xx - 1, yy - 1, 3, 3);
                         }
                 }
+
+            // ---- what the plant left behind: wagons on the sidings, a tank farm piped to the plant, the drain run to the ponds,
+            //      containers waiting at the dock, the shift's parked vehicles, the pipe yard
+            foreach (var (fx, fy) in new[] { (32, 212), (52, 212), (112, 150), (100, 156), (68, 232) })
+            { for (int dx = -4; dx <= 4; dx++) c.Put(fx + dx, fy, HardCover, "part"); c.Put(fx, fy, HardCover, "flatcar"); }
+            c.Clear(182, 141, 30, 22, Concrete);
+            c.Fence(182, 141, 211, 141).Fence(182, 162, 211, 162, "fence", 12, 5).Fence(182, 141, 182, 162).Fence(211, 141, 211, 162);
+            foreach (var (tx, ty) in new[] { (188, 148), (197, 148), (206, 148), (188, 156), (197, 156), (206, 156) })
+            { for (int dy = 0; dy < 2; dy++) for (int dx = -1; dx <= 1; dx++) c.Put(tx + dx, ty + dy, HardCover, "part"); c.Put(tx, ty + 1, Solid, "tank"); }
+            void Run(int x0, int y0, int x1, int y1)   // a pipe run on posts: an L, east-west then north-south
+            {
+                for (int x = Math.Min(x0, x1); x <= Math.Max(x0, x1); x++) c.Put(x, y0, ScatterCover, x % 4 == 0 ? "pipepost" : "pipe");
+                for (int y = Math.Min(y0, y1); y <= Math.Max(y0, y1); y += 3) c.Put(x1, y, ScatterCover, "pipepost");
+            }
+            Run(200, 164, 194, 186); Run(146, 234, 146, 241);
+            foreach (var (bx, by) in new[] { (116, 160), (122, 160), (116, 165), (125, 167), (119, 171), (74, 189), (80, 189) })
+            { c.Rect(bx, by, 4, 2, Solid, 0, "container"); }
+            foreach (var (bx, by) in new[] { (104, 165), (101, 172), (76, 184), (130, 165), (132, 163) }) c.Put(bx, by, HardCover, "boxstack");
+            foreach (var (vx, vy) in new[] { (116, 204), (122, 204), (128, 204), (119, 218), (131, 219) }) c.Put(vx, vy, HardCover, vx % 2 == 0 ? "wreck" : "van").Put(vx + 1, vy, HardCover, "part");
+            foreach (var (px, py) in new[] { (114, 230), (120, 230), (126, 231), (114, 236), (121, 237) }) c.Put(px, py, HardCover, "pipes").Put(px + 1, py, HardCover, "part");
+            foreach (var (mx, my) in new[] { (134, 196), (134, 203), (199, 222), (200, 228), (64, 196), (64, 202), (160, 170), (148, 168) }) c.Put(mx, my, HardCover, "machine").Put(mx, my + 2, ScatterCover, "rustbarrel");
+            foreach (var (ly, lx) in new[] { (244, 92), (220, 99), (196, 110), (168, 112), (142, 117) }) c.Put(lx, ly, Solid, "pole");
 
             // ---- the woods (last: they only take open, unkept ground)
             c.Grove(3, 3, W - 6, H - 6, 0.20f, "pine", "tree", (x, y) => Wood(x, y) && c.Noise(x, y, 13f, 63) < 0.62f);

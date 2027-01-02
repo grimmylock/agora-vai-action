@@ -1,5 +1,6 @@
 """The maps as data for draw.py. Coordinates are tiles, north at the top.
 f: features drawn in order. places: (x, y, name, why[, door tile or None[, boss]]). exits: (side, coordinate along that edge, map)."""
+import random
 
 OTHER = {'reactor': 'Reactor Core'}
 DARK, OLIVE, BASIN, DRY, RED, SAND, STONE, CITY = (72, 84, 52), (80, 92, 56), (104, 104, 92), (140, 128, 92), (92, 66, 46), (132, 116, 84), (108, 104, 98), (96, 96, 92)
@@ -7,6 +8,33 @@ EARTH, MUD, CONC = (116, 100, 70), (84, 72, 52), (132, 132, 126)
 WATER, ROCK, INK = (52, 92, 108), (118, 112, 104), (16, 16, 12)
 
 MAPS = {}
+
+def ragged(pts, amp, seed, closed=True):
+    """The polygon or line with its straight sides broken up: natural shores and heaps, the same every run."""
+    rnd = random.Random(seed)
+    loop = pts + [pts[0]] if closed else pts
+    out = []
+    for (ax, ay), (bx, by) in zip(loop, loop[1:]):
+        n = max(1, int(max(abs(bx - ax), abs(by - ay)) / 7))
+        for i in range(n):
+            j = 0 if i == 0 else amp
+            out.append((ax + (bx - ax) * i / n + rnd.uniform(-j, j), ay + (by - ay) * i / n + rnd.uniform(-j, j)))
+    return out if closed else out + [pts[-1]]
+
+
+def heaps(line, r, seed):
+    """A bank of piled scrap along a line: overlapping heaps of different sizes and rusts, never a straight wall."""
+    rnd = random.Random(seed)
+    cols = [(146, 128, 100), (130, 86, 60), (112, 108, 100), (158, 140, 110), (94, 74, 58)]
+    out = []
+    for (ax, ay), (bx, by) in zip(line, line[1:]):
+        n = max(1, int(max(abs(bx - ax), abs(by - ay)) / 2))
+        for i in range(n + 1):
+            x, y = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
+            for _ in range(2):
+                out.append(('dot', (x + rnd.uniform(-1.6, 1.6), y + rnd.uniform(-1.6, 1.6)), rnd.uniform(1.4, r), rnd.choice(cols)))
+    return out
+
 
 MAPS['perimeter'] = dict(title='Perimeter', exits=[('N', 86, 'valley'), ('E', 134, 'marshes')])   # built: TierMaps.PerimeterTest.cs
 
@@ -84,9 +112,15 @@ MAPS['hub'] = dict(
         ('rail', [(182, 259), (196, 210), (226, 170), (239, 150)]), ('rail', [(0, 210), (60, 184), (122, 154), (180, 106), (239, 62)]),
         ('rail', [(60, 184), (110, 140), (150, 106), (239, 48)]), ('rail', [(122, 154), (150, 130), (200, 104), (239, 90)]),
         ('oval', (60, 130, 20, 20), (92, 88, 80), ROCK), ('rail', [(60, 130), (96, 170)]), ('rail', [(60, 130), (36, 113)]), ('rail', [(60, 130), (42, 150)]), ('rail', [(60, 130), (61, 106)]), ('rail', [(0, 90), (24, 66), (56, 52), (60, 44)]),
+        # what a working yard leaves behind: lines of wagons on the rails, coal, sleepers, a goods shed and a dead crane
+        *[('rect', (x, y, 7, 3), c, INK) for x, y, c in ((18, 199, (120, 70, 50)), (27, 195, (80, 96, 70)), (36, 191, (120, 70, 50)), (68, 178, (100, 100, 106)), (77, 174, (120, 70, 50)),
+             (160, 98, (80, 96, 70)), (169, 93, (120, 70, 50)), (178, 88, (100, 100, 106)), (206, 72, (120, 70, 50)), (215, 67, (80, 96, 70)), (148, 128, (120, 70, 50)), (157, 123, (100, 100, 106)))],
+        *[('dot', (x, y), r, (36, 34, 32)) for x, y, r in ((36, 206, 4), (43, 203, 3), (190, 130, 5), (198, 127, 3.5))],
+        *[('rect', (x, y, 8, 2), (110, 84, 56)) for x, y in ((160, 134), (160, 138), (92, 176), (10, 178), (10, 182))],
+        ('yard', (6, 214, 40, 20), [(5, 4, 28, 10)], CONC), ('rect', (216, 108, 3, 24), (160, 140, 90)), ('rect', (206, 108, 14, 3), (160, 140, 90)),
         ('road', [(90, 150), (64, 156), (32, 150), (0, 150)], 4),
         ('road', [(132, 259), (132, 225), (122, 200), (112, 176), (100, 160), (90, 150), (90, 110), (102, 84), (100, 48), (90, 24), (90, 0)], 5),
-        ('track', [(106, 196), (128, 190), (140, 188)]), ('track', [(94, 130), (74, 128), (66, 130)]), ('track', [(102, 84), (140, 70), (186, 52)]), ('track', [(110, 152), (122, 156)]),
+        ('track', [(119, 192), (130, 188), (140, 188)]), ('track', [(94, 130), (74, 128), (66, 130)]), ('track', [(102, 84), (140, 70), (186, 52)]), ('track', [(110, 152), (122, 156)]),
         ('yard', (140, 160, 62, 56), [(5, 5, 20, 10), (32, 5, 10, 10), (47, 5, 10, 12), (5, 23, 12, 9), (40, 25, 17, 10), (5, 42, 24, 9), (36, 44, 14, 8)], (140, 126, 96)),
         ('yard', (134, 184, 6, 8), [(1, 1, 4, 4)]),
         ('yard', (42, 40, 30, 18), [(4, 4, 22, 9)]),
@@ -109,6 +143,8 @@ MAPS['hub'] = dict(
         (172, 40, 'Container Stacks', 'freight waiting at the top of the yard'),
         (114, 62, 'Signal Tower', 'looks down the whole junction'),
         (122, 140, 'Rail Culvert (Maintenance Tunnels)', 'a brick arch under the rail embankment', (122, 158)),
+        (20, 220, 'Goods Shed', 'where freight was weighed, south of the lines'),
+        (194, 136, 'Coal Stage', 'where the engines were fed'),
         (209, 106, 'Freight Platform', 'beside the north line'),
         (193, 80, 'Burned Locomotive', 'dead on the branch'),
         (40, 86, 'Yard Water Tower', 'fed the engines'),
@@ -122,33 +158,33 @@ MAPS['hub'] = dict(
 
 MAPS['barracks'] = dict(
     file='04_vanguard_barracks', title='Vanguard Barracks', size=(160, 200), ground=SAND, treeline=False,
-    shape='Shape: a military town in straight rows, shut off to the north by one long concrete wall.',
+    shape='Shape: a walled camp round a parade ground; the road has to loop round it to reach the one gate north.',
     exits=[('S', 90, 'hub'), ('N', 90, 'woods'), ('W', 110, 'ghost')],
     f=[
         ('rect', (0, 0, 160, 30), DARK), ('forest', 20, 12, 30, 14, 160), ('forest', 140, 12, 30, 14, 150), ('forest', 10, 170, 14, 30, 100), ('forest', 150, 165, 14, 40, 130),
         ('oval', (66, 46, 7, 4), MUD), ('oval', (112, 50, 8, 5), MUD), ('oval', (34, 42, 6, 4), MUD), ('oval', (136, 44, 6, 4), MUD),
         ('wall', [(8, 56), (38, 58), (70, 56)], 1), ('wall', [(104, 57), (130, 55), (152, 58)], 1),                          # the siege trenches
         ('wall', [(0, 30), (82, 30)], 3), ('wall', [(98, 30), (160, 30)], 3),
-        ('road', [(0, 110), (42, 110), (90, 110)], 4),
-        ('road', [(90, 199), (90, 150), (90, 74), (90, 30), (90, 0)], 5),
+        ('road', [(0, 110), (52, 110), (58, 94), (76, 86), (100, 84), (112, 88)], 4),
+        ('road', [(90, 199), (90, 170), (104, 152), (118, 134), (118, 96), (106, 78), (90, 64), (90, 30), (90, 0)], 5),
         ('wall', [(10, 178), (82, 178)]), ('wall', [(98, 178), (150, 178)]), ('wall', [(10, 64), (82, 64)]), ('wall', [(98, 64), (150, 64)]),
-        ('yard', (98, 92, 48, 40), [], (150, 136, 104)),
-        ('yard', (20, 118, 60, 52), [(3, 4, 24, 8), (33, 4, 24, 8), (3, 18, 24, 8), (33, 18, 24, 8), (3, 32, 24, 8), (33, 32, 24, 8)]),
-        ('yard', (20, 72, 58, 28), [(4, 4, 22, 9)], CONC), ('rect', (52, 78, 7, 4), (80, 96, 60)), ('rect', (63, 78, 7, 4), (80, 96, 60)), ('rect', (52, 88, 7, 4), (80, 96, 60)),
-        ('yard', (100, 68, 44, 20), [(5, 4, 20, 11), (30, 5, 9, 8)]),
-        ('yard', (100, 140, 26, 20), [(4, 4, 18, 11)]),
+        ('yard', (62, 96, 44, 40), [], (150, 136, 104)),
+        ('yard', (12, 122, 44, 50), [(3, 4, 17, 8), (24, 4, 17, 8), (3, 18, 17, 8), (24, 18, 17, 8), (3, 32, 17, 8), (24, 32, 17, 8)]),
+        ('yard', (10, 68, 40, 24), [(4, 4, 20, 9)], CONC), ('rect', (36, 74, 7, 4), (80, 96, 60)), ('rect', (36, 84, 7, 4), (80, 96, 60)),
+        ('yard', (126, 96, 28, 30), [(3, 4, 22, 11), (6, 19, 9, 8)]),
+        ('yard', (58, 142, 26, 20), [(4, 4, 18, 11)]),
         ('yard', (130, 140, 18, 30), [(3, 3, 12, 8), (3, 16, 12, 8)]),
     ],
     places=[
         (142, 158, "Quartermasters' Camp", 'stores by the south gate'),
-        (122, 112, 'Parade Ground', 'the open middle of the camp'),
-        (50, 172, 'Barracks Row', 'six huts in two lines'),
-        (40, 74, 'Motor Pool', 'workshop and trucks, on the road to the gates'),
-        (110, 72, 'Command Post', 'overlooks the parade ground and the wall'),
-        (112, 136, 'Aid Post', 'behind the parade ground, out of the fire'),
+        (84, 114, 'Parade Ground', 'the road has to go round it, under every window'),
+        (34, 174, 'Barracks Row', 'six huts in two lines'),
+        (28, 72, 'Motor Pool', 'workshop and trucks, on the road to the gates'),
+        (140, 104, 'Command Post', 'across the road from the parade ground'),
+        (70, 144, 'Aid Post', 'behind the parade ground, out of the fire'),
         (80, 24, 'The Barrier (the Preacher)', 'the wall and its one gate, the only way north', None, True),
     ],
-    labels=[(90, 48, 'SIEGE LINES'), (122, 104, 'PARADE'), (48, 164, 'BARRACKS ROW')],
+    labels=[(90, 48, 'SIEGE LINES'), (84, 104, 'PARADE'), (34, 166, 'BARRACKS ROW')],
 )
 
 MAPS['woods'] = dict(
@@ -166,7 +202,7 @@ MAPS['woods'] = dict(
         ('rect', (118, 112, 14, 11), (120, 96, 66), (40, 34, 24)),
         ('track', [(140, 182), (164, 176), (184, 168)]), ('track', [(127, 112), (108, 134), (94, 148), (82, 150)]), ('track', [(94, 148), (92, 170), (64, 178)]),
         ('track', [(122, 96), (100, 80), (70, 70), (56, 58)]), ('track', [(138, 70), (180, 78), (214, 70), (214, 58)]), ('track', [(150, 156), (186, 138), (228, 136)]), ('track', [(112, 200), (150, 226), (196, 224)]),
-        ('rail', [(259, 196), (220, 200), (180, 196), (156, 210), (130, 234), (110, 259)]),
+        ('rail', [(259, 196), (220, 200), (180, 196), (150, 212), (126, 222)]), ('rect', (122, 218, 3, 9), (160, 140, 110), INK), ('yard', (106, 228, 24, 14), [(3, 3, 11, 7)], (140, 110, 76)),
         ('yard', (182, 156, 26, 20), [(3, 3, 9, 6), (15, 3, 8, 6), (9, 12, 9, 5)]),
         ('yard', (52, 174, 24, 18), [(3, 3, 8, 6), (13, 3, 8, 6), (3, 11, 8, 5)]),
         ('yard', (218, 128, 18, 14), [(3, 3, 11, 7)]),
@@ -187,6 +223,7 @@ MAPS['woods'] = dict(
         (100, 190, 'Old Trench', 'dug across the road after the Barrier'),
         (202, 224, 'Obelisk Shrine', 'far in the south-east, off the logging track'),
         (150, 218, 'Rail Spur + Tramway Fire', 'the logging line'),
+        (112, 238, 'Timber Loading Bank', 'the logging line ends here; it leaves the Zone by the east edge'),
         (236, 188, 'Fallen Pylon', 'lies across the tramway'),
         (110, 142, 'Dead Zealot', 'by the path to the lake'),
         (34, 226, "Poachers' Fire", 'deep in the south-west'),
@@ -287,14 +324,16 @@ MAPS['city'] = dict(
         ('road', [(132, 148), (100, 150), (60, 150), (30, 130), (34, 104)], 4),
         ('road', [(132, 120), (160, 118), (196, 110), (214, 99)], 4),
         ('road', [(132, 196), (220, 196), (270, 196)], 4), ('road', [(132, 196), (60, 196), (20, 196)], 4),
-        ('road', [(120, 299), (120, 244), (126, 220), (132, 196), (132, 148), (132, 120), (130, 60), (130, 0)], 6),
+        ('road', [(120, 299), (120, 244), (126, 220), (132, 196), (130, 186), (119, 176), (119, 160), (132, 148), (132, 120), (134, 108), (150, 94), (150, 56), (130, 36), (130, 0)], 6),
+        ('rect', (122, 66, 20, 13), (60, 56, 52), INK), ('rect', (126, 62, 9, 22), (80, 74, 66)), ('rect', (129, 162, 10, 14), (60, 56, 52), INK),
+        ('rail', [(0, 276), (60, 270), (180, 270), (299, 264)]), ('yard', (168, 252, 56, 14), [(6, 2, 24, 7)], CONC), ('rect', (180, 268, 16, 4), (80, 96, 70), INK), ('rect', (198, 268, 16, 4), (80, 96, 70), INK), ('rect', (218, 265, 14, 4), (120, 76, 56), INK),
         ('rect', (112, 236, 16, 15), (150, 140, 116), (40, 34, 24)),
         ('yard', (146, 136, 60, 48), [(22, 8, 16, 26)], (150, 142, 124)),                                         # plaza and cathedral
         ('yard', (150, 206, 40, 24), [(4, 4, 32, 14)]), ('yard', (196, 206, 30, 24), [(4, 4, 22, 14)]), ('yard', (234, 204, 50, 28), [(4, 4, 18, 9), (28, 4, 18, 20)]),
         ('yard', (70, 206, 44, 24), [(4, 4, 36, 14)]), ('yard', (24, 206, 36, 24), [(4, 4, 28, 14)]),
         ('yard', (70, 160, 44, 28), [(4, 4, 16, 9), (24, 4, 16, 20), (4, 17, 16, 8)]), ('yard', (24, 160, 36, 28), [(4, 4, 28, 8), (4, 16, 28, 8)]),
         ('yard', (214, 140, 36, 44), [(4, 4, 28, 16), (4, 26, 28, 14)]), ('yard', (258, 140, 30, 44), [(4, 4, 22, 36)]),
-        ('yard', (146, 60, 34, 30), [(4, 4, 26, 20)]),
+        ('yard', (158, 56, 26, 28), [(4, 4, 18, 18)]),
         ('yard', (188, 16, 100, 76), [(10, 8, 46, 20), (66, 8, 22, 14), (10, 40, 18, 22), (36, 46, 28, 12), (72, 36, 20, 28)], (124, 128, 120)),   # the hospital
         ('wall', [(186, 14), (290, 14), (290, 94), (220, 94)], 1.6), ('wall', [(208, 94), (186, 94), (186, 14)], 1.6),
         ('wall', [(188, 102), (240, 106)], 1), ('wall', [(244, 100), (290, 104)], 1), ('wall', [(180, 112), (230, 116)], 1),
@@ -309,7 +348,7 @@ MAPS['city'] = dict(
         (92, 234, 'Cinema', 'west of the avenue'),
         (42, 234, 'Highrise Row', 'the tall blocks'),
         (280, 188, 'Parking Garage', 'at the east edge'),
-        (154, 56, 'Clock Tower', 'looks over the ward'),
+        (172, 52, 'Clock Tower', 'looks over the ward'),
         (214, 96, 'Ward Gate + Ward Bridge', "the hospital's one way in", None, False),
         (236, 36, 'Siege Ward Hospital (the Marshal)', 'walled, with trenches in front', None, True),
         (282, 70, 'Morgue Stair (the Orderly)', 'in the east wing', (268, 74), True),
@@ -318,6 +357,8 @@ MAPS['city'] = dict(
         (126, 240, 'City Bridge', 'the only way over the river'),
         (100, 280, 'Evacuation Buses', 'queued at the bridge'),
         (34, 96, 'The Crater Rim (Epicenter)', 'where the road stops'),
+        (196, 256, 'River Halt + Evacuation Train', 'the last train out never left'),
+        (133, 78, 'Fallen Highrise', 'closes the old avenue; the road goes round it'),
         (52, 62, 'The Wound', 'the middle of the crater'),
         (90, 30, 'Obelisk Wall + Standing Stones', 'on the crater lip'),
         (74, 108, "Relic Hunters' Lodge", 'just outside the crater'),
@@ -333,8 +374,13 @@ MAPS['scrapyard'] = dict(
     exits=[('S', 150, 'marshes'), ('W', 158, 'valley'), ('W', 56, 'valley')],
     f=[
         ('forest', 20, 190, 22, 14, 60, (90, 80, 50)),
-        ('wall', [(60, 70), (120, 70)], 4), ('wall', [(132, 70), (150, 70), (150, 104)], 4), ('wall', [(150, 116), (150, 132), (104, 132)], 4), ('wall', [(92, 132), (60, 132), (60, 108)], 4), ('wall', [(60, 96), (60, 70)], 4),
-        ('wall', [(76, 70), (76, 112)], 4), ('wall', [(92, 86), (134, 86)], 4), ('wall', [(92, 86), (92, 116), (116, 116)], 4), ('wall', [(134, 86), (134, 118)], 4), ('wall', [(108, 100), (120, 100)], 4),
+        *[f for n, line in enumerate((
+            [(62, 72), (84, 66), (104, 74), (118, 68)], [(134, 68), (150, 76), (146, 92), (152, 104)], [(150, 118), (142, 130), (122, 128), (106, 134)],
+            [(90, 134), (72, 128), (62, 132), (58, 110)], [(62, 94), (56, 82), (62, 72)],
+            [(78, 72), (72, 86), (80, 96), (74, 112)], [(92, 88), (108, 84), (114, 92), (132, 84)], [(94, 88), (88, 104), (98, 118), (114, 114)],
+            [(134, 90), (126, 102), (136, 118)], [(104, 100), (118, 102)]))
+          for f in heaps(line, 2.8, 40 + n)],
+        *[f for n, (x, y) in enumerate(((86, 122), (124, 94), (140, 104), (68, 104), (100, 76))) for f in heaps([(x, y), (x + 3, y + 2)], 2.4, 60 + n)],
         ('road', [(0, 56), (24, 58), (44, 46), (80, 40), (120, 46), (140, 52), (161, 66), (168, 84), (168, 96)], 4),
         ('road', [(0, 158), (28, 158), (46, 150)], 4),
         ('road', [(150, 199), (150, 176), (130, 158), (90, 150), (46, 150), (40, 110), (44, 70), (44, 46)], 5),
@@ -367,13 +413,15 @@ MAPS['scrapyard'] = dict(
 
 MAPS['marshes'] = dict(
     file='10_toxic_marshes', title='Toxic Marshes', size=(220, 220), ground=(76, 88, 60), treeline=False,
-    shape='Shape: open water and reeds, crossed on one raised causeway; everything else is an island.',
+    shape='Shape: a broken shore, reed beds and mud islands, crossed on one raised causeway.',
     exits=[('W', 134, 'perimeter'), ('N', 150, 'scrapyard')],
     f=[
-        ('area', [(44, 12), (130, 22), (140, 70), (206, 60), (214, 140), (180, 206), (80, 210), (38, 180), (60, 140), (40, 100), (64, 60)], WATER),
+        ('area', ragged([(44, 12), (88, 20), (130, 22), (140, 70), (176, 58), (206, 60), (214, 100), (214, 140), (196, 178), (180, 206), (124, 200), (80, 210), (38, 180), (60, 140), (40, 100), (54, 78), (64, 60), (52, 34)], 4, 7), WATER),
+        *[('oval', (x, y, rx, ry), MUD) for x, y, rx, ry in ((84, 34, 7, 4), (112, 46, 5, 3), (176, 84, 8, 5), (196, 112, 5, 7), (150, 132, 4, 3), (92, 96, 7, 5), (72, 104, 4, 3), (104, 150, 9, 6), (130, 172, 5, 4), (184, 190, 6, 4))],
+        *[('forest', x, y, rx, ry, n, (110, 100, 50)) for x, y, rx, ry, n in ((60, 48, 6, 14, 22), (84, 34, 9, 5, 14), (176, 84, 10, 7, 18), (196, 114, 6, 10, 14), (92, 96, 9, 7, 18), (104, 150, 12, 8, 24), (44, 96, 6, 12, 16), (168, 200, 16, 6, 24), (210, 78, 5, 14, 14))],
         ('oval', (60, 176, 30, 20), MUD), ('oval', (166, 160, 24, 18), MUD), ('oval', (186, 40, 22, 20), MUD), ('oval', (96, 64, 20, 14), MUD), ('oval', (160, 100, 10, 8), MUD),
         ('forest', 20, 30, 24, 30, 130, (60, 74, 46)), ('forest', 16, 200, 24, 20, 80, (60, 74, 46)), ('forest', 206, 196, 18, 28, 80, (60, 74, 46)), ('forest', 200, 14, 24, 16, 70, (60, 74, 46)),
-        ('forest', 74, 130, 16, 14, 50, (110, 100, 50)), ('forest', 188, 126, 18, 16, 60, (110, 100, 50)), ('forest', 120, 190, 22, 10, 50, (110, 100, 50)),
+        ('forest', 74, 130, 16, 14, 40, (110, 100, 50)), ('rect', (98, 148, 3, 10), (120, 96, 66)), ('rect', (170, 82, 12, 3), (130, 70, 50), INK), ('forest', 188, 126, 18, 16, 60, (110, 100, 50)), ('forest', 120, 190, 22, 10, 50, (110, 100, 50)),
         ('rock', [(180, 22), (204, 26), (214, 40)], 7),
         ('road', [(0, 134), (30, 134), (70, 124), (116, 118), (128, 96), (128, 66), (144, 44), (150, 20), (150, 0)], 4),
         ('track', [(70, 124), (66, 154), (62, 168)]), ('track', [(116, 118), (140, 140), (158, 154)]), ('track', [(128, 66), (108, 64), (100, 64)]), ('track', [(144, 44), (168, 44), (182, 38)]), ('track', [(30, 134), (28, 100), (24, 78)]),
@@ -391,9 +439,11 @@ MAPS['marshes'] = dict(
         (74, 60, 'Sunken Tanker', 'run aground in the middle of the north water'),
         (104, 54, 'Reed Blind', 'beside the tanker'),
         (150, 180, 'Duck Blind', 'south water'),
+        (110, 152, 'Eel Traps', "stakes and nets the village still works"),
+        (178, 90, 'Drowned Bus', 'on a reed island, off every path'),
         (24, 66, "Fisherman's Shack", 'on the dry west bank'),
     ],
-    labels=[(140, 124, 'open water'), (62, 160, 'VILLAGE')],
+    labels=[(62, 160, 'VILLAGE')],
 )
 
 MAPS['lake'] = dict(
@@ -468,10 +518,11 @@ MAPS['ghost'] = dict(
 
 MAPS['ships'] = dict(
     file='13_ship_graveyard', title='Ship Graveyard', size=(200, 200), ground=(126, 112, 86), treeline=False,
-    shape='Shape: a coast. Beached hulls in rows along the sea, the dry dock cut into the shore.',
+    shape='Shape: a river port. Beached hulls in rows along the old river, the dry dock cut into the bank.',
     exits=[('E', 60, 'quarry'), ('E', 150, 'antenna')],
     f=[
-        ('area', [(0, 0), (200, 0), (200, 14), (150, 20), (96, 30), (62, 50), (46, 84), (50, 130), (30, 170), (34, 200), (0, 200)], WATER),
+        ('area', ragged([(0, 0), (200, 0), (200, 14), (150, 20), (96, 30), (62, 50), (46, 84), (50, 130), (30, 170), (34, 200), (0, 200)], 2, 11), WATER),
+        ('area', ragged([(0, 34), (10, 52), (14, 96), (8, 150), (12, 199), (0, 199)], 2, 12), (88, 92, 66)), ('forest', 4, 120, 5, 60, 60),        # the far bank of the old river
         ('forest', 180, 190, 24, 14, 60), ('forest', 186, 106, 14, 24, 60),
         ('water', [(34, 190), (66, 170), (84, 150)], 9),
         ('rect', (70, 40, 34, 10), (130, 70, 50), INK), ('rect', (74, 58, 38, 10), (110, 66, 48), INK), ('rect', (58, 76, 36, 10), (130, 70, 50), INK), ('rect', (66, 94, 40, 10), (100, 60, 46), INK), ('rect', (58, 112, 34, 10), (130, 70, 50), INK),
@@ -485,7 +536,7 @@ MAPS['ships'] = dict(
         ('dot', (150, 172), 2, (255, 150, 50)), ('dot', (178, 27), 2, (255, 150, 50)),
     ],
     places=[
-        (88, 70, 'The Hulks', 'five ships run up the beach'),
+        (88, 70, 'The Hulks', 'five ships run up the bank'),
         (76, 162, 'Flooded Slipway (Lattice Foundry, Mind Weaver)', 'a bay door in the slipway wall, under the crane', (82, 148), True),
         (111, 136, 'Dry Dock', 'cut into the shore'),
         (118, 176, 'Dock Pump House (tunnels)', "a door in the dock's side wall", (120, 166)),
@@ -494,10 +545,10 @@ MAPS['ships'] = dict(
         (112, 100, "Captain's Row", 'among the hulls'),
         (162, 118, "Hermit's Shack", 'inland of the road'),
         (92, 196, "Caulkers' Camp", 'by the slipway'),
-        (99, 34, 'Beached Lifeboat + Dead Diver', 'on the north strand'),
+        (99, 34, 'Beached Lifeboat + Dead Diver', 'on the north bank'),
         (178, 22, 'Tide Line Fire', 'above the water'),
         (156, 176, 'Buoy Pile + Anchor Chains', "a breakers' heap"),
         (178, 132, 'Rust Flat', 'open ground before the Antenna road'),
     ],
-    labels=[(24, 120, 'THE SEA')],
+    labels=[(28, 120, 'OLD RIVER')],
 )

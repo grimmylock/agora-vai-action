@@ -10942,3 +10942,8 @@ Loading Dock; the Garrison's fire is in the plant yard. NOT done: the "Taken" st
 only), people, the hatch's own art inside the plant roof. Today's Tier 2 is untouched. Harness passed; not run in Unity.
 New zone id: valley_basin_test. No new tile or prop names; one new landmark name: "Boiler Room".
 Yan has not approved the whole of map 2's layout.
+
+### 2027-01-02: second round on map 2 and the drawings (coordinator's notes, Yan asleep)
+- Drawings 03, 04, 05, 08, 10, 13 and the scrapyard reworked in `ArtSource/maps/specs.py`; choices.txt matches.
+- Map 2 test: upper Scrapyard road in gravel; mine adit in a rock face with forest behind; four silos; wagons, tank farm, pipes, containers, vehicles, poles on the basin floor.
+- No smokestack or crane picture exists: both are still tower stand-ins. Harness passed; not run in Unity.
