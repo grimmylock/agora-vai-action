@@ -410,6 +410,8 @@ static partial class Program {
     TestingGroundChecks();
     PerimeterTestChecks();
     ValleyTestChecks();
+    HubTestChecks();
+    Check(GameData.MacroMapDatabase.Validate(), "zone links: none is one-way (the game logs a red error at start otherwise)");
     HoundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -10313,7 +10315,7 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       Check(Math.Abs(LightMap.At(38, 47) - nine) < .05f, $"storm drain, co-op: a friend's gratings are as bright as the host's ({LightMap.At(38, 47):0.00} / {nine:0.00})");
       Net.Reset(); Net.Link = link;
       TestingGround.Start(); TestingGround.PerimeterTest(Player.Current); ZoneTravel.TravelToSector("storm_drain"); p = Player.Current; den = TerrainMap.Landmarks.First(l => l.Name == "Mutant Den");
-      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector("perimeter"); Tier1Story.Tick();
+      p.X = den.X; p.Y = den.Y + 1; Tier1Story.TryInteract(p); ZoneTravel.TravelToSector(Z); Tier1Story.Tick();
       Check(TerrainMap.ZoneId == Z && Story.IsDone("culvert"), "storm drain: out with the canister, it cannot follow");
       string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
       Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();   // (earlier checks set the clock back, so their door changes would still count as recent)
@@ -10325,6 +10327,43 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
   }
 
   // 2027-01-02: map 2 on trial (TierMaps.ValleyTest.cs): every place reachable on foot, the three ways down lead back, and a friend gets the same ground
+  static void HubTestChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      TestingGround.Start(); TestingGround.HubTest(Player.Current); var p = Player.Current;
+      const string Z = TierMaps.HubTestZone;
+      Check(TerrainMap.ZoneId == Z && TerrainMap.Width == 240 && TerrainMap.Height == 260 && p.Y > 240 && EncounterState.Enemies.Count == 0,
+        $"new map 3: 240x260, you start on the south road, nobody else on it ({TerrainMap.ZoneId} {p.X},{p.Y} {EncounterState.Enemies.Count})");
+      var seen = new HashSet<(int, int)> { (p.X, p.Y) }; var q = new Queue<(int x, int y)>(); q.Enqueue((p.X, p.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
+      var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
+      Check(TerrainMap.Landmarks.Count == 22 && cut.Count == 0 && seen.Contains((90, 2)) && seen.Contains((2, 150)) && seen.Contains((132, 257)),
+        $"new map 3: {TerrainMap.Landmarks.Count} places, all reachable on foot, and all three road ends ({string.Join("; ", cut)})");
+      Check(TerrainMap.Exits.Select(e => e.TargetZoneId).SequenceEqual(TierMaps.HubTestWays) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
+        "new map 3: the culvert down to the Maintenance Tunnels, reachable");
+      var blocked = new List<string>();
+      foreach (var way in new[] { TierMaps.HtRoad, TierMaps.HtLake })
+        for (int i = 0; i + 1 < way.Length; i++) {
+          var (ax, ay) = way[i]; var (bx, by) = way[i + 1]; int n = Math.Max(Math.Abs(bx - ax), Math.Abs(by - ay));
+          for (int s = 0; s <= n; s++) {
+            int x = (int)Math.Round(ax + (bx - ax) * s / (double)n), y = Math.Min(259, (int)Math.Round(ay + (by - ay) * s / (double)n));
+            if (!TerrainMap.CanEnterTile(x, y)) blocked.Add($"{x},{y}");
+          }
+        }
+      Check(blocked.Count == 0, "new map 3: nothing stands on either road (" + string.Join(" ", blocked.Take(12)) + ")");
+      if (!ZoneTravel.TravelToSector("maintenance_tunnels") || TerrainMap.Exits.Count == 0 || !ZoneTravel.TravelToSector("rail_yards")) Check(false, "new map 3: the tunnels and back");
+      else Check(TerrainMap.ZoneId == Z, "new map 3: the tunnels lead back to it (" + TerrainMap.ZoneId + ")");
+      TestingGround.HubTest(Player.Current);
+      string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new map 3, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
+    } finally { Net.Reset(); Net.Link = null; TestingGround.OnHubTest = false; TestingGround.Session = false; Rt.On = false; }
+    GameBootstrap.StartNewGame();
+  }
+
   static void ValleyTestChecks() {
     var link = new FakeLink(); Net.Link = link;
     try {

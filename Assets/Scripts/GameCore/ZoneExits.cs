@@ -35,8 +35,9 @@ namespace GameCore
                             targets.Add(hidden);
             }
 
-            if (map == TierMaps.PerimeterTestZone) targets.AddRange(TierMaps.PerimeterTestWays);   // one-way links: the dungeons still lead back to "perimeter"
+            if (map == TierMaps.PerimeterTestZone) targets.AddRange(TierMaps.PerimeterTestWays.Where(w => !targets.Contains(w)));   // one-way links: the dungeons still lead back to "perimeter"
             if (map == TierMaps.ValleyTestZone) targets.AddRange(TierMaps.ValleyTestWays);
+            if (map == TierMaps.HubTestZone) targets.AddRange(TierMaps.HubTestWays);
 
             var exits = new List<ZoneExit>();
             if (targets.Count == 0) return exits;

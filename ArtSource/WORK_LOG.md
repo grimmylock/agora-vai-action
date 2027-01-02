@@ -11011,3 +11011,9 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Not run in Unity.
 - Same day, coordinator's notes: open-air Blender sheets are lifted as they load (WorldArt.Skin.cs OutdoorLift 1.5, 1 undoes it), so clear midday is about as light as today's art; night stays dark. Yan: brightness belongs to time, weather and lights. Interiors are not lifted. Camp roof muted; walled ramp and intake tower redone, ferry with gangway added.
 - Storm drain light (it came out black in Unity): daylight through the outfall bars and two street gratings ("skygrate", follows the host's hour and weather, Atmosphere.Daylight), a working lamp at the chamber's mouth and one behind the Brute; pictures added by rooms/drain_lights.py (run again after pack_map.py packs storm_drain).
+
+## 2027-01-02: map 3 test map, hub_rail_test (Scavengers' Hub + Rail-Yards)
+TierMaps.HubTest.cs, 240x260, from the drawing (specs.py 'hub'); Testing Ground entry; way down to maintenance_tunnels and back; co-op ground check in the harness. No people, traders, stashes or story; today's Tier 3 untouched. Rails step along the drawing's slant (no diagonal track piece); HtRail holds the true lines for the looks side. No water tower picture (a tank stands in). Harness: one failure, the expected stale valley_basin_test rail sheet from map 2's new siding. Not run in Unity.
+
+## 2027-01-02: one-way link on the storm drain (found by the Unity check of d963ab49)
+storm_drain now links perimeter_test both ways (today's Tier 1 has no link to it); its Drain Mouth is marked "perimeter_test" (storm_drain.py too). The harness now runs MacroMapDatabase.Validate(). Maps 2 and 3 had no such fault. Harness: only the stale valley_basin_test rail sheet fails. Not re-run in Unity.

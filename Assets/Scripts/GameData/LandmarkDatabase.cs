@@ -734,6 +734,14 @@ namespace GameData
             foreach (var z in new[] { "industrial_basin", "black_valley" }) foreach (var d in ByZone[z]) if (two.Contains(d.Name)) valley.Add(d);
             valley.Add(L("Boiler Room", "The plant's boiler room. A round hatch is set in the floor between the tanks."));
             ByZone["valley_basin_test"] = valley;
+
+            // map 3 on trial reuses the Hub's and the Rail-Yards' places (four side camps are cut)
+            var three = new HashSet<string> { "The Bazaar", "Sentinel Checkpoint", "The Rusty Anchor", "Hub Clinic", "Repair Yard", "Hub Bunkhouse", "Sentinel Barracks", "Sentinel Outpost", "Roundhouse", "Loco Depot", "Container Stacks", "Signal Tower", "Rail Culvert", "Freight Platform", "Burned Locomotive", "Yard Water Tower", "Track Workers' Hut", "Switchmen's Fire", "Brakemen's Camp", "Coalers' Camp" };
+            var hub = new List<LandmarkDef>();
+            foreach (var z in new[] { "scavengers_hub", "rail_yards" }) foreach (var d in ByZone[z]) if (three.Contains(d.Name)) hub.Add(d);
+            hub.Add(L("Goods Shed", "Where freight was weighed before it went up the line."));
+            hub.Add(L("Coal Stage", "Black heaps where the engines were fed."));
+            ByZone["hub_rail_test"] = hub;
         }
 
         public static List<LandmarkDef> ForZone(string zoneId) =>

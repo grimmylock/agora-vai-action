@@ -214,7 +214,7 @@ MAPS['woods'] = dict(
         (52, 168, 'Old Summer Camp', "cabins at the lake's south shore"),
         (76, 154, 'Boathouse', 'on the water'),
         (214, 44, 'Shelter Hatch (Camp Shelter)', 'a blast door set into a rock bank', (214, 55)),
-        (28, 34, 'Sinkhole Grove (Deep Caverns)', 'the ground has fallen in; you climb down its side', (52, 56)),
+        (28, 34, 'Sinkhole Grove (Deep Caverns)', 'a cave mouth in the rock side of a collapse', (52, 56)),
         (238, 136, 'Ranger Station', 'at the end of the east track'),
         (230, 122, "Ranger's Watchtower", 'beside the station'),
         (80, 52, "Forester's Hut", 'on the way to the sinkhole'),
@@ -312,59 +312,107 @@ MAPS['antenna'] = dict(
     notes=['Cut: Dish Keepers, Substation, Insulators camps.'],
 )
 
+def houses(x0, y0, cols, rows, w=10, h=8, gap=4):
+    """A block of small houses, each on its own plot."""
+    return [('yard', (x0 + i * (w + gap), y0 + j * (h + gap), w, h), [(1.5, 1.5, w - 4, h - 4)]) for i in range(cols) for j in range(rows)]
+
+
+def moved(f, dx):
+    """A drawn feature or place, moved east."""
+    k = f[0]
+    if k in ('water', 'wall', 'road', 'track', 'rail'): return (k, [(x + dx, y) for x, y in f[1]], *f[2:])
+    if k == 'forest': return (k, f[1] + dx, *f[2:])
+    if k in ('oval', 'rect', 'yard'): return (k, (f[1][0] + dx, *f[1][1:]), *f[2:])
+    return (k, (f[1][0] + dx, f[1][1]), *f[2:])
+
+
+CRATER = [('oval', (52, 62, 62, 58), (110, 86, 66), ROCK), ('oval', (52, 62, 36, 34), (92, 66, 52), ROCK), ('oval', (52, 62, 14, 13), (60, 30, 40), INK),
+          ('yard', (44, 56, 16, 12), [(3, 2, 10, 7)], CONC), ('wall', [(110, 20), (106, 60), (112, 92)], 2.4), ('rect', (62, 112, 22, 10), (120, 96, 66))]
+CRATER_PLACES = [
+    (52, 74, "The Bunker Head (the obelisks' base)", 'a blockhouse on the crater floor; stairs go down', (52, 66)),
+    (34, 96, 'The Crater Rim', 'where the road stops'), (80, 46, 'The Wound', 'the glowing ground round the blockhouse'),
+    (90, 30, 'Obelisk Wall + Standing Stones', 'on the crater lip'), (74, 108, "Relic Hunters' Lodge", 'just outside the crater'), (20, 20, 'Glass Field + Petrified Tree', 'the far corner'),
+]
+TOWN = [
+    ('water', [(0, 246), (60, 238), (120, 244), (180, 236), (240, 246), (299, 238)], 10),
+    ('forest', 20, 280, 30, 18, 90), ('forest', 280, 280, 30, 18, 90),
+    ('road', [(132, 120), (160, 118), (196, 110), (214, 99)], 4), ('road', [(132, 128), (170, 129), (230, 127), (298, 130)], 4),
+    ('road', [(160, 118), (158, 100), (183, 88), (183, 44), (176, 6)], 3), ('road', [(214, 99), (250, 99), (298, 101)], 3),
+    ('road', [(132, 196), (220, 196), (270, 196)], 4), ('road', [(132, 196), (60, 196), (20, 196)], 4),
+    ('road', [(120, 299), (120, 244), (126, 220), (132, 196), (130, 186), (119, 176), (119, 160), (132, 148), (132, 120), (134, 108), (150, 94), (150, 56), (130, 36), (130, 0)], 6),
+    ('rect', (122, 66, 20, 13), (60, 56, 52), INK), ('rect', (126, 62, 9, 22), (80, 74, 66)), ('rect', (129, 162, 10, 14), (60, 56, 52), INK),
+    ('rail', [(0, 276), (60, 270), (180, 270), (299, 264)]), ('yard', (168, 252, 56, 14), [(6, 2, 24, 7)], CONC), ('rect', (180, 268, 16, 4), (80, 96, 70), INK), ('rect', (198, 268, 16, 4), (80, 96, 70), INK), ('rect', (218, 265, 14, 4), (120, 76, 56), INK),
+    ('rect', (112, 236, 16, 15), (150, 140, 116), (40, 34, 24)),
+    ('yard', (146, 136, 60, 48), [(22, 8, 16, 26)], (150, 142, 124)),                                         # plaza and cathedral
+    ('yard', (214, 186, 14, 7), [(3, 1, 8, 4)], CONC),                                                        # the subway's street pavilion
+    ('yard', (150, 206, 40, 24), [(4, 4, 32, 14)]), ('yard', (196, 206, 30, 24), [(4, 4, 22, 14)]), ('yard', (234, 204, 50, 28), [(4, 4, 18, 9), (28, 4, 18, 20)]),
+    ('yard', (70, 206, 44, 24), [(4, 4, 36, 14)]), ('yard', (24, 206, 36, 24), [(4, 4, 28, 14)]),
+    ('yard', (70, 160, 44, 28), [(4, 4, 16, 9), (24, 4, 16, 20), (4, 17, 16, 8)]), ('yard', (24, 160, 36, 28), [(4, 4, 28, 8), (4, 16, 28, 8)]),
+    ('yard', (214, 140, 36, 44), [(4, 4, 28, 16), (4, 26, 28, 14)]), ('yard', (258, 140, 30, 44), [(4, 4, 22, 36)]),
+    ('yard', (156, 56, 24, 28), [(3, 4, 18, 18)]),                                                            # clock tower
+    ('yard', (188, 16, 100, 76), [(10, 8, 46, 20), (66, 8, 22, 14), (10, 40, 18, 22), (36, 46, 28, 12), (72, 36, 20, 28)], (124, 128, 120)),   # the hospital
+    ('wall', [(186, 14), (290, 14), (290, 94), (220, 94)], .8), ('wall', [(208, 94), (186, 94), (186, 14)], .8),
+    *houses(150, 8, 2, 3, 10, 9, 3), *houses(164, 101, 2, 1, 10, 9), *houses(222, 108, 5, 1, 11, 12), *houses(196, 116, 2, 1, 9, 7, 2),
+    *houses(134, 82, 1, 1, 8, 7),
+]
+TOWN_PLACES = [
+    (150, 134, 'Central Plaza + the Cathedral (the Verger)', 'the square beside the avenue', (176, 172), True),
+    (221, 178, 'Subway Entrance (Underground Bunker)', 'stairs in a station pavilion off the square', (221, 191)),
+    (170, 200, 'Police Station', 'south of the square'), (210, 234, 'Department Store', 'the shopping street'), (276, 236, 'Tram Depot + Burned Tram', 'end of the east street'),
+    (92, 234, 'Cinema', 'west of the avenue'), (42, 234, 'Highrise Row', 'the tall blocks'), (280, 188, 'Parking Garage', 'at the east edge'),
+    (168, 50, 'Clock Tower', 'between the old houses and the hospital'),
+    (214, 96, 'Ward Gate', "the hospital's main door, on its own street"),
+    (236, 36, 'Siege Ward Hospital (the Marshal)', 'a hospital in the middle of the town, trenches inside its fence', None, True),
+    (282, 70, 'Morgue Stair (the Orderly)', 'in the east wing', (268, 74), True),
+    (196, 88, 'Catacomb Stair (Siege Catacombs)', "in the hospital's own chapel yard", (196, 78)),
+    (100, 136, 'Tollbooth + Garrison Barricade', 'the road out to the crater'),
+    (126, 240, 'City Bridge', 'the only way over the river'), (100, 280, 'Evacuation Buses', 'queued at the bridge'),
+    (196, 256, 'River Halt + Evacuation Train', 'the last train out never left'), (133, 78, 'Fallen Highrise', 'closes the old avenue; the road goes round it'),
+]
+OTHER.update(epicenter='Anomalous Epicenter', antenna_alt='The Antenna Grid', reactor_alt='Reactor Core', city_alt='Abandoned City')
+
 MAPS['city'] = dict(
-    file='08_abandoned_city', title='Abandoned City, Siege Ward and Epicenter', size=(300, 300), ground=CITY, treeline=False,
-    shape='Shape: city blocks round a central square; the walled hospital to the north-east, the crater eating the north-west.',
-    exits=[('S', 120, 'antenna'), ('N', 130, 'reactor')],
-    f=[
-        ('oval', (52, 62, 62, 58), (110, 86, 66), ROCK), ('oval', (52, 62, 36, 34), (92, 66, 52), ROCK), ('oval', (52, 62, 14, 13), (60, 30, 40), INK),
-        ('water', [(0, 246), (60, 238), (120, 244), (180, 236), (240, 246), (299, 238)], 10),
-        ('forest', 20, 280, 30, 18, 90), ('forest', 280, 280, 30, 18, 90),
-        ('wall', [(110, 20), (106, 60), (112, 92)], 2.4),
-        ('road', [(132, 148), (100, 150), (60, 150), (30, 130), (34, 104)], 4),
-        ('road', [(132, 120), (160, 118), (196, 110), (214, 99)], 4),
-        ('road', [(132, 196), (220, 196), (270, 196)], 4), ('road', [(132, 196), (60, 196), (20, 196)], 4),
-        ('road', [(120, 299), (120, 244), (126, 220), (132, 196), (130, 186), (119, 176), (119, 160), (132, 148), (132, 120), (134, 108), (150, 94), (150, 56), (130, 36), (130, 0)], 6),
-        ('rect', (122, 66, 20, 13), (60, 56, 52), INK), ('rect', (126, 62, 9, 22), (80, 74, 66)), ('rect', (129, 162, 10, 14), (60, 56, 52), INK),
-        ('rail', [(0, 276), (60, 270), (180, 270), (299, 264)]), ('yard', (168, 252, 56, 14), [(6, 2, 24, 7)], CONC), ('rect', (180, 268, 16, 4), (80, 96, 70), INK), ('rect', (198, 268, 16, 4), (80, 96, 70), INK), ('rect', (218, 265, 14, 4), (120, 76, 56), INK),
-        ('rect', (112, 236, 16, 15), (150, 140, 116), (40, 34, 24)),
-        ('yard', (146, 136, 60, 48), [(22, 8, 16, 26)], (150, 142, 124)),                                         # plaza and cathedral
-        ('yard', (150, 206, 40, 24), [(4, 4, 32, 14)]), ('yard', (196, 206, 30, 24), [(4, 4, 22, 14)]), ('yard', (234, 204, 50, 28), [(4, 4, 18, 9), (28, 4, 18, 20)]),
-        ('yard', (70, 206, 44, 24), [(4, 4, 36, 14)]), ('yard', (24, 206, 36, 24), [(4, 4, 28, 14)]),
-        ('yard', (70, 160, 44, 28), [(4, 4, 16, 9), (24, 4, 16, 20), (4, 17, 16, 8)]), ('yard', (24, 160, 36, 28), [(4, 4, 28, 8), (4, 16, 28, 8)]),
-        ('yard', (214, 140, 36, 44), [(4, 4, 28, 16), (4, 26, 28, 14)]), ('yard', (258, 140, 30, 44), [(4, 4, 22, 36)]),
-        ('yard', (158, 56, 26, 28), [(4, 4, 18, 18)]),
-        ('yard', (188, 16, 100, 76), [(10, 8, 46, 20), (66, 8, 22, 14), (10, 40, 18, 22), (36, 46, 28, 12), (72, 36, 20, 28)], (124, 128, 120)),   # the hospital
-        ('wall', [(186, 14), (290, 14), (290, 94), (220, 94)], 1.6), ('wall', [(208, 94), (186, 94), (186, 14)], 1.6),
-        ('wall', [(188, 102), (240, 106)], 1), ('wall', [(244, 100), (290, 104)], 1), ('wall', [(180, 112), (230, 116)], 1),
-        ('rect', (62, 112, 22, 10), (120, 96, 66)),
-    ],
+    file='08a_city_version_A', title='A: Abandoned City + Siege Ward (Epicenter on its own map)', size=(300, 300), ground=CITY, treeline=False,
+    shape='Shape: one town with the hospital inside it. The crater is a road away, on its own map (picture 08a2).',
+    exits=[('S', 120, 'antenna'), ('N', 130, 'reactor'), ('W', 150, 'epicenter')],
+    f=TOWN + [('road', [(132, 148), (100, 150), (60, 150), (30, 150), (0, 150)], 4),
+              # the West Quarter: two bending streets and a lane, houses of different sizes facing them, gaps where some are gone
+              ('road', [(56, 150), (50, 122), (58, 96), (52, 70), (66, 46), (100, 38)], 3), ('road', [(10, 104), (32, 98), (58, 96), (86, 88), (110, 100), (132, 108)], 3), ('road', [(52, 70), (32, 66), (14, 54)], 2),
+              *[('yard', (x, y, w, h), [(1.5, 1.5, w - 4, h - 4)]) for x, y, w, h in (
+                  (12, 69, 16, 12), (17, 32, 12, 11), (32, 46, 18, 12), (62, 58, 11, 10), (78, 50, 20, 14), (66, 72, 14, 10), (86, 70, 10, 9),
+                  (34, 78, 12, 11), (12, 84, 18, 10), (100, 74, 22, 12), (14, 110, 20, 13), (36, 106, 10, 10), (64, 102, 13, 16), (82, 108, 18, 11),
+                  (104, 112, 14, 12), (22, 128, 14, 11), (62, 126, 24, 14), (92, 130, 11, 9))],
+              ('forest', 40, 20, 40, 14, 60), ('forest', 90, 126, 8, 6, 6)],
+    places=TOWN_PLACES + [(40, 110, 'West Quarter', 'houses thinning out towards the crater road')],
+    labels=[(176, 132, 'PLAZA'), (238, 10, 'HOSPITAL')],
+    notes=['Cut: the small street fires.'],
+)
+
+MAPS['epicenter'] = dict(
+    file='08a2_epicenter', title='A: Anomalous Epicenter', size=(200, 200), ground=CITY, treeline=False,
+    shape='Shape: one crater filling the map, the road winding down into it.',
+    exits=[('E', 150, 'city')],
+    f=[('oval', (90, 90, 78, 72), (110, 86, 66), ROCK), ('oval', (90, 90, 46, 42), (92, 66, 52), ROCK), ('oval', (90, 90, 20, 18), (60, 30, 40), INK),
+       ('road', [(199, 150), (176, 152), (150, 140), (150, 118), (132, 104), (104, 108)], 4),
+       ('yard', (82, 84, 18, 13), [(3, 2, 12, 8)], CONC), ('wall', [(150, 40), (160, 80), (156, 112)], 2.4),
+       ('yard', (166, 168, 22, 14), [(3, 3, 14, 8)]), ('forest', 20, 180, 28, 22, 60, (90, 80, 50)),
+       *houses(20, 150, 3, 2, 14, 10, 8), *houses(108, 174, 3, 1, 12, 10, 6), ('rect', (40, 92, 14, 3), (100, 90, 80), INK), ('rect', (124, 74, 3, 12), (100, 90, 80), INK), ('forest', 184, 22, 14, 18, 30, (90, 80, 50))],
     places=[
-        (150, 134, 'Central Plaza + the Cathedral (the Verger)', 'the square beside the avenue', (176, 172), True),
-        (206, 178, 'Subway Entrance (Underground Bunker)', 'stairs down at the corner of the square', (210, 190)),
-        (170, 200, 'Police Station', 'south of the square'),
-        (210, 234, 'Department Store', 'the shopping street'),
-        (276, 236, 'Tram Depot + Burned Tram', 'end of the east street'),
-        (92, 234, 'Cinema', 'west of the avenue'),
-        (42, 234, 'Highrise Row', 'the tall blocks'),
-        (280, 188, 'Parking Garage', 'at the east edge'),
-        (172, 52, 'Clock Tower', 'looks over the ward'),
-        (214, 96, 'Ward Gate + Ward Bridge', "the hospital's one way in", None, False),
-        (236, 36, 'Siege Ward Hospital (the Marshal)', 'walled, with trenches in front', None, True),
-        (282, 70, 'Morgue Stair (the Orderly)', 'in the east wing', (268, 74), True),
-        (196, 88, 'Catacomb Stair (Siege Catacombs)', "in the hospital's own chapel yard", (196, 78)),
-        (100, 136, 'Tollbooth + Garrison Barricade', 'the road out to the crater'),
-        (126, 240, 'City Bridge', 'the only way over the river'),
-        (100, 280, 'Evacuation Buses', 'queued at the bridge'),
-        (34, 96, 'The Crater Rim (Epicenter)', 'where the road stops'),
-        (196, 256, 'River Halt + Evacuation Train', 'the last train out never left'),
-        (133, 78, 'Fallen Highrise', 'closes the old avenue; the road goes round it'),
-        (52, 62, 'The Wound', 'the middle of the crater'),
-        (90, 30, 'Obelisk Wall + Standing Stones', 'on the crater lip'),
-        (74, 108, "Relic Hunters' Lodge", 'just outside the crater'),
-        (20, 20, 'Glass Field + Petrified Tree', 'the far corner'),
+        (90, 104, "The Bunker Head (the obelisks' base)", 'a blockhouse on the crater floor; stairs go down', (90, 98)),
+        (150, 126, 'The Crater Rim', 'the road drops over the edge'), (90, 64, 'The Wound', 'the glowing ground round the blockhouse'),
+        (156, 60, 'Obelisk Wall + Standing Stones', 'on the crater lip'), (178, 186, "Relic Hunters' Lodge", 'just outside the crater'), (24, 24, 'Glass Field + Petrified Tree', 'the far corner'),
+        (42, 166, 'Swallowed Street', 'house shells the blast left standing'), (128, 188, 'Last Houses', 'south of the crater'), (46, 88, 'Fallen Pylon', 'lying across the west slope'),
     ],
-    labels=[(176, 132, 'PLAZA'), (238, 10, 'HOSPITAL'), (52, 128, 'EPICENTER')],
+)
+
+MAPS['city_b'] = dict(
+    file='08b_city_version_B', title='B: City, Siege Ward and Epicenter on one bigger map', size=(380, 300), ground=CITY, treeline=False,
+    shape='Shape: the same town, 80 tiles wider, so the crater stands well clear of it.',
+    exits=[('S', 200, 'antenna_alt'), ('N', 210, 'reactor_alt')],
+    f=CRATER + [moved(f, 80) for f in TOWN] + [('road', [(212, 148), (180, 150), (130, 150), (70, 140), (34, 104)], 4),
+                *houses(16, 160, 4, 2, 16, 12, 6), *houses(140, 98, 2, 1, 14, 12, 8)],
+    places=[(p[0] + 80, p[1], *p[2:4], *([None if len(p) < 5 or p[4] is None else (p[4][0] + 80, p[4][1]), *p[5:]] if len(p) > 4 else [])) for p in TOWN_PLACES] + CRATER_PLACES,
+    labels=[(256, 132, 'PLAZA'), (318, 10, 'HOSPITAL'), (52, 128, 'EPICENTER')],
     notes=['Cut: the small street fires and most Epicenter finds.'],
 )
 
@@ -384,28 +432,28 @@ MAPS['scrapyard'] = dict(
         ('road', [(0, 56), (24, 58), (44, 46), (80, 40), (120, 46), (140, 52), (161, 66), (168, 84), (168, 96)], 4),
         ('road', [(0, 158), (28, 158), (46, 150)], 4),
         ('road', [(150, 199), (150, 176), (130, 158), (90, 150), (46, 150), (40, 110), (44, 70), (44, 46)], 5),
-        ('track', [(46, 100), (60, 102)]), ('track', [(100, 150), (98, 132)]), ('track', [(134, 60), (126, 70)]), ('track', [(150, 110), (166, 108), (174, 100)]), ('track', [(80, 40), (74, 22)]), ('track', [(120, 46), (146, 26), (160, 26)]),
+        ('track', [(46, 100), (60, 102)]), ('track', [(100, 150), (98, 132)]), ('track', [(134, 60), (126, 70)]), ('track', [(150, 110), (166, 108), (174, 100)]), ('track', [(80, 40), (74, 22)]), ('track', [(120, 46), (146, 26), (168, 26)]), ('track', [(44, 46), (36, 38), (24, 32)]),
         ('oval', (180, 96, 18, 20), (100, 84, 64), ROCK),
         ('yard', (170, 88, 22, 18), [(4, 4, 14, 10)], (130, 104, 70)),
         ('yard', (20, 176, 100, 16), [(4, 4, 14, 8), (24, 4, 14, 8), (68, 4, 14, 8)], CONC),
-        ('yard', (160, 16, 28, 22), [(3, 3, 10, 6), (15, 3, 10, 6), (3, 12, 22, 6)], EARTH),
+        ('yard', (10, 10, 28, 22), [(3, 3, 10, 6), (15, 3, 10, 6), (3, 12, 22, 6)], EARTH),
         ('yard', (60, 10, 24, 18), [(6, 5, 12, 8)], (96, 84, 70)),
         ('yard', (160, 140, 24, 20), [(3, 3, 12, 8)], CONC),
-        ('yard', (14, 14, 18, 14), [(3, 3, 10, 7)]),
+        ('yard', (168, 18, 18, 14), [(3, 3, 10, 7)]),
         ('dot', (28, 120), 2, (255, 150, 50)), ('dot', (112, 170), 2, (255, 150, 50)),
     ],
     places=[
         (118, 108, 'The Maze', 'stacked cars; in from the west, south or east'),
         (182, 80, "Scrap King's Nest (the Scrap King)", 'on a heap at the far side of the maze', None, True),
-        (174, 44, 'Dog Kennels (Spool)', 'penned off in the north-east', None, True),
+        (24, 38, 'Dog Kennels (Spool)', 'penned off in the north-west, far from the King', None, True),
         (74, 186, 'Crusher Row', 'the machines along the south edge'),
-        (106, 182, 'Crusher Pit', 'a ramp down beside the middle crusher', (106, 185)),
+        (106, 182, 'Crusher Pit', 'a walled ramp down from a hut beside the middle crusher', (106, 185)),
         (172, 166, 'Truck Stop', 'on the road in from the marshes'),
         (72, 30, 'Tire Fort', 'guards the north road'),
-        (24, 30, "Scrapper's Shack", 'by the upper entrance'),
+        (176, 38, "Scrapper's Shack", 'alone in the north-east'),
         (20, 112, "Salvagers' Fire", 'west of the road'),
         (112, 164, "Breakers' Camp", 'at the south junction'),
-        (140, 24, 'Rusted Bus', 'a shelter on the kennel track'),
+        (48, 34, 'Rusted Bus', 'a shelter on the kennel track'),
     ],
     labels=[(105, 78, 'THE MAZE'), (74, 196, 'CRUSHERS')],
     notes=['Cut: Hook Gang Fire.'],
@@ -434,7 +482,7 @@ MAPS['marshes'] = dict(
         (100, 108, 'The Causeway', 'the one dry road'),
         (48, 196, 'Fishing Village', 'on stilts at the south shore'),
         (86, 184, "Headman's House", 'the biggest one, at the end of the jetty'),
-        (170, 142, 'Pumping Station (basement)', 'on an island, its pipes running into the water', (168, 166)),
+        (170, 142, 'Pumping Station (basement)', 'stairs inside the pump house, its pipes running into the water', (168, 166)),
         (206, 52, 'Flooded Bunker (Pavel)', 'a concrete mouth in a rock bank, half under water', (192, 40)),
         (74, 60, 'Sunken Tanker', 'run aground in the middle of the north water'),
         (104, 54, 'Reed Blind', 'beside the tanker'),
@@ -486,33 +534,34 @@ MAPS['lake'] = dict(
 
 MAPS['ghost'] = dict(
     file='12_ghost_town', title='Ghost Town', size=(200, 200), ground=(100, 98, 82),
-    shape='Shape: a planned town, streets in a grid round the Town Hall square.',
+    shape='Shape: a town grown along a bending road: crooked lanes, a lopsided square, a brook, gaps where blocks fell.',
     exits=[('S', 70, 'lake'), ('E', 110, 'barracks')],
     f=[
-        ('forest', 14, 100, 14, 90, 180), ('forest', 100, 10, 90, 10, 160), ('forest', 184, 180, 18, 24, 90),
-        ('road', [(40, 60), (170, 60)], 3), ('road', [(40, 160), (170, 160)], 3), ('road', [(40, 60), (40, 160)], 3), ('road', [(124, 60), (124, 160)], 3), ('road', [(170, 60), (170, 110)], 3),
-        ('road', [(70, 199), (70, 160), (70, 110), (70, 60)], 5), ('road', [(70, 110), (124, 110), (170, 110), (199, 110)], 5),
-        ('yard', (78, 68, 40, 34), [(12, 4, 16, 14)], (150, 142, 124)),
-        ('yard', (132, 68, 30, 34), [(4, 4, 22, 14), (4, 22, 22, 8)]), ('yard', (132, 118, 30, 34), [(4, 4, 10, 26), (18, 4, 8, 26)]),
-        ('yard', (78, 118, 38, 34), [(4, 4, 30, 8), (4, 16, 30, 8)]), ('yard', (48, 68, 14, 34), [(3, 3, 8, 12), (3, 20, 8, 11)]), ('yard', (48, 118, 14, 34), [(3, 3, 8, 12), (3, 20, 8, 11)]),
-        ('yard', (78, 30, 40, 22), [(6, 3, 26, 12)]), ('yard', (132, 30, 30, 22), [(4, 3, 20, 12)]), ('yard', (42, 170, 20, 18), [(3, 3, 13, 9)], CONC),
-        ('yard', (134, 170, 30, 18), [], (80, 110, 66)), ('yard', (180, 98, 12, 7), [(2, 1, 6, 4)], CONC),
+        ('forest', 14, 100, 14, 90, 180), ('forest', 100, 10, 90, 10, 160), ('forest', 184, 180, 18, 24, 90), ('forest', 178, 30, 22, 24, 70), ('forest', 40, 40, 16, 20, 40),
+        ('water', [(199, 62), (170, 70), (150, 88), (126, 98), (100, 100), (76, 112), (62, 132), (36, 146), (0, 150)], 3),
+        ('road', [(70, 199), (70, 178), (78, 162), (94, 146), (96, 124), (108, 112), (136, 118), (162, 108), (199, 110)], 5),
+        ('road', [(96, 124), (88, 104), (86, 82), (74, 68), (80, 48), (100, 38)], 3),
+        ('road', [(80, 48), (114, 46), (138, 58), (156, 60), (166, 84), (162, 108)], 3),
+        ('road', [(94, 146), (112, 156), (134, 148), (150, 160), (170, 150)], 3),
+        ('road', [(70, 178), (52, 158), (44, 130), (52, 104), (66, 88), (74, 68)], 3),
+        ('oval', (104, 74, 13, 11), (150, 142, 124)),
+        ('yard', (94, 56, 28, 24), [(6, 5, 16, 12)], (150, 142, 124)),
+        ('yard', (126, 66, 28, 20), [(3, 3, 22, 7), (3, 12, 12, 6)]), ('yard', (136, 124, 26, 18), [(3, 3, 8, 12), (14, 5, 8, 10)]),
+        ('yard', (100, 125, 30, 18), [(3, 3, 24, 5), (6, 11, 18, 5)]), ('yard', (54, 138, 22, 14), [(3, 3, 8, 8)]),
+        ('yard', (52, 110, 14, 18), [(3, 3, 8, 12)]), ('yard', (168, 120, 18, 14), [(3, 3, 12, 8)]), ('yard', (108, 166, 22, 14), [(3, 3, 7, 8), (12, 4, 7, 7)]),
+        ('yard', (106, 18, 28, 20), [(6, 3, 16, 12)]), ('yard', (142, 28, 24, 18), [(4, 3, 16, 10)]), ('yard', (42, 170, 20, 18), [(3, 3, 13, 9)], CONC),
+        ('yard', (134, 176, 30, 16), [], (80, 110, 66)), ('yard', (180, 96, 12, 7), [(2, 1, 6, 4)], CONC),
+        *[('dot', (x, y), r, (120, 112, 100)) for x, y, r in ((122, 100, 2), (126, 106, 1.5), (56, 82, 2), (60, 78, 1.4), (150, 100, 1.6), (84, 132, 1.6))],
     ],
     places=[
-        (86, 92, 'Town Hall (Secret Lab Beta, Black Visor)', 'on the square; the lab is under its basement', (98, 88), True),
-        (156, 98, 'School (upstairs)', 'east of the square'),
-        (158, 148, 'Flats (two upper floors)', 'the tall block'),
-        (98, 146, 'Row Houses', 'south of the square'),
-        (56, 98, 'Pharmacy + Laundromat', 'shops on the main street'),
-        (100, 26, 'The Church', 'at the top of the town'),
-        (148, 26, 'Rooftop Fire', 'a camp on the north block'),
-        (52, 192, 'Petrol Station', 'on the way in from the lake'),
-        (150, 192, 'Playground', 'the south-east corner'),
-        (80, 178, 'Bus Stop', 'by the road in'),
-        (188, 92, 'Old Checkpoint', 'on the road to the Barracks'),
-        (32, 60, 'Balcony Perch + Alley Fire', 'looks down the north street'),
+        (98, 90, 'Town Hall (Secret Lab Beta, Black Visor)', 'on the lopsided square; a basement stair in the hall leads to the lab', (108, 76), True),
+        (156, 78, 'School (upstairs)', 'in the crescent, by the brook'), (160, 140, 'Flats (two upper floors)', 'the tall block'),
+        (118, 142, 'Row Houses', 'under the main road'), (60, 124, 'Pharmacy + Laundromat', 'shops on the west lane'),
+        (120, 30, 'The Church', 'at the top of the town'), (154, 44, 'Rooftop Fire', 'a camp on the north block'),
+        (52, 192, 'Petrol Station', 'on the way in from the lake'), (150, 194, 'Playground', 'the south-east corner'),
+        (80, 176, 'Bus Stop', 'by the road in'), (186, 92, 'Old Checkpoint', 'on the road to the Barracks'), (64, 60, 'Balcony Perch + Alley Fire', 'looks down the north lane'),
     ],
-    labels=[(98, 114, 'MAIN STREET'), (98, 74, 'SQUARE')],
+    labels=[(130, 112, 'MAIN ROAD'), (80, 92, 'SQUARE')],
     notes=['The old way to Crimson Woods is closed (your world map).'],
 )
 
