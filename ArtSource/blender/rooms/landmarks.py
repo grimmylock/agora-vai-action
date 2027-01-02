@@ -36,6 +36,9 @@ def scarp(adit=False):
     for s_ in (-1, 1):                                                       # the rock at either side of it, so no light comes past
         for zz in range(0, 52, 8): boulder(m, cx + s_ * (25 - zz * .05), fy - 2 + zz * .04, zz - 2, 8.5, g)
     for q, zz, rr in ((-25, 46, 8), (-12, 56, 9), (3, 58, 8), (17, 53, 9), (-29, 28, 7), (28, 30, 8), (-27, 0, 9), (27, 0, 10), (-31, 8, 7), (33, 4, 7)): boulder(m, cx + q, fy - 5, zz, rr, g)
+    if not adit:      # 2027-01-02: the mouth was lost in the dark face. An arch of paler stones round it and a fan of bare earth before it (no road: Yan)
+        for a in np.linspace(.04, .96, 13) * math.pi: boulder(m, cx + 25 * math.cos(a), fy - 10, 49 * math.sin(a) ** .7 - 3, g.uniform(5.2, 6.8), g, 'sandrock')
+        fan = [(cx - 20, fy - 4), (cx + 20, fy - 4), (cx + 31, fy - 20), (cx + 12, fy - 31), (cx - 9, fy - 28), (cx - 30, fy - 19)]; m.solid('sandfloor').mesh([(a, b, .25) for a, b in fan], [(5, 4, 3, 2, 1, 0), (0, 1, 2, 3, 4, 5)]); [boulder(m, cx + g.uniform(-30, 30), fy - g.uniform(8, 28), 0, g.uniform(1, 2.6), g, 'sandrock') for _ in range(14)]
     for q in (-11, -2, 7, 13): m.solid('scree').turn((cx + q, fy + 5, 50 - abs(q) * .5), [(2.6, 0), (1.5, -5), (.2, -g.uniform(8, 13))], seg=6)      # roots of stone from its roof
     if adit:                                                                 # the mine's: the same rock, its mouth walled and timbered, a lamp, the rails that come out
         fy_ = fy - 6; B = lambda mat, x0, y0, z0, x1, y1, z1, b=.5: m.solid(mat).box(cx + x0, fy_ + y0, z0, cx + x1, fy_ + y1, z1, bev=b)
@@ -84,7 +87,9 @@ def drainmouth(m, v=0):
     F = [(2 * i + 2, 2 * i, 2 * i + 1, 2 * i + 3) for i in range(len(arc) - 1)]; m.solid('conc_wall').mesh(V, F); m.solid('conc_wall').box(-r, .4, h - 2, r, 16, h); m.solid('conc_wall').box(-54.5, -2.5, h, 54.5, 16, h + 5, bev=.7)
     for s in (-1, 1): m.solid('conc_wall').box(s * 41 - 4, -4, 0, s * 41 + 4, 1, h, bev=.6)      # two buttresses hold it
     full = [(math.cos(a), math.sin(a)) for a in np.linspace(0, math.tau, 33)]; ring = [(c * q, y, zc + s * q) for q, y in ((r + 4.5, -.2), (r + 4.5, -3), (r, -3), (r, 2), (r * .97, 10), (r * .9, 22)) for c, s in full]; n = 33
-    m.solid('conc_wall').mesh(ring[:4 * n], [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(3) for i in range(32)]); m.solid('tide').mesh(ring[3 * n:], [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(2) for i in range(32)]); m.solid('hole', True).box(-r, 22, 0, r, 23, h - 24)
+    m.solid('whitewash').mesh(ring[:4 * n], [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(3) for i in range(32)]); m.solid('tide').mesh(ring[3 * n:], [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(2) for i in range(32)]); m.solid('hole', True).box(-r, 22, 0, r, 23, h - 24)
+    for a in np.linspace(.03, .97, 11) * math.pi: m.solid('whitewash').turn((27 * math.cos(a), -.2, zc + 27 * math.sin(a)), [(4.2, 0), (3.6, 3.4)], seg=4, axis=(0, -1, 0))
+    m.solid('shoal', True).box(-12, -13, .9, 12, -3, 1.4); m.solid('porcelain', True); [m.box(g2 - .5, -13 + (g2 % 5), 1.5, g2 + .6, -6 + (g2 % 4), 1.7) for g2 in (-9, -4, 1, 6, 9)]
     m.solid('stream', True).box(-13, -5, 1.2, 13, 22, 1.8); m.solid('wet').box(-15, -4, 0, 15, 2, 1.2, bev=.3); g = R(3)
     m.solid('rust')
     for x in (-15, -10): z = (r * r - x * x) ** .5; m.rod((x, -1.5, zc + z), (x, -1.5, zc + z - g.uniform(6, 11)), .9, seg=6)      # stubs, where somebody got in

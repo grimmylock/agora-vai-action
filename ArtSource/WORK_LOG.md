@@ -11004,3 +11004,8 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - Central Plant: coal heap + belt (stand-in), boiler house 9x8 with the hatch at (173,201), turbine hall 18x8, smokestack at (192,192); yard 58x35. Crane (stand-in) over the main line and a new siding at (64..76,182..186).
 - Perimeter: the drain bank's mud no longer cuts the stream.
 - Known: one harness check fails ("Open map art: valley_basin_test", 33 tiles) until the looks side packs map 2's sheets again. Every other check passes. Not run in Unity.
+
+## 2027-01-02 - Perimeter fixes and entrance pieces (claude/project-thread-rfsv7y)
+- Chapel bell tower with cross (Yan: "ok"), cave mouth ringed in sandrock, drain mouth ring and running water, reeds brown-green instead of orange, roofs with their own paint and downhill rust, ploughed plots (rooms/fields.py; run again if the Field() calls move). rooms/repiece.py redraws single pieces of skin_over_things.
+- rooms/entrances.py: 14 entrance pieces from the layout thread's list (Yan: no dungeon entrance may be a bare hole). Pictures only, not wired into any map.
+- Not run in Unity.

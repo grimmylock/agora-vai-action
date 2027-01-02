@@ -42,7 +42,7 @@ def stalks(m, mat, n, h, seed, spread=8, tip=None, lean=3.5, w=.5):
     for _ in range(n):
         x, y = g.uniform(-spread, spread), g.uniform(2, 13); q = h * g.uniform(.6, 1.1); dx, dy = g.gauss(0, lean), g.gauss(0, lean * .4); m.solid(mat, True).mesh([(x - w, y, 0), (x + w, y, 0), (x + dx * .5 + w * .7, y + dy * .5, q * .6), (x + dx * .5 - w * .7, y + dy * .5, q * .6), (x + dx, y + dy, q)], [(0, 1, 2, 3), (3, 2, 4), (3, 2, 1, 0), (4, 2, 3)])
         if tip and g.random() < .4: m.solid(tip).turn((x + dx * .9, y + dy * .9, q * .92), [(.3, 0), (.9, .6), (.9, 4), (.3, 4.8)], seg=7)
-def reeds(m, v=0): stalks(m, 'scrub', 34, 19, v + 2, tip='leather'); stalks(m, 'dryleaf', 10, 17, v + 9)
+def reeds(m, v=0): stalks(m, 'dryleaf', 15, 19, v + 2, tip='bark'); stalks(m, 'scrub', 9, 15, v + 9); stalks(m, 'straw', 5, 18, v + 17)
 def tallgrass(m, v=0): stalks(m, ('scrub', 'dryleaf', 'scrub')[v % 3], 13, 9, v + 21, 6, w=.45)
 def flowers(m, v=0): stalks(m, 'scrub', 9, 7, v + 31, 5, w=.4); g = R(v); [m.solid(('porcelain', 'ochre', 'buoy', 'bluepaint')[v % 4], True).turn((g.uniform(-5, 5), g.uniform(3, 12), g.uniform(4, 7)), [(1.1, 0), (.8, .5)], seg=6) for _ in range(5)]
 def brush(m, v=0): stalks(m, 'dryleaf', 44, 11, v + 41, 9, lean=7, w=.4)
@@ -196,4 +196,8 @@ BIG = ('silo_0', 'canopy_0', 'watchtower_0', 'tower_conc_0', 'lamp_0', 'lamp_1',
 JOBS = {k: prop for k in PROPS}
 if __name__ == '__main__':
     if len(sys.argv) < 3: print('\n'.join(JOBS))
-    for j in sys.argv[2:]: JOBS[j](j); print('done', j, flush=True)
+    for j in sys.argv[2:]:
+        JOBS[j](j)
+        if j.startswith('reeds'):      # thin stalks shade one another to black: lifted after the render
+            p = f'{ward.OUT}/{j}.npz'; d = dict(np.load(p)); c = d['c'].astype(float); c[c[..., 3] > 127, :3] *= 1.6; d['c'] = c.clip(0, 255).astype(np.uint8); np.savez_compressed(p, **d)
+        print('done', j, flush=True)
