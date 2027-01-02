@@ -39,6 +39,7 @@ namespace GameCore
         {
             public Mutant Unit; public int HomeX, HomeY; public bool Started, Drained, Gone; public float IntroUntil = -1f; public float Side = 1f, NextWeb = -1f, HeartCool = -1f; public readonly List<(float ax, float ay, float bx, float by, bool heart)> WebDefs = new List<(float, float, float, float, bool)>(); public readonly List<Thread> WebThreads = new List<Thread>(); public int Phase; public float Next, StageAt, CrackAt = -1f, DyingAt = -1f, NextBurst;
             public float OpenUntil = -1f, NextPuppets = -1f, ActAt = -1f; public readonly List<Move> Moves = new List<Move>(); public readonly List<string> Bag = new List<string>();
+            public float Px = -1f, Py, Fx, Fy, Tx, Ty, GlideAt = -9f, NextGlide, NextRake;          // the live one (LiveWeaver.On): where she hangs, the way she is pulling herself along, when she may move or claw again
             public string Doing => Moves.Count > 0 ? Moves[0].Kind : null;
         }
         public static Fight Current;
@@ -111,14 +112,14 @@ namespace GameCore
             if (f.Drained) { u.Hp = System.Math.Max(1, u.Hp); return; }
             if (u.Hp <= 1)
             {
-                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(true);
+                u.Hp = 1; f.Drained = true; f.Moves.Clear(); f.StageAt = Time.time; Hazards.ClearOwner(f); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(true);
                 Boss.HitStop(0.4f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", u.X, u.Y - ChestUp); Sound("weaver_snap", u.X, u.Y);
                 GameLog.Event($"Every thread in the hall goes slack at once. The {Name} hangs from her own strands.");
                 return;
             }
             int ph = System.Math.Min(PhaseOf(u.Hp), f.Phase + 1);         // rough spot W5: one crack per hit, so a huge hit cannot skip the 70 % crack
             if (ph <= f.Phase) return;
-            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(false);
+            f.Phase = ph; f.Moves.Clear(); f.Bag.Clear(); Hazards.ClearOwner(f); Threads.Clear(); Hooks.Clear(); SnareShut.Clear(); DropPuppets(false);
             if (ph >= 2) BuildWeb(f, Time.time);
             f.CrackAt = Time.time; f.Next = Time.time + 1.6f;
             Boss.HitStop(0.25f); CombatFx.Push("stagger", u, null, null).Now = true; CombatFx.PxAt("weaver_snap2", f.Unit.X, f.Unit.Y - ChestUp);   // (boss fx pass: the crack bursts)
@@ -191,7 +192,8 @@ namespace GameCore
                 if (Time.time < f.IntroUntil) return;                                      // the camera is still on her
                 if (players.Any(p => CombatantUtil.Distance(p, f.Unit) <= Wake || InHall(p.X, p.Y))) Start(f); else return;
             }
-            if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; Rt.SetOffset(f.Unit, 0f, 0f); }
+            if (LiveWeaver.On) Hang(f, players, now);
+            else if (f.Unit.X != f.HomeX || f.Unit.Y != f.HomeY) { f.Unit.X = f.HomeX; f.Unit.Y = f.HomeY; Rt.SetOffset(f.Unit, 0f, 0f); }
             for (int i = 0; i < Threads.Count; i++)
             {
                 var t = Threads[i]; t.Upd?.Invoke(t, now);
@@ -210,7 +212,8 @@ namespace GameCore
             Player target = null; int td = int.MaxValue; for (int i = 0; i < players.Count; i++) { int d = CombatantUtil.Distance(players[i], f.Unit); if (d < td) { td = d; target = players[i]; } }   // (W9: no LINQ per frame)
             for (int i = 0; i < f.Moves.Count; i++) if (now >= f.Moves[i].DoneAt && !f.Moves[i].Finished) Act(f, f.Moves[i], target, players, now);   // (before the Next check: the first move's Done sets Next, which must not hold back the second of the same volley)
             f.Moves.RemoveAll(m => m.Finished);
-            if (now < f.Next) return;
+            if (LiveWeaver.On && Claw(f, players, now)) return;
+            if (now < f.Next || LiveWeaver.On && now < f.GlideAt + GlideFor) return;
             if (f.Moves.Count > 0 || Busy(now)) return;   // a volley runs out before the next
             for (int i = 0; i < (f.Phase >= 1 ? 2 : 1); i++)
             {
@@ -224,6 +227,27 @@ namespace GameCore
             var (cx0, cy0) = Hand(f); CombatFx.PxAt("weaver_charge", Mathf.RoundToInt(cx0), Mathf.RoundToInt(cy0 - HandUp));   // pixelfx: light gathers at her hand
         }
 
+        // ---------------- the live one's own (2027-01-02): she does not hang in one place, and nobody is safe under her ----------------
+        public const float GlideFor = 1.7f, ClawReach = 2.9f, ClawRadius = 1.3f, ClawTele = 0.8f, ClawEvery = 4.5f, ClawOpen = 2f; public const int ClawDamage = 130; static readonly (int x, int y)[] Places = { (0, 0), (-7, -3), (7, -3), (-6, 5), (6, 5) };
+        public static void Put(Fight f, float x, float y) { int tx = Mathf.FloorToInt(x), ty = Mathf.FloorToInt(y); f.Px = x; f.Py = y; f.Unit.X = tx; f.Unit.Y = ty; Rt.SetOffset(f.Unit, x - tx - 0.5f, y - ty - 0.5f); }
+        /// <summary>Between two attacks she pulls herself along her own threads to another place in the hall, away from who is near. Once the whole hall hangs from her hands (phase 3) she stays in the middle of it.</summary>
+        static void Hang(Fight f, List<Player> players, float now)
+        {
+            float cx = f.HomeX + 0.5f, cy = f.HomeY + 0.5f; if (f.Px < 0f) Put(f, cx, cy); float k = (now - f.GlideAt) / GlideFor; if (k < 1.02f) { k = Mathf.Clamp01(k); k = k * k * (3f - 2f * k); Put(f, Mathf.Lerp(f.Fx, f.Tx, k), Mathf.Lerp(f.Fy, f.Ty, k)); return; } Put(f, f.Px, f.Py); if (f.Drained) return;
+            if (f.Phase >= 2) { if (Mathf.Abs(f.Px - cx) + Mathf.Abs(f.Py - cy) > 0.1f) Glide(f, cx, cy, now); return; } if (f.Moves.Count > 0 || Busy(now) || now < f.NextGlide || now > f.Next - GlideFor - 0.3f || players.Count == 0) return;
+            float best = -1f, bx = cx, by = cy; for (int i = 0; i < Places.Length; i++) { float x = cx + Places[i].x, y = cy + Places[i].y, far = 99f; if (Mathf.Abs(x - f.Px) + Mathf.Abs(y - f.Py) < 1f) continue; for (int j = 0; j < players.Count; j++) { var (px, py) = Ballistics.Pos(players[j]); far = Mathf.Min(far, Mathf.Sqrt((px - x) * (px - x) + (py - y) * (py - y))); } if (far < 4.5f) continue; float score = Random.value - 0.03f * Mathf.Abs(far - 8f); if (best < 0f || score > best) { best = Mathf.Max(0f, score); bx = x; by = y; } }
+            f.NextGlide = now + 9f; if (best >= 0f) { Glide(f, bx, by, now); Sound("weaver_hum", bx, by, 0.5f); }
+        }
+        static void Glide(Fight f, float x, float y, float now) { f.Fx = f.Px; f.Fy = f.Py; f.Tx = x; f.Ty = y; f.GlideAt = now; }
+        /// <summary>Somebody stands under her: she draws an arm back and rakes the floor there. A parry turns it (a perfect one leaves her open ClawOpen seconds).</summary>
+        static bool Claw(Fight f, List<Player> players, float now)
+        {
+            if (now < f.NextRake || f.Moves.Count > 0 || Busy(now) || now < f.GlideAt + GlideFor) return false; Player q = null; float bd = ClawReach; for (int i = 0; i < players.Count; i++) { var (px, py) = Ballistics.Pos(players[i]); float d = Mathf.Sqrt((px - f.Px) * (px - f.Px) + (py - f.Py) * (py - f.Py)); if (d < bd) { bd = d; q = players[i]; } } if (q == null) return false;
+            var h = Hazards.Add(HazardShape.Disc, "rake", "bone", now, ClawTele, 0.15f, 0, f); h.R = ClawRadius; h.Once = true; f.NextRake = now + ClawEvery; f.Next = Mathf.Max(f.Next, now + ClawTele + 1.2f); f.NextGlide = Mathf.Max(f.NextGlide, now + ClawTele + 0.6f); f.Side = Ballistics.Pos(q).x >= f.Px ? 1f : -1f;
+            h.Upd = (z, n) => { if (n >= z.TautAt - Hazards.AimLock) return; var (px, py) = Ballistics.Pos(q); float dx = px - f.Px, dy = py - f.Py, d = Mathf.Max(0.01f, Mathf.Sqrt(dx * dx + dy * dy)), k = Mathf.Min(1f, ClawReach / d); z.Ax = f.Px + dx * k; z.Ay = f.Py + dy * k; }; h.Upd(h, now);
+            h.Hit = (z, p) => { var got = Parry.Try(p, f.Unit); if (got == Parry.Result.Perfect) { f.OpenUntil = Time.time + ClawOpen; GameLog.Event("You turn her claws aside. She reels, open."); return; } if (got != Parry.Result.None) return; Hazards.HurtPhys(p, ClawDamage, "Her claws rake you"); Shake(p, 0.35f); var (px, py) = Ballistics.Pos(p); float dx = px - f.Px, dy = py - f.Py, d = Mathf.Max(0.3f, Mathf.Sqrt(dx * dx + dy * dy)); Rt.Shove(p, dx / d * 1.6f, dy / d * 1.6f, 0.25f); };
+            Sound("weaver_throw", f.Px, f.Py, 0.8f); return true;
+        }
         static bool Busy(float now) { for (int i = 0; i < Threads.Count; i++) { var t = Threads[i]; if (t.StateAt(now) != "slack" && t.Kind != "residue" && t.Kind != "cord" && t.Kind != "web" && t.Kind != "heart") return true; } return false; }
         static bool Heavy(string k) => k == "loom" || k == "snare" || k == "pull";
         static bool Fits(Fight f, string k) => f.Moves.All(m => m.Kind != k && !(Heavy(m.Kind) && Heavy(k)));
@@ -534,7 +558,7 @@ namespace GameCore
                     pts = pts.Distinct().ToList(); if (pts.Count >= 2) f.WebDefs.Add((pts[0].x, pts[0].y, pts[1].x, pts[1].y, false));
                 }
             }
-            var (hx, hy) = Ballistics.Pos(f.Unit);                                                          // the three heart strands: from her two hands and her crown to the wall
+            float hx = f.HomeX + 0.5f, hy = f.HomeY + 0.5f;                                                          // (she is, or is on her way, home for it) the three heart strands: from her two hands and her crown to the wall
             f.WebDefs.Add((hx - HandDx, hy - 0.4f * Sc, x0, y0 + 1f, true)); f.WebDefs.Add((hx + HandDx, hy - 0.4f * Sc, x1, y0 + 1f, true)); f.WebDefs.Add((hx, hy - 0.4f * Sc, hx, y1, true));
             foreach (var d in f.WebDefs) f.WebThreads.Add(SpinWeb(d, now));
             f.NextWeb = now + ReStringEvery; f.HeartCool = -1f;

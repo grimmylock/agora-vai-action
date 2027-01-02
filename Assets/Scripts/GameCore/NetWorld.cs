@@ -287,7 +287,7 @@ namespace GameCore
         {
             var f = WeaverBoss.Current; w.Flush(); bool has = f != null && !f.Gone; w.Write(has); if (!has) return;
             float now = Time.time;
-            w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0) | (f.DyingAt >= 0f ? 4 : 0))); w.Write((byte)f.Phase); w.Write((byte)WeaverBoss.ArtFrame); w.Write((sbyte)(f.Side < 0f ? -1 : 1)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((f.OpenUntil - now) * 100f), 0, 65535)); w.Write(f.Unit.Hp);
+            w.Write((byte)((f.Started ? 1 : 0) | (f.Drained ? 2 : 0) | (f.DyingAt >= 0f ? 4 : 0) | (LiveWeaver.On ? 8 : 0))); { var (wx, wy) = Ballistics.Pos(f.Unit); w.Write(Q16(wx)); w.Write(Q16(wy)); } w.Write((byte)f.Phase); w.Write((byte)WeaverBoss.ArtFrame); w.Write((sbyte)(f.Side < 0f ? -1 : 1)); w.Write((ushort)Mathf.Clamp(Mathf.RoundToInt((f.OpenUntil - now) * 100f), 0, 65535)); w.Write(f.Unit.Hp);
             w.Flush(); int room = Packet - (int)w.BaseStream.Length - 1 - 110;                                              // (the executions block follows: keep it room)
             var ts = WeaverBoss.Threads.Where(t => t.Kind != "ghost" || t.StateAt(now) == "telegraph").OrderBy(t => WeaverSendRank(t, now)).Take(System.Math.Max(0, System.Math.Min(40, room / 15))).ToList(); w.Write((byte)ts.Count);
             foreach (var t in ts)
@@ -305,11 +305,11 @@ namespace GameCore
             if (t.Kind == "web") return 3; if (t.Kind == "cord" || t.Kind == "heart") return 2;
             return st == "taut" ? 0 : 1;
         }
-        public class WeaverIn { public bool Has, Started, Drained, Dying; public int Phase, Art, Side, Hp; public float Open; public List<(int kind, float ax, float ay, float bx, float by, float age, float taut, float slack)> Threads = new List<(int, float, float, float, float, float, float, float)>(); }
+        public class WeaverIn { public bool Has, Started, Drained, Dying, Live; public float X, Y; public int Phase, Art, Side, Hp; public float Open; public List<(int kind, float ax, float ay, float bx, float by, float age, float taut, float slack)> Threads = new List<(int, float, float, float, float, float, float, float)>(); }
         public static WeaverIn ReadWeaver(BinaryReader r)
         {
             var o = new WeaverIn { Has = r.ReadBoolean() }; if (!o.Has) return o;
-            int fl = r.ReadByte(); o.Started = (fl & 1) != 0; o.Drained = (fl & 2) != 0; o.Dying = (fl & 4) != 0; o.Phase = r.ReadByte(); o.Art = r.ReadByte(); o.Side = r.ReadSByte(); o.Open = r.ReadUInt16() / 100f; o.Hp = r.ReadInt32();
+            int fl = r.ReadByte(); o.Started = (fl & 1) != 0; o.Drained = (fl & 2) != 0; o.Dying = (fl & 4) != 0; o.Live = (fl & 8) != 0; o.X = r.ReadInt16() / 16f; o.Y = r.ReadInt16() / 16f; o.Phase = r.ReadByte(); o.Art = r.ReadByte(); o.Side = r.ReadSByte(); o.Open = r.ReadUInt16() / 100f; o.Hp = r.ReadInt32();
             int n = r.ReadByte(); for (int i = 0; i < n; i++) { int k = r.ReadByte(); float ax = r.ReadInt16() / 16f, ay = r.ReadInt16() / 16f, bx = r.ReadInt16() / 16f, by = r.ReadInt16() / 16f; float age = r.ReadUInt16() / 100f, taut = r.ReadInt16() / 100f; int sl = r.ReadUInt16(); o.Threads.Add((k, ax, ay, bx, by, age, taut, sl == 65535 ? float.MaxValue : sl / 100f)); }
             return o;
         }
@@ -319,6 +319,7 @@ namespace GameCore
             var f = WeaverBoss.Current;
             if (o == null || !o.Has) { if (f != null && !f.Gone) { f.Gone = true; EncounterState.Enemies.Remove(f.Unit); WeaverBoss.Threads.Clear(); } return; }
             if (f == null || f.Gone) { f = WeaverBoss.Spawn(WeaverBoss.HomeX, WeaverBoss.HomeY); if (!o.Started) Story.Cutscene(WeaverBoss.HomeX + 0.5f, WeaverBoss.HomeY - 1.5f, 2.4f); }   // the intro hold, on the friend's camera too
+            LiveWeaver.On = o.Live; WeaverBoss.Put(f, o.X, o.Y);
             if (o.Started && !f.Started) Boss.NameCard(WeaverBoss.Title, "Cut what holds you");
             if (o.Dying && f.DyingAt < 0f) Story.Cutscene(f.Unit.X + 0.5f, f.Unit.Y - 2f, WeaverBoss.DeathFor + 0.4f);
             float now = Time.time; f.Started = o.Started; f.Drained = o.Drained; if (!o.Dying) f.DyingAt = -1f; else if (f.DyingAt < 0f) f.DyingAt = now; f.Phase = o.Phase; f.Side = o.Side; if (o.Phase >= 2 && o.Open > 1.5f && f.OpenUntil < now) f.HeartCool = now - (WeaverBoss.HeartWindow - o.Open) + WeaverBoss.HeartCooldown;   // W4: a heart window just opened (a pull cut opens only 0.8 s): the client rebuilds the hearts' cooldown, no bytes added

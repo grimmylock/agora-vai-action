@@ -13,7 +13,7 @@ namespace GameCore
 
         void DrawThreads()
         {
-            int n = 0; float now = Time.time;
+            LiveWeaver.Update_(); int n = 0; float now = Time.time; if (LiveWeaver.Owns) { HideFrom(_thr, 0); return; }          // (the live one draws her own silk)
             void Seg(float ax, float ay, float bx, float by, float width, Color col, int order = 9)
             {
                 float dx = bx - ax, dy = by - ay, len = Mathf.Sqrt(dx * dx + dy * dy); if (len < 0.01f) return;

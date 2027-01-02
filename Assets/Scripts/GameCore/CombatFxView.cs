@@ -1078,6 +1078,7 @@ namespace GameCore
         {
             if (e.Px.StartsWith("sfx:")) { Sfx.Play(e.Px.Substring(4), from, e.Seconds, 0.05f, e.EndY); return; }   // CombatFx.SoundAt
             if (LiveEel.Owns && (e.Px == "splash" || e.Px.StartsWith("eel_"))) return;
+            if (LiveWeaver.Owns && e.Px.StartsWith("weaver_", System.StringComparison.Ordinal)) { if (e.Px == "weaver_cut" || e.Px == "weaver_hit2") LiveWeaver.Torn(from.x - 0.5f, -from.y - 0.5f, e.Px); return; }
             if (e.Px == "ord_bag") LiveOrderly.BagGone(); if (LiveOrderly.OwnBlood && (e.Px.StartsWith("ord_") || e.Px == "gaunt_rock")) return;
             if (LivePallidElder.OwnAcid && (e.Px == "acid_splash" || e.Px.StartsWith("elder_") || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Pallid Elder draws his own (LivePallidElder.Fx.cs)
             if (LiveElder.OwnGround && (e.Px == "gaunt_pound" || e.Px == "gaunt_rock")) return;          // 2026-12-31: the live Elder breaks the ground himself (LiveElder.Ground.cs); the white flash is today's sprite's

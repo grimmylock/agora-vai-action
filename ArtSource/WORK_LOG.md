@@ -11001,3 +11001,12 @@ Yan: "Build the stalagmites" (the four places of GRINDER_PLAN.md: (52,118) (68,1
 - Co-op: 9 bytes in the props block while on that map, 1 elsewhere; a friend's shots count (the host knows their crosshair).
 - Fixed on the way: starting a trip right after coming out of a hole made him skip 2 tiles.
 - Skipped from the plan: the arch over your head; explosions do not hurt the stones. Not run in Unity; that a stalagmite goes see-through with you behind it could only be seen in the film.
+
+## 2027-01-02, the live Mind Weaver (branch `claude/mutants3d`)
+Yan: "after you're done with the grinder, move onto the mind weaver boss, build model, color it and create the fight based on the current one".
+- Model after his six cast frames: `ArtSource/mutants3d/weaver` (sculpt.py with Blender's brushes: head, torso, arm, tail; rig.py the joints, nerves and the stitches over her eyes; paint.py his colours: old bone, black-brown hide, dark red inside, violet nerves). 55 joints: jaw, seven petals of the crown, every finger.
+- Body `LiveWeaver.cs`: hands are sent to places and the arms bend after them; each attack is done by her hands (throws, holds the net by its corners, plucks the loom, closes her fist on the snare, reels the hook in hand over hand, leads the husks). She cracks open at 70 / 40 %, hangs from her threads at 0, falls when they part, and her body stays.
+- Silk `LiveWeaver.Silk.cs`: a rope with a shadow. The warning is the thread itself: it leaves her fingers, hangs over its line and sinks; it is bright and tight while it bites. No dots, no glow bands, no cyan halo. New picture `silk` on the effects sheet (`boss_fx/pieces.py`). Her own three strands are warm red.
+- Rules: all of today's attacks, damage, pace and phases are unchanged. New, only with the live one: between attacks she pulls herself to one of five places in the hall (in the web phase she stays in the middle), and she claws at whoever stands within 2.9 tiles under her (0.8 s warning, 130 damage, every 4.5 s at most; a parry turns it, a perfect one opens her for 2 s).
+- Hits on the drawn body (`LiveWeaver.Hits.cs`). Co-op: her place and "live" ride in her block (4 bytes more).
+- Testing Ground > BOSS The Mind Weaver > "NEW: live". Not run in Unity. The film has no husk pictures (men stand in for them) and not the Cell Synthesizer under her.

@@ -8,7 +8,7 @@ namespace GameCore
     /// <summary>A layer: a mesh made of quads in tiles (x right, y up: the map's rows are negative), each corner with its own colour. Flat: lit, so it needs to say which way it faces. No garbage once it has grown.</summary>
     internal sealed class Quads
     {
-        const int Most = 6000; public readonly Vector3[] V = new Vector3[Most]; public readonly Vector2[] U = new Vector2[Most]; public readonly Color32[] C = new Color32[Most]; public readonly int[] T = new int[Most / 4 * 6]; public int N; public bool Flat; static readonly Vector3[] Toward = new Vector3[Most]; public UnityEngine.Mesh Mesh;
+        const int Most = 14000; public readonly Vector3[] V = new Vector3[Most]; public readonly Vector2[] U = new Vector2[Most]; public readonly Color32[] C = new Color32[Most]; public readonly int[] T = new int[Most / 4 * 6]; public int N; public bool Flat; static readonly Vector3[] Toward = new Vector3[Most]; public UnityEngine.Mesh Mesh;
         public Quads() { for (int i = 0; i < Most / 4; i++) { T[i * 6] = i * 4; T[i * 6 + 1] = i * 4 + 1; T[i * 6 + 2] = i * 4 + 2; T[i * 6 + 3] = i * 4; T[i * 6 + 4] = i * 4 + 2; T[i * 6 + 5] = i * 4 + 3; } }
         /// <summary>Four corners, clockwise from the lower left as the picture lies: (u0, v0), (u0, v1), (u1, v1), (u1, v0).</summary>
         public void Put(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, float u0, float v0, float u1, float v1, Color32 c0, Color32 c1)

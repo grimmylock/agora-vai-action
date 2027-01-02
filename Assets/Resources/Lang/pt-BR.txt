@@ -3688,3 +3688,5 @@ The whole Gallery shakes. The stalagmites crack at the foot: a few hits would br
 The stalagmite comes down across the Grinder and pins it!	A estalagmite cai em cima do Triturador e o prende!
 It drives into the stalagmite and brings it down. It lies there, stunned.	Ele bate na estalagmite e a derruba. Fica caído ali, atordoado.
 Falling rock hits you	Uma rocha caindo te acerta
+You turn her claws aside. She reels, open.	Você desvia as garras dela. Ela cambaleia, aberta.
+Her claws rake you	As garras dela te rasgam
