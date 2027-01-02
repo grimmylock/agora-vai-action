@@ -18,12 +18,13 @@ namespace GameCore
         public static readonly (int x, int y)[] VtScrapLow = { (106, 184), (132, 180), (164, 176), (192, 166), (219, 158) },
             VtScrapUp = { (103, 58), (128, 56), (154, 46), (190, 48), (219, 56) }, VtOreRoad = { (103, 58), (78, 60), (52, 56), (32, 56), (27, 53) };
         static readonly (int x, int y)[] VtRoad = { (86, 279), (86, 252), (90, 232), (96, 215), (104, 196), (108, 178), (105, 158), (112, 140), (112, 126), (113, 112), (118, 98), (110, 80), (103, 62), (108, 46), (122, 32), (132, 18), (132, 0) };
-        // straight legs only (the track art has no diagonals): the main line, the Silo Row siding and the crane's spur
+        // straight legs only (the track art has no diagonals): the main line, the Silo Row siding, the west spur and the crane's siding
         static readonly (int x, int y)[][] VtRail =
         {
             new[] { (77, 279), (77, 246), (68, 246), (68, 156), (130, 156), (130, 142), (168, 142), (168, 100), (176, 100), (176, 18), (182, 18), (182, 0) },
             new[] { (68, 212), (22, 212) },
             new[] { (130, 150), (48, 150) },
+            new[] { (68, 196), (72, 196), (72, 174) },                                              // the crane's second track
         };
         static readonly (int x, int y)[] VtGorge = { (0, 126), (28, 130), (60, 124), (90, 128), (112, 126), (140, 130), (168, 124), (196, 128), (219, 122) };
         // (centre x, y, radius x, y): the drawing's woods
@@ -125,23 +126,26 @@ namespace GameCore
             c.Landmark("Gatehouse", 95, 269);
             c.Landmark("arrive:" + ValleyTestZone, 86, 270);
 
-            // ---- the Central Plant in its walled yard: the hall, the boiler room with the hatch, the smokestack, the Garrison's fire
-            c.Clear(140, 188, 58, 44, Concrete);
-            c.Fence(140, 188, 197, 188).Fence(140, 231, 197, 231, "fence", 30, 5).Fence(140, 188, 140, 231, "fence", 22, 6).Fence(197, 188, 197, 231);
-            c.Building(145, 194, 42, 24, "metal", Concrete, (145, 212), (160, 217), (160, 194));
-            for (int x = 149; x <= 161; x += 4) for (int y = 198; y <= 206; y += 4) c.Put(x, y, HardCover, "machine");
-            for (int y = 195; y < 217; y++) c.Put(166, y, Solid, "metal");
-            c.Put(166, 209, Door, "metal");
-            foreach (var (bx, by) in new[] { (170, 198), (175, 198), (180, 198) }) c.Put(bx, by, Solid, "tank");
-            c.Put(182, 213, HardCover, "machine").Put(170, 214, ScatterCover, "crate");
-            c.Deco(174, 209, "hatch");
-            c.Landmark("Central Plant", 156, 213).Landmark("Boiler Room", 172, 209).Exit("taken_tunnels", 174, 209);
-            for (int dy = 0; dy < 2; dy++) for (int dx = -1; dx <= 1; dx++) c.Put(192 + dx, 196 + dy, HardCover, "part");
-            c.Put(192, 197, Solid, "tower_conc");                                                 // stand-in: the game has no smokestack picture
-            c.Landmark("Smokestack", 192, 200);
-            c.Stash("Smokestack", 193, 199);
-            Fire(c, 152, 225);
-            c.Landmark("Night Shift Fire", 154, 226);
+            // ---- the Central Plant in its walled yard, in the order the coal goes (the looks side's pieces, ArtSource/blender/rooms/basin.py):
+            //      the heap and covered belt (12 tiles), the boiler house with the hatch (9x8), the turbine hall (18x8), the smokestack
+            c.Clear(140, 188, 58, 35, Concrete);
+            c.Fence(140, 188, 197, 188).Fence(140, 222, 197, 222, "fence", 30, 5).Fence(140, 188, 140, 222, "fence", 22, 6).Fence(197, 188, 197, 222);
+            c.Building(167, 197, 9, 8, "metal", Concrete, (171, 204), (175, 201));                                  // boiler house
+            c.Building(178, 197, 18, 8, "metal", Concrete, (178, 201), (187, 204));                                 // turbine hall
+            foreach (var (bx, by) in new[] { (168, 198), (170, 198), (172, 198) }) c.Put(bx, by, Solid, "tank");     // the boilers
+            c.Deco(173, 201, "hatch");
+            for (int x = 181; x <= 193; x += 4) c.Put(x, 199, HardCover, "machine");                                // the turbines
+            c.Paint(141, 197, 9, 9, Gravel); c.Blob(145, 201, 3, HardCover, 0, 0.35f, "rubble");                     // the coal heap
+            for (int x = 149; x <= 166; x++) { c.Put(x, 201, ScatterCover, "pipe"); if (x % 3 == 0) c.Put(x, 199, HardCover, "pipepost").Put(x, 203, HardCover, "pipepost"); }   // stand-in: the game has no coal belt picture
+            c.Landmark("Central Plant", 187, 207).Landmark("Boiler Room", 171, 202).Exit("taken_tunnels", 173, 201);
+            for (int dy = 0; dy < 2; dy++) for (int dx = -1; dx <= 1; dx++) c.Put(192 + dx, 191 + dy, HardCover, "part");
+            c.Put(192, 192, Solid, "tower_conc");                                                 // stand-in: the game has no smokestack picture
+            c.Landmark("Smokestack", 189, 193);
+            c.Stash("Smokestack", 189, 191);
+            Fire(c, 152, 215);
+            c.Landmark("Night Shift Fire", 154, 216);
+            foreach (var (mx, my) in new[] { (180, 213), (188, 213) }) c.Put(mx, my, HardCover, "transformer");       // the step-up bay behind the hall
+            foreach (var (px, py) in new[] { (144, 192), (150, 192), (160, 218), (166, 218) }) c.Put(px, py, HardCover, "pipes").Put(px + 1, py, HardCover, "part");
 
             // ---- substation and the chemical ponds
             c.Clear(176, 240, 26, 14, Gravel);
@@ -163,9 +167,9 @@ namespace GameCore
             Silo(c, 23, 196, true); Silo(c, 29, 196, true); Silo(c, 35, 196, true); Silo(c, 41, 196, true);
             c.Building(22, 204, 31, 6, "metal", Concrete, (36, 204), (22, 207), (52, 207));
             c.Landmark("Silo Row", 47, 199);
-            Tower(c, 60, 139, 5);
-            c.Landmark("Crane Cab", 60, 143);
-            for (int x = 62; x <= 88; x++) c.Deco(x, 145, "pipe");
+            foreach (int lx in new[] { 64, 76 }) for (int y = 182; y <= 186; y += 4) c.Put(lx, y, HardCover, "pipepost");   // stand-in: the game has no crane picture
+            for (int x = 64; x <= 76; x++) c.Deco(x, 182, "pipe");
+            c.Landmark("Crane Cab", 74, 188);
 
             // ---- the Loading Dock: the freight lift down to Secret Lab Alpha is inside the warehouse
             c.Clear(72, 158, 30, 28, Concrete);
@@ -241,10 +245,10 @@ namespace GameCore
                 for (int x = Math.Min(x0, x1); x <= Math.Max(x0, x1); x++) c.Put(x, y0, ScatterCover, x % 4 == 0 ? "pipepost" : "pipe");
                 for (int y = Math.Min(y0, y1); y <= Math.Max(y0, y1); y += 3) c.Put(x1, y, ScatterCover, "pipepost");
             }
-            Run(194, 188, 189, 200); Run(146, 234, 146, 241);
-            foreach (var (bx, by) in new[] { (116, 160), (122, 160), (116, 165), (125, 167), (119, 171), (74, 189), (80, 189) })
+            Run(146, 234, 146, 241);
+            foreach (var (bx, by) in new[] { (116, 160), (122, 160), (116, 165), (125, 167), (119, 171), (80, 189), (86, 189) })
             { c.Rect(bx, by, 4, 2, Solid, 0, "container"); }
-            foreach (var (bx, by) in new[] { (104, 165), (101, 172), (76, 184), (130, 165), (132, 163) }) c.Put(bx, by, HardCover, "boxstack");
+            foreach (var (bx, by) in new[] { (104, 165), (101, 172), (80, 184), (130, 165), (132, 163) }) c.Put(bx, by, HardCover, "boxstack");
             foreach (var (vx, vy) in new[] { (116, 204), (122, 204), (128, 204), (119, 218), (131, 219) }) c.Put(vx, vy, HardCover, vx % 2 == 0 ? "wreck" : "van").Put(vx + 1, vy, HardCover, "part");
             foreach (var (px, py) in new[] { (114, 230), (120, 230), (126, 231), (114, 236), (121, 237) }) c.Put(px, py, HardCover, "pipes").Put(px + 1, py, HardCover, "part");
             foreach (var (mx, my) in new[] { (134, 196), (134, 203), (199, 222), (200, 228), (64, 196), (64, 202), (160, 170), (148, 168) }) c.Put(mx, my, HardCover, "machine").Put(mx, my + 2, ScatterCover, "rustbarrel");

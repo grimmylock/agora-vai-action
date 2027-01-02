@@ -11000,3 +11000,7 @@ Yan: "wire these four into the new Perimeter, at full sharpness", with "about ha
 - On the card: four sheets, 61 Mpx, worked out at about 75 MB with normals (not measured); dropped on leaving the map.
 
 - 2027-01-02, midday check (Yan: brightness "should be dictated by the day/night time, weather and lighting"): the game adds nothing at clear noon (global light 1), so art shows as painted. `places/daylight.py` draws a place under the game's values (not Unity: no 2D shadows, rain streaks, vignette). Road paint was 12% under today's road, lifted (`lay.py` ROAD, `road_lift.py`). The grass on perimeter_test measured 54 against today's 82: not changed, open. Lamps were never switched off by day (Light2DRig.Points): now faded (coordinator's decision). An earlier figure of mine, "roads 27% dimmer", was the whole road scene, mostly grass.
+### 2027-01-02: map 2's Central Plant, the crane, the mud (Yan's notes)
+- Central Plant: coal heap + belt (stand-in), boiler house 9x8 with the hatch at (173,201), turbine hall 18x8, smokestack at (192,192); yard 58x35. Crane (stand-in) over the main line and a new siding at (64..76,182..186).
+- Perimeter: the drain bank's mud no longer cuts the stream.
+- Known: one harness check fails ("Open map art: valley_basin_test", 33 tiles) until the looks side packs map 2's sheets again. Every other check passes. Not run in Unity.
