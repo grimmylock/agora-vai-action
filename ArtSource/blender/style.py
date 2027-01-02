@@ -67,10 +67,17 @@ RAMPS = np.array([ramp(n) for n in NAMES])
 
 # ---------------------------------------------------------------- the paint
 def lumps(p, size, seed=0.):
-    """The bosses' noise (texels.py), one value a point: soft lumps of about `size` map px."""
-    q = p / size + 90 + seed; i = np.floor(q).astype(int); t = q - i; t = t * t * (3 - 2 * t); out = np.zeros(len(p))
-    for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
-    return out * 1.3
+    """The bosses' noise (texels.py), one value a point: soft lumps of about `size` map px. The dice are thrown once a lattice point and looked up."""
+    p = np.asarray(p, float)
+    if len(p) == 0: return np.zeros(0)
+    q = p / size + 90 + seed; i = np.floor(q).astype(np.int64); t = q - i; t = t * t * (3 - 2 * t); lo = i.min(0); n = i.max(0) - lo + 2
+    if n.prod() > max(4e6, 2. * len(p)):                                    # a few points far apart: throw them where they are
+        out = np.zeros(len(p))
+        for c in np.ndindex(2, 2, 2): h = np.sin((i + c) @ (127.1, 311.7, 74.7)) * 43758.5453; out += ((h - np.floor(h)) * 2 - 1) * np.prod(np.where(c, t, 1 - t), axis=1)
+        return out * 1.3
+    a, b, c = (np.arange(n[k]) + lo[k] for k in range(3)); h = np.sin(a[:, None, None] * 127.1 + b[None, :, None] * 311.7 + c[None, None] * 74.7) * 43758.5453; T = ((h - np.floor(h)) * 2 - 1).astype(np.float32).ravel(); w = ((i[:, 0] - lo[0]) * n[1] + i[:, 1] - lo[1]) * n[2] + i[:, 2] - lo[2]; x, y, z = t[:, 0], t[:, 1], t[:, 2]; A, B = n[1] * n[2], n[2]
+    f = lambda o: T[w + o] * (1 - z) + T[w + o + 1] * z
+    return ((f(0) * (1 - y) + f(B) * y) * (1 - x) + (f(A) * (1 - y) + f(A + B) * y) * x) * 1.3
 def paint(m, p, n, ao, ridge):
     """m material, p place (map px), n which way it faces, ao how open it lies, ridge how far it stands out (all per pixel) -> colour. Everything is worked out a texel at a time, so the squares show as they do on a boss."""
     cell = np.floor(p / TEXEL).astype(np.int64); C = np.zeros((len(p), 3)); pick = lambda R, v: R[np.clip(np.rint(np.clip(v, 0, 1) * 8 - .5), 0, 7).astype(int)]; other = lambda name: RAMPS[NAMES.index(name)]
@@ -151,7 +158,8 @@ def render(model, x0, x1, v0, v1, ground=True, wall=None, quality=64, tag='s', p
         r.filepath = f'{tmp}/{tag}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); p = np.array(i.pixels[:], np.float32).reshape(H, W, 4)[::-1].copy(); bpy.data.images.remove(i); return p
     q = shot('what', hide=True); a = q[..., 3] > .5; m = np.where(a, np.rint(q[..., 0] * 64).astype(int) - 1, -1); n = shot('nrm', hide=True)[..., :3] * 2 - 1; pos = (shot('pos', hide=True)[..., :3] - .5) * 2000
     lit = shot('white', s=1, n=quality // 2)[..., 0]; sky = shot('white', sky=1, n=quality)[..., 0]
-    if plain: w_ = np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 2.2), 1e-3); lit = ndimage.gaussian_filter(np.where(a, lit, 0), 1.4) / np.maximum(ndimage.gaussian_filter(a.astype(np.float32), 1.4), 1e-3); sky = ndimage.gaussian_filter(np.where(a, sky, 0), 2.2) / w_
+    if plain:                                                                # no denoiser: a small blur instead, of the thing and of the ground round it each on its own
+        soft_ = lambda f, k, s: ndimage.gaussian_filter(np.where(k, f, 0), s) / np.maximum(ndimage.gaussian_filter(k.astype(np.float32), s), 1e-3); g_ = ~a; lit, sky = (np.where(a, soft_(f, a, s), soft_(f, g_, 3 * s) if catch else 0) for f, s in ((lit, 1.4), (sky, 2.2)))
     if catch:
         for o in things: o.hide_render = True
         lit0 = shot('white', s=1, n=8)[..., 0]; sky0 = shot('white', sky=1, n=32)[..., 0]

@@ -311,7 +311,7 @@ namespace GameCore
         {
             if (_interior) return false;
             string l = LookAt(x, y);
-            if (l == null || !Mass.Contains(l) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid) return false;
+            if (l == null || !Mass.Contains(l) || TerrainMap.Tiles[y, x]?.Type != TileType.Solid || _laid != null && l == "foliage") return false;
             for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (!Wallish(x + dx, y + dy)) return false;
             return true;
         }
@@ -346,8 +346,9 @@ namespace GameCore
             _zone = zoneId; ChooseSkin(zoneId); _theme = ZoneThemes.For(zoneId); _interior = ZoneLayoutRecipes.IsInterior(zoneId); _seed = TerrainCanvas.Seed(zoneId ?? "x");
             _w = TerrainMap.Width; _h = TerrainMap.Height; _lat.Clear(); _wx1 = null; _gen++; _shade = null; SetSun();
             _look = new string[_w * _h]; _ground = new GroundType[_w * _h]; _uniform = new bool[_w * _h]; _buried = null; _core = null;
-            _held = null; for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);
+            LayBegin(zoneId); _held = null; for (int y = 0; y < _h; y++) for (int x = 0; x < _w; x++) Refresh(x, y);
             if (_conc) ConcBegin();
+            WoodShade();
             for (int y = 0; y < _h; y++)
                 for (int x = 0; x < _w; x++)
                 {
@@ -480,6 +481,7 @@ namespace GameCore
             if (relight) Lighting.Invalidate(x, y);   // a prop moved, a wall broke: the lights round it must look again (not for water rising: it blocks no light)
             _ground[y * _w + x] = SkinOn && x > 0 && (_look[y * _w + x] == "light" || _look[y * _w + x] == "redlight") ? TileAt(x - 1, y).Ground : TileAt(x, y).Ground;   // a lamp's mark is not a hole in the slab
             if (_conc) _ground[y * _w + x] = ConcGround(x, y);
+            if (_laid != null) LayRefresh(y * _w + x);
             if (PlaceSpr(x, y, true) != null && y > 0) _ground[y * _w + x] = TileAt(x, y - 1).Ground;   // a Blender house's open door is see-through: the room's floor runs on under it (the map has bare dirt there)
             if (SkinOn && _ground[y * _w + x] == GroundType.CaveFloor && DirtSpeck(x, y)) _ground[y * _w + x] = GroundType.Concrete;   // Blender map: a tile or three of dirt in a slab reads as a square patch
             if (_buried != null)
@@ -646,6 +648,8 @@ namespace GameCore
             }
             string l = _look[y * _w + x];
             if (InRoom(x, y)) return RoomAt(x, y, t, l, out st);
+            if (_laid != null && _laid[y * _w + x] >= 'A' && (l == null || IsDecal(l)) && t.Type != TileType.Barrel) return LayAt(x, y, l, out st);
+            if (_laid != null && t.Type == TileType.Solid && l != null && Woods(l)) return WoodAt(x, y, l, out st);
             if (l == null && t.Type == TileType.Barrel) l = "barrel";   // Batch 96: explosive barrels were placed with no look and drawn as nothing
             Spr s = null; int ox = 0, oy = 0; bool wall = false;
             if (_conc && t.Type == TileType.Solid && l == WallLook && !ConcDrawn(x, y)) return false;
@@ -961,7 +965,7 @@ namespace GameCore
                     var own = _ground[ci];
                     string ml = _look[ci];
                     var coreStyle = !core ? null : ml == "sandstone" ? SandTop : ml == "cliff" ? RockTop : ml == "foliage" ? ForestFloor : ml == "redfoliage" ? RedFloor : ScrapTop;
-                    int hgt = TileAt(cx, cy).Height;
+                    int hgt = _laid != null && _laid[ci] >= 'A' ? 0 : TileAt(cx, cy).Height;
                     bool deep = TileAt(cx, cy).Look == "deepwater";
                     // a kerb where pavement meets the road (N, E, S, W)
                     bool kerb = own == GroundType.Concrete && !core && !buried;
@@ -1041,6 +1045,7 @@ namespace GameCore
                             }
                             if (hgt != 0) c = Lerp(c, hCol, hShade);
                             if (_growth != null) { uint gv = _growth[gy * W + gx]; if (gv != 0) c = new Color32((byte)(gv >> 16), (byte)(gv >> 8), (byte)gv, 255); }
+                            if (_shadeWood != null && _shadeWood[ci] > 0f) c = Mul(c, WoodShadeAt(gx, gy));
                             px[row + gx] = c;
                         }
                     }
@@ -1246,6 +1251,7 @@ namespace GameCore
             var t = TileAt(x, y);
             string l = _look[y * _w + x];
             Spr s = null; int dx = 0, dy = 0;
+            if (_laid != null && _laid[y * _w + x] >= 'A') return;            // (covered: WorldArt.Lay.cs)
             if (_conc && ConcDrain(x, y) is Spr gully) { Blit(px, gully, x * Px - 8, y * Px - 5, gx0, gy0, gx1, gy1); return; }
             if (l != null && Lines.Contains(l))
             {
@@ -1267,12 +1273,12 @@ namespace GameCore
             else if (l != null && Decal.Contains(l))
             {
                 s = Array.IndexOf(SpreadDecals, l) >= 0 && _variants.TryGetValue("d_" + l, out int dn) ? Get("d_" + l + "_" + SpreadIndex(x, y, dn)) : Pick("d_" + l, H01(x, y, 7));
-                dx = (int)((H01(x, y, 8) - 0.5f) * 6); dy = (int)((H01(x, y, 10) - 0.5f) * 6);
+                dx = (int)((H01(x, y, 8) - 0.5f) * 6); dy = (int)((H01(x, y, 10) - 0.5f) * 6); if (Strewn(x, y, l)) { dx = (dx * 5) >> 1; dy = (dy * 5) >> 1; } else if (_laid != null && Wild(l)) return;
             }
             else if (l == null && t.Look != "deepwater" && (t.Type == TileType.Empty || t.Type == TileType.Difficult && (_ground[y * _w + x] == GroundType.Water || _ground[y * _w + x] == GroundType.Mud)) && H01(x, y, 11) < (_ground[y * _w + x] == GroundType.Grass || _ground[y * _w + x] == GroundType.DarkGrass || _ground[y * _w + x] == GroundType.Mud ? 0.24f : 0.1f))
             {
                 s = Pick(ScatterDecal(_ground[y * _w + x], H01(x, y, 12)), H01(x, y, 13));
-                dx = (int)((H01(x, y, 8) - 0.5f) * 8); dy = (int)((H01(x, y, 10) - 0.5f) * 8);
+                dx = (int)((H01(x, y, 8) - 0.5f) * 8); dy = (int)((H01(x, y, 10) - 0.5f) * 8); if (_laid != null) { if (!Strewn(x, y, "tallgrass")) return; dx *= 2; dy *= 2; }
             }
             if (s == null) return;
             // flats are 16x16 and cover their cell; decals centre on it

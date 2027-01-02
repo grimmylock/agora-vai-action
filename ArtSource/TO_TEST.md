@@ -454,3 +454,18 @@ Host and client must be on the same build (the snapshot format changed several t
 - [ ] New Perimeter layout (2027-01-02): Testing Ground > Mutants tab > "THE PERIMETER, new layout". Walk village -> army camp -> road north; is the road easy to follow, do the Cutting banks read as banks, map-load time, all four dungeon entrances and the way back, then the same with a friend joined.
 - Perimeter test map: walk the track to the Secret Cave (north-east), go in and come back; look at the crag and the storm drain mouth in the game's light; you cannot walk through either.
 - Testing Ground > new Perimeter > storm drain (east of the road, by the transformer yard): walk to the chamber, E at the back takes the canister, the Brute wakes, run out. Try fighting him; check the walls and water look right.
+- Map 2 test map (Testing Ground > Mutants > BLACK VALLEY + INDUSTRIAL BASIN, new layout): walk the road, the three ways over the gorge, go down the lab lift, the mine and the plant hatch and come back; a friend sees the same ground. (2027-01-02, harness only)
+
+**New Perimeter, 2027-01-02 (branch claude/blender-maps, Testing Ground's entry, Blender look on), never run in Unity:**
+- The road, stream, banks and rails show, with no gap or seam between their pieces while walking and zooming; blood and shell cases lie on top of the road; night lights and your torch light them like the grass beside them.
+- Behind the rock of the Cutting you go see-through like behind a wall; nobody is drawn on top of the rock in front of them.
+- Loading the map: three more big sheets (about 50 MB on the card, worked out). Watch the [PERF] line on entry.
+- The woods: trees sway or stand as before, go see-through when you are behind them, and you cannot walk through the map's edge anywhere it looks open.
+- Bonfire Village on the new map: roofs come off when you go in, doors open in place, the Medic's House is the approved one.
+- The storm drain (enter at its mouth by the stream): walls stop you where the concrete starts to climb; the daylight at the mouth is a picture, your torch and the lamps still work on it.
+
+**Map 2, 2027-01-02 (Testing Ground's entry for Black Valley + Industrial Basin, Blender look on), never run in Unity:**
+- Loading time and the [PERF] line on entry: four big sheets (about 75 MB on the card, worked out).
+- The bridge: you can walk the whole deck, the parapets stop you; the gorge's rock stops you on both sides; the ford and the railway wreck can be crossed.
+- The works' arch, the smokestack and the silos go see-through when you walk behind them.
+- Inside the Central Plant the roof comes off without a stutter (it is the biggest roof so far).

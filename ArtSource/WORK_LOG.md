@@ -10931,6 +10931,23 @@ Not run in Unity. Render: Tools/render/render.sh perimeter_test.
 - Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
 - Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.
 
+## 2027-01-02: Perimeter layout fixes (found by the map chat)
+- Rail now runs through the depot yard (gate in the north fence) instead of being wiped by the yard clearing; Cutting west bank stands clear of it; marsh shore is ragged; the ridge path goes on to the mast track; the culvert pipe sprite is gone (its mouths would face along the road): the map chat's bridge walls should carry the culvert mouths. Harness passed; not run in Unity.
+
+## 2027-01-02: map 2 test map (valley_basin_test), overnight
+
+Black Valley + Industrial Basin as drawn (ArtSource/maps/specs.py 'valley'), 220x280, Testing Ground > Mutants tab.
+TierMaps.ValleyTest.cs. Elder Gaunt's hatch and a boiler room are in the Central Plant; Lab Alpha's lift stays at the
+Loading Dock; the Garrison's fire is in the plant yard. NOT done: the "Taken" story, quest steps and renames (proposal
+only), people, the hatch's own art inside the plant roof. Today's Tier 2 is untouched. Harness passed; not run in Unity.
+New zone id: valley_basin_test. No new tile or prop names; one new landmark name: "Boiler Room".
+Yan has not approved the whole of map 2's layout.
+
+### 2027-01-02: second round on map 2 and the drawings (coordinator's notes, Yan asleep)
+- Drawings 03, 04, 05, 08, 10, 13 and the scrapyard reworked in `ArtSource/maps/specs.py`; choices.txt matches.
+- Map 2 test: upper Scrapyard road in gravel; mine adit in a rock face with forest behind; four silos; wagons, tank farm, pipes, containers, vehicles, poles on the basin floor.
+- No smokestack or crane picture exists: both are still tower stand-ins. Harness passed; not run in Unity.
+
 ### New Perimeter, step A: road, stream, Cutting and track to look at, 2027-01-02 (branch claude/blender-maps, NOT wired in)
 
 Yan: "We are building new overworld maps. Your part is the look, not the layout"; "it must make sense with what is around it"; pictures first, "wait for my yes before wiring them".
@@ -10951,3 +10968,33 @@ Yan: "study how the other account makes the maps and mutants ... work on the pre
 - Only Python preview files and notes: the harness was not run (no game code touched), nothing seen in Unity, no paid credits.
 
 - 2027-01-02, later (coordinator's call while Yan was away): place previews redrawn lighter and with less litter (`places/kit.py`: a preview-only brightness lift, litter on whole floors thinned into drifts; cathedral front in pale stone, fewer cobbles). Old pictures kept in `maps/renders/places/`, new in `places/lighter/`. The lift is NOT in the game's look: adopting it means raising `style.SKY`/`SUNLIGHT` and repacking sheets. Yan has not judged either.
+### Night of 2027-01-02, step 1: road, stream, Cutting and track wired into the new Perimeter (branch claude/blender-maps)
+
+Yan: "wire these four into the new Perimeter, at full sharpness", with "about half as many" cracks and "less black", slope grass like the ground's, no dark bands by the ridge path, no thin rock that "reads as a grey path".
+- `WorldArt.Lay.cs`: pictures of one map's own (rooms/lay.py, pack_lay.py: three sheets `skin_lay_perimeter_test_1..3`) lie on the ground; what stands up (the banks' rock) is cut in strips kept by the bank's tiles. `Sprites/lay_perimeter_test.txt` says per tile what is painted under them. View only: Ground, Type, Height and Look of the tiles stay. Blood and marks on a covered tile are drawn on top of it.
+- A slope's turf is the map's own painted ground, lit by how it lies, so there is no second green. Cracks only in bad stretches (about a third of the road), at two thirds of their darkness. Rock in solid blocks where the bank is strong, turf over it where it is thin.
+- `OpenMapArtChecks` walks the map too and fails if a road, water, rock or rail tile has moved without the sheets being packed again.
+- On the card: three sheets, 43 Mpx, worked out at about 50 MB compressed with normals (not measured); dropped on leaving the map like every sheet.
+
+### Night of 2027-01-02, step 3: the whole new Perimeter dressed
+
+- Merged the layout's fixes (track through the depot, a shore for the marsh, the ridge path goes on, no culvert pipes on dry land); the fields they touch drawn again.
+- Edges and woods (`WorldArt.Lay.cs` WoodAt): what grows where goes by stands a dozen tiles wide (firs, leaf trees still green, yellow ones), young ones between, off the tiles' grid; the map's edge is the same wood, thicker, over ground that darkens by degrees. Sixteen new trees. Yards and plots lose their square corners (`lay.py` marks; the picture only). Tufts stand in patches.
+- Bonfire Village wears its approved houses, palisade, roofs, ground and the Medic's House at its new place; the other twenty buildings have modelled roofs (`rooms/roofs.py`, `pack_roofs.py`) instead of painted ones.
+- The Secret Cave's cliff and the storm drain's outfall (`rooms/landmarks.py`): same line, same place, shared look.
+
+### Night of 2027-01-02, step 4: the inside of the storm drain
+
+- `rooms/bore.py`: the plan rounded into one concrete bore, its floor bending up into the walls, a ring every three tiles, a pipe in the chamber's back wall where the water comes in, daylight at the mouth. The water is one channel that never comes nearer a wall than its own bank. Plan, collision and props untouched; packed like the caves (`pack_map.py`), sheet `skin_storm_drain` + `_rock`.
+
+### Night of 2027-01-02, step 5: big pieces for map 2
+
+- `rooms/basin.py`: works wall (plain, a panel down, painted over), works gate and hut, turbine hall, boiler house, smokestack, coal belt, silos, rail crane, two settling ponds, substation bay, road bridge and broken rail bridge over a gorge, mine entrance. Pictures: `maps/renders/night_5_map2_pieces_2027-01-02.png`. Exact shapes, no new looks in the game: where map 2's layout has a place for one, a version made to that place is used (step 6).
+- Weak: the broken rail bridge hardly reads as broken from above.
+
+### Night of 2027-01-02, step 6: map 2 (`valley_basin_test`) dressed
+
+- Same tools as the Perimeter, with places named in `rooms/lay.py`: CLEFT (the gorge: rock falls in steps to the water, the near side falls away from you; the ford lies level, its square shores rounded), BANKS (which side of a rock is its face), ROADDECK / DECKS (the road's bridge with kerbs, joints and parapets; the railway's as a wreck), PONDS (round concrete rims). Roads, tracks, nine roofs, woods, edges.
+- Made to the layout's places (`basin.py`, `landmarks.py`, laid out in `pack_lay.py` PLACES): smokestack, four silos under one gallery, yard crane, the works' wall with its slanting run, the gate's pillars and beam, the railway bridge's four towers, the mine's portal and the ends of its rock. The layout's own stand-ins (tower, zinc silos, a house wall) are still what the tiles say; only the picture changes.
+- Not used on the map, because the layout has no place for them: turbine hall, boiler house, coal belt, gantry crane, clarifier with its arm, substation portal.
+- On the card: four sheets, 61 Mpx, worked out at about 75 MB with normals (not measured); dropped on leaving the map.

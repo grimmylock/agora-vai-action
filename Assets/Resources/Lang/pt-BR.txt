@@ -3686,3 +3686,8 @@ West Feed	Ramal Oeste
 A side pipe that once fed the drain from the substation.	Um cano lateral que trazia a água da subestação.
 The collection chamber under the substation. Something enormous has been sleeping here.	A câmara coletora debaixo da subestação. Algo enorme andou dormindo aqui.
 Drain Cache	Esconderijo do Bueiro
+BLACK VALLEY + INDUSTRIAL BASIN, new layout (walk it: no people yet)	VALE NEGRO + BACIA INDUSTRIAL, novo traçado (ande por ele: ainda sem ninguém)
+Black Valley and Industrial Basin (new layout)	Vale Negro e Bacia Industrial (novo traçado)
+[TESTING GROUND] The new Black Valley and Industrial Basin layout: no people yet. You start at the factory gate; the road runs north.	[CAMPO DE TESTES] O novo traçado do Vale Negro e da Bacia Industrial: ainda sem ninguém. Você começa no portão da fábrica; a estrada vai para o norte.
+Boiler Room	Casa das Caldeiras
+The plant's boiler room. A round hatch is set in the floor between the tanks.	A casa das caldeiras da usina. Há uma escotilha redonda no chão, entre os tanques.

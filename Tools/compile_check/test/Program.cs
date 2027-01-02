@@ -409,6 +409,7 @@ static partial class Program {
     VisionLosChecks();
     TestingGroundChecks();
     PerimeterTestChecks();
+    ValleyTestChecks();
     HoundChecks();
     OpticChecks();
     MutantParryChecks();
@@ -4036,13 +4037,20 @@ static partial class Program {
     string R = "../../Assets/Resources/Sprites/"; Arena(out _, out _); Rt.On = true; Rt.Reset();
     var hook = UnityEngine.Resources.Hook; var reset = typeof(WorldArt).GetMethod("ResetCaches", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); byte[] blank = { (byte)'R', (byte)'A', (byte)'W', (byte)'1', 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0 };
     try {
-      UnityEngine.Resources.Hook = (q, t) => { if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);
-      var ours = new HashSet<string>(); foreach (var sheet in new[] { "skin_over", "skin_over_ground", "skin_over_things", "skin_over_trees", "skin_village", "skin_clinic" }) foreach (var l in System.IO.File.ReadLines(R + sheet + "_meta.txt")) if (l.Length > 0) ours.Add(l.Split(' ')[0]);
-      foreach (var Z in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city" }) {
+      UnityEngine.Resources.Hook = (q, t) => { if (q.StartsWith("Sprites/lay_")) { string lf = R + q.Substring(8) + ".txt"; return System.IO.File.Exists(lf) ? new UnityEngine.TextAsset { text = System.IO.File.ReadAllText(lf) } : null; } if (!q.StartsWith("Sprites/skin_") && !q.StartsWith("Sprites/world_atlas")) return null; string m = R + q.Substring(8).Replace("_meta", "") + "_meta.txt"; if (!System.IO.File.Exists(m)) m = R + q.Substring(8, q.Length - 10) + "_meta.txt"; return new UnityEngine.TextAsset { bytes = blank, text = System.IO.File.ReadAllText(m) }; }; reset.Invoke(null, null);
+      var ours = new HashSet<string>(); foreach (var sheet in new[] { "skin_over", "skin_over_ground", "skin_over_things", "skin_over_trees", "skin_village", "skin_clinic", "skin_roofs_perimeter_test" }.Concat(System.IO.Directory.GetFiles(R, "skin_lay_*_meta.txt").Select(p => System.IO.Path.GetFileName(p).Replace("_meta.txt", "")))) foreach (var l in System.IO.File.ReadLines(R + sheet + "_meta.txt")) if (l.Length > 0) ours.Add(l.Split(' ')[0]);
+      foreach (var Z in new[] { "perimeter", "scrapyard", "scavengers_hub", "vanguard_barracks", "quarry_basin", "abandoned_city", "perimeter_test", "valley_basin_test" }) {
         MacroState.Current.Keys.Clear(); MacroState.Current.PersistedZoneTerrain.Remove(Z); MacroState.Current.CurrentZoneId = Z; TerrainMap.BuildTerrainForZone(Z); EncounterState.Enemies.Clear(); WorldArt.Blender = true; WorldArt.Begin(TerrainMap.ZoneId);
         int W = TerrainMap.Width, H = TerrainMap.Height, stands = 0; var old = new Dictionary<string, int>(); var where = new Dictionary<string, string>();
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) if (WorldArt.StandingAt(x, y, out var st)) { stands++; string n = st.Spr.Name; if (n.IndexOf("~j") is int jj && jj > 0) n = n.Substring(0, jj); if (ours.Contains(n)) continue; string k = System.Text.RegularExpressions.Regex.Replace(n, @"_\d+$", ""); old[k] = old.TryGetValue(k, out int c) ? c + 1 : 1; where[k] = x + "," + y; }
         Check(WorldArt.OpenLook && old.Count == 0 && stands > 3000, $"Open map art: {Z}: everything that stands on it is ours ({stands} things; still old: {old.Values.Sum()}: {string.Join(", ", old.OrderByDescending(o => o.Value).Take(30).Select(o => $"{o.Key} x{o.Value} at {where[o.Key]}"))})");
+        if (System.IO.File.Exists(R + "lay_" + Z + ".txt")) {      // the road, the stream and the banks are pictures of their own (WorldArt.Lay.cs): a layout that moved them needs lay.py and pack_lay.py again
+          var off = new List<string>(); int lies = 0, banks = 0; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { var t = TerrainMap.GetTile(x, y); bool need = t.Ground == GroundType.Asphalt || t.Ground == GroundType.Water || t.Look == "cliff" || t.Look == "rail"; if (need != WorldArt.Laid(x, y) && (need || t.Ground != GroundType.Mud && t.Ground != GroundType.Gravel && t.Ground != GroundType.Dirt && t.Ground != GroundType.Concrete)) off.Add($"{t.Ground} {t.Look} at {x},{y}"); if (t.Look == "cliff" && WorldArt.StandingAt(x, y, out var bk) && bk.Spr.Name.StartsWith("bank_")) banks++; }
+          lies = WorldArt.Lies_.Count; int packed = System.IO.Directory.GetFiles(R, $"skin_lay_{Z}_*_meta.txt").SelectMany(System.IO.File.ReadLines).Count(l => l.StartsWith("bank_")), flat = System.IO.Directory.GetFiles(R, $"skin_lay_{Z}_*_meta.txt").SelectMany(System.IO.File.ReadLines).Count(l => l.StartsWith("lay_"));
+          Check(off.Count == 0 && lies == flat && flat > 50 && banks == packed && banks > 50, $"Open map art: {Z}: road, water, rock and rails are where their pictures are ({off.Count} tiles out of step: {string.Join("; ", off.Take(5))}; {lies} of {flat} lie on the ground, {banks} of {packed} pieces of bank stand)");
+          int hx = -1, hy = -1; for (int y = 5; y < H - 5 && hx < 0; y++) for (int x = 5; x < W - 5; x++) if (WorldArt.Laid(x, y) && TerrainMap.GetTile(x, y).Look == null && TerrainMap.GetTile(x, y).Type == TileType.Empty) { hx = x; hy = y; break; }
+          TerrainMap.GetTile(hx, hy).Look = "blood"; WorldArt.Refresh(hx, hy); Check(WorldArt.StandingAt(hx, hy, out var mark) && mark.Spr.Name.StartsWith("d_blood") && mark.Sort > WorldArt.Lies_[0].Sort && mark.Sort <= WorldArt.SortBase - 100, $"Open map art: {Z}: blood on the road lies on top of the road's picture"); TerrainMap.GetTile(hx, hy).Look = null;
+        }
         MacroState.Current.PersistedZoneTerrain.Remove(Z); }
       var dropped = new[] { "skin_over", "skin_over_things", "skin_over_trees" }.SelectMany(q => System.IO.File.ReadLines(R + q + "_meta.txt")).Select(l => l.Split(' ')[0]).Where(n => n.StartsWith("g_") || n.StartsWith("f_") || n.StartsWith("d_") || n.StartsWith("k_") && (n.EndsWith("_open") || n.Contains("_door") || n.Contains("_dx_"))).ToList();
       Check(dropped.Count == 0, $"Open map art: what the game reads pixel by pixel (grounds, doors) is on the sheet that keeps its pixels in Unity ({string.Join(", ", dropped.Take(6))})");
@@ -10305,6 +10313,54 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
       GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
       Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new Perimeter, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
     } finally { Net.Reset(); Net.Link = null; TestingGround.OnPerimeterTest = false; TestingGround.Session = false; Rt.On = false; }
+    GameBootstrap.StartNewGame();
+  }
+
+  // 2027-01-02: map 2 on trial (TierMaps.ValleyTest.cs): every place reachable on foot, the three ways down lead back, and a friend gets the same ground
+  static void ValleyTestChecks() {
+    var link = new FakeLink(); Net.Link = link;
+    try {
+      TestingGround.Start(); TestingGround.ValleyTest(Player.Current); var p = Player.Current;
+      const string Z = TierMaps.ValleyTestZone;
+      Check(TerrainMap.ZoneId == Z && TerrainMap.Width == 220 && TerrainMap.Height == 280 && p.Y > 260 && EncounterState.Enemies.Count == 0,
+        $"new map 2: 220x280, you start at the gate, nobody else on it ({TerrainMap.ZoneId} {p.X},{p.Y} {EncounterState.Enemies.Count})");
+      var seen = new HashSet<(int, int)> { (p.X, p.Y) }; var q = new Queue<(int x, int y)>(); q.Enqueue((p.X, p.Y));
+      while (q.Count > 0) { var (x, y) = q.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && seen.Add((nx, ny))) q.Enqueue((nx, ny)); }
+      var cut = TerrainMap.Landmarks.Where(l => !seen.Contains((l.X, l.Y))).Select(l => $"{l.Name} ({l.X},{l.Y})").ToList();
+      Check(TerrainMap.Landmarks.Count == 26 && cut.Count == 0 && seen.Contains((132, 2)) && seen.Contains((86, 277)) && seen.Contains((217, 158)) && seen.Contains((217, 56)),
+        $"new map 2: {TerrainMap.Landmarks.Count} places, all reachable on foot, and all four road ends ({string.Join("; ", cut)})");
+      Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.ValleyTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
+        "new map 2: the three ways down, reachable (" + string.Join("; ", TerrainMap.Exits.Where(e => !seen.Contains((e.X, e.Y))).Select(e => e.TargetZoneId)) + ")");
+      // the Scrapyard roads and the mine track, walked tile by tile: nothing stands on them or paves over them
+      string Walk((int x, int y)[] way, GroundType g) {
+        for (int i = 0; i + 1 < way.Length; i++) {
+          var (ax, ay) = way[i]; var (bx, by) = way[i + 1]; int n = Math.Max(Math.Abs(bx - ax), Math.Abs(by - ay));
+          for (int s = 0; s <= n; s++) {
+            int x = Math.Min(219, (int)Math.Round(ax + (bx - ax) * s / (double)n)), y = (int)Math.Round(ay + (by - ay) * s / (double)n);
+            if (!TerrainMap.CanEnterTile(x, y) || TerrainMap.GetTile(x, y).Ground != g || !seen.Contains((x, y))) return $"{x},{y}";
+          }
+        }
+        return "";
+      }
+      string w1 = Walk(TierMaps.VtScrapLow, GroundType.Asphalt), w2 = Walk(TierMaps.VtScrapUp, GroundType.Gravel), w3 = Walk(TierMaps.VtOreRoad, GroundType.Gravel);
+      Check(w1 + w2 + w3 == "", $"new map 2: both Scrapyard roads and the mine track are clear end to end (lower '{w1}', upper '{w2}', mine '{w3}')");
+      // the gorge can only be crossed at the ford, the bridge and the broken rail bridge
+      var shut = new HashSet<(int, int)> { (p.X, p.Y) }; var sq = new Queue<(int x, int y)>(); sq.Enqueue((p.X, p.Y));
+      bool Crossing(int x, int y) => y >= 112 && y <= 140 && ((x >= 30 && x <= 40) || (x >= 106 && x <= 118) || (x >= 162 && x <= 173));
+      while (sq.Count > 0) { var (x, y) = sq.Dequeue(); foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+          if (!Crossing(nx, ny) && TerrainMap.CanEnterTile(nx, ny) && TerrainMap.GetHeight(nx, ny) - TerrainMap.GetHeight(x, y) <= 2 && shut.Add((nx, ny))) sq.Enqueue((nx, ny)); }
+      Check(!shut.Contains((132, 2)) && !shut.Contains((50, 40)), "new map 2: no way over the gorge but the three crossings");
+      var back = new List<string>();
+      foreach (var d in TierMaps.ValleyTestWays) { TestingGround.ValleyTest(Player.Current); if (!ZoneTravel.TravelToSector(d) || TerrainMap.Exits.Count == 0 || !ZoneTravel.TravelToSector("industrial_basin") && !ZoneTravel.TravelToSector("black_valley") || TerrainMap.ZoneId != Z) back.Add(d + " -> " + TerrainMap.ZoneId); }
+      Check(back.Count == 0, "new map 2: every dungeon leads back to it (" + string.Join("; ", back) + ")");
+      TestingGround.ValleyTest(Player.Current);
+      string Ground() { var sb = new System.Text.StringBuilder(); for (int y = 0; y < TerrainMap.Height; y++) for (int x = 0; x < TerrainMap.Width; x++) { var t = TerrainMap.GetTile(x, y); sb.Append((int)t.Type).Append(t.Look).Append(t.Height); } return sb.ToString(); }
+      Net.Host(); Net.OnJoin(7); DoorAnim.ResetHost(); string hostGround = Ground(); var snap = Net.EncodeSnapshot();
+      Net.Reset(); Net.Link = link; link.Id = 7;
+      GameBootstrap.StartNewGame(new CharacterSpec(), null, save: false); Net.BecomeClient(); Net.OnSnapshot(snap);
+      Check(TerrainMap.ZoneId == Z && Ground() == hostGround && Player.All.Count == 2, "new map 2, co-op: a friend gets the same ground and stands on it (" + TerrainMap.ZoneId + ")");
+    } finally { Net.Reset(); Net.Link = null; TestingGround.OnValleyTest = false; TestingGround.Session = false; Rt.On = false; }
     GameBootstrap.StartNewGame();
   }
 

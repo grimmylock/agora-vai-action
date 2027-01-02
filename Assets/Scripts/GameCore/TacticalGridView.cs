@@ -723,6 +723,7 @@ namespace GameCore
                     }
                     yield return null;
                 }
+                foreach (var ly in WorldArt.Lies_) { var lg = new GameObject("Lay"); lg.transform.SetParent(_standingRoot, false); var ls = lg.AddComponent<SpriteRenderer>(); Lighting2D.OnSprite?.Invoke(ls); ls.sprite = WorldArt.SpriteOf(ly.Spr); ls.sortingLayerName = "Ground"; ls.sortingOrder = ly.Sort - WorldArt.SortBase + 110; ls.transform.position = new Vector3((ly.X + 0.5f) / TerrainArt.Px, -(ly.Y + 1f) / TerrainArt.Px, 0f); }      // the road, the stream and the banks (WorldArt.Lay.cs)
                 var rf = RoofView.FindSteps(); float tr = Time.realtimeSinceStartup;
                 while (true)
                 {

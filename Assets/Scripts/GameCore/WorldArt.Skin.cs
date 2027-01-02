@@ -21,7 +21,7 @@ namespace GameCore
         /// <summary>While Blender is on, every map wears the props and furniture (ArtSource/blender/props, packed by pack_game.py); these have an atlas of their own on top: Taken, a whole dungeon, and the Tier 1 map with the Medic's House (clinic.py) and Bonfire Village (maps/).</summary>
         const string Furniture = "skin_furniture";
         static readonly (string Zone, string Atlas)[] Skins = { (SkinZone, "skin_blender"), ("perimeter", OverSheet + "+skin_clinic+skin_village"), 
-            ("scrapyard", OverSheet), ("scavengers_hub", OverSheet), ("vanguard_barracks", OverSheet), ("quarry_basin", OverSheet), ("abandoned_city", OverSheet), ("testing_ground", OverSheet), ("perimeter_test", OverSheet) };   // several sheets: joined with a +
+            ("scrapyard", OverSheet), ("scavengers_hub", OverSheet), ("vanguard_barracks", OverSheet), ("quarry_basin", OverSheet), ("abandoned_city", OverSheet), ("testing_ground", OverSheet), ("perimeter_test", OverSheet + "+skin_village+skin_roofs_perimeter_test" + LaySheet("perimeter_test")), ("valley_basin_test", OverSheet + "+skin_roofs_valley_basin_test" + LaySheet("valley_basin_test")) };   // several sheets: joined with a +
         static readonly string[] RockStyles = { "smuggler", "cave", "mine", "cavern", "cut" };
         /// <summary>What a map should wear now: its own atlas's name, "" = the furniture alone, null = today's art.</summary>
         static string Wanted(string zone) { if (!Blender) return null; foreach (var s in Skins) if (s.Zone == zone) return s.Atlas; return ""; }
@@ -181,7 +181,7 @@ namespace GameCore
             _skin = skin; _over = skin.ContainsKey("k_cap_0_0"); _kit.Clear(); _conc = skin.ContainsKey("w_concrete_10_0~0"); _style = !_conc ? "" : want.Substring(want.IndexOf("skin_concrete_") + 14).Split('+')[0]; _wear = 0f; if (Places.TryGetValue(_style, out var place)) (_style, _wear) = place; _rock = System.Array.IndexOf(RockStyles, _style) >= 0; _placeFloors = new PlacedFloor[32];
             var gone = new List<string>(); foreach (var a in _skins.Keys) if (a != Furniture && System.Array.IndexOf(RoomSheetsOf(zoneId), a) < 0 && System.Array.IndexOf((want ?? "").Split('+'), a) < 0) gone.Add(a);
             foreach (var a in gone) { if (_skins[a] != null) foreach (var s in _skins[a].Values) { Object.Destroy(s.Tex); Object.Destroy(s.Nrm); break; } _skins.Remove(a); }   // the last map's own sheets: up to 25 MB each on the card
-            if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_"))
+            if (own != null) foreach (var kv in own) if (kv.Key.StartsWith("g_") && kv.Key.Contains("_at_") && (zoneId == "perimeter" || !kv.Key.Contains("_at_100_240_")))      // (the old map's village ground stays there; the new one has its own copy, pack_roofs.py)
             {
                 var q = kv.Key.Split('_'); int n = q.Length; int I(int k) => int.Parse(q[n - k]);   // g_<ground>_at_<x>_<y>_<w>_<h>
                 int g = System.Array.IndexOf(GroundName, kv.Key.Substring(2, kv.Key.IndexOf("_at_") - 2));
@@ -203,14 +203,14 @@ namespace GameCore
         }
 
         // ---- walls from a kit (ArtSource/blender/maps/kit.py): a few interchangeable pieces a shape, w_<set>_<key>_<kind>~<n>, instead of a picture a tile. Only Bonfire Village has been looked over so far.
-        static readonly (int X0, int Y0, int X1, int Y1) KitArea = (106, 244, 152, 290);
+        static bool InKit(int x, int y) { string z = TerrainMap.ZoneId; return z == "perimeter" && x >= 106 && y >= 244 && x <= 152 && y <= 290 || z == TierMaps.PerimeterTestZone && x >= 22 && y >= 236 && x <= 66 && y <= 270; }      // the village on the old Tier 1 map and on the new Perimeter
         private static readonly Dictionary<(string, bool), Spr[]> _kit = new Dictionary<(string, bool), Spr[]>();   // today's picture (and whether it is a house's wall) -> the pieces that can stand for it; null = none
         /// <summary>The kit's piece for a wall or door drawn today as s, or null. The game's plank wall is two things: a house of logs, and round the village a palisade.</summary>
         static Spr KitSpr(Spr s, int x, int y)
         {
             if (_worn == null) return null;
             if (s.Name.StartsWith("w_plaster_", System.StringComparison.Ordinal)) return PlasterSpr(s, x, y);           // rendered houses, on every map that has them
-            if (TerrainMap.ZoneId != "perimeter" || x < KitArea.X0 || y < KitArea.Y0 || x > KitArea.X1 || y > KitArea.Y1) return null;
+            if (!InKit(x, y)) return null;
             bool house = false;
             if (_outside != null && s.Name.StartsWith("w_plank", System.StringComparison.Ordinal)) for (int dy = -1; dy <= 1 && !house; dy++) for (int dx = -1; dx <= 1; dx++) { var t = TileAt(x + dx, y + dy).Type; if (t != TileType.Solid && t != TileType.Door && t != TileType.DoorOpen && !_outside[(y + dy) * _w + x + dx]) { house = true; break; } }
             Spr[] of; lock (_kit) if (!_kit.TryGetValue((s.Name, house), out of)) _kit[(s.Name, house)] = of = KitPieces(s.Name, house);

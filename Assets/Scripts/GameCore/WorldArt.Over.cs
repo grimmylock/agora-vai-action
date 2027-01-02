@@ -46,7 +46,7 @@ namespace GameCore
         /// <summary>The converted picture for a wall, window or door drawn today as `old`, or null to keep that (the village's own houses).</summary>
         static Spr OverWall(int x, int y, TerrainTile t, string l, bool open)
         {
-            if (!_over || TerrainMap.ZoneId == "perimeter" && x >= KitArea.X0 && y >= KitArea.Y0 && x <= KitArea.X1 && y <= KitArea.Y1) return null;
+            if (!_over || InKit(x, y)) return null;
             bool door = t.Type == TileType.Door || t.Type == TileType.DoorOpen;
             if (!door && l != null && Mass.Contains(l))
             {

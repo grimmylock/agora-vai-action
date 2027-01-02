@@ -135,3 +135,10 @@ Sources: https://www.txdot.gov/manuals/mnt/ope/pavement/routine_pavement_mainten
 - **Antenna station:** masts held by guy wires, dishes on posts, a flat control building, fenced with one gate.
 - **Cathedral square:** front with door and rose window between two towers, steps, a fountain in the open, benches, tram rails along the edge.
 - **Dry dock:** a sunken walled basin with stepped end, the hull on keel blocks, a crane on the side.
+## Heavy industry and the gorge (2027-01-02, for Black Valley + Industrial Basin; from general knowledge of such places, no new search)
+- **Works wall:** cast panels between posts, all one height, a few cracked or fallen with their bars showing; wire on top. The gate is the only wide gap: two heavy pillars, a leaf that slides, a hut beside it for the man who opened it.
+- **Power plant:** parts in the order the coal goes: heap, covered belt climbing to the tallest block (boilers), long low hall with tall windows (turbines), ducts out the back to the stack. The stack stands apart on its own foot and tapers; bands near the top, a caged ladder.
+- **Silos** stand in a row joined at the top by one gallery; the belt's leg comes up at one end. **Gantry crane:** two legs on their own rails either side of the siding, a beam across, the cab hangs under it.
+- **Settling ponds:** concrete rim a step high, walkway to the middle, scum against the side the wind blows to. They lie below the works, before the water goes back to the river. **Substation:** gravel, portals in a line, one transformer a bay, everything behind a fence.
+- **Bridges over a gorge:** the road's stands on piers from the bottom; the railway's is a steel truss from rock to rock, and when it goes it goes at the joints: one span down, its end still hanging from the bearing.
+- **Mine mouth:** a portal of timber or concrete set into a cut rock face, sized to a wagon, rails out of it, spoil to one side where it was tipped.
