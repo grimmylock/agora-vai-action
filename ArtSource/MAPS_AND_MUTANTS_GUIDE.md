@@ -106,6 +106,8 @@ No paid art credits are used anywhere in this pipeline.
 - Step A kit for the new maps (road, stream, Cutting, track in `lay.py`) is pictures only. Its notes for the layout side are at the end of `WORK_LOG.md` on that branch: the track stops at the depot fence, culvert pipes stand beside the road, the west bank touches the track, a square block of marsh at the east edge.
 - Its overnight list: finish the Perimeter, the drain's inside, map 2 pieces, then dress `valley_basin_test`. Check that branch for how far it got.
 
+**Newer than this guide's reading** (pushed during the night, not read or checked here): on `claude/blender-maps` the new Perimeter dressed and wired (`0fc0a968`, `7ae27e1d`, so `lay.py` is now used) and tools for map 2 (`6fbab38e`); on `claude/mutants3d` a live Mind Weaver. Read their commits first.
+
 **Mutants (`claude/mutants3d`)**
 - `maps/renders/mutants3d/verdicts.txt` (the other account's own marks): Ward Crawler, Orderly swarmer and Void Weaver "needs work".
 - Live mutants and live bosses are switches, off by default.
