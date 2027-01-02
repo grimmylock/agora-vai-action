@@ -10325,6 +10325,19 @@ static void LateBossChecks() {   // 2026-11-21: the Specimen grown (mind-lash ne
         $"new map 2: {TerrainMap.Landmarks.Count} places, all reachable on foot, and all four road ends ({string.Join("; ", cut)})");
       Check(TerrainMap.Exits.Select(e => e.TargetZoneId).OrderBy(t => t).SequenceEqual(TierMaps.ValleyTestWays.OrderBy(t => t)) && TerrainMap.Exits.All(e => seen.Contains((e.X, e.Y))),
         "new map 2: the three ways down, reachable (" + string.Join("; ", TerrainMap.Exits.Where(e => !seen.Contains((e.X, e.Y))).Select(e => e.TargetZoneId)) + ")");
+      // the Scrapyard roads and the mine track, walked tile by tile: nothing stands on them or paves over them
+      string Walk((int x, int y)[] way, GroundType g) {
+        for (int i = 0; i + 1 < way.Length; i++) {
+          var (ax, ay) = way[i]; var (bx, by) = way[i + 1]; int n = Math.Max(Math.Abs(bx - ax), Math.Abs(by - ay));
+          for (int s = 0; s <= n; s++) {
+            int x = Math.Min(219, (int)Math.Round(ax + (bx - ax) * s / (double)n)), y = (int)Math.Round(ay + (by - ay) * s / (double)n);
+            if (!TerrainMap.CanEnterTile(x, y) || TerrainMap.GetTile(x, y).Ground != g || !seen.Contains((x, y))) return $"{x},{y}";
+          }
+        }
+        return "";
+      }
+      string w1 = Walk(TierMaps.VtScrapLow, GroundType.Asphalt), w2 = Walk(TierMaps.VtScrapUp, GroundType.Gravel), w3 = Walk(TierMaps.VtOreRoad, GroundType.Gravel);
+      Check(w1 + w2 + w3 == "", $"new map 2: both Scrapyard roads and the mine track are clear end to end (lower '{w1}', upper '{w2}', mine '{w3}')");
       // the gorge can only be crossed at the ford, the bridge and the broken rail bridge
       var shut = new HashSet<(int, int)> { (p.X, p.Y) }; var sq = new Queue<(int x, int y)>(); sq.Enqueue((p.X, p.Y));
       bool Crossing(int x, int y) => y >= 112 && y <= 140 && ((x >= 30 && x <= 40) || (x >= 106 && x <= 118) || (x >= 162 && x <= 173));

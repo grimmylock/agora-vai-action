@@ -14,6 +14,9 @@ namespace GameCore
         /// <summary>The dungeons entered from the test map. Their way back is Tier 2's; ZoneTravel sends a tester back here.</summary>
         public static readonly string[] ValleyTestWays = { "secret_lab_alpha", "valley_mine", "taken_tunnels" };
 
+        /// <summary>The ways the harness walks end to end: both Scrapyard roads and the mine track.</summary>
+        public static readonly (int x, int y)[] VtScrapLow = { (106, 184), (132, 180), (164, 176), (192, 166), (219, 158) },
+            VtScrapUp = { (103, 58), (128, 56), (154, 46), (190, 48), (219, 56) }, VtOreRoad = { (103, 58), (78, 60), (52, 56), (32, 56), (27, 53) };
         static readonly (int x, int y)[] VtRoad = { (86, 279), (86, 252), (90, 232), (96, 215), (104, 196), (108, 178), (105, 158), (112, 140), (112, 126), (113, 112), (118, 98), (110, 80), (103, 62), (108, 46), (122, 32), (132, 18), (132, 0) };
         // straight legs only (the track art has no diagonals): the main line, the Silo Row siding and the crane's spur
         static readonly (int x, int y)[][] VtRail =
@@ -90,11 +93,11 @@ namespace GameCore
 
             // ---- roads and tracks (before the places: they clear and keep their own ground)
             c.Road(5, Asphalt, VtRoad);
-            c.Road(4, Asphalt, (106, 184), (132, 180), (164, 176), (192, 166), (219, 158));       // to the Scrapyard, lower
-            c.Road(3, Gravel, (103, 58), (128, 56), (154, 46), (190, 48), (219, 56));               // to the Scrapyard, upper
-            c.Road(2, Gravel, (103, 58), (78, 60), (52, 56), (32, 56), (27, 53));                   // the ore road to the mine
+            c.Road(4, Asphalt, VtScrapLow);                                                       // to the Scrapyard, lower
+            c.Road(2, Gravel, VtOreRoad);                                                         // the ore road to the mine
             c.Road(2, Dirt, (154, 46), (176, 36), (194, 26));                                     // the shack
             c.Road(2, Dirt, (190, 48), (194, 66), (198, 74));                                     // the repeater
+            c.Road(3, Gravel, VtScrapUp);                                                         // to the Scrapyard, upper
             c.Road(2, Dirt, (100, 200), (80, 200), (60, 202));                                    // Silo Row
             c.Road(2, Dirt, (96, 215), (70, 232), (48, 238));                                     // the flats
             c.Road(3, Dirt, (96, 215), (130, 214), (142, 212));                                   // the plant
@@ -187,7 +190,7 @@ namespace GameCore
             c.Clear(30, 55, 28, 22, Dirt, false);
             c.Block(34, 60, 12, 7, "plaster", 1, Gravel); c.Block(50, 60, 8, 6, "wall", 1, Gravel); c.Block(36, 70, 7, 6, "wall", 1, Gravel);
             Tower(c, 51, 72, 5);
-            c.Road(2, Gravel, (52, 56), (32, 56), (27, 53));                                      // (the ore road again, past the works' aprons)
+            c.Road(2, Gravel, VtOreRoad);                                                         // (the ore road again, over the works' aprons)
             c.Landmark("Old Mine Works", 44, 68);
 
             // ---- what stopped on the road, and the finds
@@ -229,16 +232,16 @@ namespace GameCore
             //      containers waiting at the dock, the shift's parked vehicles, the pipe yard
             foreach (var (fx, fy) in new[] { (32, 212), (52, 212), (112, 150), (100, 156), (68, 232) })
             { for (int dx = -4; dx <= 4; dx++) c.Put(fx + dx, fy, HardCover, "part"); c.Put(fx, fy, HardCover, "flatcar"); }
-            c.Clear(182, 141, 30, 22, Concrete);
-            c.Fence(182, 141, 211, 141).Fence(182, 162, 211, 162, "fence", 12, 5).Fence(182, 141, 182, 162).Fence(211, 141, 211, 162);
-            foreach (var (tx, ty) in new[] { (188, 148), (197, 148), (206, 148), (188, 156), (197, 156), (206, 156) })
+            c.Clear(182, 174, 30, 13, Concrete);
+            c.Fence(182, 174, 211, 174, "fence", 12, 5).Fence(182, 186, 211, 186).Fence(182, 174, 182, 186).Fence(211, 174, 211, 186);
+            foreach (var (tx, ty) in new[] { (188, 177), (197, 177), (206, 177), (188, 182), (197, 182), (206, 182) })
             { for (int dy = 0; dy < 2; dy++) for (int dx = -1; dx <= 1; dx++) c.Put(tx + dx, ty + dy, HardCover, "part"); c.Put(tx, ty + 1, Solid, "tank"); }
             void Run(int x0, int y0, int x1, int y1)   // a pipe run on posts: an L, east-west then north-south
             {
                 for (int x = Math.Min(x0, x1); x <= Math.Max(x0, x1); x++) c.Put(x, y0, ScatterCover, x % 4 == 0 ? "pipepost" : "pipe");
                 for (int y = Math.Min(y0, y1); y <= Math.Max(y0, y1); y += 3) c.Put(x1, y, ScatterCover, "pipepost");
             }
-            Run(200, 164, 194, 186); Run(146, 234, 146, 241);
+            Run(194, 188, 189, 200); Run(146, 234, 146, 241);
             foreach (var (bx, by) in new[] { (116, 160), (122, 160), (116, 165), (125, 167), (119, 171), (74, 189), (80, 189) })
             { c.Rect(bx, by, 4, 2, Solid, 0, "container"); }
             foreach (var (bx, by) in new[] { (104, 165), (101, 172), (76, 184), (130, 165), (132, 163) }) c.Put(bx, by, HardCover, "boxstack");
