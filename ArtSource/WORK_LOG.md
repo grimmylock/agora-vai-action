@@ -10901,3 +10901,32 @@ Yan, of the picture of the Grinder's Gallery: "those borders on the map do not l
 - Maps: `underground_labyrinth`, `secret_cave`, `smugglers_tunnel`, `valley_mine`, `deep_caverns`, `loading_annex`. Pictures only: floor plan, collision, doors, spawns untouched.
 - That rock has sheets of its own (`skin_<map>_rock`, `_rock2`, `_rock3`; `RockMaps` in `WorldArt.Room.cs` says how many; `MapArtChecks` checks that every piece is drawn). Memory worked out, not measured: the Labyrinth 54 MB, the others 15 to 30. The loading screen now reads a converted map's sheets a step a frame (`LoadSkinStep`), where they used to come all at once when the map was first drawn.
 - The side burrows of the Gallery have rock behind their cut, no straight back.
+
+## 2027-01-02 - The Perimeter, new layout (TEST map)
+Yan, on the drawn layout (world_sketch_2027-01-01/perimeter_layout_v5.png): "ok, fix them". Built as its own 220x280 map
+(`TierMaps.PerimeterTest.cs`, zone `perimeter_test`), reached from Testing Ground > Mutants tab. Today's Tier 1, its story
+and saves are untouched. No people or mutants on it yet. The four Tier 1 dungeons open from it and lead back to it.
+Checks: full harness passed (new `PerimeterTestChecks`: every place reachable, dungeon round trips, co-op same ground).
+Not run in Unity. Render: Tools/render/render.sh perimeter_test.
+
+## 2027-01-02: Perimeter test map, the Secret Cave moves to the north-east corner
+- Yan: "the secret cave doesn't have an entrance form what i see", "its just in the middle of the road?", "top right corner, with a cave entrance", "we need somewhere else for it [the Blight Brute], but it needs to make sense, not be in the middle of the road".
+- New prop `cavemouth` (a whole crag with a cleft, props.py) at (200,19), exit (200,20), track from the mast road, landmark "Secret Cave". The Rust Culvert is now only a drain.
+- `drainmouth` at (176,167) by the transformer yard: PROPOSED way in for the Blight Brute. No exit, no dungeon, no story change until Yan says yes.
+- Both props are left out of weathering and the shared palette (pack.py): it turned the moss and the black mouth grey. Atlas repacked; other sprites unchanged.
+- Loading office: front door (Hut had turned it to a side nobody sees). Harness: no exit within 3 tiles of asphalt; all checks passed. Not run in Unity.
+- If the test layout replaces Tier 1, these still say the Brute is in the Rust Culvert / secret_cave: Pavel's job lines, objective and journal (Tier1Story.Pavel.cs:96-101), CaveZone and the Brute's spawn + hoard (Tier1Story.Pavel.cs:18,131-153), Yefim's rematch (Tier2Escort.cs:89-94, Tier1Story.Pavel.cs:175), the "pipe mouth" line (:214, fits a drain), the Elder's gate waits for the Brute job (MotherHollow.cs:62), Rust Culvert description (LandmarkDatabase.cs:33), secret_cave hidden connection (MacroMapDatabase.cs:48), pt-BR lines.
+
+## 2027-01-02 (later): the cave in a cliff, the storm drain with its surroundings
+- Yan: "no need for a road leading to the cave", "it needs to be an actual cave in a wall not a random rock pile", "Yes storm drain, but apply the same logic".
+- `scarp.py`: one drawn cliff along the north-east edge, cut into `scarp00..12` (no seams, swappable); the cave is in the slice at x 200. Track and dirt patch removed. Replaces the `cavemouth` crag.
+- Storm drain (yes from Yan): `bankwall`, `drainmouth`, `bankpipe`, concrete apron into the stream, service fence, two pipes from the transformer yard. Outside only: no exit yet; Yan sees the outsides before the inside is built.
+- WorldArt.TileAt is now bounds checked: a "part" tile on the map edge crashed the ground painting.
+- Harness: all checks passed. Not run in Unity.
+
+## 2027-01-02: the Blight Brute's storm drain, inside (Yan: "ok start")
+- New dungeon `storm_drain` (64x52, ArtSource/plans/storm_drain.py): 5-wide concrete pipe with a water channel and a dog-leg, three side pipes, the collection chamber with four piers, two substation intake mouths. Plain sprite art, no Blender sheets yet.
+- On the test map only: the canister job is set to "fetch" on every Testing Ground visit; Brute, canister and hoard are in the drain; out through the mouth finishes it. Today's Tier 1 unchanged. The Brute can still chase down the pipe, as it can in today's cave; only the exit stops it.
+- Outside fixes: bank wall ends sink into earth (bankend_w/e), pipes run into the wall, the cliff slopes down at its east end.
+- Still names the culvert (change when the layout replaces Tier 1): Pavel's village lines and objective, Yefim's rematch.
+- Harness: all checks, including the drain walk, canister, escape and co-op mirror of the Brute. Not run in Unity.

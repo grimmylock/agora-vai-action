@@ -59,7 +59,9 @@ namespace GameCore
             {
                 // the map overhaul: Tier 1 is one map; Toxic Marshes, Smuggler's Run and Bonfire Village are regions of it
                 ["perimeter"] = () => TierMaps.Tier1(),
+                [TierMaps.PerimeterTestZone] = () => TierMaps.PerimeterTest(),   // 2027-01-02: the new layout on trial
                 ["chapel_crypt"] = () => TierDungeons.ChapelCrypt(),
+                ["storm_drain"] = () => TierDungeons.StormDrain(),
                 ["pumping_basement"] = () => TierDungeons.PumpingBasement(),
                 ["flooded_bunker"] = () => TierDungeons.FloodedBunker(),
                 ["smugglers_tunnel"] = () => TierDungeons.SmugglersTunnel(),

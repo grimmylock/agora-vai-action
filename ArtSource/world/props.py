@@ -615,6 +615,66 @@ def container(seed, w=46):
     im = box(w, 8, 18, top, front)
     return finish(im, (w // 2, 25), shadow=(w, 6, 3, -1), tall=True)
 
+# 2027-01-02 (Yan: "it needs to be an actual cave in a wall not a random rock pile"; the drain "needs to make sense and have the surrounding architecture").
+# Wall pieces stand side by side every 4 tiles and overlap by a few pixels; the tiles under and behind them only block. Each piece can be swapped by name.
+def _bankwall(d, r, w, h):
+    """poured concrete holding the stream bank: coping, form joints, stains, cracks"""
+    C = P["concrete"]
+    d.rectangle([0, 10, w - 1, h - 2], fill=C[2]); d.rectangle([0, 6, w - 1, 12], fill=C[3]); d.line([(0, 6), (w - 1, 6)], fill=P["concrete"][4]); d.line([(0, 13), (w - 1, 13)], fill=C[0])
+    for x in range(6, w, 22): d.line([(x, 14), (x, h - 2)], fill=C[1]); d.point([(x + 5, 20), (x + 5, h - 9)], fill=C[0])
+    for _ in range(w // 12): x = r.randrange(2, w - 2); d.line([(x, 14), (x, 14 + r.randrange(4, 18))], fill=C[1])
+    d.rectangle([0, h - 6, w - 1, h - 2], fill=C[1]); d.line([(0, h - 2), (w - 1, h - 2)], fill=C[0])
+    x, y = r.randrange(8, w - 8), 14
+    while y < h - 8: nx, ny = x + r.randrange(-3, 4), y + r.randrange(2, 6); d.line([(x, y), (nx, ny)], fill=C[0]); x, y = nx, ny
+
+def bankwall(seed, w=72, h=44):
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); _bankwall(ImageDraw.Draw(im), r, w, h)
+    return finish(im, (w // 2, h - 1), shadow=(w, 8, 0, -2), tall=True)
+
+def _bankend(seed, flip, w=80, h=52):
+    """the wall's end: the concrete steps down and the earth of the bank rides up over it, turf on top"""
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); wall = blank(w, 44); _bankwall(ImageDraw.Draw(wall), r, w, 44); im.alpha_composite(wall, (0, h - 44))
+    d = ImageDraw.Draw(im); D = P["dirt"]; G = P["grass"]
+    top = [int(2 + 48 * (x / w) ** 1.6) for x in range(w)]       # the earth: high at the outer end (left), falling away towards the wall
+    for x in range(w):
+        y0 = top[x] + r.randrange(-2, 3)
+        if x < 22: y0 += int((22 - x) ** 2 / 14)                   # and rounding down to the ground at the very end
+        d.line([(x, max(0, y0)), (x, h - 2)], fill=D[1] if x % 5 else D[0]) if y0 < h - 2 else None
+        for k in range(max(0, y0 - 2), min(h - 1, y0 + 6 + r.randrange(3))): px(im, x, k, G[3] if k < y0 else G[2] if k < y0 + 3 else G[1])
+    for _ in range(10):
+        x = r.randrange(6, w - 20); rr = r.uniform(2, 4.5); disc(im, x, h - 2 - rr, rr, P["rock"][1], .75); disc(im, x - 1, h - 3 - rr, rr * .6, P["rock"][3], .75)
+    if flip: im = im.transpose(Image.FLIP_LEFT_RIGHT)
+    return finish(im, (w // 2, h - 1), shadow=None, tall=True)
+def bankend_w(seed): return _bankend(seed, False)
+def bankend_e(seed): return _bankend(seed, True)
+
+def drainmouth(seed, w=104, h=60):
+    """the outfall in that wall: a wide concrete pipe, the water running out, its grate torn off and lying against the rim"""
+    from PIL import ImageDraw
+    r = rng(seed); im = blank(w, h); d = ImageDraw.Draw(im); C = P["concrete"]; cx = w // 2
+    wall = blank(w, 44); _bankwall(ImageDraw.Draw(wall), r, w, 44); im.alpha_composite(wall, (0, h - 44))
+    d.rectangle([cx - 30, 6, cx + 30, h - 2], fill=C[2]); d.rectangle([cx - 33, 3, cx + 33, 10], fill=C[3]); d.line([(cx - 33, 3), (cx + 33, 3)], fill=C[4])   # a raised headwall
+    d.ellipse([cx - 23, 13, cx + 23, 59 + 12], fill=C[3], outline=C[0]); d.ellipse([cx - 19, 17, cx + 19, 67], fill=C[1], outline=C[0])
+    d.ellipse([cx - 16, 21, cx + 16, 66], fill=hx("#070708"))
+    d.rectangle([0, h - 1, w - 1, h - 1], fill=(0, 0, 0, 0))
+    for y in range(h - 9, h - 1):
+        for x in range(cx - 13, cx + 13): px(im, x, y, hx("#31474a") if (x + y * 3) % 7 == 0 else hx("#1c2a2c"))
+    I = P["rust"]
+    for k in range(5): d.line([(cx + 20 + k * 5, h - 3), (cx + 13 + k * 5, h - 30 + k)], fill=I[2 if k % 2 else 1], width=2)      # the torn grate
+    d.line([(cx + 17, h - 16), (cx + 40, h - 10)], fill=I[1], width=2)
+    for x in (cx - 12, cx - 7): d.line([(x, 22), (x, 29 + r.randrange(3))], fill=I[1], width=2)                                     # stubs left in the rim
+    return finish(im, (cx, h - 1), shadow=(w, 8, 0, -2), tall=True)
+
+def bankpipe(seed, w=16, h=16):
+    """one tile of a fat steel pipe running north to south, on saddles"""
+    s = P["steel"] if seed % 3 else P["rust"]; im = blank(w, h)
+    for y in range(h):
+        for i, c in enumerate((0, 2, 3, 3, 2, 2, 1, 0)): px(im, 4 + i, y, s[c])
+    for x in range(3, 13): px(im, x, h // 2, s[3]); px(im, x, h // 2 + 1, s[0])
+    return finish(im, (8, h - 1), shadow=None)
+
 def culvert(seed):
     """Batch 93 (refs: ArtSource/refs/culvert): a 1 m concrete drain pipe coming out of the bank - a headwall slab, the
     pipe's lip, darkness inside, a trickle and silt below."""
@@ -1147,7 +1207,7 @@ PROPS = {
     "rustbarrel": lambda s: rustbarrel(s), "barrel": lambda s: rustbarrel(s, True), "machine": lathe, "engine": engine_block,
     "pipes": pipes, "pillar": pillar, "desk": desk, "armchair": armchair_worn,
     "desk_n": lambda s: desk_flip("n"), "desk_s": lambda s: desk_flip("s"), "desk_e": lambda s: desk_flip("e"), "desk_w": lambda s: desk_flip("w"), "wreck": lambda s: _zone().rustcar(s), "container": lambda s: container(s),
-    "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
+    "drainmouth": drainmouth, "bankwall": bankwall, "bankend_w": bankend_w, "bankend_e": bankend_e, "bankpipe": bankpipe, "culvert": culvert, "hatch": hatch, "campfire": campfire, "stones": stones_pile, "antenna": antenna, "fountain": fountain,
     "barrierpole": barrierpole, "fence": lambda s: fence(s), "fence_torn": lambda s: fence(s, True), "fence_end": lambda s: fence(s, end=True), "fence_v": fence_v,
     "rubble": rubble, "pole": pole, "watchtower": watchtower,
     "lamp": lamp_concrete, "busstop": busstop_soviet, "bus": lambda s: _zone().bus(s),
@@ -1159,7 +1219,7 @@ PROPS = {
 for _k, _f in STASHES.items():   # Batch 124
     PROPS["stash_" + _k] = (lambda f: lambda s: f(s))(_f)
     PROPS["stash_" + _k + "_open"] = (lambda f: lambda s: f(s, True))(_f)
-VARIANTS = {"tree": 10, "pine": 8, "deadtree": 6, "redtree": 6, "bush": 4, "redbush": 2, "reeds": 6, "sunktruck": 2, "lamp": 2, "bus": 2, "tank": 3, "pipe": 2, "dumpster": 3, "trash": 3, "armchair": 3, "brush": 2, "rock": 14, "debris": 3,
+VARIANTS = {"bankwall": 3, "bankpipe": 3, "tree": 10, "pine": 8, "deadtree": 6, "redtree": 6, "bush": 4, "redbush": 2, "reeds": 6, "sunktruck": 2, "lamp": 2, "bus": 2, "tank": 3, "pipe": 2, "dumpster": 3, "trash": 3, "armchair": 3, "brush": 2, "rock": 14, "debris": 3,
             "scrap": 3, "wreck": 4, "stash_duffel": 2, "stash_duffel_open": 2, "container": 3, "crate": 2, "rustbarrel": 2, "machine": 2, "lockers": 2, "pipes": 2, "rubble": 3, "stones": 2, "labtable": 2, "labbench": 2, "jars": 2, "cables": 2}
 
 # 2026-11-09 (Yan, quality pass, props second pass): five props redrawn in props_v2.py replace the old builders in the atlas. The old ones stay above (OLD_PROPS) for before/after sheets.
@@ -1262,10 +1322,12 @@ def _hard_ring(fn):
         a[edge & has_inner] = (20, 22, 23, 255)     # a line one pixel thick (a dead branch, a reed) has no inside: left as drawn
         p.im = Image.fromarray(a, "RGBA"); return p
     return g
-_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tree", "deadtree"}      # (the Pixel Lab trees keep their own edges)      # overhead lights and things lying flat on the floor: no outline round them
+_NO_RING = {"light", "redlight", "cables", "floorpipe", "rail_v", "puddle", "tree", "deadtree", "bankwall", "bankend_w", "bankend_e"}      # (the Pixel Lab trees keep their own edges)      # overhead lights and things lying flat on the floor: no outline round them
 for _k in list(PROPS):
     if _k in _NO_RING: continue
     if _k in PROPS: PROPS[_k] = _hard_ring(PROPS[_k])
+
+import scarp as _scarp; PROPS.update(_scarp.NEW)   # the Perimeter test map's cliff and cave (scarp.py), after the ring too: a ring round a slice is a seam
 
 # 2026-12-25: the pines (props_pine_gem.py), after every older pass so none of them repaints or outlines them
 import props_pine_gem as _pn

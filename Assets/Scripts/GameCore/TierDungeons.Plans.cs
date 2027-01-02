@@ -35,6 +35,7 @@ namespace GameCore
             if (under != null) c.Paint(0, 0, rows[0].Length, rows.Length, under.Value);   // Batch 120: what shows round an upper floor's walls
             StampPlan(c, 0, 0, rows, wallLook, floor, marks, stashes);
             if (id == LabLocks.Depths3) Sump(c);
+            if (id == "storm_drain") DrainDress(c, rows);
             if (dress != null) Dress(c, rows, dress, floors);
             return Finish(c, wallLook);
         }

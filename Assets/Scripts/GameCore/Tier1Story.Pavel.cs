@@ -23,10 +23,24 @@ namespace GameCore
 
         public const int BruteHp = 10000;
 
+        // 2027-01-02: on the new Perimeter (the Testing Ground's test map) the canister and the Brute are in the storm drain; today's Tier 1 keeps the cave
+        public const string DrainZone = "storm_drain", DrainMouth = "Drain Mouth";
+        static bool Drain => TestingGround.OnPerimeterTest;
+        static string BruteZone => Drain ? DrainZone : CaveZone;
+        static string Mouth => Drain ? DrainMouth : CaveMouth;
+
+        /// <summary>TestingGround.PerimeterTest: no story runs on the test map, so the job is put at "go and fetch it", again on every visit from the start.</summary>
+        internal static void TestDrainJob()
+        {
+            foreach (var p in Player.All) p.RemoveItem(Canister, 1);
+            Story.SetStep("culvert", 2);
+            Story.SetObjective("culvert", "Fetch Pavel's canister from the storm drain", "Storm Drain");
+        }
+
         /// <summary>The free floor tile farthest from the cave mouth within 6 tiles of the den: the back of the lair.</summary>
         static (int x, int y) HoardSpot(LandmarkInstance den)
         {
-            var mouth = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == CaveMouth);
+            var mouth = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == Mouth);
             (int x, int y) best = TerrainMap.FindNearestEnterable(den.X, den.Y - 2); int bd = -1;
             for (int dy = -6; dy <= 6; dy++) for (int dx = -6; dx <= 6; dx++)
             {
@@ -54,7 +68,7 @@ namespace GameCore
         static bool TryInteractPavel(Player p)
         {
             if (Zone == BunkerZone && Story.Step("engineer") == 1 && Story.Near(p, Command, 3)) { TalkPavelBunker(p); return true; }
-            if (Zone == CaveZone && Story.Step("culvert") == 2 && Story.Near(p, Den, 3) && Holder(Canister) == null) { TakeCanister(p); return true; }
+            if (Zone == BruteZone && Story.Step("culvert") == 2 && Story.Near(p, Den, 3) && Holder(Canister) == null) { TakeCanister(p); return true; }
             if (OnTier1 && Story.Near(p, Medic, 3)) return TalkPavelVillage(p);
             return false;
         }
@@ -130,7 +144,7 @@ namespace GameCore
         public static void OnEnterZone(string zoneId)
         {
             _brute = null; _wake = false;
-            if (zoneId != CaveZone) return;
+            if (zoneId != BruteZone || Net.Client) return;
             bool quest = Story.Step("culvert") >= 2 && Story.Step("culvert") <= 3, rematch = Story.Step("brute2") == 1;
             var den = TerrainMap.Landmarks.FirstOrDefault(l => l.Name == Den); if (den == null) return;
             if (!TerrainMap.InteractiveObjects.Any(o => o.Name == "The Brute's Hoard"))   // a bag of Tier 3 loot at the back of the lair, past where it sleeps
@@ -147,20 +161,20 @@ namespace GameCore
             if (quest)
             {
                 Story.Radio("Pavel", "You're in? Good. It's further than you think. I was... I was panicking.");
-                Story.Radio("Pavel", "There's a pool, and past it a shelf of rock. I wedged it behind the rocks. You should see it.");
+                Story.Radio("Pavel", Drain ? "The pipe opens into a big chamber. I wedged it behind the broken concrete at the back. You should see it." : "There's a pool, and past it a shelf of rock. I wedged it behind the rocks. You should see it.");
             }
         }
 
         static void TakeCanister(Player p)
         {
             Give(Canister, "Sealed Canister");
-            GameLog.Event("Grey, sealed, cold. Behind it the rock is scored with long scrapes.");
+            GameLog.Event(Drain ? "Grey, sealed, cold. Behind it the concrete is scored with long scrapes." : "Grey, sealed, cold. Behind it the rock is scored with long scrapes.");
             Story.SetStep("culvert", 3);
-            Story.SetObjective("culvert", "Get out of the cave", CaveMouth);
+            Story.SetObjective("culvert", Drain ? "Get out of the drain" : "Get out of the cave", Mouth);
             if (_brute != null && _brute.IsAlive())
             {
                 Story.Cutscene(_brute.X, _brute.Y, 3.2f);
-                GameLog.Event("The dark at the far end of the cave moves. Something enormous stands up. Rock dust falls from its back.");
+                GameLog.Event(Drain ? "The dark at the far end of the chamber moves. Something enormous stands up. Water pours off its back." : "The dark at the far end of the cave moves. Something enormous stands up. Rock dust falls from its back.");
                 Story.Radio("Pavel", "What was - what's that noise? Is that - that's not - get out. GET OUT. RUN!");
                 _wake = true; _wakeAt = UnityEngine.Time.time + 3.2f;
             }
@@ -209,7 +223,13 @@ namespace GameCore
                 Story.Journal("Pavel is safe in Bonfire Village, at the Medic's House.");
             }
             // out of the cave with the canister: the Brute can't follow
-            if (Story.Step("culvert") == 3 && OnTier1)
+            if (Story.Step("culvert") == 3 && Drain && Zone == TierMaps.PerimeterTestZone)
+            {
+                GameLog.Event("The thing slams into the pipe mouth behind you. Concrete cracks. It can't fit. It screams.");
+                Story.Radio("Pavel", "Are you alive? Say something. ...Oh, thank God. That thing doesn't belong here. Nothing that big lives this far south. Something is pushing them.");
+                Story.Finish("culvert");
+            }
+            else if (Story.Step("culvert") == 3 && OnTier1)
             {
                 GameLog.Event("The thing slams into the pipe mouth behind you. Concrete cracks. It can't fit. It screams.");
                 Story.Radio("Pavel", "Are you alive? Say something. ...Oh, thank God. That thing doesn't belong here. Nothing that big lives this far south. Something is pushing them.");

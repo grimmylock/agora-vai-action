@@ -470,6 +470,13 @@ namespace GameData
                 L("Main Stair", "The stair down through the divider; wet prints lead up it."),
                 L("Comms Room", "Dead radios, a hanging headset and a lever with an amber knob."),
             },
+            ["storm_drain"] = new List<LandmarkDef>
+            {
+                L("Drain Mouth", "The way out: grey daylight at the end of the pipe."),
+                L("East Feed", "A narrow side pipe, ankle deep in silt."),
+                L("West Feed", "A side pipe that once fed the drain from the substation."),
+                L("Mutant Den", "The collection chamber under the substation. Something enormous has been sleeping here."),
+            },
             ["smugglers_tunnel"] = new List<LandmarkDef>
             {
                 L("Hatch Ladder", "The ladder down from the depot's loading office."),
@@ -709,6 +716,18 @@ namespace GameData
                 L("Commander's Guard West", "The west guard alcove of the tomb."),
             },
         };
+
+        // 2027-01-02: the new Perimeter layout reuses Tier 1's places (the ones that stay on it)
+        static LandmarkDatabase()
+        {
+            var names = new HashSet<string> { "Checkpoint Gate", "Watchtower 3", "Rust Culvert", "Old Farmstead", "Old Cemetery", "Chapel Crypt", "Roadside Station", "Army Field Camp", "Crashed Car", "Bus Stop", "Transformer Yard", "Lone Grave", "Collapsed Footbridge", "Sniper Nest", "Burnt-Out Carrier", "Trappers' Camp", "The Bonfire Camp", "Yefim's Footlocker", "Bunkhouse", "Medic's House", "The Smoking Barrel", "Repair Bench", "Job Board", "The Cutting", "Blind Curve", "Overwatch Ridge", "Rail Depot", "Loading Office", "Water Tower", "Signal Box", "Derailed Wagon", "Dead Scavenger's Camp", "Old Well", "Logging Camp", "Hunter's Hide", "Radio Mast" };
+            var list = new List<LandmarkDef>();
+            foreach (var z in new[] { "perimeter", "bonfire_village", "smugglers_run" }) foreach (var d in ByZone[z]) if (names.Contains(d.Name))
+                list.Add(d.Name == "Rust Culvert" ? L("Rust Culvert", "A drainage tunnel running under the perimeter road.") : d);
+            list.Add(L("Storm Drain", "The substation's outfall: a concrete pipe a man can walk into, its grate torn off."));
+            list.Add(L("Secret Cave", "A black cleft in a crag, wide enough for a person. Cold air comes out of it."));
+            ByZone["perimeter_test"] = list;
+        }
 
         public static List<LandmarkDef> ForZone(string zoneId) =>
             ByZone.TryGetValue(zoneId, out var list) ? list : new List<LandmarkDef>();

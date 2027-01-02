@@ -58,7 +58,7 @@ namespace GameCore
         /// <summary>A map loaded: every crew whose landmark is on it and has not been made yet is made. Host only (a joined friend mirrors the world).</summary>
         public static void Populate()
         {
-            if (Net.Mode == Net.Role.Client || TerrainMap.Landmarks == null) return;
+            if (Net.Mode == Net.Role.Client || TerrainMap.Landmarks == null || TerrainMap.ZoneId == TierMaps.PerimeterTestZone) return;   // (the layout on trial has no people, and must not use up today's crews)
             foreach (var d in Defs)
             {
                 if (Story.Has("settled_" + d.Tag)) continue;

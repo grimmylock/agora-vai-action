@@ -92,6 +92,7 @@ namespace GameData
             // Tier 1 dungeons (TierDungeons.cs): found by walking up to them, not by a roll
             new ZoneDef { Id = "chapel_crypt", Name = "Chapel Crypt", Tier = 1, BaseHazardModifier = 1, ConnectedZones = { "perimeter" }, AllowedFactions = { "Mutant" }, IsDungeon = true },
             // Batch 120: upper floors of buildings, their own small maps (TierDungeons.Upstairs, ArtSource/plans/house_plans.py)
+            new ZoneDef { Id = "perimeter_test", Name = "The Perimeter (new layout)", Tier = 1, BaseHazardModifier = 0 },   // 2027-01-02: a layout on trial (TierMaps.PerimeterTest.cs), from the Testing Ground only
             new ZoneDef { Id = "testing_ground", Name = "Testing Ground", Tier = 1, BaseHazardModifier = 0 },   // the menu's dev range (TestingGround.cs): no exits, no factions
             new ZoneDef { Id = "farmhouse_upper", Name = "Farmhouse - Upstairs", Tier = 1, BaseHazardModifier = 0, ConnectedZones = { "perimeter" }, IsDungeon = true, Upstairs = true },
             new ZoneDef { Id = "school_upper", Name = "School - First Floor", Tier = 4, BaseHazardModifier = 2, ConnectedZones = { "ghost_town" }, IsDungeon = true, Upstairs = true },
@@ -100,6 +101,8 @@ namespace GameData
             new ZoneDef { Id = "pumping_basement", Name = "Pumping Station Basement", Tier = 1, BaseHazardModifier = 1, ConnectedZones = { "marshes" }, AllowedFactions = { "Mutant" }, IsDungeon = true },
             new ZoneDef { Id = "flooded_bunker", Name = "Flooded Bunker", Tier = 1, BaseHazardModifier = 2, ConnectedZones = { "marshes" }, AllowedFactions = { "Mutant" }, IsDungeon = true, RequiresKey = "flooded_bunker" },
             new ZoneDef { Id = "smugglers_tunnel", Name = "Smugglers' Tunnel", Tier = 1, BaseHazardModifier = 1, ConnectedZones = { "smugglers_run" }, AllowedFactions = { "Raiders", "Mutant" }, IsDungeon = true },
+            // 2027-01-02: the Blight Brute's drain, off the new Perimeter test map (its way back is redirected there: ZoneTravel)
+            new ZoneDef { Id = "storm_drain", Name = "The Storm Drain", Tier = 1, BaseHazardModifier = 1, ConnectedZones = { "perimeter" }, AllowedFactions = { "Mutant" }, IsDungeon = true },
             new ZoneDef { Id = "loading_annex", Name = "The Loading Annex", Tier = 4, BaseHazardModifier = 2, ConnectedZones = { "taken_tunnels" }, AllowedFactions = { }, IsDungeon = true },   // 2026-11-19: Tier 3 beat 4 "The Door Under the Dock" (STORY_GAUNT_LAB.md): the lab behind the lab door, reached by the freight lift
             new ZoneDef { Id = "abandoned_cathedral", Name = "The Abandoned Cathedral", Tier = 6, BaseHazardModifier = 4, ConnectedZones = { "abandoned_city" }, AllowedFactions = { }, IsDungeon = true },   // 2026-11-20: the Choir mission (MISSION_CHOIR.md): the bell, the Husk waves, the Verger
             new ZoneDef { Id = "taken_tunnels", Name = "The Hatch Tunnels", Tier = 2, BaseHazardModifier = 1, ConnectedZones = { "industrial_basin", "loading_annex" }, AllowedFactions = { }, IsDungeon = true },   // 2026-11-16: Tier 2 beat 1 "Taken" (Tier2Story): entered by the story, never by an exit

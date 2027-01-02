@@ -219,7 +219,7 @@ namespace GameCore
         // the face of a raised platform over deep water (the Depths' flooded levels)
         static readonly Color32 PlatTop = new Color32(0x7a, 0x7d, 0x78, 255), PlatFace = new Color32(0x4a, 0x4d, 0x49, 255), PlatFoot = new Color32(0x14, 0x1a, 0x18, 255);
         private static string LookAt(int x, int y) => x < 0 || y < 0 || x >= _w || y >= _h ? null : _look[y * _w + x];
-        private static TerrainTile TileAt(int x, int y) => TerrainMap.Tiles[y, x] ?? new TerrainTile();
+        private static TerrainTile TileAt(int x, int y) => x < 0 || y < 0 || x >= _w || y >= _h ? new TerrainTile() : TerrainMap.Tiles[y, x] ?? new TerrainTile();   // (a "part" on the map edge asks past it)
 
         /// <summary>A wall/mass cell, or a closed door (they join walls). Open doors break the wall line.</summary>
         /// <summary>2026-11-10 (Yan: "every object is placed facing the camera, it doesn't look natural"): furniture whose look has back and side sprites (`p_<look>_fn / _fe / _fw`, ArtSource/world/props_v2.py
